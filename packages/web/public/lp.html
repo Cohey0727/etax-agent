@@ -1132,31 +1132,32 @@
     <section id="concept">
       <div class="wrap">
         <p class="kicker reveal">CONCEPT</p>
-        <h2 class="reveal">コンセプトは、<br />「freeeをやめる」こと。</h2>
+        <h2 class="reveal">用意したのは、<br />ルールと箱だけです。</h2>
         <div class="concept-body">
           <p class="concept-lead reveal">
-            帳簿は、eTaxAgent自身が持ちます。明細を取り込み、帳簿に付け、チェックし、計算して、申告データを作る。確定申告の準備のすべてを、ここで終わらせます。目指すのは全自動。イメージは、人間の税理士です。
+            ここに用意したのは、税務のルールと、それを入れる箱です。ルールとは、年度ごとの法令パラメータと、それに基づく決定的な税額計算。箱とは、帳簿と、AIエージェントが操作するための
+            API / MCP。推論は、あなたのAIが担います。
           </p>
           <dl class="concept-flow">
             <div class="concept-row reveal">
               <dt>取り込み</dt>
-              <dd>銀行・カードの明細を取り込む。帳簿はeTaxAgentが正本で、ほかのサービスは経由しない。</dd>
+              <dd>銀行・カードの明細を取り込む。帳簿は eTaxAgent が保持し、正本とする。</dd>
             </div>
             <div class="concept-row reveal">
               <dt>帳簿付け</dt>
-              <dd>明細が、そのまま帳簿になる。訂正や削除は、履歴として残る。</dd>
+              <dd>明細が、そのまま帳簿になる。訂正と削除は、履歴として残る。</dd>
             </div>
             <div class="concept-row reveal">
               <dt>チェックと計算</dt>
-              <dd>税額は、年度ごとの法令パラメータで計算する。AIが操作し、計算はエンジンが担う。同じ入力には、同じ答えしか返らない。</dd>
+              <dd>税額は、年度ごとの法令パラメータに基づく決定的な計算で出す。同じ入力には、同じ結果しか返らない。</dd>
             </div>
             <div class="concept-row reveal">
               <dt>申告データ</dt>
-              <dd>所得税・消費税の申告データ（XTX）と申告書PDFを作る。簡易課税、各種特例、減価償却まで。提出だけは、あなた自身の操作です。</dd>
+              <dd>所得税・消費税の申告データ（XTX）と申告書PDFを生成する。簡易課税・2割特例・75%特例、減価償却に対応。提出は、あなた自身が行う。</dd>
             </div>
           </dl>
           <p class="concept-close reveal">
-            AIが正確に確定申告を行える「能力」と、そのための「箱」を用意する。それが、eTaxAgentの仕事です。
+            AIが正確に確定申告を行える「能力」と、そのための「箱」。用意したのは、それだけです。
           </p>
         </div>
       </div>
@@ -1167,47 +1168,47 @@
         <p class="kicker reveal">FEATURES</p>
         <h2 class="reveal">日々の帳簿付けから、申告データの生成まで</h2>
         <p class="section-sub reveal">
-          取り込み・分類・計算・生成をひとつの流れで。
+          明細の取り込み、分類、計算、申告データの生成。
         </p>
         <div class="split">
           <div class="split-photo reveal" aria-hidden="true"></div>
           <div class="reveal d1">
             <p class="split-lead">
-              帳簿は eTaxAgent が正本
-              <small>明細の取り込みから申告まで一貫管理</small>
+              帳簿は eTaxAgent に置く
+              <small>明細の取り込みから申告データの生成まで</small>
             </p>
             <ul class="feature-list">
             <li>
-              <span class="ttl">明細の取り込みと自動分類</span>
-              <span class="detail">銀行・カードの CSV を取り込み、AI による列マッピングとルールベースの2段階分類で仕訳を提案します。</span>
+              <span class="ttl">明細の取り込みと分類</span>
+              <span class="detail">銀行・カードの CSV を取り込む。列のマッピングと仕訳の分類は、AI とルールベースの2段階で行う。</span>
             </li>
             <li>
               <span class="ttl">申告データ（XTX）の生成</span>
-              <span class="detail">所得税・消費税の申告データを生成し、e-Tax WEB版からそのまま提出できます。</span>
+              <span class="detail">所得税・消費税の申告データを生成する。提出は e-Tax WEB版から、あなた自身が行う。</span>
             </li>
             <li>
               <span class="ttl">簡易課税と各種特例</span>
-              <span class="detail">簡易課税のみなし仕入率、2割特例、複数事業の75%特例に対応します。</span>
+              <span class="detail">簡易課税はみなし仕入率で計算する。2割特例、複数事業の75%特例にも対応する。</span>
             </li>
             <li>
-              <span class="ttl">給与・年金などの所得にも対応</span>
-              <span class="detail">給与所得、公的年金等の雑所得、業務区分、所得金額調整控除まで扱えます。</span>
+              <span class="ttl">給与・年金などの所得</span>
+              <span class="detail">給与所得、公的年金等の雑所得、業務区分、所得金額調整控除を扱う。</span>
             </li>
             <li>
               <span class="ttl">固定資産台帳と減価償却</span>
-              <span class="detail">定額法・定率法・一括償却・少額減価償却資産の特例に対応した台帳管理ができます。</span>
+              <span class="detail">定額法・定率法・一括償却・少額減価償却資産の特例に対応する。</span>
             </li>
             <li>
               <span class="ttl">電子帳簿保存法への対応</span>
-              <span class="detail">取引の訂正・削除は履歴として残ります。証憑（レシート等）と取引の紐付けもできます。</span>
+              <span class="detail">取引の訂正・削除は履歴として残る。証憑（レシート等）と取引を紐付ける。</span>
             </li>
             <li>
               <span class="ttl">白色申告の収支内訳書</span>
-              <span class="detail">青色・白色どちらの申告にも対応します。</span>
+              <span class="detail">青色申告・白色申告のどちらにも対応する。</span>
             </li>
             <li>
-              <span class="ttl">充実したログイン保護</span>
-              <span class="detail">認証アプリによる2要素認証、マジックリンク、Google / GitHub ログインに対応します。</span>
+              <span class="ttl">ログインと認証</span>
+              <span class="detail">認証アプリによる2要素認証、マジックリンク、Google / GitHub ログイン。</span>
             </li>
             </ul>
           </div>
