@@ -398,41 +398,58 @@
         margin: 0 auto 38px;
         max-width: 640px;
       }
-      .cards {
+      /* ---------- コンセプト（文章と流れで見せる） ---------- */
+      #concept h2 {
+        font-size: clamp(2rem, 5vw, 3.1rem);
+        line-height: 1.35;
+        margin-bottom: 56px;
+      }
+      .concept-body {
+        max-width: 780px;
+        margin: 0 auto;
+      }
+      .concept-lead {
+        font-size: 1.06rem;
+        line-height: 2;
+        margin: 0 0 72px;
+      }
+      .concept-flow {
+        margin: 0;
+      }
+      .concept-row {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
-        gap: 20px;
+        grid-template-columns: 190px 1fr;
+        gap: 12px 36px;
+        padding: 30px 0;
+        border-top: 1px solid var(--border);
       }
-      .card {
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: var(--radius);
-        padding: 30px;
-        box-shadow: var(--shadow);
-        transition:
-          transform 0.25s var(--bounce),
-          box-shadow 0.25s ease;
+      .concept-row:last-child {
+        border-bottom: 1px solid var(--border);
       }
-      .card:hover {
-        transform: translateY(-3px);
-        box-shadow: var(--shadow-lg);
-      }
-      .card .no {
-        font-size: 0.8rem;
+      .concept-row dt {
+        font-size: 1.22rem;
         font-weight: 800;
-        letter-spacing: 0.18em;
-        color: var(--gold);
-        display: block;
-        margin-bottom: 12px;
+        color: var(--navy);
+        line-height: 1.5;
       }
-      .card h3 {
-        margin: 0 0 10px;
-        font-size: 1.14rem;
-      }
-      .card p {
+      .concept-row dd {
         margin: 0;
         color: var(--muted);
-        font-size: 0.95rem;
+        line-height: 1.9;
+      }
+      @media (max-width: 760px) {
+        .concept-row {
+          grid-template-columns: 1fr;
+          padding: 24px 0;
+        }
+      }
+      .concept-close {
+        margin: 76px 0 0;
+        text-align: center;
+        font-size: clamp(1.12rem, 2.4vw, 1.35rem);
+        font-weight: 700;
+        color: var(--navy);
+        line-height: 1.9;
       }
       /* ---------- 機能（写真スプリット） ---------- */
       .split {
@@ -826,7 +843,6 @@
         .cta,
         .cta-ghost,
         .header-cta,
-        .card,
         .plan-card,
         .hero .eyebrow,
         .hero h1,
@@ -1117,32 +1133,32 @@
     <section id="concept">
       <div class="wrap">
         <p class="kicker reveal">CONCEPT</p>
-        <h2 class="reveal">確定申告の準備を、全自動で。<br />イメージは、人間の税理士</h2>
-        <p class="section-sub reveal">
-          eTaxAgentのコンセプトは「freeeをやめる」こと。帳簿はeTaxAgent自身が正本で、明細の取り込みから帳簿付け、チェック、申告データの生成までを一貫して自動化します。AIが正確に確定申告を行える「能力」と、そのための「箱」を用意する——それがこのプロダクトの目的です。
-        </p>
-        <div class="cards">
-          <div class="card reveal">
-            <span class="no">01</span>
-            <h3>取り込みと帳簿付け</h3>
-            <p>
-              銀行・カードの明細をeTaxAgentに直接取り込み、帳簿として保持します。freeeなどの外部サービスを経由しないので、二重管理がなくなります。
-            </p>
-          </div>
-          <div class="card reveal d1">
-            <span class="no">02</span>
-            <h3>チェックと計算</h3>
-            <p>
-              税額の計算は、年度ごとの法令パラメータに基づく決定的なエンジンが行います。同じ入力からは必ず同じ結果が返るので、検算も再現もできます。AIに計算させるのではなく、AIが操作し、計算はエンジンが担います。
-            </p>
-          </div>
-          <div class="card reveal d2">
-            <span class="no">03</span>
-            <h3>申告データの生成まで</h3>
-            <p>
-              所得税・消費税の申告データ（XTX）と申告書PDFを生成します。簡易課税や各種特例、減価償却、電子帳簿保存法の訂正・削除履歴まで、正式な税務処理の要件に沿って対応します。
-            </p>
-          </div>
+        <h2 class="reveal">コンセプトは、<br />「freeeをやめる」こと。</h2>
+        <div class="concept-body">
+          <p class="concept-lead reveal">
+            帳簿は、eTaxAgent自身が持ちます。明細を取り込み、帳簿に付け、チェックし、計算して、申告データを作る。確定申告の準備のすべてを、ここで終わらせます。目指すのは全自動。イメージは、人間の税理士です。
+          </p>
+          <dl class="concept-flow">
+            <div class="concept-row reveal">
+              <dt>取り込み</dt>
+              <dd>銀行・カードの明細を取り込む。帳簿はeTaxAgentが正本で、ほかのサービスは経由しない。</dd>
+            </div>
+            <div class="concept-row reveal">
+              <dt>帳簿付け</dt>
+              <dd>明細が、そのまま帳簿になる。訂正や削除は、履歴として残る。</dd>
+            </div>
+            <div class="concept-row reveal">
+              <dt>チェックと計算</dt>
+              <dd>税額は、年度ごとの法令パラメータで計算する。AIが操作し、計算はエンジンが担う。同じ入力には、同じ答えしか返らない。</dd>
+            </div>
+            <div class="concept-row reveal">
+              <dt>申告データ</dt>
+              <dd>所得税・消費税の申告データ（XTX）と申告書PDFを作る。簡易課税、各種特例、減価償却まで。提出だけは、あなた自身の操作です。</dd>
+            </div>
+          </dl>
+          <p class="concept-close reveal">
+            AIが正確に確定申告を行える「能力」と、そのための「箱」を用意する。それが、eTaxAgentの仕事です。
+          </p>
         </div>
       </div>
     </section>
