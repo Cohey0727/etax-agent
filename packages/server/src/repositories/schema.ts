@@ -324,6 +324,12 @@ export const usersTable = pgTable("users", {
    * 列の無い行は DDL の DEFAULT true で確認済みとして扱う。
    */
   emailVerified: boolean("email_verified").notNull().default(true),
+  /**
+   * 匿名ユーザー（登録なしの無料利用）か。匿名ユーザーはメールアドレスを
+   * 持たず（内部識別子を入れる）、画像アップロード・AIチャット・e-Tax連携が
+   * 使えない。データは通常ユーザーと同じくこの行に紐付けて保持する。
+   */
+  isAnonymous: boolean("is_anonymous").notNull().default(false),
   createdAt: timestampColumn("created_at")
     .notNull()
     .$defaultFn(() => new Date()),
@@ -407,6 +413,27 @@ export const apiKeysTable = pgTable("api_keys", {
 });
 
 export type UserRow = typeof usersTable.$inferSelect;
+
+/**
+ * ユーザーが持ち込んだ AI 接続設定（トークン持ち込み / BYOK）。
+ * API キーは保存時暗号化して持つ。所有者ごとに1件。
+ */
+export const userAgentSettingsTable = pgTable("user_agent_settings", {
+  ownerUserId: integer("owner_user_id")
+    .primaryKey()
+    .references(() => usersTable.id),
+  /** 接続先（OpenAI 互換エンドポイント）の上書き。空文字はサーバー設定を使う。 */
+  baseUrl: text("base_url").notNull().default(""),
+  /** モデル名の上書き。空文字はサーバー設定を使う。 */
+  model: text("model").notNull().default(""),
+  /** API キー（保存時暗号化）。空文字は未設定。 */
+  apiKey: text("api_key").notNull().default(""),
+  updatedAt: timestampColumn("updated_at")
+    .notNull()
+    .$defaultFn(() => new Date()),
+});
+
+export type UserAgentSettingsRow = typeof userAgentSettingsTable.$inferSelect;
 export type MagicLinkTokenRow = typeof magicLinkTokensTable.$inferSelect;
 export type EmailVerificationTokenRow = typeof emailVerificationTokensTable.$inferSelect;
 export type UserIdentityRow = typeof userIdentitiesTable.$inferSelect;

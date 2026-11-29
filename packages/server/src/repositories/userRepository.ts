@@ -29,6 +29,27 @@ export async function getUserByEmail(db: Db, email: string): Promise<UserRow | u
   return row;
 }
 
+/** ユーザーIDでユーザーを引く。 */
+export async function getUserById(db: Db, userId: number): Promise<UserRow | undefined> {
+  const [row] = await db.select().from(usersTable).where(eq(usersTable.id, userId));
+  return row;
+}
+
+/**
+ * 匿名ユーザーを作る（登録なしの無料利用）。
+ * メールアドレスは持たないため、内部識別子を email 列に入れる
+ * （送信には使わない .invalid ドメイン）。パスワードは無く、通常の
+ * ログイン経路では入ってこない。データはこのユーザーに紐付けて保持する。
+ */
+export async function createAnonymousUser(db: Db): Promise<UserRow> {
+  const email = `anonymous-${randomBytes(16).toString("hex")}@anonymous.invalid`;
+  const [row] = await db
+    .insert(usersTable)
+    .values({ email, passwordHash: "", emailVerified: true, isAnonymous: true })
+    .returning();
+  return row;
+}
+
 /**
  * ユーザーを作る。パスワードは Bun.password（argon2id）でハッシュ化する。
  * emailVerified は呼び出し側が決める: パスワード登録はメール所有を

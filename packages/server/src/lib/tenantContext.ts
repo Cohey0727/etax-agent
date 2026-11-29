@@ -10,6 +10,8 @@ import { AsyncLocalStorage } from "node:async_hooks";
 
 export interface TenantContext {
   userId: number;
+  /** 匿名ユーザー（登録なし利用）か。無料プランの制約判定に使う。 */
+  anonymous: boolean;
 }
 
 const storage = new AsyncLocalStorage<TenantContext>();
@@ -18,13 +20,22 @@ const storage = new AsyncLocalStorage<TenantContext>();
 export const DEFAULT_OWNER_ID = 1;
 
 /** テナント文脈の中で処理を実行する（認証ミドルウェアから呼ぶ）。 */
-export function runWithTenant<T>(userId: number, fn: () => T): T {
-  return storage.run({ userId }, fn);
+export function runWithTenant<T>(
+  userId: number,
+  fn: () => T,
+  options?: { anonymous?: boolean },
+): T {
+  return storage.run({ userId, anonymous: options?.anonymous ?? false }, fn);
 }
 
 /** 現在のテナントのユーザーID。文脈が無ければ undefined（認証オフ）。 */
 export function currentUserId(): number | undefined {
   return storage.getStore()?.userId;
+}
+
+/** 現在のテナントが匿名ユーザーか（文脈が無ければ false）。 */
+export function currentUserIsAnonymous(): boolean {
+  return storage.getStore()?.anonymous ?? false;
 }
 
 /** 書き込み時にスタンプする所有者ID（文脈が無ければ既定ユーザー）。 */

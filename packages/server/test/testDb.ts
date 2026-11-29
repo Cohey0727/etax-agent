@@ -27,6 +27,7 @@ const allTables = [
   "magic_link_tokens",
   "email_verification_tokens",
   "user_identities",
+  "user_agent_settings",
   "users",
   "filing_status",
   "filing_submission_history",
