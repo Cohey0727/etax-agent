@@ -17,22 +17,21 @@
     />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/fonts/ibm-plex-sans-jp.css" />
+    <link rel="stylesheet" href="/fonts/noto-serif-jp.css" />
     <style>
       :root {
-        --bg: #f3f3f9;
+        --bg: #ffffff;
         --surface: #ffffff;
         --ink: #1d1d2b;
         --muted: #5d5d72;
         --navy: #221a63;
         --navy-2: #2c2373;
+        --navy-deep: #18124d;
         --accent: #4a3aff;
-        --accent-2: #4a3aff;
         --gold: #8f84ff;
-        --border: #e4e4f0;
-        --radius: 0;
-        --shadow: 0 14px 34px rgba(34, 26, 99, 0.1);
-        --shadow-lg: 0 34px 64px -20px rgba(34, 26, 99, 0.35);
-        --bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+        --border: #e3e3ee;
+        --serif: "Noto Serif JP", "Hiragino Mincho ProN", "Hiragino Mincho Pro",
+          "YuMincho", "Yu Mincho", serif;
       }
       * {
         box-sizing: border-box;
@@ -58,10 +57,10 @@
       }
       .reveal {
         opacity: 0;
-        transform: translateY(26px);
+        transform: translateY(12px);
         transition:
           opacity 0.7s ease,
-          transform 0.7s var(--bounce);
+          transform 0.7s ease;
       }
       .reveal.in {
         opacity: 1;
@@ -76,29 +75,11 @@
       .reveal.d3 {
         transition-delay: 0.24s;
       }
-      /* ---------- ヒーロー（写真＋濃紺グラデーション） ---------- */
+      /* ---------- ヒーロー（白地・明朝の大見出し） ---------- */
       .hero {
         position: relative;
-        color: #fff;
-        background:
-          linear-gradient(
-            100deg,
-            rgba(24, 18, 77, 0.93) 30%,
-            rgba(34, 26, 99, 0.78) 55%,
-            rgba(74, 58, 255, 0.45) 100%
-          ),
-          url("https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&w=2000&q=80")
-            center 30% / cover no-repeat,
-          var(--navy);
-        overflow: hidden;
-      }
-      .hero::after {
-        content: "";
-        position: absolute;
-        inset: auto 0 0 0;
-        height: 120px;
-        background: linear-gradient(180deg, transparent, rgba(24, 18, 77, 0.55));
-        pointer-events: none;
+        background: #fff;
+        color: var(--ink);
       }
       .hero-top {
         position: relative;
@@ -107,8 +88,8 @@
         align-items: center;
         justify-content: space-between;
         gap: 16px;
-        padding: 20px 0;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+        padding: 22px 0;
+        border-bottom: 1px solid var(--border);
       }
       .brand {
         display: flex;
@@ -116,18 +97,23 @@
         gap: 10px;
         font-weight: 800;
         font-size: 1.18rem;
-        color: #fff;
+        color: var(--navy);
         text-decoration: none;
         letter-spacing: 0.01em;
       }
       .brand-mark {
         width: 34px;
         height: 34px;
-        border-radius: 0;
         display: block;
       }
-      /* ワードマークは「e」だけラベンダーを差す（banner-reversed と同じ配色）。 */
+      /* ワードマークは「e」だけアクセントを差す（banner と同じ配色）。 */
       .brand-e {
+        color: var(--accent);
+      }
+      footer .brand {
+        color: #fff;
+      }
+      footer .brand-e {
         color: #a79dff;
       }
       .nav-links {
@@ -136,7 +122,7 @@
         align-items: center;
       }
       .nav-links a {
-        color: rgba(255, 255, 255, 0.88);
+        color: #3d3d52;
         text-decoration: none;
         font-weight: 600;
         font-size: 0.92rem;
@@ -157,20 +143,29 @@
         background-size: 100% 1px;
       }
       .nav-links a:hover {
-        color: #fff;
+        color: var(--navy);
       }
       .header-cta {
-        background: #fff;
-        color: var(--navy) !important;
-        padding: 8px 20px;
-        border-radius: 0;
-        transition: transform 0.18s var(--bounce);
+        background: var(--navy);
+        color: #fff !important;
+        padding: 10px 22px;
+        transition: background 0.2s ease;
       }
       .header-cta:hover {
-        transform: translateY(-1px) scale(1.03);
+        background: var(--navy-2);
       }
-      .header-cta:active {
-        transform: translateY(0) scale(0.98);
+      /* 検索ボタン（search.css は暗色ヘッダー前提のため、明色ヒーローでは上書き） */
+      .hero .search-btn {
+        background: transparent;
+        border-color: #c9c9dd;
+        color: var(--navy);
+      }
+      .hero .search-btn:hover {
+        background: rgba(34, 26, 99, 0.06);
+      }
+      .hero .search-btn kbd {
+        color: var(--muted);
+        border-color: #c9c9dd;
       }
       @media (max-width: 760px) {
         .nav-links a:not(.header-cta) {
@@ -180,48 +175,43 @@
       .hero-body {
         position: relative;
         z-index: 2;
-        padding: 74px 0 30px;
+        padding: 108px 0 4px;
       }
       @media (max-width: 900px) {
         .hero-body {
-          grid-template-columns: 1fr;
-          padding-top: 52px;
+          padding-top: 64px;
         }
       }
       .eyebrow {
         display: inline-flex;
         align-items: center;
-        gap: 9px;
-        border: 1px solid rgba(255, 255, 255, 0.35);
-        background: rgba(255, 255, 255, 0.08);
-        backdrop-filter: blur(4px);
-        color: #ddd9ff;
-        font-weight: 700;
-        font-size: 0.83rem;
-        padding: 5px 16px;
-        border-radius: 0;
-        margin-bottom: 24px;
+        gap: 16px;
+        color: var(--navy);
+        font-weight: 600;
+        font-size: 0.82rem;
+        letter-spacing: 0.34em;
+        margin-bottom: 36px;
       }
       .eyebrow::before {
         content: "";
-        width: 7px;
-        height: 7px;
-        border-radius: 0;
-        background: var(--gold);
+        width: 38px;
+        height: 1px;
+        background: var(--navy);
       }
       h1 {
-        font-size: clamp(2.2rem, 5.4vw, 3.5rem);
-        line-height: 1.3;
-        margin: 0 0 22px;
-        font-weight: 800;
-        letter-spacing: 0.01em;
-        text-shadow: 0 2px 24px rgba(0, 0, 0, 0.3);
+        font-family: var(--serif);
+        font-size: clamp(2.6rem, 6.2vw, 4.2rem);
+        line-height: 1.28;
+        margin: 0 0 30px;
+        font-weight: 700;
+        letter-spacing: 0.03em;
+        color: var(--navy-deep);
       }
       .hero-sub {
-        color: rgba(255, 255, 255, 0.82);
-        font-size: 1.03rem;
-        max-width: 540px;
-        margin: 0 0 32px;
+        color: #45455c;
+        font-size: 1.05rem;
+        max-width: 600px;
+        margin: 0 0 42px;
       }
       .cta-row {
         display: flex;
@@ -231,46 +221,34 @@
       }
       .cta {
         display: inline-block;
-        background: #fff;
-        color: var(--navy);
-        font-weight: 800;
+        background: var(--navy);
+        color: #fff;
+        font-weight: 700;
         font-size: 1rem;
         text-decoration: none;
-        padding: 14px 34px;
-        border-radius: 0;
-        box-shadow: var(--shadow-lg);
-        transition: transform 0.18s var(--bounce);
+        padding: 16px 42px;
+        transition: background 0.2s ease;
       }
       a.cta:hover {
-        transform: translateY(-2px) scale(1.03);
-      }
-      a.cta:active {
-        transform: translateY(0) scale(0.98);
+        background: var(--navy-2);
       }
       .cta-ghost {
         display: inline-block;
-        border: 1px solid rgba(255, 255, 255, 0.55);
-        color: #fff;
+        border: 1px solid var(--navy);
+        color: var(--navy);
         font-weight: 700;
         text-decoration: none;
-        padding: 13px 28px;
-        border-radius: 0;
-        transition:
-          transform 0.18s var(--bounce),
-          background 0.2s ease;
+        padding: 15px 34px;
+        transition: background 0.2s ease;
       }
       .cta-ghost:hover {
-        transform: translateY(-2px);
-        background: rgba(255, 255, 255, 0.1);
-      }
-      .cta-ghost:active {
-        transform: translateY(0) scale(0.98);
+        background: rgba(34, 26, 99, 0.05);
       }
       /* ヒーローのエントランス（読み込み時に一度だけ） */
       @keyframes rise-in {
         from {
           opacity: 0;
-          transform: translateY(14px);
+          transform: translateY(10px);
         }
         to {
           opacity: 1;
@@ -289,7 +267,7 @@
       .hero h1,
       .hero .hero-sub,
       .hero .cta-row {
-        animation: rise-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+        animation: rise-in 0.8s ease both;
       }
       .hero h1 {
         animation-delay: 0.08s;
@@ -303,25 +281,26 @@
       .hero .stats {
         animation: fade-in 0.8s ease 0.35s both;
       }
-      /* 実績ストリップ */
+      /* 実績ストリップ（罫線のみで区切る） */
       .stats {
         position: relative;
         z-index: 2;
         display: grid;
         grid-template-columns: repeat(4, 1fr);
-        border-top: 1px solid rgba(255, 255, 255, 0.16);
-        margin-top: 54px;
-        padding: 26px 0 40px;
+        border-top: 1px solid var(--border);
+        margin-top: 88px;
+        padding: 36px 0 104px;
       }
       @media (max-width: 760px) {
         .stats {
           grid-template-columns: repeat(2, 1fr);
           gap: 20px 0;
+          padding-bottom: 72px;
         }
       }
       .stat {
         padding: 0 22px;
-        border-left: 1px solid rgba(255, 255, 255, 0.16);
+        border-left: 1px solid var(--border);
       }
       .stat:first-child {
         border-left: none;
@@ -337,32 +316,60 @@
         }
       }
       .stat .num {
-        font-size: 1.9rem;
-        font-weight: 800;
+        font-family: var(--serif);
+        font-size: 2.3rem;
+        font-weight: 700;
         line-height: 1.2;
+        color: var(--navy-deep);
       }
       .stat .num small {
         font-size: 0.95rem;
         font-weight: 700;
       }
       .stat .lbl {
-        color: rgba(255, 255, 255, 0.66);
+        color: var(--muted);
         font-size: 0.78rem;
         font-weight: 600;
         letter-spacing: 0.06em;
       }
       /* ---------- セクション共通 ---------- */
       section {
-        padding: 96px 0;
+        position: relative;
+        padding: 128px 0;
+        border-top: 1px solid var(--border);
       }
       @media (max-width: 760px) {
         section {
-          padding: 64px 0;
+          padding: 76px 0;
         }
       }
-      /* FAQと地続きの注記セクションは上余白を持たない */
+      /* FAQと地続きの注記セクションは上余白と罫線を持たない */
       section.section-tight {
         padding-top: 0;
+        border-top: none;
+      }
+      section.dark {
+        border-top: none;
+      }
+      /* 左レールの縦書きセクション名（広い画面のみ） */
+      .rail {
+        display: none;
+      }
+      @media (min-width: 1280px) {
+        .rail {
+          display: block;
+          position: absolute;
+          top: 132px;
+          left: 40px;
+          writing-mode: vertical-rl;
+          font-family: var(--serif);
+          font-size: 0.78rem;
+          letter-spacing: 0.5em;
+          color: #b6b6cf;
+        }
+        .dark .rail {
+          color: rgba(255, 255, 255, 0.35);
+        }
       }
       ::selection {
         background: #ddd9ff;
@@ -370,48 +377,59 @@
       :focus-visible {
         outline: 2px solid var(--accent);
         outline-offset: 3px;
-        border-radius: 0;
       }
-      .hero :focus-visible,
       .dark :focus-visible,
       footer :focus-visible {
         outline-color: #a79dff;
       }
       .kicker {
         text-align: center;
-        color: var(--accent);
-        font-weight: 800;
-        font-size: 0.8rem;
-        letter-spacing: 0.22em;
-        margin: 0 0 10px;
+        color: var(--navy);
+        font-family: var(--serif);
+        font-weight: 600;
+        font-size: 0.88rem;
+        letter-spacing: 0.3em;
+        margin: 0 0 20px;
+      }
+      .kicker::before {
+        content: "~ ";
+      }
+      .kicker::after {
+        content: " ~";
       }
       h2 {
-        font-size: clamp(1.7rem, 3.8vw, 2.3rem);
-        margin: 0 0 12px;
+        font-family: var(--serif);
+        font-size: clamp(1.95rem, 4.4vw, 2.9rem);
+        margin: 0 0 16px;
         text-align: center;
-        font-weight: 800;
-        line-height: 1.4;
+        font-weight: 700;
+        line-height: 1.45;
+        letter-spacing: 0.02em;
+        color: var(--navy-deep);
       }
       .section-sub {
         color: var(--muted);
         text-align: center;
-        margin: 0 auto 38px;
+        margin: 0 auto 56px;
         max-width: 640px;
       }
       /* ---------- コンセプト（文章と流れで見せる） ---------- */
+      #concept {
+        padding-top: 148px;
+      }
       #concept h2 {
-        font-size: clamp(2rem, 5vw, 3.1rem);
-        line-height: 1.35;
-        margin-bottom: 56px;
+        font-size: clamp(2.1rem, 5vw, 3.2rem);
+        line-height: 1.4;
+        margin-bottom: 64px;
       }
       .concept-body {
         max-width: 780px;
         margin: 0 auto;
       }
       .concept-lead {
-        font-size: 1.06rem;
-        line-height: 2;
-        margin: 0 0 72px;
+        font-size: 1.07rem;
+        line-height: 2.05;
+        margin: 0 0 80px;
       }
       .concept-flow {
         margin: 0;
@@ -420,16 +438,17 @@
         display: grid;
         grid-template-columns: 190px 1fr;
         gap: 12px 36px;
-        padding: 30px 0;
+        padding: 34px 0;
         border-top: 1px solid var(--border);
       }
       .concept-row:last-child {
         border-bottom: 1px solid var(--border);
       }
       .concept-row dt {
-        font-size: 1.22rem;
-        font-weight: 800;
-        color: var(--navy);
+        font-family: var(--serif);
+        font-size: 1.3rem;
+        font-weight: 700;
+        color: var(--navy-deep);
         line-height: 1.5;
       }
       .concept-row dd {
@@ -444,95 +463,75 @@
         }
       }
       .concept-close {
-        margin: 76px 0 0;
+        margin: 84px 0 0;
         text-align: center;
-        font-size: clamp(1.12rem, 2.4vw, 1.35rem);
+        font-family: var(--serif);
+        font-size: clamp(1.25rem, 2.6vw, 1.55rem);
         font-weight: 700;
-        color: var(--navy);
-        line-height: 1.9;
+        color: var(--navy-deep);
+        line-height: 2;
       }
-      /* ---------- 機能（写真スプリット） ---------- */
-      .split {
-        display: grid;
-        grid-template-columns: 0.9fr 1.1fr;
-        gap: 48px;
-        align-items: center;
-      }
-      @media (max-width: 900px) {
-        .split {
-          grid-template-columns: 1fr;
-        }
-      }
-      .split-photo {
-        border-radius: 0;
-        overflow: hidden;
-        box-shadow: var(--shadow-lg);
-        position: relative;
-        min-height: 420px;
-        background:
-          linear-gradient(160deg, rgba(34, 26, 99, 0.05), rgba(34, 26, 99, 0.28)),
-          url("https://images.unsplash.com/photo-1486312338219-ce68d2c6f44d?auto=format&fit=crop&w=1400&q=80")
-            center / cover no-repeat,
-          var(--navy-2);
-      }
+      /* ---------- 機能（罫線のリストで見せる） ---------- */
       .split-lead {
-        font-weight: 800;
-        font-size: 1.05rem;
-        margin: 0 0 14px;
+        font-family: var(--serif);
+        font-weight: 700;
+        font-size: 1.35rem;
+        color: var(--navy-deep);
+        text-align: center;
+        margin: 0 0 56px;
       }
       .split-lead small {
         display: block;
+        font-family: "IBM Plex Sans JP", "Noto Sans JP", sans-serif;
         color: var(--muted);
         font-weight: 600;
-        font-size: 0.85rem;
-        margin-top: 2px;
+        font-size: 0.88rem;
+        margin-top: 6px;
       }
       .feature-list {
         list-style: none;
-        margin: 0;
+        margin: 0 auto;
         padding: 0;
+        max-width: 920px;
       }
       .feature-list li {
-        padding: 15px 0 15px 34px;
-        position: relative;
-        border-bottom: 1px solid var(--border);
+        display: grid;
+        grid-template-columns: 300px 1fr;
+        gap: 6px 44px;
+        padding: 24px 0;
+        border-top: 1px solid var(--border);
       }
       .feature-list li:last-child {
-        border-bottom: none;
+        border-bottom: 1px solid var(--border);
       }
-      .feature-list li::before {
-        content: "✓";
-        position: absolute;
-        left: 0;
-        top: 15px;
-        width: 23px;
-        height: 23px;
-        border-radius: 0;
-        background: var(--navy);
-        color: #fff;
-        font-size: 0.75rem;
-        font-weight: 700;
-        display: grid;
-        place-items: center;
+      @media (max-width: 760px) {
+        .feature-list li {
+          grid-template-columns: 1fr;
+        }
       }
       .feature-list .ttl {
+        font-family: var(--serif);
         font-weight: 700;
+        font-size: 1.08rem;
+        color: var(--navy-deep);
+        line-height: 1.6;
       }
       .feature-list .detail {
         color: var(--muted);
-        font-size: 0.92rem;
+        font-size: 0.95rem;
         display: block;
+        line-height: 1.9;
       }
       /* ---------- AI連携（ダーク） ---------- */
       .dark {
-        background:
-          radial-gradient(720px 340px at 85% -60px, rgba(74, 58, 255, 0.35), transparent 65%),
-          radial-gradient(620px 320px at 8% 115%, rgba(74, 58, 255, 0.3), transparent 65%),
-          var(--navy);
+        background: var(--navy);
         color: #fff;
       }
       .dark .kicker {
-        color: var(--gold);
+        color: #a79dff;
+      }
+      .dark h2 {
+        color: #fff;
       }
       .dark .section-sub {
         color: rgba(255, 255, 255, 0.72);
@@ -540,7 +539,7 @@
       .agent-grid {
         display: grid;
         grid-template-columns: 1fr 1fr;
-        gap: 48px;
+        gap: 56px;
         align-items: center;
       }
       @media (max-width: 900px) {
@@ -585,12 +584,9 @@
         text-decoration: underline;
       }
       .chat-card {
-        background: rgba(255, 255, 255, 0.06);
-        border: 1px solid rgba(255, 255, 255, 0.16);
-        border-radius: 0;
-        padding: 24px;
-        backdrop-filter: blur(6px);
-        box-shadow: var(--shadow-lg);
+        background: var(--navy-2);
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        padding: 26px;
       }
       .chat-card h4 {
         margin: 0 0 16px;
@@ -634,7 +630,7 @@
         height: 11px;
         flex: none;
       }
-      /* ---------- 料金 ---------- */
+      /* ---------- 料金（フラットな比較表として見せる） ---------- */
       .plans {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
@@ -644,20 +640,11 @@
       .plan-card {
         background: var(--surface);
         border: 1px solid var(--border);
-        border-radius: 0;
-        box-shadow: var(--shadow);
-        padding: 30px 26px;
+        padding: 32px 26px;
         position: relative;
         display: grid;
         grid-template-rows: subgrid;
         grid-row: span 10;
-        transition:
-          transform 0.25s var(--bounce),
-          box-shadow 0.25s ease;
-      }
-      .plan-card:hover {
-        transform: translateY(-3px);
-        box-shadow: var(--shadow-lg);
       }
       .plans-note {
         margin: 30px auto 0;
@@ -669,10 +656,12 @@
         color: var(--navy);
       }
       .plan-card .plan-price {
-        font-size: 2rem;
-        font-weight: 800;
+        font-family: var(--serif);
+        font-size: 2.1rem;
+        font-weight: 700;
         margin: 8px 0 2px;
         line-height: 1.2;
+        color: var(--navy-deep);
       }
       .plan-card .plan-price small {
         font-size: 0.9rem;
@@ -721,10 +710,12 @@
         background: var(--navy);
         color: #fff;
         border-color: var(--navy);
-        box-shadow: var(--shadow-lg);
       }
       .plan-card.dark .plan {
         color: var(--gold);
+      }
+      .plan-card.dark .plan-price {
+        color: #fff;
       }
       .plan-card.dark .plan-price small,
       .plan-card.dark .plan-desc {
@@ -749,31 +740,23 @@
         font-weight: 800;
         letter-spacing: 0.08em;
         padding: 3px 12px;
-        border-radius: 0;
       }
-      /* ---------- FAQ ---------- */
+      /* ---------- FAQ（罫線の行で見せる） ---------- */
       .faq {
         max-width: 760px;
         margin: 28px auto 0;
       }
       details {
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: 0;
-        margin-bottom: 12px;
-        padding: 4px 22px;
-        box-shadow: var(--shadow);
-        transition:
-          border-color 0.2s ease,
-          box-shadow 0.2s ease;
+        border-top: 1px solid var(--border);
+        padding: 0 4px;
       }
-      details:hover {
-        border-color: #cfcdea;
+      .faq details:last-child {
+        border-bottom: 1px solid var(--border);
       }
       summary {
         cursor: pointer;
         font-weight: 700;
-        padding: 14px 0;
+        padding: 20px 0;
         list-style: none;
         display: flex;
         justify-content: space-between;
@@ -788,21 +771,19 @@
         font-size: 1.3rem;
         color: var(--accent);
         font-weight: 800;
-        transition: transform 0.25s var(--bounce);
+        transition: transform 0.25s ease;
       }
       details[open ] summary::after {
         transform: rotate(45deg);
       }
       details p {
-        margin: 0 0 16px;
+        margin: 0 0 20px;
         color: var(--muted);
         font-size: 0.95rem;
       }
       .notice {
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: 0;
-        padding: 24px 28px;
+        border-top: 1px solid var(--border);
+        padding: 32px 0 0;
         color: var(--muted);
         font-size: 0.92rem;
         max-width: 860px;
@@ -815,7 +796,7 @@
       footer {
         background: var(--navy);
         color: rgba(255, 255, 255, 0.75);
-        padding: 52px 0 42px;
+        padding: 64px 0 42px;
         font-size: 0.9rem;
       }
       .footer-inner {
@@ -853,15 +834,6 @@
       }
       @media (prefers-reduced-motion: reduce) {
         .reveal,
-        .cta,
-        .cta-ghost,
-        .header-cta,
-        .plan-card,
-        .hero .eyebrow,
-        .hero h1,
-        .hero .hero-sub,
-        .hero .cta-row,
-        .hero .stats,
         .nav-links a,
         .footer-links a,
         details,
@@ -1143,6 +1115,7 @@
     </div>
 
     <section id="concept">
+      <span class="rail" aria-hidden="true">CONCEPT</span>
       <div class="wrap">
         <p class="kicker reveal">CONCEPT</p>
         <h2 class="reveal">用意したのは、<br />ルールと箱だけです。</h2>
@@ -1177,15 +1150,14 @@
     </section>
 
     <section id="features">
+      <span class="rail" aria-hidden="true">FEATURES</span>
       <div class="wrap">
         <p class="kicker reveal">FEATURES</p>
         <h2 class="reveal">日々の帳簿付けから、申告データの生成まで</h2>
         <p class="section-sub reveal">
           明細の取り込み、分類、計算、申告データの生成。
         </p>
-        <div class="split">
-          <div class="split-photo reveal" aria-hidden="true"></div>
-          <div class="reveal d1">
+        <div class="reveal">
             <p class="split-lead">
               帳簿は eTaxAgent に置く
               <small>明細の取り込みから申告データの生成まで</small>
@@ -1224,12 +1196,12 @@
               <span class="detail">認証アプリによる2要素認証、マジックリンク、Google / GitHub ログイン。</span>
             </li>
             </ul>
-          </div>
         </div>
       </div>
     </section>
 
     <section id="agent" class="dark">
+      <span class="rail" aria-hidden="true">AI AGENT</span>
       <div class="wrap">
         <div class="agent-grid">
           <div class="agent-copy reveal">
@@ -1293,6 +1265,7 @@
     </section>
 
     <section id="price">
+      <span class="rail" aria-hidden="true">PRICING</span>
       <div class="wrap">
         <p class="kicker reveal">PRICING</p>
         <h2 class="reveal">プランは3つ</h2>
@@ -1357,6 +1330,7 @@
     </section>
 
     <section id="faq">
+      <span class="rail" aria-hidden="true">FAQ</span>
       <div class="wrap">
         <p class="kicker reveal">FAQ</p>
         <h2 class="reveal">よくある質問</h2>
@@ -1459,7 +1433,7 @@
     </div>
     <script>
       window.__SEARCH_BASE__ = "https://etax-agent.occam.co.jp";
-      window.__SEARCH_INDEX__ = [{"t":"ドキュメント","p":"ドキュメント","u":"/docs/","x":"eTaxAgent のドキュメント。MCP での接続方法など、外部の AI クライアントとの連携手順。","k":"","k2":"page"},{"t":"MCPで接続する","p":"ドキュメント","u":"/docs/","x":"Claude Code / Claude Desktop / Codex / Cursor / VS Code / Muse から eTaxAgent に MCP で接続する手順と、APIキーの発行方法、クライアント別の設定スニペット。","k":"Claude Code / Claude Desktop / Codex / Cursor / VS Code / Muse から eTaxAgent に MCP で接続する手順と、APIキーの発行方法、クライアント別の設定スニペット。 MCPで接続する Claude Code / Claude Desktop / Codex / Cursor / VS Code / Muse から eTaxAgent に MCP で接続する手順と、APIキーの発行方法、クライアント別の設定スニペット。","k2":"h2"},{"t":"MCPで接続する","p":"ドキュメント / MCPで接続する","u":"/docs/mcp/","x":"eTaxAgent への MCP 接続方法。Claude Code / Claude Desktop / Codex / Cursor / VS Code / Muse ごとの設定手順と、APIキーの発行方法を説明します。","k":"","k2":"page"},{"t":"事前準備: APIキーの発行","p":"ドキュメント / MCPで接続する","u":"/docs/mcp/#api-key","x":"認証は ヘッダーで行います。ログイン後のダッシュボードにも、キーを発行するまでの接続ガイドが表示されます。","k":"認証は ヘッダーで行います。ログイン後のダッシュボードにも、キーを発行するまでの接続ガイドが表示されます。 ドキュメント / MCPで接続する MCPで接続する eTaxAgent は MCP（Model Context Protocol）に対応しています。AI クライアントから接続すると、帳簿の操作・集計・申告データ（XTX）の生成を、チャットで依頼できます。認証には APIキーを使います。推論は接続する AI クライアントの側で行われ、eTaxAgent は帳簿と計算だけを担います。 事前準備: APIキーの発行 eTaxAgent に登録してログインします（無料プランでも APIキーは発行できます）。 サイドバーの「MCP設定」を開きます。 「APIキー」の「キーを発行」からキーを作成します。キーは発行時に一度だけ表示されるので、必ず控えてください（サーバーにはハッシュだけが保存されます）。 同じ画面にエンドポイント URL が表示されます（形式は で、コピーできます）。以下のスニペットの をその URL に、 を発行したキーに差し替えてください。 認証は ヘッダーで行います。ログイン後のダッシュボードにも、キーを発行するまでの接続ガイドが表示されます。 クライアント別の設定 Cla…","k2":"h2"},{"t":"クライアント別の設定","p":"ドキュメント / MCPで接続する","u":"/docs/mcp/#clients","x":"設定したらクライアントを再起動してください。ツールが読み込まれると、「今月の売上合計を教えて」「申告データを作って」のように、チャットから eTaxAgent の帳簿や計算エンジンに依頼できます。利用できるツールの一覧は、アプリの「MCP設定」画面に表示され…","k":"設定したらクライアントを再起動してください。ツールが読み込まれると、「今月の売上合計を教えて」「申告データを作って」のように、チャットから eTaxAgent の帳簿や計算エンジンに依頼できます。利用できるツールの一覧は、アプリの「MCP設定」画面に表示され… ドキュメント / MCPで接続する MCPで接続する eTaxAgent は MCP（Model Context Protocol）に対応しています。AI クライアントから接続すると、帳簿の操作・集計・申告データ（XTX）の生成を、チャットで依頼できます。認証には APIキーを使います。推論は接続する AI クライアントの側で行われ、eTaxAgent は帳簿と計算だけを担います。 事前準備: APIキーの発行 eTaxAgent に登録してログインします（無料プランでも APIキーは発行できます）。 サイドバーの「MCP設定」を開きます。 「APIキー」の「キーを発行」からキーを作成します。キーは発行時に一度だけ表示されるので、必ず控えてください（サーバーにはハッシュだけが保存されます）。 同じ画面にエンドポイント URL が表示されます（形式は で、コピーできます）。以下のスニペットの をその URL に、 を発行したキーに差し替えてください。 認証は ヘッダーで行います。ログイン後のダッシュボードにも、キーを発行するまでの接続ガイドが表示されます。 クライアント別の設定 Cla…","k2":"h2"},{"t":"Claude Code","p":"ドキュメント / MCPで接続する","u":"/docs/mcp/#claude-code","x":"プロジェクト直下の .mcp.json（または ~/.claude.json）の mcpServers に追加します。コマンドで追加することもできます。","k":"プロジェクト直下の .mcp.json（または ~/.claude.json）の mcpServers に追加します。コマンドで追加することもできます。 Claude Code プロジェクト直下の .mcp.json（または ~/.claude.json）の mcpServers に追加します。コマンドで追加することもできます。 コマンドで追加する場合:","k2":"h3"},{"t":"Claude Desktop","p":"ドキュメント / MCPで接続する","u":"/docs/mcp/#claude-desktop","x":"設定ファイル claude_desktop_config.json（macOS は ~/Library/Application Support/Claude/、Windows は %APPDATA%\Claude\）の mcpServers に追加し、Cla…","k":"設定ファイル claude_desktop_config.json（macOS は ~/Library/Application Support/Claude/、Windows は %APPDATA%\Claude\）の mcpServers に追加し、Cla… Claude Desktop 設定ファイル claude_desktop_config.json（macOS は ~/Library/Application Support/Claude/、Windows は %APPDATA%\Claude\）の mcpServers に追加し、Claude Desktop を再起動します。Claude Desktop はリモートサーバーへのヘッダー認証に直接対応していないため、Node.js の mcp-remote を経由して接続します（Node.js が必要です）。","k2":"h3"},{"t":"Codex","p":"ドキュメント / MCPで接続する","u":"/docs/mcp/#codex","x":"~/.codex/config.toml に追加します。コマンドで追加する場合は、キーを環境変数 ETAX_AGENT_API_KEY に入れたうえで実行します。","k":"~/.codex/config.toml に追加します。コマンドで追加する場合は、キーを環境変数 ETAX_AGENT_API_KEY に入れたうえで実行します。 Codex ~/.codex/config.toml に追加します。コマンドで追加する場合は、キーを環境変数 ETAX_AGENT_API_KEY に入れたうえで実行します。 コマンドで追加する場合:","k2":"h3"},{"t":"Cursor","p":"ドキュメント / MCPで接続する","u":"/docs/mcp/#cursor","x":"~/.cursor/mcp.json（すべてのプロジェクト共通）またはプロジェクト直下の .cursor/mcp.json の mcpServers に追加します。Cursor の設定画面の MCP から追加することもできます。","k":"~/.cursor/mcp.json（すべてのプロジェクト共通）またはプロジェクト直下の .cursor/mcp.json の mcpServers に追加します。Cursor の設定画面の MCP から追加することもできます。 Cursor ~/.cursor/mcp.json（すべてのプロジェクト共通）またはプロジェクト直下の .cursor/mcp.json の mcpServers に追加します。Cursor の設定画面の MCP から追加することもできます。","k2":"h3"},{"t":"VS Code","p":"ドキュメント / MCPで接続する","u":"/docs/mcp/#vscode","x":"ワークスペース直下の .vscode/mcp.json、またはコマンドパレットの「MCP: Open User Configuration」で開く設定ファイルの servers に追加します（VS Code は mcpServers ではなく servers…","k":"ワークスペース直下の .vscode/mcp.json、またはコマンドパレットの「MCP: Open User Configuration」で開く設定ファイルの servers に追加します（VS Code は mcpServers ではなく servers… VS Code ワークスペース直下の .vscode/mcp.json、またはコマンドパレットの「MCP: Open User Configuration」で開く設定ファイルの servers に追加します（VS Code は mcpServers ではなく servers という名前です）。追加したら、mcp.json に表示される Start からサーバーを起動します。","k2":"h3"},{"t":"Muse","p":"ドキュメント / MCPで接続する","u":"/docs/mcp/#muse","x":"Muse の MCP 設定の mcpServers に追加します。","k":"Muse の MCP 設定の mcpServers に追加します。 Muse Muse の MCP 設定の mcpServers に追加します。","k2":"h3"},{"t":"接続後の確認","p":"ドキュメント / MCPで接続する","u":"/docs/mcp/#verify","x":"設定したらクライアントを再起動してください。ツールが読み込まれると、「今月の売上合計を教えて」「申告データを作って」のように、チャットから eTaxAgent の帳簿や計算エンジンに依頼できます。利用できるツールの一覧は、アプリの「MCP設定」画面に表示され…","k":"設定したらクライアントを再起動してください。ツールが読み込まれると、「今月の売上合計を教えて」「申告データを作って」のように、チャットから eTaxAgent の帳簿や計算エンジンに依頼できます。利用できるツールの一覧は、アプリの「MCP設定」画面に表示され… ドキュメント / MCPで接続する MCPで接続する eTaxAgent は MCP（Model Context Protocol）に対応しています。AI クライアントから接続すると、帳簿の操作・集計・申告データ（XTX）の生成を、チャットで依頼できます。認証には APIキーを使います。推論は接続する AI クライアントの側で行われ、eTaxAgent は帳簿と計算だけを担います。 事前準備: APIキーの発行 eTaxAgent に登録してログインします（無料プランでも APIキーは発行できます）。 サイドバーの「MCP設定」を開きます。 「APIキー」の「キーを発行」からキーを作成します。キーは発行時に一度だけ表示されるので、必ず控えてください（サーバーにはハッシュだけが保存されます）。 同じ画面にエンドポイント URL が表示されます（形式は で、コピーできます）。以下のスニペットの をその URL に、 を発行したキーに差し替えてください。 認証は ヘッダーで行います。ログイン後のダッシュボードにも、キーを発行するまでの接続ガイドが表示されます。 クライアント別の設定 Cla…","k2":"h2"},{"t":"無料プランでの画像の扱い","p":"ドキュメント / MCPで接続する","u":"/docs/mcp/#free-plan-images","x":"無料プランでは、eTaxAgent の画面内での画像の自動判定はできません。ただし、お手元の Claude Code などの AI アプリでレシート画像を読み取って判定し、その結果（日付・金額・科目など）を MCP のツールで eTaxAgent に登録する…","k":"無料プランでは、eTaxAgent の画面内での画像の自動判定はできません。ただし、お手元の Claude Code などの AI アプリでレシート画像を読み取って判定し、その結果（日付・金額・科目など）を MCP のツールで eTaxAgent に登録する… ドキュメント / MCPで接続する MCPで接続する eTaxAgent は MCP（Model Context Protocol）に対応しています。AI クライアントから接続すると、帳簿の操作・集計・申告データ（XTX）の生成を、チャットで依頼できます。認証には APIキーを使います。推論は接続する AI クライアントの側で行われ、eTaxAgent は帳簿と計算だけを担います。 事前準備: APIキーの発行 eTaxAgent に登録してログインします（無料プランでも APIキーは発行できます）。 サイドバーの「MCP設定」を開きます。 「APIキー」の「キーを発行」からキーを作成します。キーは発行時に一度だけ表示されるので、必ず控えてください（サーバーにはハッシュだけが保存されます）。 同じ画面にエンドポイント URL が表示されます（形式は で、コピーできます）。以下のスニペットの をその URL に、 を発行したキーに差し替えてください。 認証は ヘッダーで行います。ログイン後のダッシュボードにも、キーを発行するまでの接続ガイドが表示されます。 クライアント別の設定 Cla…","k2":"h2"},{"t":"注意","p":"ドキュメント / MCPで接続する","u":"/docs/mcp/#notes","x":"","k":"ドキュメント / MCPで接続する MCPで接続する eTaxAgent は MCP（Model Context Protocol）に対応しています。AI クライアントから接続すると、帳簿の操作・集計・申告データ（XTX）の生成を、チャットで依頼できます。認証には APIキーを使います。推論は接続する AI クライアントの側で行われ、eTaxAgent は帳簿と計算だけを担います。 事前準備: APIキーの発行 eTaxAgent に登録してログインします（無料プランでも APIキーは発行できます）。 サイドバーの「MCP設定」を開きます。 「APIキー」の「キーを発行」からキーを作成します。キーは発行時に一度だけ表示されるので、必ず控えてください（サーバーにはハッシュだけが保存されます）。 同じ画面にエンドポイント URL が表示されます（形式は で、コピーできます）。以下のスニペットの をその URL に、 を発行したキーに差し替えてください。 認証は ヘッダーで行います。ログイン後のダッシュボードにも、キーを発行するまでの接続ガイドが表示されます。 クライアント別の設定 Cla…","k2":"h2"},{"t":"AIネイティブな確定申告ツール","p":"トップページ","u":"/","x":"個人事業主の確定申告のための、帳簿と計算エンジン。明細の取り込みから申告データ（XTX）の生成までを備え、AIエージェントが API / MCP で操作します。プランはセルフホスト／無料／Pro の3つ。Proは月額490円。","k":"","k2":"page"},{"t":"用意したのは、ルールと箱だけです。","p":"トップページ","u":"/#concept","x":"ここに用意したのは、税務のルールと、それを入れる箱です。ルールとは、年度ごとの法令パラメータと、それに基づく決定的な税額計算。箱とは、帳簿と、AIエージェントが操作するための API / MCP。推論は、あなたのAIが担います。","k":"ここに用意したのは、税務のルールと、それを入れる箱です。ルールとは、年度ごとの法令パラメータと、それに基づく決定的な税額計算。箱とは、帳簿と、AIエージェントが操作するための API / MCP。推論は、あなたのAIが担います。 CONCEPT 用意したのは、ルールと箱だけです。 ここに用意したのは、税務のルールと、それを入れる箱です。ルールとは、年度ごとの法令パラメータと、それに基づく決定的な税額計算。箱とは、帳簿と、AIエージェントが操作するための API / MCP。推論は、あなたのAIが担います。 取り込み 銀行・カードの明細を取り込む。帳簿は eTaxAgent が保持し、正本とする。 帳簿付け 明細が、そのまま帳簿になる。訂正と削除は、履歴として残る。 チェックと計算 税額は、年度ごとの法令パラメータに基づく決定的な計算で出す。同じ入力には、同じ結果しか返らない。 申告データ 所得税・消費税の申告データ（XTX）と申告書PDFを生成する。簡易課税・2割特例・75%特例、減価償却に対応。提出は、あなた自身が行う。 AIが正確に確定申告を行える「能力」と、そのための「箱」。用意したのは、それだけです。 コンセプト 考え方","k2":"h2"},{"t":"日々の帳簿付けから、申告データの生成まで","p":"トップページ","u":"/#features","x":"明細の取り込み、分類、計算、申告データの生成。","k":"明細の取り込み、分類、計算、申告データの生成。 FEATURES 日々の帳簿付けから、申告データの生成まで 明細の取り込み、分類、計算、申告データの生成。 帳簿は eTaxAgent に置く 明細の取り込みから申告データの生成まで 明細の取り込みと分類 銀行・カードの CSV を取り込む。列のマッピングと仕訳の分類は、AI とルールベースの2段階で行う。 申告データ（XTX）の生成 所得税・消費税の申告データを生成する。提出は e-Tax WEB版から、あなた自身が行う。 簡易課税と各種特例 簡易課税はみなし仕入率で計算する。2割特例、複数事業の75%特例にも対応する。 給与・年金などの所得 給与所得、公的年金等の雑所得、業務区分、所得金額調整控除を扱う。 固定資産台帳と減価償却 定額法・定率法・一括償却・少額減価償却資産の特例に対応する。 電子帳簿保存法への対応 取引の訂正・削除は履歴として残る。証憑（レシート等）と取引を紐付ける。 白色申告の収支内訳書 青色申告・白色申告のどちらにも対応する。 ログインと認証 認証アプリによる2要素認証、マジックリンク、Google / GitHub ログイン。 機能","k2":"h2"},{"t":"明細の取り込みと分類","p":"トップページ","u":"/#features","x":"銀行・カードの CSV を取り込む。列のマッピングと仕訳の分類は、AI とルールベースの2段階で行う。","k":"銀行・カードの CSV を取り込む。列のマッピングと仕訳の分類は、AI とルールベースの2段階で行う。 明細の取り込みと分類 銀行・カードの CSV を取り込む。列のマッピングと仕訳の分類は、AI とルールベースの2段階で行う。 機能","k2":"item"},{"t":"申告データ（XTX）の生成","p":"トップページ","u":"/#features","x":"所得税・消費税の申告データを生成する。提出は e-Tax WEB版から、あなた自身が行う。","k":"所得税・消費税の申告データを生成する。提出は e-Tax WEB版から、あなた自身が行う。 申告データ（XTX）の生成 所得税・消費税の申告データを生成する。提出は e-Tax WEB版から、あなた自身が行う。 機能","k2":"item"},{"t":"簡易課税と各種特例","p":"トップページ","u":"/#features","x":"簡易課税はみなし仕入率で計算する。2割特例、複数事業の75%特例にも対応する。","k":"簡易課税はみなし仕入率で計算する。2割特例、複数事業の75%特例にも対応する。 簡易課税と各種特例 簡易課税はみなし仕入率で計算する。2割特例、複数事業の75%特例にも対応する。 機能","k2":"item"},{"t":"給与・年金などの所得","p":"トップページ","u":"/#features","x":"給与所得、公的年金等の雑所得、業務区分、所得金額調整控除を扱う。","k":"給与所得、公的年金等の雑所得、業務区分、所得金額調整控除を扱う。 給与・年金などの所得 給与所得、公的年金等の雑所得、業務区分、所得金額調整控除を扱う。 機能","k2":"item"},{"t":"固定資産台帳と減価償却","p":"トップページ","u":"/#features","x":"定額法・定率法・一括償却・少額減価償却資産の特例に対応する。","k":"定額法・定率法・一括償却・少額減価償却資産の特例に対応する。 固定資産台帳と減価償却 定額法・定率法・一括償却・少額減価償却資産の特例に対応する。 機能","k2":"item"},{"t":"電子帳簿保存法への対応","p":"トップページ","u":"/#features","x":"取引の訂正・削除は履歴として残る。証憑（レシート等）と取引を紐付ける。","k":"取引の訂正・削除は履歴として残る。証憑（レシート等）と取引を紐付ける。 電子帳簿保存法への対応 取引の訂正・削除は履歴として残る。証憑（レシート等）と取引を紐付ける。 機能","k2":"item"},{"t":"白色申告の収支内訳書","p":"トップページ","u":"/#features","x":"青色申告・白色申告のどちらにも対応する。","k":"青色申告・白色申告のどちらにも対応する。 白色申告の収支内訳書 青色申告・白色申告のどちらにも対応する。 機能","k2":"item"},{"t":"ログインと認証","p":"トップページ","u":"/#features","x":"認証アプリによる2要素認証、マジックリンク、Google / GitHub ログイン。","k":"認証アプリによる2要素認証、マジックリンク、Google / GitHub ログイン。 ログインと認証 認証アプリによる2要素認証、マジックリンク、Google / GitHub ログイン。 機能","k2":"item"},{"t":"帳簿と計算エンジンは、AIエージェントが操作する","p":"トップページ","u":"/#agent","x":"Claude Code・Codex・Muse などの AI エージェントが、API / MCP 経由で帳簿と計算エンジンを使います。推論はあなたの LLM 契約の側で行われ、eTaxAgent は計算と記録だけを担います。","k":"Claude Code・Codex・Muse などの AI エージェントが、API / MCP 経由で帳簿と計算エンジンを使います。推論はあなたの LLM 契約の側で行われ、eTaxAgent は計算と記録だけを担います。 AI AGENT 帳簿と計算エンジンは、AIエージェントが操作する Claude Code・Codex・Muse などの AI エージェントが、API / MCP 経由で帳簿と計算エンジンを使います。推論はあなたの LLM 契約の側で行われ、eTaxAgent は計算と記録だけを担います。 Claude Code・Codex・Muse などから、API / MCP で接続する 帳簿の操作・集計・申告データの生成を、チャットで依頼する 税額の計算は決定的なエンジンが行う。AIは計算しない MCPの導入方法をドキュメントで見る → AI連携 エージェント MCP","k2":"h2"},{"t":"プランは3つ","p":"トップページ","u":"/#price","x":"セルフホスト／無料／Pro の3つ。匿名利用とトークン持ち込みはプランではなく機能で、セルフホストと無料では、自分のAPIキーを持ち込むとAI機能が有効になる。","k":"セルフホスト／無料／Pro の3つ。匿名利用とトークン持ち込みはプランではなく機能で、セルフホストと無料では、自分のAPIキーを持ち込むとAI機能が有効になる。 PRICING プランは3つ セルフホスト／無料／Pro の3つ。匿名利用とトークン持ち込みはプランではなく機能で、セルフホストと無料では、自分のAPIキーを持ち込むとAI機能が有効になる。 セルフホスト 無料 オープンソースを、自分の環境で動かす。構築は、セットアップ手順書をAIに読み込ませて行う。データは自分のサーバー・PCに置く。 匿名利用 AI機能はトークン持ち込みで有効 MCP・API連携 画像アップロード 画像の自動判定はトークン持ち込みで有効 e-Tax連携（直接送信）は事実上利用できません 申告データ（XTX）生成・申告書PDF おすすめ 無料 無料 Webで使う。登録不要の匿名利用ができる。 匿名利用 AI機能はトークン持ち込みで有効 MCP・API連携 画像アップロード 画像の自動判定はトークン持ち込みで有効 e-Tax連携（直接送信）は事実上利用できません 申告データ（XTX）生成・申告書PDF Pro 490 円 / 月 AI機能が標準で有効。登録が必要。税務シーズンだけの利用もでき、月単位で解約できる。 匿名利用は不可（登録が必要） AI機能が標準で有効 M… 料金 価格 プラン 月額","k2":"h2"},{"t":"セルフホスト","p":"トップページ","u":"/#price","x":"オープンソースを、自分の環境で動かす。構築は、セットアップ手順書をAIに読み込ませて行う。データは自分のサーバー・PCに置く。","k":"オープンソースを、自分の環境で動かす。構築は、セットアップ手順書をAIに読み込ませて行う。データは自分のサーバー・PCに置く。 セルフホスト 無料 オープンソースを、自分の環境で動かす。構築は、セットアップ手順書をAIに読み込ませて行う。データは自分のサーバー・PCに置く。 匿名利用 AI機能はトークン持ち込みで有効 MCP・API連携 画像アップロード 画像の自動判定はトークン持ち込みで有効 e-Tax連携（直接送信）は事実上利用できません 申告データ（XTX）生成・申告書PDF 料金 価格 プラン 月額","k2":"item"},{"t":"無料","p":"トップページ","u":"/#price","x":"Webで使う。登録不要の匿名利用ができる。","k":"Webで使う。登録不要の匿名利用ができる。 おすすめ 無料 無料 Webで使う。登録不要の匿名利用ができる。 匿名利用 AI機能はトークン持ち込みで有効 MCP・API連携 画像アップロード 画像の自動判定はトークン持ち込みで有効 e-Tax連携（直接送信）は事実上利用できません 申告データ（XTX）生成・申告書PDF 料金 価格 プラン 月額","k2":"item"},{"t":"Pro","p":"トップページ","u":"/#price","x":"AI機能が標準で有効。登録が必要。税務シーズンだけの利用もでき、月単位で解約できる。","k":"AI機能が標準で有効。登録が必要。税務シーズンだけの利用もでき、月単位で解約できる。 Pro 490 円 / 月 AI機能が標準で有効。登録が必要。税務シーズンだけの利用もでき、月単位で解約できる。 匿名利用は不可（登録が必要） AI機能が標準で有効 MCP・API連携 画像アップロード 画像の自動判定 e-Tax連携 申告データ（XTX）生成・申告書PDF 料金 価格 プラン 月額","k2":"item"},{"t":"よくある質問","p":"トップページ","u":"/#faq","x":"いいえ。eTaxAgent は、帳簿と計算、申告データの生成を行うソフトウェアです。税務代理や個別の事情に基づく税務相談は行いません。申告データの提出はご本人が行ってください。判断に迷う場合は、税理士などの専門家にご相談ください。","k":"いいえ。eTaxAgent は、帳簿と計算、申告データの生成を行うソフトウェアです。税務代理や個別の事情に基づく税務相談は行いません。申告データの提出はご本人が行ってください。判断に迷う場合は、税理士などの専門家にご相談ください。 FAQ よくある質問 税務相談や申告の代行はしてもらえますか？ いいえ。eTaxAgent は、帳簿と計算、申告データの生成を行うソフトウェアです。税務代理や個別の事情に基づく税務相談は行いません。申告データの提出はご本人が行ってください。判断に迷う場合は、税理士などの専門家にご相談ください。 確定申告の時期だけ使うことはできますか？ できます。Pro は月単位で解約でき、確定申告の時期だけの利用もできます。 無料で使えますか？ 使えます。有料は Pro（月額490円）だけで、セルフホストと無料プランは無料です。匿名利用（登録不要）とトークン持ち込み（ご自身のAPIキーを登録するとAI機能が有効になる）はプランではなく機能で、セルフホストと無料プランで使えます。画像アップロード、MCP・API連携、申告データ（XTX）の生成は全プラン共通です。画像の自動判定は、AI機能が有効な場合のみ使えます。e-Taxへの直接送信は公式サービス側の仕組みによるため、セルフホストと匿名利用では事実上できません。 AI エージェント連携とは何ですか？ Claude Code・Codex・Muse など… よくある質問 FAQ","k2":"h2"},{"t":"税務相談や申告の代行はしてもらえますか？","p":"トップページ","u":"/#faq","x":"いいえ。eTaxAgent は、帳簿と計算、申告データの生成を行うソフトウェアです。税務代理や個別の事情に基づく税務相談は行いません。申告データの提出はご本人が行ってください。判断に迷う場合は、税理士などの専門家にご相談ください。","k":"いいえ。eTaxAgent は、帳簿と計算、申告データの生成を行うソフトウェアです。税務代理や個別の事情に基づく税務相談は行いません。申告データの提出はご本人が行ってください。判断に迷う場合は、税理士などの専門家にご相談ください。 税務相談や申告の代行はしてもらえますか？ いいえ。eTaxAgent は、帳簿と計算、申告データの生成を行うソフトウェアです。税務代理や個別の事情に基づく税務相談は行いません。申告データの提出はご本人が行ってください。判断に迷う場合は、税理士などの専門家にご相談ください。 よくある質問 FAQ","k2":"faq"},{"t":"確定申告の時期だけ使うことはできますか？","p":"トップページ","u":"/#faq","x":"できます。Pro は月単位で解約でき、確定申告の時期だけの利用もできます。","k":"できます。Pro は月単位で解約でき、確定申告の時期だけの利用もできます。 確定申告の時期だけ使うことはできますか？ できます。Pro は月単位で解約でき、確定申告の時期だけの利用もできます。 よくある質問 FAQ","k2":"faq"},{"t":"無料で使えますか？","p":"トップページ","u":"/#faq","x":"使えます。有料は Pro（月額490円）だけで、セルフホストと無料プランは無料です。匿名利用（登録不要）とトークン持ち込み（ご自身のAPIキーを登録するとAI機能が有効になる）はプランではなく機能で、セルフホストと無料プランで使えます。画像アップロード、MC…","k":"使えます。有料は Pro（月額490円）だけで、セルフホストと無料プランは無料です。匿名利用（登録不要）とトークン持ち込み（ご自身のAPIキーを登録するとAI機能が有効になる）はプランではなく機能で、セルフホストと無料プランで使えます。画像アップロード、MC… 無料で使えますか？ 使えます。有料は Pro（月額490円）だけで、セルフホストと無料プランは無料です。匿名利用（登録不要）とトークン持ち込み（ご自身のAPIキーを登録するとAI機能が有効になる）はプランではなく機能で、セルフホストと無料プランで使えます。画像アップロード、MCP・API連携、申告データ（XTX）の生成は全プラン共通です。画像の自動判定は、AI機能が有効な場合のみ使えます。e-Taxへの直接送信は公式サービス側の仕組みによるため、セルフホストと匿名利用では事実上できません。 よくある質問 FAQ","k2":"faq"},{"t":"AI エージェント連携とは何ですか？","p":"トップページ","u":"/#faq","x":"Claude Code・Codex・Muse などの外部 AI エージェントから、API / MCP 経由で eTaxAgent の帳簿と計算エンジンを使う仕組みです。推論は、ご自身の LLM 契約の側で行われます。","k":"Claude Code・Codex・Muse などの外部 AI エージェントから、API / MCP 経由で eTaxAgent の帳簿と計算エンジンを使う仕組みです。推論は、ご自身の LLM 契約の側で行われます。 AI エージェント連携とは何ですか？ Claude Code・Codex・Muse などの外部 AI エージェントから、API / MCP 経由で eTaxAgent の帳簿と計算エンジンを使う仕組みです。推論は、ご自身の LLM 契約の側で行われます。 よくある質問 FAQ","k2":"faq"},{"t":"消費税の簡易課税には対応していますか？","p":"トップページ","u":"/#faq","x":"対応しています。みなし仕入率による計算のほか、2割特例、複数事業の場合の75%特例にも対応します。","k":"対応しています。みなし仕入率による計算のほか、2割特例、複数事業の場合の75%特例にも対応します。 消費税の簡易課税には対応していますか？ 対応しています。みなし仕入率による計算のほか、2割特例、複数事業の場合の75%特例にも対応します。 よくある質問 FAQ","k2":"faq"},{"t":"青色申告・白色申告のどちらでも使えますか？","p":"トップページ","u":"/#faq","x":"どちらでも使えます。白色申告の収支内訳書にも対応しています。","k":"どちらでも使えます。白色申告の収支内訳書にも対応しています。 青色申告・白色申告のどちらでも使えますか？ どちらでも使えます。白色申告の収支内訳書にも対応しています。 よくある質問 FAQ","k2":"faq"}];
+      window.__SEARCH_INDEX__ = [{"t":"ドキュメント","p":"ドキュメント","u":"/docs/","x":"eTaxAgent のドキュメント。MCP での接続方法など、外部の AI クライアントとの連携手順。","k":"","k2":"page"},{"t":"MCPで接続する","p":"ドキュメント","u":"/docs/","x":"Claude Code / Claude Desktop / Codex / Cursor / VS Code / Muse から eTaxAgent に MCP で接続する手順と、APIキーの発行方法、クライアント別の設定スニペット。","k":"Claude Code / Claude Desktop / Codex / Cursor / VS Code / Muse から eTaxAgent に MCP で接続する手順と、APIキーの発行方法、クライアント別の設定スニペット。 MCPで接続する Claude Code / Claude Desktop / Codex / Cursor / VS Code / Muse から eTaxAgent に MCP で接続する手順と、APIキーの発行方法、クライアント別の設定スニペット。","k2":"h2"},{"t":"MCPで接続する","p":"ドキュメント / MCPで接続する","u":"/docs/mcp/","x":"eTaxAgent への MCP 接続方法。Claude Code / Claude Desktop / Codex / Cursor / VS Code / Muse ごとの設定手順と、APIキーの発行方法を説明します。","k":"","k2":"page"},{"t":"事前準備: APIキーの発行","p":"ドキュメント / MCPで接続する","u":"/docs/mcp/#api-key","x":"認証は ヘッダーで行います。ログイン後のダッシュボードにも、キーを発行するまでの接続ガイドが表示されます。","k":"認証は ヘッダーで行います。ログイン後のダッシュボードにも、キーを発行するまでの接続ガイドが表示されます。 ドキュメント / MCPで接続する MCPで接続する eTaxAgent は MCP（Model Context Protocol）に対応しています。AI クライアントから接続すると、帳簿の操作・集計・申告データ（XTX）の生成を、チャットで依頼できます。認証には APIキーを使います。推論は接続する AI クライアントの側で行われ、eTaxAgent は帳簿と計算だけを担います。 事前準備: APIキーの発行 eTaxAgent に登録してログインします（無料プランでも APIキーは発行できます）。 サイドバーの「MCP設定」を開きます。 「APIキー」の「キーを発行」からキーを作成します。キーは発行時に一度だけ表示されるので、必ず控えてください（サーバーにはハッシュだけが保存されます）。 同じ画面にエンドポイント URL が表示されます（形式は で、コピーできます）。以下のスニペットの をその URL に、 を発行したキーに差し替えてください。 認証は ヘッダーで行います。ログイン後のダッシュボードにも、キーを発行するまでの接続ガイドが表示されます。 クライアント別の設定 Cla…","k2":"h2"},{"t":"クライアント別の設定","p":"ドキュメント / MCPで接続する","u":"/docs/mcp/#clients","x":"設定したらクライアントを再起動してください。ツールが読み込まれると、「今月の売上合計を教えて」「申告データを作って」のように、チャットから eTaxAgent の帳簿や計算エンジンに依頼できます。利用できるツールの一覧は、アプリの「MCP設定」画面に表示され…","k":"設定したらクライアントを再起動してください。ツールが読み込まれると、「今月の売上合計を教えて」「申告データを作って」のように、チャットから eTaxAgent の帳簿や計算エンジンに依頼できます。利用できるツールの一覧は、アプリの「MCP設定」画面に表示され… ドキュメント / MCPで接続する MCPで接続する eTaxAgent は MCP（Model Context Protocol）に対応しています。AI クライアントから接続すると、帳簿の操作・集計・申告データ（XTX）の生成を、チャットで依頼できます。認証には APIキーを使います。推論は接続する AI クライアントの側で行われ、eTaxAgent は帳簿と計算だけを担います。 事前準備: APIキーの発行 eTaxAgent に登録してログインします（無料プランでも APIキーは発行できます）。 サイドバーの「MCP設定」を開きます。 「APIキー」の「キーを発行」からキーを作成します。キーは発行時に一度だけ表示されるので、必ず控えてください（サーバーにはハッシュだけが保存されます）。 同じ画面にエンドポイント URL が表示されます（形式は で、コピーできます）。以下のスニペットの をその URL に、 を発行したキーに差し替えてください。 認証は ヘッダーで行います。ログイン後のダッシュボードにも、キーを発行するまでの接続ガイドが表示されます。 クライアント別の設定 Cla…","k2":"h2"},{"t":"Claude Code","p":"ドキュメント / MCPで接続する","u":"/docs/mcp/#claude-code","x":"プロジェクト直下の .mcp.json（または ~/.claude.json）の mcpServers に追加します。コマンドで追加することもできます。","k":"プロジェクト直下の .mcp.json（または ~/.claude.json）の mcpServers に追加します。コマンドで追加することもできます。 Claude Code プロジェクト直下の .mcp.json（または ~/.claude.json）の mcpServers に追加します。コマンドで追加することもできます。 コマンドで追加する場合:","k2":"h3"},{"t":"Claude Desktop","p":"ドキュメント / MCPで接続する","u":"/docs/mcp/#claude-desktop","x":"設定ファイル claude_desktop_config.json（macOS は ~/Library/Application Support/Claude/、Windows は %APPDATA%\\Claude\\）の mcpServers に追加し、Cla…","k":"設定ファイル claude_desktop_config.json（macOS は ~/Library/Application Support/Claude/、Windows は %APPDATA%\\Claude\\）の mcpServers に追加し、Cla… Claude Desktop 設定ファイル claude_desktop_config.json（macOS は ~/Library/Application Support/Claude/、Windows は %APPDATA%\\Claude\\）の mcpServers に追加し、Claude Desktop を再起動します。Claude Desktop はリモートサーバーへのヘッダー認証に直接対応していないため、Node.js の mcp-remote を経由して接続します（Node.js が必要です）。","k2":"h3"},{"t":"Codex","p":"ドキュメント / MCPで接続する","u":"/docs/mcp/#codex","x":"~/.codex/config.toml に追加します。コマンドで追加する場合は、キーを環境変数 ETAX_AGENT_API_KEY に入れたうえで実行します。","k":"~/.codex/config.toml に追加します。コマンドで追加する場合は、キーを環境変数 ETAX_AGENT_API_KEY に入れたうえで実行します。 Codex ~/.codex/config.toml に追加します。コマンドで追加する場合は、キーを環境変数 ETAX_AGENT_API_KEY に入れたうえで実行します。 コマンドで追加する場合:","k2":"h3"},{"t":"Cursor","p":"ドキュメント / MCPで接続する","u":"/docs/mcp/#cursor","x":"~/.cursor/mcp.json（すべてのプロジェクト共通）またはプロジェクト直下の .cursor/mcp.json の mcpServers に追加します。Cursor の設定画面の MCP から追加することもできます。","k":"~/.cursor/mcp.json（すべてのプロジェクト共通）またはプロジェクト直下の .cursor/mcp.json の mcpServers に追加します。Cursor の設定画面の MCP から追加することもできます。 Cursor ~/.cursor/mcp.json（すべてのプロジェクト共通）またはプロジェクト直下の .cursor/mcp.json の mcpServers に追加します。Cursor の設定画面の MCP から追加することもできます。","k2":"h3"},{"t":"VS Code","p":"ドキュメント / MCPで接続する","u":"/docs/mcp/#vscode","x":"ワークスペース直下の .vscode/mcp.json、またはコマンドパレットの「MCP: Open User Configuration」で開く設定ファイルの servers に追加します（VS Code は mcpServers ではなく servers…","k":"ワークスペース直下の .vscode/mcp.json、またはコマンドパレットの「MCP: Open User Configuration」で開く設定ファイルの servers に追加します（VS Code は mcpServers ではなく servers… VS Code ワークスペース直下の .vscode/mcp.json、またはコマンドパレットの「MCP: Open User Configuration」で開く設定ファイルの servers に追加します（VS Code は mcpServers ではなく servers という名前です）。追加したら、mcp.json に表示される Start からサーバーを起動します。","k2":"h3"},{"t":"Muse","p":"ドキュメント / MCPで接続する","u":"/docs/mcp/#muse","x":"Muse の MCP 設定の mcpServers に追加します。","k":"Muse の MCP 設定の mcpServers に追加します。 Muse Muse の MCP 設定の mcpServers に追加します。","k2":"h3"},{"t":"接続後の確認","p":"ドキュメント / MCPで接続する","u":"/docs/mcp/#verify","x":"設定したらクライアントを再起動してください。ツールが読み込まれると、「今月の売上合計を教えて」「申告データを作って」のように、チャットから eTaxAgent の帳簿や計算エンジンに依頼できます。利用できるツールの一覧は、アプリの「MCP設定」画面に表示され…","k":"設定したらクライアントを再起動してください。ツールが読み込まれると、「今月の売上合計を教えて」「申告データを作って」のように、チャットから eTaxAgent の帳簿や計算エンジンに依頼できます。利用できるツールの一覧は、アプリの「MCP設定」画面に表示され… ドキュメント / MCPで接続する MCPで接続する eTaxAgent は MCP（Model Context Protocol）に対応しています。AI クライアントから接続すると、帳簿の操作・集計・申告データ（XTX）の生成を、チャットで依頼できます。認証には APIキーを使います。推論は接続する AI クライアントの側で行われ、eTaxAgent は帳簿と計算だけを担います。 事前準備: APIキーの発行 eTaxAgent に登録してログインします（無料プランでも APIキーは発行できます）。 サイドバーの「MCP設定」を開きます。 「APIキー」の「キーを発行」からキーを作成します。キーは発行時に一度だけ表示されるので、必ず控えてください（サーバーにはハッシュだけが保存されます）。 同じ画面にエンドポイント URL が表示されます（形式は で、コピーできます）。以下のスニペットの をその URL に、 を発行したキーに差し替えてください。 認証は ヘッダーで行います。ログイン後のダッシュボードにも、キーを発行するまでの接続ガイドが表示されます。 クライアント別の設定 Cla…","k2":"h2"},{"t":"無料プランでの画像の扱い","p":"ドキュメント / MCPで接続する","u":"/docs/mcp/#free-plan-images","x":"無料プランでは、eTaxAgent の画面内での画像の自動判定はできません。ただし、お手元の Claude Code などの AI アプリでレシート画像を読み取って判定し、その結果（日付・金額・科目など）を MCP のツールで eTaxAgent に登録する…","k":"無料プランでは、eTaxAgent の画面内での画像の自動判定はできません。ただし、お手元の Claude Code などの AI アプリでレシート画像を読み取って判定し、その結果（日付・金額・科目など）を MCP のツールで eTaxAgent に登録する… ドキュメント / MCPで接続する MCPで接続する eTaxAgent は MCP（Model Context Protocol）に対応しています。AI クライアントから接続すると、帳簿の操作・集計・申告データ（XTX）の生成を、チャットで依頼できます。認証には APIキーを使います。推論は接続する AI クライアントの側で行われ、eTaxAgent は帳簿と計算だけを担います。 事前準備: APIキーの発行 eTaxAgent に登録してログインします（無料プランでも APIキーは発行できます）。 サイドバーの「MCP設定」を開きます。 「APIキー」の「キーを発行」からキーを作成します。キーは発行時に一度だけ表示されるので、必ず控えてください（サーバーにはハッシュだけが保存されます）。 同じ画面にエンドポイント URL が表示されます（形式は で、コピーできます）。以下のスニペットの をその URL に、 を発行したキーに差し替えてください。 認証は ヘッダーで行います。ログイン後のダッシュボードにも、キーを発行するまでの接続ガイドが表示されます。 クライアント別の設定 Cla…","k2":"h2"},{"t":"注意","p":"ドキュメント / MCPで接続する","u":"/docs/mcp/#notes","x":"","k":"ドキュメント / MCPで接続する MCPで接続する eTaxAgent は MCP（Model Context Protocol）に対応しています。AI クライアントから接続すると、帳簿の操作・集計・申告データ（XTX）の生成を、チャットで依頼できます。認証には APIキーを使います。推論は接続する AI クライアントの側で行われ、eTaxAgent は帳簿と計算だけを担います。 事前準備: APIキーの発行 eTaxAgent に登録してログインします（無料プランでも APIキーは発行できます）。 サイドバーの「MCP設定」を開きます。 「APIキー」の「キーを発行」からキーを作成します。キーは発行時に一度だけ表示されるので、必ず控えてください（サーバーにはハッシュだけが保存されます）。 同じ画面にエンドポイント URL が表示されます（形式は で、コピーできます）。以下のスニペットの をその URL に、 を発行したキーに差し替えてください。 認証は ヘッダーで行います。ログイン後のダッシュボードにも、キーを発行するまでの接続ガイドが表示されます。 クライアント別の設定 Cla…","k2":"h2"},{"t":"AIネイティブな確定申告ツール","p":"トップページ","u":"/","x":"個人事業主の確定申告のための、帳簿と計算エンジン。明細の取り込みから申告データ（XTX）の生成までを備え、AIエージェントが API / MCP で操作します。プランはセルフホスト／無料／Pro の3つ。Proは月額490円。","k":"","k2":"page"},{"t":"用意したのは、ルールと箱だけです。","p":"トップページ","u":"/#concept","x":"ここに用意したのは、税務のルールと、それを入れる箱です。ルールとは、年度ごとの法令パラメータと、それに基づく決定的な税額計算。箱とは、帳簿と、AIエージェントが操作するための API / MCP。推論は、あなたのAIが担います。","k":"ここに用意したのは、税務のルールと、それを入れる箱です。ルールとは、年度ごとの法令パラメータと、それに基づく決定的な税額計算。箱とは、帳簿と、AIエージェントが操作するための API / MCP。推論は、あなたのAIが担います。 CONCEPT 用意したのは、ルールと箱だけです。 ここに用意したのは、税務のルールと、それを入れる箱です。ルールとは、年度ごとの法令パラメータと、それに基づく決定的な税額計算。箱とは、帳簿と、AIエージェントが操作するための API / MCP。推論は、あなたのAIが担います。 取り込み 銀行・カードの明細を取り込む。帳簿は eTaxAgent が保持し、正本とする。 帳簿付け 明細が、そのまま帳簿になる。訂正と削除は、履歴として残る。 チェックと計算 税額は、年度ごとの法令パラメータに基づく決定的な計算で出す。同じ入力には、同じ結果しか返らない。 申告データ 所得税・消費税の申告データ（XTX）と申告書PDFを生成する。簡易課税・2割特例・75%特例、減価償却に対応。提出は、あなた自身が行う。 AIが正確に確定申告を行える「能力」と、そのための「箱」。用意したのは、それだけです。 コンセプト 考え方","k2":"h2"},{"t":"日々の帳簿付けから、申告データの生成まで","p":"トップページ","u":"/#features","x":"明細の取り込み、分類、計算、申告データの生成。","k":"明細の取り込み、分類、計算、申告データの生成。 FEATURES 日々の帳簿付けから、申告データの生成まで 明細の取り込み、分類、計算、申告データの生成。 帳簿は eTaxAgent に置く 明細の取り込みから申告データの生成まで 明細の取り込みと分類 銀行・カードの CSV を取り込む。列のマッピングと仕訳の分類は、AI とルールベースの2段階で行う。 申告データ（XTX）の生成 所得税・消費税の申告データを生成する。提出は e-Tax WEB版から、あなた自身が行う。 簡易課税と各種特例 簡易課税はみなし仕入率で計算する。2割特例、複数事業の75%特例にも対応する。 給与・年金などの所得 給与所得、公的年金等の雑所得、業務区分、所得金額調整控除を扱う。 固定資産台帳と減価償却 定額法・定率法・一括償却・少額減価償却資産の特例に対応する。 電子帳簿保存法への対応 取引の訂正・削除は履歴として残る。証憑（レシート等）と取引を紐付ける。 白色申告の収支内訳書 青色申告・白色申告のどちらにも対応する。 ログインと認証 認証アプリによる2要素認証、マジックリンク、Google / GitHub ログイン。 機能","k2":"h2"},{"t":"明細の取り込みと分類","p":"トップページ","u":"/#features","x":"銀行・カードの CSV を取り込む。列のマッピングと仕訳の分類は、AI とルールベースの2段階で行う。","k":"銀行・カードの CSV を取り込む。列のマッピングと仕訳の分類は、AI とルールベースの2段階で行う。 明細の取り込みと分類 銀行・カードの CSV を取り込む。列のマッピングと仕訳の分類は、AI とルールベースの2段階で行う。 機能","k2":"item"},{"t":"申告データ（XTX）の生成","p":"トップページ","u":"/#features","x":"所得税・消費税の申告データを生成する。提出は e-Tax WEB版から、あなた自身が行う。","k":"所得税・消費税の申告データを生成する。提出は e-Tax WEB版から、あなた自身が行う。 申告データ（XTX）の生成 所得税・消費税の申告データを生成する。提出は e-Tax WEB版から、あなた自身が行う。 機能","k2":"item"},{"t":"簡易課税と各種特例","p":"トップページ","u":"/#features","x":"簡易課税はみなし仕入率で計算する。2割特例、複数事業の75%特例にも対応する。","k":"簡易課税はみなし仕入率で計算する。2割特例、複数事業の75%特例にも対応する。 簡易課税と各種特例 簡易課税はみなし仕入率で計算する。2割特例、複数事業の75%特例にも対応する。 機能","k2":"item"},{"t":"給与・年金などの所得","p":"トップページ","u":"/#features","x":"給与所得、公的年金等の雑所得、業務区分、所得金額調整控除を扱う。","k":"給与所得、公的年金等の雑所得、業務区分、所得金額調整控除を扱う。 給与・年金などの所得 給与所得、公的年金等の雑所得、業務区分、所得金額調整控除を扱う。 機能","k2":"item"},{"t":"固定資産台帳と減価償却","p":"トップページ","u":"/#features","x":"定額法・定率法・一括償却・少額減価償却資産の特例に対応する。","k":"定額法・定率法・一括償却・少額減価償却資産の特例に対応する。 固定資産台帳と減価償却 定額法・定率法・一括償却・少額減価償却資産の特例に対応する。 機能","k2":"item"},{"t":"電子帳簿保存法への対応","p":"トップページ","u":"/#features","x":"取引の訂正・削除は履歴として残る。証憑（レシート等）と取引を紐付ける。","k":"取引の訂正・削除は履歴として残る。証憑（レシート等）と取引を紐付ける。 電子帳簿保存法への対応 取引の訂正・削除は履歴として残る。証憑（レシート等）と取引を紐付ける。 機能","k2":"item"},{"t":"白色申告の収支内訳書","p":"トップページ","u":"/#features","x":"青色申告・白色申告のどちらにも対応する。","k":"青色申告・白色申告のどちらにも対応する。 白色申告の収支内訳書 青色申告・白色申告のどちらにも対応する。 機能","k2":"item"},{"t":"ログインと認証","p":"トップページ","u":"/#features","x":"認証アプリによる2要素認証、マジックリンク、Google / GitHub ログイン。","k":"認証アプリによる2要素認証、マジックリンク、Google / GitHub ログイン。 ログインと認証 認証アプリによる2要素認証、マジックリンク、Google / GitHub ログイン。 機能","k2":"item"},{"t":"帳簿と計算エンジンは、AIエージェントが操作する","p":"トップページ","u":"/#agent","x":"Claude Code・Codex・Muse などの AI エージェントが、API / MCP 経由で帳簿と計算エンジンを使います。推論はあなたの LLM 契約の側で行われ、eTaxAgent は計算と記録だけを担います。","k":"Claude Code・Codex・Muse などの AI エージェントが、API / MCP 経由で帳簿と計算エンジンを使います。推論はあなたの LLM 契約の側で行われ、eTaxAgent は計算と記録だけを担います。 AI AGENT 帳簿と計算エンジンは、AIエージェントが操作する Claude Code・Codex・Muse などの AI エージェントが、API / MCP 経由で帳簿と計算エンジンを使います。推論はあなたの LLM 契約の側で行われ、eTaxAgent は計算と記録だけを担います。 Claude Code・Codex・Muse などから、API / MCP で接続する 帳簿の操作・集計・申告データの生成を、チャットで依頼する 税額の計算は決定的なエンジンが行う。AIは計算しない MCPの導入方法をドキュメントで見る → AI連携 エージェント MCP","k2":"h2"},{"t":"プランは3つ","p":"トップページ","u":"/#price","x":"セルフホスト／無料／Pro の3つ。匿名利用とトークン持ち込みはプランではなく機能で、セルフホストと無料では、自分のAPIキーを持ち込むとAI機能が有効になる。","k":"セルフホスト／無料／Pro の3つ。匿名利用とトークン持ち込みはプランではなく機能で、セルフホストと無料では、自分のAPIキーを持ち込むとAI機能が有効になる。 PRICING プランは3つ セルフホスト／無料／Pro の3つ。匿名利用とトークン持ち込みはプランではなく機能で、セルフホストと無料では、自分のAPIキーを持ち込むとAI機能が有効になる。 セルフホスト 無料 オープンソースを、自分の環境で動かす。構築は、セットアップ手順書をAIに読み込ませて行う。データは自分のサーバー・PCに置く。 匿名利用 AI機能はトークン持ち込みで有効 MCP・API連携 画像アップロード 画像の自動判定はトークン持ち込みで有効 e-Tax連携（直接送信）は事実上利用できません 申告データ（XTX）生成・申告書PDF おすすめ 無料 無料 Webで使う。登録不要の匿名利用ができる。 匿名利用 AI機能はトークン持ち込みで有効 MCP・API連携 画像アップロード 画像の自動判定はトークン持ち込みで有効 e-Tax連携（直接送信）は事実上利用できません 申告データ（XTX）生成・申告書PDF Pro 490 円 / 月 AI機能が標準で有効。登録が必要。税務シーズンだけの利用もでき、月単位で解約できる。 匿名利用は不可（登録が必要） AI機能が標準で有効 M… 料金 価格 プラン 月額","k2":"h2"},{"t":"セルフホスト","p":"トップページ","u":"/#price","x":"オープンソースを、自分の環境で動かす。構築は、セットアップ手順書をAIに読み込ませて行う。データは自分のサーバー・PCに置く。","k":"オープンソースを、自分の環境で動かす。構築は、セットアップ手順書をAIに読み込ませて行う。データは自分のサーバー・PCに置く。 セルフホスト 無料 オープンソースを、自分の環境で動かす。構築は、セットアップ手順書をAIに読み込ませて行う。データは自分のサーバー・PCに置く。 匿名利用 AI機能はトークン持ち込みで有効 MCP・API連携 画像アップロード 画像の自動判定はトークン持ち込みで有効 e-Tax連携（直接送信）は事実上利用できません 申告データ（XTX）生成・申告書PDF 料金 価格 プラン 月額","k2":"item"},{"t":"無料","p":"トップページ","u":"/#price","x":"Webで使う。登録不要の匿名利用ができる。","k":"Webで使う。登録不要の匿名利用ができる。 おすすめ 無料 無料 Webで使う。登録不要の匿名利用ができる。 匿名利用 AI機能はトークン持ち込みで有効 MCP・API連携 画像アップロード 画像の自動判定はトークン持ち込みで有効 e-Tax連携（直接送信）は事実上利用できません 申告データ（XTX）生成・申告書PDF 料金 価格 プラン 月額","k2":"item"},{"t":"Pro","p":"トップページ","u":"/#price","x":"AI機能が標準で有効。登録が必要。税務シーズンだけの利用もでき、月単位で解約できる。","k":"AI機能が標準で有効。登録が必要。税務シーズンだけの利用もでき、月単位で解約できる。 Pro 490 円 / 月 AI機能が標準で有効。登録が必要。税務シーズンだけの利用もでき、月単位で解約できる。 匿名利用は不可（登録が必要） AI機能が標準で有効 MCP・API連携 画像アップロード 画像の自動判定 e-Tax連携 申告データ（XTX）生成・申告書PDF 料金 価格 プラン 月額","k2":"item"},{"t":"よくある質問","p":"トップページ","u":"/#faq","x":"いいえ。eTaxAgent は、帳簿と計算、申告データの生成を行うソフトウェアです。税務代理や個別の事情に基づく税務相談は行いません。申告データの提出はご本人が行ってください。判断に迷う場合は、税理士などの専門家にご相談ください。","k":"いいえ。eTaxAgent は、帳簿と計算、申告データの生成を行うソフトウェアです。税務代理や個別の事情に基づく税務相談は行いません。申告データの提出はご本人が行ってください。判断に迷う場合は、税理士などの専門家にご相談ください。 FAQ よくある質問 税務相談や申告の代行はしてもらえますか？ いいえ。eTaxAgent は、帳簿と計算、申告データの生成を行うソフトウェアです。税務代理や個別の事情に基づく税務相談は行いません。申告データの提出はご本人が行ってください。判断に迷う場合は、税理士などの専門家にご相談ください。 確定申告の時期だけ使うことはできますか？ できます。Pro は月単位で解約でき、確定申告の時期だけの利用もできます。 無料で使えますか？ 使えます。有料は Pro（月額490円）だけで、セルフホストと無料プランは無料です。匿名利用（登録不要）とトークン持ち込み（ご自身のAPIキーを登録するとAI機能が有効になる）はプランではなく機能で、セルフホストと無料プランで使えます。画像アップロード、MCP・API連携、申告データ（XTX）の生成は全プラン共通です。画像の自動判定は、AI機能が有効な場合のみ使えます。e-Taxへの直接送信は公式サービス側の仕組みによるため、セルフホストと匿名利用では事実上できません。 AI エージェント連携とは何ですか？ Claude Code・Codex・Muse など… よくある質問 FAQ","k2":"h2"},{"t":"税務相談や申告の代行はしてもらえますか？","p":"トップページ","u":"/#faq","x":"いいえ。eTaxAgent は、帳簿と計算、申告データの生成を行うソフトウェアです。税務代理や個別の事情に基づく税務相談は行いません。申告データの提出はご本人が行ってください。判断に迷う場合は、税理士などの専門家にご相談ください。","k":"いいえ。eTaxAgent は、帳簿と計算、申告データの生成を行うソフトウェアです。税務代理や個別の事情に基づく税務相談は行いません。申告データの提出はご本人が行ってください。判断に迷う場合は、税理士などの専門家にご相談ください。 税務相談や申告の代行はしてもらえますか？ いいえ。eTaxAgent は、帳簿と計算、申告データの生成を行うソフトウェアです。税務代理や個別の事情に基づく税務相談は行いません。申告データの提出はご本人が行ってください。判断に迷う場合は、税理士などの専門家にご相談ください。 よくある質問 FAQ","k2":"faq"},{"t":"確定申告の時期だけ使うことはできますか？","p":"トップページ","u":"/#faq","x":"できます。Pro は月単位で解約でき、確定申告の時期だけの利用もできます。","k":"できます。Pro は月単位で解約でき、確定申告の時期だけの利用もできます。 確定申告の時期だけ使うことはできますか？ できます。Pro は月単位で解約でき、確定申告の時期だけの利用もできます。 よくある質問 FAQ","k2":"faq"},{"t":"無料で使えますか？","p":"トップページ","u":"/#faq","x":"使えます。有料は Pro（月額490円）だけで、セルフホストと無料プランは無料です。匿名利用（登録不要）とトークン持ち込み（ご自身のAPIキーを登録するとAI機能が有効になる）はプランではなく機能で、セルフホストと無料プランで使えます。画像アップロード、MC…","k":"使えます。有料は Pro（月額490円）だけで、セルフホストと無料プランは無料です。匿名利用（登録不要）とトークン持ち込み（ご自身のAPIキーを登録するとAI機能が有効になる）はプランではなく機能で、セルフホストと無料プランで使えます。画像アップロード、MC… 無料で使えますか？ 使えます。有料は Pro（月額490円）だけで、セルフホストと無料プランは無料です。匿名利用（登録不要）とトークン持ち込み（ご自身のAPIキーを登録するとAI機能が有効になる）はプランではなく機能で、セルフホストと無料プランで使えます。画像アップロード、MCP・API連携、申告データ（XTX）の生成は全プラン共通です。画像の自動判定は、AI機能が有効な場合のみ使えます。e-Taxへの直接送信は公式サービス側の仕組みによるため、セルフホストと匿名利用では事実上できません。 よくある質問 FAQ","k2":"faq"},{"t":"AI エージェント連携とは何ですか？","p":"トップページ","u":"/#faq","x":"Claude Code・Codex・Muse などの外部 AI エージェントから、API / MCP 経由で eTaxAgent の帳簿と計算エンジンを使う仕組みです。推論は、ご自身の LLM 契約の側で行われます。","k":"Claude Code・Codex・Muse などの外部 AI エージェントから、API / MCP 経由で eTaxAgent の帳簿と計算エンジンを使う仕組みです。推論は、ご自身の LLM 契約の側で行われます。 AI エージェント連携とは何ですか？ Claude Code・Codex・Muse などの外部 AI エージェントから、API / MCP 経由で eTaxAgent の帳簿と計算エンジンを使う仕組みです。推論は、ご自身の LLM 契約の側で行われます。 よくある質問 FAQ","k2":"faq"},{"t":"消費税の簡易課税には対応していますか？","p":"トップページ","u":"/#faq","x":"対応しています。みなし仕入率による計算のほか、2割特例、複数事業の場合の75%特例にも対応します。","k":"対応しています。みなし仕入率による計算のほか、2割特例、複数事業の場合の75%特例にも対応します。 消費税の簡易課税には対応していますか？ 対応しています。みなし仕入率による計算のほか、2割特例、複数事業の場合の75%特例にも対応します。 よくある質問 FAQ","k2":"faq"},{"t":"青色申告・白色申告のどちらでも使えますか？","p":"トップページ","u":"/#faq","x":"どちらでも使えます。白色申告の収支内訳書にも対応しています。","k":"どちらでも使えます。白色申告の収支内訳書にも対応しています。 青色申告・白色申告のどちらでも使えますか？ どちらでも使えます。白色申告の収支内訳書にも対応しています。 よくある質問 FAQ","k2":"faq"}];
     </script>
     <script>
 /* サイト内検索（Spotlight風コマンドパレット）。
