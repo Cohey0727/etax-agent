@@ -1,12 +1,13 @@
 /**
  * freePlan.test.ts — 無料プラン3形態（セルフホスト／匿名／BYOK）の検証。
  *
- * - 匿名: 発行フロー、AIチャット・画像・e-Tax の API ゲート、MCP は利用可能
+ * - 匿名: 発行フロー、AIチャット・画像の API ゲート、XTX 生成と MCP は利用可能
  * - BYOK: 設定の保存（暗号化）と読み戻し、画像ゲート、キー解決の優先順位
- * - セルフホスト: ETAX_DEPLOYMENT_MODE=selfhost で e-Tax が API / MCP とも無効
+ * - セルフホスト: XTX の生成と画像アップロードが利用可能
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { sql } from "drizzle-orm";
+import { EMPTY_DEDUCTION_INPUTS, EMPTY_TAX_CREDIT_INPUTS } from "@etax/shared";
 import { createTestDb } from "./testDb";
 import { createUser } from "../src/repositories/userRepository";
 import {
@@ -14,6 +15,7 @@ import {
   saveAgentSettings,
 } from "../src/repositories/agentSettingsRepository";
 import { resolveAgentConfig } from "../src/services/agent/resolveAgentConfig";
+import { resolveCapabilities } from "../src/lib/accessProfile";
 import { runWithTenant } from "../src/lib/tenantContext";
 import { dispatchMcpTool } from "../src/services/mcp/mcpTools";
 
@@ -25,7 +27,6 @@ process.env.ETAX_ENCRYPTION_KEY = Buffer.alloc(32, 7).toString("base64");
 
 const savedEnv = {
   ETAX_AUTH_MODE: process.env.ETAX_AUTH_MODE,
-  ETAX_DEPLOYMENT_MODE: process.env.ETAX_DEPLOYMENT_MODE,
   STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,
   STRIPE_PRICE_ID: process.env.STRIPE_PRICE_ID,
 };
@@ -64,9 +65,41 @@ async function req(
   return { status: res.status, body };
 }
 
+/** XTX 生成の検証に使う納税者情報（ダミー値）。 */
+const TAXPAYER = {
+  name: "テスト太郎",
+  name_kana: "テストタロウ",
+  zip_code: "1000001",
+  address: "東京都千代田区千代田1-1",
+  address_line2: "",
+  birth_date: "1980-04-01",
+  phone: "090-0000-0000",
+  tax_office_name: "麹町",
+  tax_office_code: "01001",
+  my_number: "",
+  user_id: "1234567890123456",
+  occupation: "システムエンジニア",
+  shop_name: "",
+  jan1_address: "",
+};
+
+/** REST の XTX 出力リクエスト（最小構成）。 */
+const XTX_REQUEST = {
+  year: 2025,
+  amendment: false,
+  submission_date: "2026-03-10",
+  taxpayer: TAXPAYER,
+  transactions: [],
+  deductions: EMPTY_DEDUCTION_INPUTS,
+  tax_credits: EMPTY_TAX_CREDIT_INPUTS,
+  filing_type: "blue65",
+  withholding_tax: 0,
+  prepaid_tax: 0,
+  original_third_period_tax: null,
+};
+
 async function startAnonymous(): Promise<string> {
   process.env.ETAX_AUTH_MODE = "required";
-  delete process.env.ETAX_DEPLOYMENT_MODE;
   const r = await req("/api/auth/anonymous", { method: "POST", json: {} });
   expect(r.status).toBe(200);
   const user = r.body["user"] as Record<string, unknown>;
@@ -74,12 +107,11 @@ async function startAnonymous(): Promise<string> {
   const capabilities = user["capabilities"] as Record<string, unknown>;
   expect(capabilities["image_upload"]).toBe(false);
   expect(capabilities["agent_chat"]).toBe(false);
-  expect(capabilities["etax_linkage"]).toBe(false);
   return r.body["token"] as string;
 }
 
 describe("匿名利用", () => {
-  test("匿名ユーザーは AIチャット・e-Tax・画像が API で拒否され、通常 API は使える", async () => {
+  test("匿名ユーザーは AIチャット・画像が API で拒否され、XTX 生成と通常 API は使える", async () => {
     const token = await startAnonymous();
 
     const chat = await req("/api/agent/chat", {
@@ -92,9 +124,10 @@ describe("匿名利用", () => {
     const etax = await req("/api/etax/export-xtx", {
       method: "POST",
       token,
-      json: { year: 2026 },
+      json: XTX_REQUEST,
     });
-    expect(etax.status).toBe(403);
+    expect(etax.status).toBe(200);
+    expect(String(etax.body["xtx"])).toContain("<?xml");
 
     const analyze = await req("/api/receipts/analyze", {
       method: "POST",
@@ -107,7 +140,7 @@ describe("匿名利用", () => {
     expect(transactions.status).toBe(200);
   });
 
-  test("匿名でも MCP の通常ツールは使え、agent_chat と XTX は拒否される", async () => {
+  test("匿名でも MCP の通常ツールと XTX 生成は使え、agent_chat は拒否される", async () => {
     const db = await createTestDb();
     const user = await createUser(db, "free-plan-mcp@example.com", "password-123");
     // 匿名フラグ付きのテナントで直接ディスパッチする（HTTP の匿名発行と等価の状態）
@@ -124,10 +157,27 @@ describe("匿名利用", () => {
     });
     expect(chat.isError).toBe(true);
 
-    const xtx = await runWithTenant(anon.id, () => dispatchMcpTool("export_xtx", { year: 2026 }), {
-      anonymous: true,
-    });
-    expect(xtx.isError).toBe(true);
+    const added = await runWithTenant(
+      anon.id,
+      () =>
+        dispatchMcpTool("add_transaction", {
+          date: "2025-03-01",
+          description: "売上",
+          amount: 1_000_000,
+          category: "売上高",
+          income_type: "business",
+        }),
+      { anonymous: true },
+    );
+    expect(added.isError ?? false).toBe(false);
+
+    const xtx = await runWithTenant(
+      anon.id,
+      () => dispatchMcpTool("export_xtx", { year: 2025, taxpayer: TAXPAYER }),
+      { anonymous: true },
+    );
+    expect(xtx.isError ?? false).toBe(false);
+    expect(xtx.content[0]?.text).toContain("xtx");
     expect(user.id).toBeGreaterThan(0);
   });
 });
@@ -176,7 +226,6 @@ describe("BYOK（トークン持ち込み）", () => {
     process.env.ETAX_AUTH_MODE = "required";
     process.env.STRIPE_SECRET_KEY = "sk_test_dummy";
     process.env.STRIPE_PRICE_ID = "price_dummy";
-    delete process.env.ETAX_DEPLOYMENT_MODE;
     const db = await createTestDb();
     const user = await createUser(db, "free-plan-byok-gate@example.com", "password-123");
     await saveAgentSettings(db, { apiKey: "sk-or-own-key" }, user.id);
@@ -190,21 +239,36 @@ describe("BYOK（トークン持ち込み）", () => {
 });
 
 describe("セルフホスト", () => {
-  test("ETAX_DEPLOYMENT_MODE=selfhost で e-Tax が API・MCP とも無効になる", async () => {
+  test("セルフホスト構成では XTX 生成（API・MCP）と画像アップロードが使える", async () => {
     delete process.env.ETAX_AUTH_MODE;
-    process.env.ETAX_DEPLOYMENT_MODE = "selfhost";
-    try {
-      const etax = await req("/api/etax/export-xtx", { method: "POST", json: { year: 2026 } });
-      expect(etax.status).toBe(403);
-      expect(String(etax.body["error"])).toContain("セルフホスト");
 
-      const db = await createTestDb();
-      const user = await createUser(db, "free-plan-selfhost@example.com", "password-123");
-      const xtx = await runWithTenant(user.id, () => dispatchMcpTool("export_xtx", { year: 2026 }));
-      expect(xtx.isError).toBe(true);
-      expect(xtx.content[0]?.text).toContain("セルフホスト");
-    } finally {
-      delete process.env.ETAX_DEPLOYMENT_MODE;
-    }
+    const etax = await req("/api/etax/export-xtx", { method: "POST", json: XTX_REQUEST });
+    expect(etax.status).toBe(200);
+    expect(String(etax.body["xtx"])).toContain("<?xml");
+
+    const db = await createTestDb();
+    const user = await createUser(db, "free-plan-selfhost@example.com", "password-123");
+
+    // 自分の環境で動かす構成では capabilities に制約がかからない（画像も可）
+    const capabilities = await runWithTenant(user.id, () => resolveCapabilities(db));
+    expect(capabilities.imageUpload).toBe(true);
+    expect(capabilities.agentChat).toBe(true);
+
+    const added = await runWithTenant(user.id, () =>
+      dispatchMcpTool("add_transaction", {
+        date: "2025-03-01",
+        description: "売上",
+        amount: 1_000_000,
+        category: "売上高",
+        income_type: "business",
+      }),
+    );
+    expect(added.isError ?? false).toBe(false);
+
+    const xtx = await runWithTenant(user.id, () =>
+      dispatchMcpTool("export_xtx", { year: 2025, taxpayer: TAXPAYER }),
+    );
+    expect(xtx.isError ?? false).toBe(false);
+    expect(xtx.content[0]?.text).toContain("xtx");
   });
 });
