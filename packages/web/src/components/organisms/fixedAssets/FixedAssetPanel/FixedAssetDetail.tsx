@@ -28,6 +28,8 @@ export interface FixedAssetDetailProps {
   onDelete: () => void;
   onUploadImages: (files: File[]) => void;
   onDeleteImage: (fileId: string) => void;
+  /** 画像アップロードが使えない形態のとき true。 */
+  imageUploadDisabled?: boolean;
 }
 
 /** 選択中資産の詳細（属性・全期間の償却スケジュール・画像）。右 Drawer の中身として使う。 */
@@ -42,6 +44,7 @@ export const FixedAssetDetail = ({
   onDelete,
   onUploadImages,
   onDeleteImage,
+  imageUploadDisabled = false,
 }: FixedAssetDetailProps) => {
   const schedule = fixedAssetSchedule(asset);
   const meta: readonly { label: string; value: string }[] = [
@@ -63,6 +66,7 @@ export const FixedAssetDetail = ({
         busy={imagesBusy}
         onUpload={onUploadImages}
         onDelete={onDeleteImage}
+        uploadDisabled={imageUploadDisabled}
       />
 
       <Row justify="end" gap="sm">

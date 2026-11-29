@@ -14,6 +14,8 @@ import { useFixedAssetsData } from "./useFixedAssetsData";
 export interface FixedAssetPanelProps {
   /** 集計の対象年度（左上の年度切替から配られる）。 */
   year: number;
+  /** 画像アップロードが使えない形態（匿名・BYOK）のとき true。追加ボタンを無効化する。 */
+  imageUploadDisabled?: boolean;
 }
 
 type FormState = { kind: "create" } | { kind: "edit"; id: number } | null;
@@ -24,7 +26,7 @@ type FormState = { kind: "create" } | { kind: "edit"; id: number } | null;
  * 一覧は選択年度の対象資産が既定で、対象外の資産は「過去の資産も表示」トグルで広げる。
  * サマリはフィルタと連動せず、全資産を対象に年度ベースで集計する。
  */
-export const FixedAssetPanel = ({ year }: FixedAssetPanelProps) => {
+export const FixedAssetPanel = ({ year, imageUploadDisabled = false }: FixedAssetPanelProps) => {
   const {
     status,
     assets,
@@ -181,6 +183,7 @@ export const FixedAssetPanel = ({ year }: FixedAssetPanelProps) => {
             onDelete={() => void handleDelete(detailAsset)}
             onUploadImages={(files) => void handleUploadImages(detailAsset.id, files)}
             onDeleteImage={(fileId) => void handleDeleteImage(detailAsset.id, fileId)}
+            imageUploadDisabled={imageUploadDisabled}
           />
         ) : null}
       </Drawer>
