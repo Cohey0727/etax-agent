@@ -774,9 +774,11 @@ export interface FilingSubmissionHistoryEntry {
   created_at: string;
 }
 
-/** 無料プラン形態ごとの利用可否（/api/auth/me が返す）。 */
+/** プラン・使い方ごとの利用可否（/api/auth/me が返す）。 */
 export interface AccessCapabilities {
+  /** 画像アップロード（保存・添付）の可否。全プランで true。 */
   image_upload: boolean;
+  /** AI 機能（AI チャット・画像の自動判定）の可否。 */
   agent_chat: boolean;
 }
 
@@ -787,7 +789,7 @@ export interface AuthUser {
   totp_enabled?: boolean;
   /** 匿名ユーザー（登録なし利用）か */
   anonymous?: boolean;
-  /** 利用可否（形態ごとの制約の出し分け用） */
+  /** 利用可否（使い方ごとの制約の出し分け用） */
   capabilities?: AccessCapabilities;
 }
 
