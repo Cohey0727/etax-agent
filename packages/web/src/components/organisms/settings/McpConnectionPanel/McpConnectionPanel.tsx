@@ -2,8 +2,10 @@
  * McpConnectionPanel.tsx — MCP 接続セクション（MCP設定ページ）。
  *
  * エンドポイント URL の表示とコピー、接続手順、主要クライアント向けの
- * 設定スニペット（mcpServers 形式の JSON）、利用できるツールの一覧を出す。
- * ツール一覧はサーバーの /api/auth/mcp-info が正本（MCP_TOOLS の写し）。
+ * 設定スニペット、利用できるツールの一覧を出す。クライアントごとの
+ * スニペットと案内は utils/mcpClientGuide が正本（ダッシュボードの
+ * 接続ガイドと共通）。ツール一覧はサーバーの /api/auth/mcp-info が
+ * 正本（MCP_TOOLS の写し）。
  */
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -20,23 +22,10 @@ import {
 } from "@components/atoms";
 import { Tabs } from "@components/molecules";
 import { McpInfo, StatusMessage } from "@types";
-import { fetchMcpInfo } from "@utils";
+import { fetchMcpInfo, mcpClientGuides } from "@utils";
 import styles from "./McpConnectionPanel.css";
 
 type LoadState = "loading" | "anonymous" | "ready";
-
-/** クライアントごとのタブの名前と、設定スニペットを貼る場所の案内。スニペット自体は共通。 */
-const clientTabs = [
-  {
-    id: "claudeCode",
-    label: "Claude Code",
-    hint: "プロジェクト直下の .mcp.json（または ~/.claude.json）の mcpServers に追加します。コマンドなら: claude mcp add --transport http etax-agent <URL> --header \"Authorization: Bearer YOUR_API_KEY\"",
-  },
-  { id: "codex", label: "Codex", hint: "Codex の MCP 設定の mcpServers に追加します。" },
-  { id: "muse", label: "Muse", hint: "Muse の MCP 設定の mcpServers に追加します。" },
-] as const satisfies readonly { id: string; label: string; hint: string }[];
-
-type ClientId = (typeof clientTabs)[number]["id"];
 
 /** 読み込み中に代わりへ出すスケルトンの行数。 */
 const skeletonRows: readonly number[] = [1, 2, 3];
@@ -44,7 +33,7 @@ const skeletonRows: readonly number[] = [1, 2, 3];
 export const McpConnectionPanel = () => {
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [info, setInfo] = useState<McpInfo | null>(null);
-  const [clientId, setClientId] = useState<ClientId>("claudeCode");
+  const [clientId, setClientId] = useState<string>("claudeCode");
   const [message, setMessage] = useState<StatusMessage | null>(null);
 
   const reload = useCallback(async () => {
@@ -62,8 +51,8 @@ export const McpConnectionPanel = () => {
   }, [reload]);
 
   const endpoint = info ? `${window.location.origin}${info.endpoint_path}` : "";
-  const client = clientTabs.find((tab) => tab.id === clientId) ?? clientTabs[0];
-  const snippet = buildSnippetJson(endpoint);
+  const client = mcpClientGuides.find((guide) => guide.id === clientId) ?? mcpClientGuides[0];
+  const snippet = client.buildSnippet(endpoint);
 
   const handleCopy = async (text: string, doneText: string) => {
     try {
@@ -127,7 +116,7 @@ export const McpConnectionPanel = () => {
               <Text variant="caption">3. クライアントを再起動すると、ツールが使えるようになります。</Text>
             </Col>
             <Col gap="sm">
-              <Tabs items={clientTabs} activeId={clientId} onChange={setClientId} />
+              <Tabs items={mcpClientGuides} activeId={clientId} onChange={setClientId} />
               <pre className={styles.codeBlock}>{snippet}</pre>
               <Row gap="sm" align="center">
                 <Button
@@ -178,20 +167,3 @@ export const McpConnectionPanel = () => {
     </Card>
   );
 };
-
-/** mcpServers 形式の設定スニペット。YOUR_API_KEY を発行したキーに差し替えて使う。 */
-function buildSnippetJson(endpoint: string): string {
-  return JSON.stringify(
-    {
-      mcpServers: {
-        "etax-agent": {
-          type: "http",
-          url: endpoint,
-          headers: { Authorization: "Bearer YOUR_API_KEY" },
-        },
-      },
-    },
-    null,
-    2,
-  );
-}
