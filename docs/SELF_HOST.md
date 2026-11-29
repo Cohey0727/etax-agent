@@ -8,10 +8,11 @@ eTaxAgent を自分の環境に無料で立てるための手順書です。
 ## セルフホスト版の仕様
 
 - 利用料は無料です（本リポジトリのライセンスに従います）。
-- **e-Tax 連携（XTX・申告書 PDF の出力）は利用できません。**
-  セルフホスト構成では `ETAX_DEPLOYMENT_MODE=selfhost` を設定し、
-  サーバー側で e-Tax 連携の API / MCP ツールを無効化します。
-  帳簿・集計・計算・CSV 取込・AI チャット・MCP 連携は利用できます。
+- 帳簿・集計・計算・CSV 取込・画像アップロード・AI チャット・MCP 連携に加え、
+  申告データ（XTX）・申告書 PDF の生成も利用できます。
+- e-Tax への直接送信連携は、公式サービス側の仕組みを使う機能のため、
+  セルフホストでは事実上利用できません。生成した申告データは
+  e-Tax ソフト（WEB版）等に取り込んで提出してください。
 - AI 機能（対話エージェント・領収書の読み取り・CSV の AI マッピング）には、
   利用者自身の LLM API キー（OpenRouter 等）が必要です。キーが無くても
   集計・計算・CSV 取込（ヒューリスティクス判定）は動作します。
@@ -45,9 +46,6 @@ POSTGRES_PASSWORD=<英数字のみの任意のパスワード>
 `packages/server/.env`:
 
 ```dotenv
-# セルフホスト構成の明示（e-Tax 連携を無効化する）
-ETAX_DEPLOYMENT_MODE=selfhost
-
 # 機微項目（マイナンバー等）の保存時暗号化キー（Base64 の 32 バイト）
 ETAX_ENCRYPTION_KEY=<次のコマンドで生成した値>
 
@@ -65,8 +63,7 @@ openssl rand -base64 32
 認証について: セルフホストは単一ユーザー運用が前提で、既定では
 ログインなしで使えます（`ETAX_AUTH_MODE` は設定しません）。
 複数人で使う場合は `ETAX_AUTH_MODE=required` と `ETAX_PUBLIC_URL` を
-設定してください（その場合も `ETAX_DEPLOYMENT_MODE=selfhost` は
-維持してください。e-Tax 連携は引き続き無効です）。
+設定してください。
 
 オブジェクトストレージ（Garage）は任意です。未設定ではアップロード
 ファイルはローカルフォルダ（`packages/server/data`）に保存されます。
@@ -90,14 +87,6 @@ curl http://127.0.0.1:43107/api/health
 
 `{"ok":true,...}` が返れば起動しています。ブラウザで
 `http://127.0.0.1:43107/` を開くと画面が表示されます。
-
-e-Tax 連携が無効であることも確認できます（403 が正しい応答です）:
-
-```bash
-curl -X POST http://127.0.0.1:43107/api/etax/export-xtx \
-  -H 'Content-Type: application/json' -d '{"year":2026}'
-# → {"error":"e-Tax連携はセルフホストでは利用できません"}（403）
-```
 
 ### 5. AI 機能を使う場合
 
