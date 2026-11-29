@@ -17,12 +17,25 @@ export const LoginRequestSchema = z
   })
   .openapi("LoginRequest");
 
+/** 無料プラン形態ごとの利用可否（画面の出し分け用。API 側でも同じ判定でゲートする）。 */
+export const AccessCapabilitiesSchema = z
+  .object({
+    image_upload: z.boolean(),
+    agent_chat: z.boolean(),
+    etax_linkage: z.boolean(),
+  })
+  .openapi("AccessCapabilities");
+
 export const AuthSessionResponseSchema = z
   .object({
     user: z.object({
       id: z.number(),
       email: z.string(),
       totp_enabled: z.boolean().optional(),
+      /** 匿名ユーザー（登録なし利用）か */
+      anonymous: z.boolean().optional(),
+      /** 利用可否（/api/auth/me が返す） */
+      capabilities: AccessCapabilitiesSchema.optional(),
     }),
     /** セッショントークン（Cookie にも同じ値を設定する） */
     token: z.string(),
@@ -97,6 +110,8 @@ export const AuthConfigResponseSchema = z
       passkey: z.boolean(),
       google: z.boolean(),
       github: z.boolean(),
+      /** 登録なしの匿名利用（無料）ができるか */
+      anonymous: z.boolean(),
     }),
   })
   .openapi("AuthConfigResponse");

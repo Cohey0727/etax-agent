@@ -33,6 +33,8 @@ export const authConfigHandler: RouteHandler<typeof authConfigRoute> = (c) => {
       passkey: false,
       google: oauthConfigured("google"),
       github: oauthConfigured("github"),
+      // 匿名利用はログインが必須の運用（SaaS）でのみ意味を持つ
+      anonymous: authRequired(),
     },
   });
 };

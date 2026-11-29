@@ -29,6 +29,7 @@ import {
   normalizeExpandedIncomeInput,
 } from "@etax/shared";
 import { Db, getDb } from "../../lib/db";
+import { agentChatDenialReason, etaxLinkageDenialReason } from "../../lib/accessProfile";
 import { databaseUnavailableMessage } from "../../lib/errors";
 import { TransactionRow } from "../../repositories/schema";
 import { emptyTaxpayerProfile } from "../../repositories/taxpayerRepository";
@@ -93,6 +94,21 @@ export function requireDb(): Db {
   const db = getDb();
   if (!db) throw new Error(databaseUnavailableMessage);
   return db;
+}
+
+/**
+ * e-Tax 連携ツール（XTX・申告書 PDF の出力）の可否を検査する。
+ * セルフホストと匿名利用では連携を提供しない（無料プランの制約）。
+ */
+export function assertEtaxLinkageAllowed(): void {
+  const reason = etaxLinkageDenialReason();
+  if (reason) throw new Error(reason);
+}
+
+/** AI チャットツールの可否を検査する。匿名利用では提供しない。 */
+export function assertAgentChatAllowed(): void {
+  const reason = agentChatDenialReason();
+  if (reason) throw new Error(reason);
 }
 
 /** DB行を shared の取引形式へ変換する（year は割り当て年度）。 */

@@ -61,6 +61,12 @@ import { publicBaseUrl } from "./lib/publicUrl";
 import { defaultValidationHook } from "./lib/validationHook";
 import { MAX_UPLOAD_BYTES } from "./lib/uploadTypes";
 import { billingEnabled } from "./gateways/stripeGateway";
+import {
+  agentChatDenialReason,
+  etaxLinkageDenialReason,
+  resolveCapabilities,
+} from "./lib/accessProfile";
+import { currentUserIsAnonymous } from "./lib/tenantContext";
 import { StorageError, StorageObjectNotFoundError } from "./gateways/storageGateway";
 import { hasActivePlan } from "./repositories/subscriptionRepository";
 import { authRequired, runWithTenant } from "./lib/tenantContext";
@@ -206,10 +212,55 @@ async function authMiddleware(
       403,
     );
   }
-  return runWithTenant(credential.userId, () => next());
+  return runWithTenant(credential.userId, () => next(), { anonymous: credential.anonymous });
 }
 app.use("/api/*", authMiddleware);
 app.use("/mcp", authMiddleware);
+
+/**
+ * 無料プランの制約ゲート: 形態ごとの利用可否（lib/accessProfile）を
+ * API レベルで効かせる。e-Tax 連携はセルフホスト・匿名では不可、
+ * AI チャットは匿名では不可、画像アップロードは匿名とトークン
+ * 持ち込み（BYOK）ティアでは不可。画面側の出し分けは補助で、
+ * 制約の実効はここで担保する。
+ */
+async function capabilityGateMiddleware(
+  c: Context,
+  next: Next,
+): Promise<Response | void> {
+  const path = c.req.path;
+  if (path.startsWith("/api/etax/")) {
+    const reason = etaxLinkageDenialReason();
+    if (reason) return c.json({ error: reason }, 403);
+    return next();
+  }
+  if (path === "/api/agent/chat") {
+    const reason = agentChatDenialReason();
+    if (reason) return c.json({ error: reason }, 403);
+    return next();
+  }
+  const uploadPath =
+    path === "/api/files/presign-upload" ||
+    path.startsWith("/api/files/content/") ||
+    path === "/api/receipts/analyze";
+  if (!uploadPath || c.req.method === "GET") return next();
+  const capabilities = await resolveCapabilities(getDb());
+  if (capabilities.imageUpload) return next();
+  // 画像が使えない形態でも、受信通知 PDF は画像ではないため通す
+  // （匿名はアップロード自体を全面禁止するので対象外）。
+  if (!currentUserIsAnonymous()) {
+    if (path === "/api/files/presign-upload") {
+      const body = (await c.req.json().catch(() => null)) as { purpose?: unknown } | null;
+      if (body?.purpose === "filing_receipt") return next();
+    }
+    if (path.startsWith("/api/files/content/filing-receipts/")) return next();
+  }
+  return c.json(
+    { error: "画像アップロードは現在のご利用形態（無料プラン）では利用できません" },
+    403,
+  );
+}
+app.use("/api/*", capabilityGateMiddleware);
 
 /**
  * プランゲート: SaaS モード（認証必須＋課金有効）のときだけ、XTX 出力などの

@@ -10,7 +10,12 @@ import { getCookie, setCookie } from "hono/cookie";
 import { HTTPException } from "hono/http-exception";
 import { Db, getDb } from "../lib/db";
 import { isSecureDeployment } from "../lib/publicUrl";
-import { createSession, resolveApiKeyUserId, resolveSessionUserId } from "../repositories/userRepository";
+import {
+  createSession,
+  getUserById,
+  resolveApiKeyUserId,
+  resolveSessionUserId,
+} from "../repositories/userRepository";
 
 export const SESSION_COOKIE = "etax_session";
 
@@ -41,6 +46,8 @@ export type CredentialKind = "session" | "apiKey";
 export interface RequestCredential {
   userId: number;
   kind: CredentialKind;
+  /** 匿名ユーザーか（無料プランの制約判定に使う）。 */
+  anonymous: boolean;
 }
 
 /** リクエストの資格情報からユーザーIDと資格情報の種類を解決する。無ければ undefined。 */
@@ -57,7 +64,9 @@ export async function resolveRequestCredential(
   const kind: CredentialKind = token.startsWith("etax_") ? "apiKey" : "session";
   const userId =
     kind === "apiKey" ? await resolveApiKeyUserId(db, token) : await resolveSessionUserId(db, token);
-  return userId === undefined ? undefined : { userId, kind };
+  if (userId === undefined) return undefined;
+  const user = await getUserById(db, userId);
+  return { userId, kind, anonymous: user?.isAnonymous ?? false };
 }
 
 /**

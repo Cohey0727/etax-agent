@@ -6,6 +6,7 @@ import { createRoute, RouteHandler } from "@hono/zod-openapi";
 import { eq } from "drizzle-orm";
 import { deleteCookie } from "hono/cookie";
 import { HTTPException } from "hono/http-exception";
+import { resolveCapabilities } from "../lib/accessProfile";
 import { issueChallenge } from "../lib/loginChallenge";
 import { publicBaseUrl } from "../lib/publicUrl";
 import { enforceAccountRateLimit } from "../lib/rateLimit";
@@ -83,7 +84,10 @@ export const registerHandler: RouteHandler<typeof registerRoute> = async (c) => 
   }
   const user = await createUser(db, email, password);
   const token = await issueSession(c, db, user.id);
-  return c.json({ user: { id: user.id, email: user.email, totp_enabled: false }, token });
+  return c.json({
+    user: { id: user.id, email: user.email, totp_enabled: false, anonymous: false },
+    token,
+  });
 };
 
 /** 同じメールアドレスへのログイン試行の上限（接続元 IP を変えた総当たりを止める）。 */
@@ -139,7 +143,12 @@ export const loginHandler: RouteHandler<typeof loginRoute> = async (c) => {
   }
   const token = await issueSession(c, db, user.id);
   return c.json({
-    user: { id: user.id, email: user.email, totp_enabled: user.totpEnabled },
+    user: {
+      id: user.id,
+      email: user.email,
+      totp_enabled: user.totpEnabled,
+      anonymous: user.isAnonymous,
+    },
     token,
   });
 };
@@ -182,7 +191,18 @@ export const meHandler: RouteHandler<typeof meRoute> = async (c) => {
   }
   const [user] = await db.select().from(usersTable).where(eq(usersTable.id, userId));
   if (!user) throw new HTTPException(401, { message: "ログインしていません" });
+  const capabilities = await resolveCapabilities(db);
   return c.json({
-    user: { id: user.id, email: user.email, totp_enabled: user.totpEnabled },
+    user: {
+      id: user.id,
+      email: user.email,
+      totp_enabled: user.totpEnabled,
+      anonymous: user.isAnonymous,
+      capabilities: {
+        image_upload: capabilities.imageUpload,
+        agent_chat: capabilities.agentChat,
+        etax_linkage: capabilities.etaxLinkage,
+      },
+    },
   });
 };
