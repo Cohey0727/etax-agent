@@ -778,7 +778,6 @@ export interface FilingSubmissionHistoryEntry {
 export interface AccessCapabilities {
   image_upload: boolean;
   agent_chat: boolean;
-  etax_linkage: boolean;
 }
 
 /** ログインユーザー（/api/auth/me・ログイン応答）。 */

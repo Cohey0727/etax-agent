@@ -201,7 +201,6 @@ export const meHandler: RouteHandler<typeof meRoute> = async (c) => {
       capabilities: {
         image_upload: capabilities.imageUpload,
         agent_chat: capabilities.agentChat,
-        etax_linkage: capabilities.etaxLinkage,
       },
     },
   });

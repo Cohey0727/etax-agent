@@ -37,7 +37,6 @@ import {
   McpToolModule,
   McpToolResult,
   assertAgentChatAllowed,
-  assertEtaxLinkageAllowed,
   filingTypeProperty,
   realEstateScaleProperty,
   requireDb,
@@ -218,9 +217,8 @@ export async function dispatchMcpTool(
   args: Record<string, unknown>,
 ): Promise<McpToolResult> {
   try {
-    // 無料プランの制約（REST の capabilityGate と対応）: e-Tax 連携ツールは
-    // セルフホスト・匿名では不可、AI チャットは匿名では不可。
-    if (PLAN_GATED_TOOLS.has(name)) assertEtaxLinkageAllowed();
+    // 無料プランの制約（REST の capabilityGate と対応）: AI チャットは
+    // 匿名では不可。
     if (name === "agent_chat") assertAgentChatAllowed();
     // 画像を扱うツールは、画像アップロード不可の形態（匿名・BYOK）では不可。
     if (IMAGE_TOOLS.has(name)) {

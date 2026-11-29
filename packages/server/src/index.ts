@@ -63,7 +63,6 @@ import { MAX_UPLOAD_BYTES } from "./lib/uploadTypes";
 import { billingEnabled } from "./gateways/stripeGateway";
 import {
   agentChatDenialReason,
-  etaxLinkageDenialReason,
   resolveCapabilities,
 } from "./lib/accessProfile";
 import { currentUserIsAnonymous } from "./lib/tenantContext";
@@ -219,21 +218,15 @@ app.use("/mcp", authMiddleware);
 
 /**
  * 無料プランの制約ゲート: 形態ごとの利用可否（lib/accessProfile）を
- * API レベルで効かせる。e-Tax 連携はセルフホスト・匿名では不可、
- * AI チャットは匿名では不可、画像アップロードは匿名とトークン
- * 持ち込み（BYOK）ティアでは不可。画面側の出し分けは補助で、
- * 制約の実効はここで担保する。
+ * API レベルで効かせる。AI チャットは匿名では不可、画像アップロードは
+ * 匿名とトークン持ち込み（BYOK）ティアでは不可。画面側の出し分けは
+ * 補助で、制約の実効はここで担保する。
  */
 async function capabilityGateMiddleware(
   c: Context,
   next: Next,
 ): Promise<Response | void> {
   const path = c.req.path;
-  if (path.startsWith("/api/etax/")) {
-    const reason = etaxLinkageDenialReason();
-    if (reason) return c.json({ error: reason }, 403);
-    return next();
-  }
   if (path === "/api/agent/chat") {
     const reason = agentChatDenialReason();
     if (reason) return c.json({ error: reason }, 403);

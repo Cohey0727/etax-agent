@@ -22,7 +22,6 @@ export const AccessCapabilitiesSchema = z
   .object({
     image_upload: z.boolean(),
     agent_chat: z.boolean(),
-    etax_linkage: z.boolean(),
   })
   .openapi("AccessCapabilities");
 
