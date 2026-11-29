@@ -1,8 +1,10 @@
 /**
- * freePlan.test.ts — 無料プラン3形態（セルフホスト／匿名／BYOK）の検証。
+ * freePlan.test.ts — プラン（セルフホスト／無料／Pro）と機能（匿名利用／
+ * トークン持ち込み）の検証。
  *
- * - 匿名: 発行フロー、AIチャット・画像の API ゲート、XTX 生成と MCP は利用可能
- * - BYOK: 設定の保存（暗号化）と読み戻し、画像ゲート、キー解決の優先順位
+ * - 匿名: 発行フロー、AI 機能（チャット・画像の自動判定）の API ゲート、
+ *   画像アップロード・XTX 生成・MCP は利用可能
+ * - BYOK: 設定の保存（暗号化）と読み戻し、キー解決の優先順位、画像は利用可能
  * - セルフホスト: XTX の生成と画像アップロードが利用可能
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
@@ -49,21 +51,27 @@ beforeAll(async () => {
 
 async function req(
   path: string,
-  init: { method?: string; json?: unknown; token?: string } = {},
+  init: { method?: string; json?: unknown; token?: string; body?: Uint8Array; contentType?: string } = {},
 ): Promise<{ status: number; body: Record<string, unknown> }> {
   const headers: Record<string, string> = {};
   if (init.json !== undefined) headers["Content-Type"] = "application/json";
+  if (init.contentType) headers["Content-Type"] = init.contentType;
   if (init.token) headers["Authorization"] = `Bearer ${init.token}`;
   const res = await appFetch(
     new Request(`http://localhost${path}`, {
       method: init.method ?? "GET",
       headers,
-      body: init.json !== undefined ? JSON.stringify(init.json) : undefined,
+      body: init.json !== undefined ? JSON.stringify(init.json) : init.body,
     }),
   );
   const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
   return { status: res.status, body };
 }
+
+/** 1x1 PNG（画像アップロードの検証用）。 */
+const PNG_BASE64 =
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=";
+const PNG_BYTES = new Uint8Array(Buffer.from(PNG_BASE64, "base64"));
 
 /** XTX 生成の検証に使う納税者情報（ダミー値）。 */
 const TAXPAYER = {
@@ -105,13 +113,13 @@ async function startAnonymous(): Promise<string> {
   const user = r.body["user"] as Record<string, unknown>;
   expect(user["anonymous"]).toBe(true);
   const capabilities = user["capabilities"] as Record<string, unknown>;
-  expect(capabilities["image_upload"]).toBe(false);
+  expect(capabilities["image_upload"]).toBe(true);
   expect(capabilities["agent_chat"]).toBe(false);
   return r.body["token"] as string;
 }
 
 describe("匿名利用", () => {
-  test("匿名ユーザーは AIチャット・画像が API で拒否され、XTX 生成と通常 API は使える", async () => {
+  test("匿名ユーザーは AI 機能が API で拒否され、画像アップロード・XTX 生成と通常 API は使える", async () => {
     const token = await startAnonymous();
 
     const chat = await req("/api/agent/chat", {
@@ -129,6 +137,24 @@ describe("匿名利用", () => {
     expect(etax.status).toBe(200);
     expect(String(etax.body["xtx"])).toContain("<?xml");
 
+    // 画像アップロード（保存）は匿名でも使える
+    const presign = await req("/api/files/presign-upload", {
+      method: "POST",
+      token,
+      json: { contentType: "image/png" },
+    });
+    expect(presign.status).toBe(200);
+    const uploadUrl = presign.body["uploadUrl"] as string;
+    expect(uploadUrl).toContain(`receipts/${presign.body["fileId"] as string}`);
+    const put = await req(uploadUrl, {
+      method: "PUT",
+      token,
+      body: PNG_BYTES,
+      contentType: "image/png",
+    });
+    expect(put.status).toBe(200);
+
+    // 画像の自動判定（AI）は匿名では拒否される
     const analyze = await req("/api/receipts/analyze", {
       method: "POST",
       token,
@@ -156,6 +182,62 @@ describe("匿名利用", () => {
       anonymous: true,
     });
     expect(chat.isError).toBe(true);
+
+    // 画像のアップロード・添付は匿名でも使える
+    const uploaded = await runWithTenant(
+      anon.id,
+      () =>
+        dispatchMcpTool("upload_receipt", {
+          content_base64: PNG_BASE64,
+          content_type: "image/png",
+        }),
+      { anonymous: true },
+    );
+    expect(uploaded.isError ?? false).toBe(false);
+    expect(uploaded.content[0]?.text).toContain("file_id");
+
+    const asset = await runWithTenant(
+      anon.id,
+      () =>
+        dispatchMcpTool("register_fixed_asset", {
+          name: "テスト資産",
+          acquisition_date: "2025-04-01",
+          cost: 100_000,
+          useful_life_years: 4,
+        }),
+      { anonymous: true },
+    );
+    expect(asset.isError ?? false).toBe(false);
+    const assetParsed = JSON.parse(asset.content[0]?.text ?? "{}") as {
+      id?: number;
+      asset?: { id?: number };
+    };
+    const assetId = assetParsed.id ?? assetParsed.asset?.id;
+    expect(assetId).toBeGreaterThan(0);
+    const attached = await runWithTenant(
+      anon.id,
+      () =>
+        dispatchMcpTool("attach_fixed_asset_image", {
+          asset_id: assetId,
+          content_base64: PNG_BASE64,
+          content_type: "image/png",
+        }),
+      { anonymous: true },
+    );
+    expect(attached.isError ?? false).toBe(false);
+
+    // 画像の自動判定（AI）は匿名では拒否される
+    const analyzed = await runWithTenant(
+      anon.id,
+      () =>
+        dispatchMcpTool("analyze_receipt", {
+          image_base64: PNG_BASE64,
+          mime_type: "image/png",
+        }),
+      { anonymous: true },
+    );
+    expect(analyzed.isError).toBe(true);
+    expect(analyzed.content[0]?.text).toContain("自動判定");
 
     const added = await runWithTenant(
       anon.id,
@@ -222,7 +304,7 @@ describe("BYOK（トークン持ち込み）", () => {
     expect(fromSaved.apiKey).toBe("saved-key");
   });
 
-  test("SaaS で自分のキーを使うユーザーは画像アップロードが拒否される", async () => {
+  test("SaaS で自分のキーを使うユーザーも画像アップロードは使える（自動判定のゲート対象外）", async () => {
     process.env.ETAX_AUTH_MODE = "required";
     process.env.STRIPE_SECRET_KEY = "sk_test_dummy";
     process.env.STRIPE_PRICE_ID = "price_dummy";
@@ -230,11 +312,18 @@ describe("BYOK（トークン持ち込み）", () => {
     const user = await createUser(db, "free-plan-byok-gate@example.com", "password-123");
     await saveAgentSettings(db, { apiKey: "sk-or-own-key" }, user.id);
 
-    const analyze = await runWithTenant(user.id, () =>
-      dispatchMcpTool("analyze_receipt", { imageData: "aGVsbG8=", mimeType: "image/png" }),
+    const capabilities = await runWithTenant(user.id, () => resolveCapabilities(db));
+    expect(capabilities.imageUpload).toBe(true);
+    expect(capabilities.agentChat).toBe(true);
+
+    const uploaded = await runWithTenant(user.id, () =>
+      dispatchMcpTool("upload_receipt", {
+        content_base64: PNG_BASE64,
+        content_type: "image/png",
+      }),
     );
-    expect(analyze.isError).toBe(true);
-    expect(analyze.content[0]?.text).toContain("画像");
+    expect(uploaded.isError ?? false).toBe(false);
+    expect(uploaded.content[0]?.text).toContain("file_id");
   });
 });
 
