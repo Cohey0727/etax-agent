@@ -326,7 +326,7 @@ export const usersTable = pgTable("users", {
   emailVerified: boolean("email_verified").notNull().default(true),
   /**
    * 匿名ユーザー（登録なしの無料利用）か。匿名ユーザーはメールアドレスを
-   * 持たず（内部識別子を入れる）、画像アップロード・AIチャット・e-Tax連携が
+   * 持たず（内部識別子を入れる）、AI 機能（AIチャット・画像の自動判定）が
    * 使えない。データは通常ユーザーと同じくこの行に紐付けて保持する。
    */
   isAnonymous: boolean("is_anonymous").notNull().default(false),

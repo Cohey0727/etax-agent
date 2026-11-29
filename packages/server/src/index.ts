@@ -63,9 +63,8 @@ import { MAX_UPLOAD_BYTES } from "./lib/uploadTypes";
 import { billingEnabled } from "./gateways/stripeGateway";
 import {
   agentChatDenialReason,
-  resolveCapabilities,
+  imageAnalysisDenialReason,
 } from "./lib/accessProfile";
-import { currentUserIsAnonymous } from "./lib/tenantContext";
 import { StorageError, StorageObjectNotFoundError } from "./gateways/storageGateway";
 import { hasActivePlan } from "./repositories/subscriptionRepository";
 import { authRequired, runWithTenant } from "./lib/tenantContext";
@@ -217,10 +216,10 @@ app.use("/api/*", authMiddleware);
 app.use("/mcp", authMiddleware);
 
 /**
- * 無料プランの制約ゲート: 形態ごとの利用可否（lib/accessProfile）を
- * API レベルで効かせる。AI チャットは匿名では不可、画像アップロードは
- * 匿名とトークン持ち込み（BYOK）ティアでは不可。画面側の出し分けは
- * 補助で、制約の実効はここで担保する。
+ * AI 機能の制約ゲート: AI チャットと画像の自動判定（lib/accessProfile）を
+ * API レベルで効かせる。どちらも匿名では不可。画像アップロード（保存・
+ * 添付）自体は全プランで可能なため、ファイル系の受け口はここでは止めない。
+ * 画面側の出し分けは補助で、制約の実効はここで担保する。
  */
 async function capabilityGateMiddleware(
   c: Context,
@@ -230,28 +229,12 @@ async function capabilityGateMiddleware(
   if (path === "/api/agent/chat") {
     const reason = agentChatDenialReason();
     if (reason) return c.json({ error: reason }, 403);
-    return next();
   }
-  const uploadPath =
-    path === "/api/files/presign-upload" ||
-    path.startsWith("/api/files/content/") ||
-    path === "/api/receipts/analyze";
-  if (!uploadPath || c.req.method === "GET") return next();
-  const capabilities = await resolveCapabilities(getDb());
-  if (capabilities.imageUpload) return next();
-  // 画像が使えない形態でも、受信通知 PDF は画像ではないため通す
-  // （匿名はアップロード自体を全面禁止するので対象外）。
-  if (!currentUserIsAnonymous()) {
-    if (path === "/api/files/presign-upload") {
-      const body = (await c.req.json().catch(() => null)) as { purpose?: unknown } | null;
-      if (body?.purpose === "filing_receipt") return next();
-    }
-    if (path.startsWith("/api/files/content/filing-receipts/")) return next();
+  if (path === "/api/receipts/analyze") {
+    const reason = imageAnalysisDenialReason();
+    if (reason) return c.json({ error: reason }, 403);
   }
-  return c.json(
-    { error: "画像アップロードは現在のご利用形態（無料プラン）では利用できません" },
-    403,
-  );
+  return next();
 }
 app.use("/api/*", capabilityGateMiddleware);
 

@@ -29,7 +29,7 @@ import {
   normalizeExpandedIncomeInput,
 } from "@etax/shared";
 import { Db, getDb } from "../../lib/db";
-import { agentChatDenialReason } from "../../lib/accessProfile";
+import { agentChatDenialReason, imageAnalysisDenialReason } from "../../lib/accessProfile";
 import { databaseUnavailableMessage } from "../../lib/errors";
 import { TransactionRow } from "../../repositories/schema";
 import { emptyTaxpayerProfile } from "../../repositories/taxpayerRepository";
@@ -99,6 +99,12 @@ export function requireDb(): Db {
 /** AI チャットツールの可否を検査する。匿名利用では提供しない。 */
 export function assertAgentChatAllowed(): void {
   const reason = agentChatDenialReason();
+  if (reason) throw new Error(reason);
+}
+
+/** 画像の自動判定（AI 読み取り・科目判定）が使えるかを検証する。 */
+export function assertImageAnalysisAllowed(): void {
+  const reason = imageAnalysisDenialReason();
   if (reason) throw new Error(reason);
 }
 

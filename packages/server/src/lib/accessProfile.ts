@@ -1,69 +1,54 @@
 /**
- * accessProfile.ts — 無料プラン形態ごとの利用可否（capabilities）の判定（lib）。
+ * accessProfile.ts — プラン・使い方ごとの利用可否（capabilities）の判定（lib）。
  *
- * 形態と制約（LP で公開している約束）:
- *   - セルフホスト: 自分の環境で動かすため、制約は無い（画像アップロードも可）。
- *   - 匿名ユーザー: 画像アップロード不可・AI チャット不可。MCP は利用可能。
- *   - トークン持ち込み（BYOK）: 自分の API キーを保存して使う無料利用。
- *     画像アップロード不可（AI チャットは可）。
+ * 制約（LP で公開している内容）:
+ *   - 画像アップロードは全プランで利用できる（セルフホスト／無料／Pro、
+ *     匿名利用でも可）。保存・添付そのものは制限しない。
+ *   - AI 機能（AI チャット・画像の自動判定）は Pro では標準で使える。
+ *     セルフホストと無料プランでは、トークン持ち込み（自分の API キーを
+ *     登録する機能）で有効になる。
+ *   - 匿名ユーザー: AI 機能は使えない（AI チャット不可・画像の自動判定
+ *     不可）。画像アップロードと MCP は利用可能。
  *
- * XTX・申告書 PDF の生成と出力は、どの形態でも利用できる。
- *
- * BYOK ティアの定義: SaaS 運用（認証必須＋課金有効）で、サーバー保存の
- * 自前 API キーがあり、有効な有料プランが無いユーザー。キーを保存して
- * いない無料ユーザーや有料プランのユーザーには画像制限はかからない。
+ * XTX・申告書 PDF の生成と出力は、どのプランでも利用できる。
  */
-import { billingEnabled } from "../gateways/stripeGateway";
 import { Db } from "./db";
-import { authRequired, currentUserIsAnonymous, currentUserId } from "./tenantContext";
-import { hasSavedAgentApiKey } from "../repositories/agentSettingsRepository";
-import { hasActivePlan } from "../repositories/subscriptionRepository";
+import { currentUserIsAnonymous } from "./tenantContext";
 
 /** 利用可否の一式。画面の出し分けと API のゲートが同じ判定を使う。 */
 export interface AccessCapabilities {
-  /** 画像（領収書・固定資産）のアップロードと画像解析ができるか。 */
+  /** 画像（領収書・固定資産）のアップロード・保存・添付ができるか。全プラン可。 */
   imageUpload: boolean;
-  /** AI チャット（対話エージェント）が使えるか。 */
+  /** AI 機能（AI チャット・画像の自動判定）が使えるか。 */
   agentChat: boolean;
 }
 
-/**
- * DB を見ない範囲の capabilities（匿名かどうかだけ）。
- * 画像可否の BYOK 判定は DB が必要なため、ここでは制限なしとして返し、
- * 厳密な判定は resolveCapabilities（非同期）を使う。
- */
+/** 現在のテナントの capabilities。 */
 export function baseCapabilities(): AccessCapabilities {
   const anonymous = currentUserIsAnonymous();
   return {
-    imageUpload: !anonymous,
+    imageUpload: true,
     agentChat: !anonymous,
   };
 }
 
-/**
- * 現在のテナントが BYOK ティア（画像制限の対象）か。
- * DB が無い・認証オフ・課金無効の環境では常に対象外。
- */
-export async function currentUserIsByokTier(db: Db | null): Promise<boolean> {
-  if (!db || !authRequired() || !billingEnabled()) return false;
-  if (currentUserId() === undefined || currentUserIsAnonymous()) return false;
-  if (!(await hasSavedAgentApiKey(db))) return false;
-  return !(await hasActivePlan(db));
-}
-
-/** 現在のテナントの capabilities（BYOK ティアの画像制限まで含む厳密な判定）。 */
-export async function resolveCapabilities(db: Db | null): Promise<AccessCapabilities> {
-  const base = baseCapabilities();
-  if (base.imageUpload && (await currentUserIsByokTier(db))) {
-    return { ...base, imageUpload: false };
-  }
-  return base;
+/** 現在のテナントの capabilities（非同期の呼び出し口。判定は baseCapabilities と同じ）。 */
+export async function resolveCapabilities(_db: Db | null): Promise<AccessCapabilities> {
+  return baseCapabilities();
 }
 
 /** AI チャットが使えない理由。使える場合は null。 */
 export function agentChatDenialReason(): string | null {
   if (currentUserIsAnonymous()) {
     return "AIチャットは匿名利用では利用できません。アカウント登録後にご利用ください";
+  }
+  return null;
+}
+
+/** 画像の自動判定（AI 読み取り・科目判定）が使えない理由。使える場合は null。 */
+export function imageAnalysisDenialReason(): string | null {
+  if (currentUserIsAnonymous()) {
+    return "画像の自動判定は匿名利用では利用できません。アカウント登録後にご利用ください";
   }
   return null;
 }

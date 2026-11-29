@@ -12,8 +12,6 @@
 import { xtxSupportedYears } from "@etax/shared";
 import { DrizzleQueryError } from "drizzle-orm/errors";
 import { billingEnabled } from "../../gateways/stripeGateway";
-import { resolveCapabilities } from "../../lib/accessProfile";
-import { getDb } from "../../lib/db";
 import { errorMessage } from "../../lib/errors";
 import { authRequired } from "../../lib/tenantContext";
 import { hasActivePlan } from "../../repositories/subscriptionRepository";
@@ -37,6 +35,7 @@ import {
   McpToolModule,
   McpToolResult,
   assertAgentChatAllowed,
+  assertImageAnalysisAllowed,
   filingTypeProperty,
   realEstateScaleProperty,
   requireDb,
@@ -189,13 +188,6 @@ const PLAN_GATED_TOOLS: ReadonlySet<string> = new Set([
   "export_domicile_change_pdf",
 ]);
 
-/** 画像のアップロード・解析を行う MCP ツール（画像不可の形態では遮断する）。 */
-const IMAGE_TOOLS: ReadonlySet<string> = new Set([
-  "upload_receipt",
-  "analyze_receipt",
-  "attach_fixed_asset_image",
-]);
-
 /**
  * プランゲート（REST 側 planGateMiddleware と同じ条件）。
  * SaaS モード（認証必須＋課金有効）のときだけ、/api/etax/* に対応する
@@ -217,16 +209,11 @@ export async function dispatchMcpTool(
   args: Record<string, unknown>,
 ): Promise<McpToolResult> {
   try {
-    // 無料プランの制約（REST の capabilityGate と対応）: AI チャットは
-    // 匿名では不可。
+    // AI 機能の制約（REST の capabilityGate と対応）: AI チャットと画像の
+    // 自動判定は匿名では不可。画像のアップロード・添付そのもの
+    // （upload_receipt / attach_fixed_asset_image）は全プランで可能。
     if (name === "agent_chat") assertAgentChatAllowed();
-    // 画像を扱うツールは、画像アップロード不可の形態（匿名・BYOK）では不可。
-    if (IMAGE_TOOLS.has(name)) {
-      const capabilities = await resolveCapabilities(getDb());
-      if (!capabilities.imageUpload) {
-        throw new Error("画像アップロードは現在のご利用形態（無料プラン）では利用できません");
-      }
-    }
+    if (name === "analyze_receipt") assertImageAnalysisAllowed();
     await assertPlanForGatedTool(name);
     switch (name) {
       case "export_xtx": {

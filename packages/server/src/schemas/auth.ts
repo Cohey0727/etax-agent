@@ -17,7 +17,7 @@ export const LoginRequestSchema = z
   })
   .openapi("LoginRequest");
 
-/** 無料プラン形態ごとの利用可否（画面の出し分け用。API 側でも同じ判定でゲートする）。 */
+/** プラン・使い方ごとの利用可否（画面の出し分け用。API 側でも同じ判定でゲートする）。 */
 export const AccessCapabilitiesSchema = z
   .object({
     image_upload: z.boolean(),
