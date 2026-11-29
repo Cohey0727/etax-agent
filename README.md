@@ -169,6 +169,7 @@ DATABASE_URL が未設定、または DB に接続できない場合でもサー
 | `AGENT_MODEL` | 任意。モデル名の上書き（既定: openai `openai/gpt-4o-mini` ／ claude `claude-sonnet-4-5`） |
 | `MCP_TOKEN` | 任意。`/mcp`（MCP連携）の従来互換マスタートークン。通常は設定画面で発行するユーザーごとの API キーを使う |
 | `ETAX_AUTH_MODE` | `required` でログイン必須（SaaS運用）。未設定はローカル運用（認証なし） |
+| `ETAX_DEPLOYMENT_MODE` | `selfhost` でセルフホスト構成（e-Tax連携が無効になる）。セルフホスト手順は [docs/SELF_HOST.md](docs/SELF_HOST.md) |
 | `ETAX_AUTH_SECRET` | ログイン・チャレンジの署名鍵。未設定時は `ETAX_ENCRYPTION_KEY` を使う |
 | `ETAX_ENCRYPTION_KEY` | 機微項目（マイナンバー・TOTP秘密）の保存時暗号化キー。未設定だと平文保存になるため、公開運用では必ず設定 |
 | `ETAX_PUBLIC_URL` | メールリンクや OAuth 戻り先の生成に使う公開URL（Host/Origin には依存しない） |
