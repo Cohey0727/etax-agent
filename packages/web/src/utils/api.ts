@@ -351,6 +351,19 @@ export interface AnalyzedReceipt {
 }
 
 /**
+ * 領収書画像を証憑としてアップロードだけ行い、ファイルIDを返す。
+ * AI による自動判定が使えない使い方（匿名など）向けで、解析は依頼しない。
+ * 受け口URLを発行できないときは保存できないため null を返す。
+ */
+export async function uploadReceiptImage(file: File): Promise<string | null> {
+  if (!uploadableImageTypes.includes(file.type)) return null;
+  const presign = await requestPresignedUpload(file.type).catch(() => null);
+  if (!presign) return null;
+  await putToPresignedUrl(file, presign.uploadUrl);
+  return presign.fileId;
+}
+
+/**
  * 領収書画像を読み取り、科目判定まで済んだ帳簿ドラフトを返す。
  * 基本フロー: 受け口URLでサーバーへアップロードし、
  * ファイルIDで解析を依頼する（解析結果は証憑台帳に残る）。受け口URLを

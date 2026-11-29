@@ -18,7 +18,7 @@ export const ReceiptPage = ({ year, onRegisterTransaction, capabilities }: ViewP
       <ReceiptPanel
         onAnalyzed={refreshLibrary}
         onRegistered={handleRegistered}
-        uploadDisabled={capabilities !== undefined && !capabilities.image_upload}
+        analyzeDisabled={capabilities !== undefined && !capabilities.agent_chat}
       />
       <ReceiptLibraryPanel key={libraryVersion} year={year} />
     </Col>

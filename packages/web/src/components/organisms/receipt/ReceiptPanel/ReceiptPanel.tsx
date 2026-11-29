@@ -8,6 +8,7 @@ import {
   analyzeReceiptImage,
   classificationSourceLabels,
   recordClassificationFeedback,
+  uploadReceiptImage,
   withCurrentOption,
 } from "@utils";
 import styles from "./ReceiptPanel.css";
@@ -18,8 +19,8 @@ export interface ReceiptPanelProps {
   onAnalyzed: () => void;
   /** 帳簿へ登録した取引を画面の取引へ加える。 */
   onRegistered: (transaction: Transaction) => void;
-  /** 画像アップロードが使えない形態（匿名・BYOK）のとき true。理由を案内する。 */
-  uploadDisabled?: boolean;
+  /** AI による自動判定（読み取り・科目の提案）が使えない使い方（匿名など）のとき true。この場合、画像は証憑としてアップロードだけ行う。 */
+  analyzeDisabled?: boolean;
 }
 
 interface ReceiptDraft {
@@ -33,13 +34,14 @@ interface ReceiptDraft {
   fileId: string | null;
 }
 
-export const ReceiptPanel = ({ onAnalyzed, onRegistered, uploadDisabled = false }: ReceiptPanelProps) => {
+export const ReceiptPanel = ({ onAnalyzed, onRegistered, analyzeDisabled = false }: ReceiptPanelProps) => {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [draft, setDraft] = useState<ReceiptDraft | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [added, setAdded] = useState<{ linked: boolean } | null>(null);
+  const [uploaded, setUploaded] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   // 撮影専用の受け口。capture を付けるとスマホではカメラが直接開く
   // （PCでは通常のファイル選択として振る舞う）。
@@ -55,9 +57,21 @@ export const ReceiptPanel = ({ onAnalyzed, onRegistered, uploadDisabled = false 
     setLoading(true);
     setError(null);
     setAdded(null);
+    setUploaded(false);
     setDraft(null);
     setPreviewUrl(URL.createObjectURL(file));
     try {
+      if (analyzeDisabled) {
+        // AI の自動判定が使えない使い方では、画像は証憑として保存だけ行う。
+        const fileId = await uploadReceiptImage(file);
+        if (!fileId) {
+          setError("画像を保存できませんでした（ストレージ未設定の可能性があります）");
+          return;
+        }
+        setUploaded(true);
+        onAnalyzed();
+        return;
+      }
       const { result: res, fileId } = await analyzeReceiptImage(file);
       const description = [res.payee, res.description].filter(Boolean).join(" ");
       setDraft({
@@ -139,37 +153,38 @@ export const ReceiptPanel = ({ onAnalyzed, onRegistered, uploadDisabled = false 
           <Row gap="sm" align="center" wrap>
             <Button
               size="md"
-              disabled={loading || uploadDisabled}
-              disabledReason={
-                uploadDisabled ? "現在のご利用形態では画像アップロードは使えません" : "読み取り中です"
-              }
+              disabled={loading}
+              disabledReason={"処理中です"}
               onClick={() => cameraRef.current?.click()}
             >
               <Icon name="camera" />
-              {loading ? "読み取り中…" : "撮影する"}
+              {loading ? (analyzeDisabled ? "保存中…" : "読み取り中…") : "撮影する"}
             </Button>
             <Button
               variant="ghost"
               size="md"
-              disabled={loading || uploadDisabled}
-              disabledReason={
-                uploadDisabled ? "現在のご利用形態では画像アップロードは使えません" : "読み取り中です"
-              }
+              disabled={loading}
+              disabledReason={"処理中です"}
               onClick={() => fileRef.current?.click()}
             >
               <Icon name="image" />
               画像を選ぶ
             </Button>
           </Row>
-          {uploadDisabled ? (
+          {analyzeDisabled ? (
             <Text variant="muted">
-              画像アップロードは現在のご利用形態（無料プラン）では使えません。手入力やCSV取込は利用できます。
+              画像のアップロードはできますが、AIによる自動判定（読み取り・科目の提案）は使えません。アップロードした画像は証憑として保存されます。
             </Text>
           ) : null}
           {previewUrl && <img src={previewUrl} alt="領収書のプレビュー" className={styles.preview} />}
         </Col>
       </Card>
 
+      {uploaded && (
+        <AlertBox variant="notice">
+          画像を証憑として保存しました。AIによる自動判定は使えないため、読み取りは行われません。内容は下の証憑一覧から確認できます。
+        </AlertBox>
+      )}
       {error && <AlertBox variant="error">{error}</AlertBox>}
       {added && (
         <Col gap="sm">
