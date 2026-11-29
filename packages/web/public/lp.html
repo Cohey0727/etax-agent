@@ -75,11 +75,29 @@
       .reveal.d3 {
         transition-delay: 0.24s;
       }
-      /* ---------- ヒーロー（白地・明朝の大見出し） ---------- */
+      /* ---------- ヒーロー（写真＋濃紺グラデーション・明朝の大見出し） ---------- */
       .hero {
         position: relative;
-        background: #fff;
-        color: var(--ink);
+        color: #fff;
+        background:
+          linear-gradient(
+            100deg,
+            rgba(24, 18, 77, 0.93) 30%,
+            rgba(34, 26, 99, 0.78) 55%,
+            rgba(74, 58, 255, 0.45) 100%
+          ),
+          url("https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&w=2000&q=80")
+            center 30% / cover no-repeat,
+          var(--navy);
+        overflow: hidden;
+      }
+      .hero::after {
+        content: "";
+        position: absolute;
+        inset: auto 0 0 0;
+        height: 120px;
+        background: linear-gradient(180deg, transparent, rgba(24, 18, 77, 0.55));
+        pointer-events: none;
       }
       .hero-top {
         position: relative;
@@ -89,7 +107,7 @@
         justify-content: space-between;
         gap: 16px;
         padding: 22px 0;
-        border-bottom: 1px solid var(--border);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.16);
       }
       .brand {
         display: flex;
@@ -97,7 +115,7 @@
         gap: 10px;
         font-weight: 800;
         font-size: 1.18rem;
-        color: var(--navy);
+        color: #fff;
         text-decoration: none;
         letter-spacing: 0.01em;
       }
@@ -106,9 +124,9 @@
         height: 34px;
         display: block;
       }
-      /* ワードマークは「e」だけアクセントを差す（banner と同じ配色）。 */
+      /* ワードマークは「e」だけラベンダーを差す（banner-reversed と同じ配色）。 */
       .brand-e {
-        color: var(--accent);
+        color: #a79dff;
       }
       footer .brand {
         color: #fff;
@@ -122,7 +140,7 @@
         align-items: center;
       }
       .nav-links a {
-        color: #3d3d52;
+        color: rgba(255, 255, 255, 0.88);
         text-decoration: none;
         font-weight: 600;
         font-size: 0.92rem;
@@ -143,30 +161,18 @@
         background-size: 100% 1px;
       }
       .nav-links a:hover {
-        color: var(--navy);
+        color: #fff;
       }
       .header-cta {
-        background: var(--navy);
-        color: #fff !important;
+        background: #fff;
+        color: var(--navy) !important;
         padding: 10px 22px;
         transition: background 0.2s ease;
       }
       .header-cta:hover {
-        background: var(--navy-2);
+        background: #ece9ff;
       }
-      /* 検索ボタン（search.css は暗色ヘッダー前提のため、明色ヒーローでは上書き） */
-      .hero .search-btn {
-        background: transparent;
-        border-color: #c9c9dd;
-        color: var(--navy);
-      }
-      .hero .search-btn:hover {
-        background: rgba(34, 26, 99, 0.06);
-      }
-      .hero .search-btn kbd {
-        color: var(--muted);
-        border-color: #c9c9dd;
-      }
+      /* 検索ボタンは search.css の暗色ヘッダー向けスタイルをそのまま使う */
       @media (max-width: 760px) {
         .nav-links a:not(.header-cta) {
           display: none;
@@ -186,7 +192,7 @@
         display: inline-flex;
         align-items: center;
         gap: 16px;
-        color: var(--navy);
+        color: #ddd9ff;
         font-weight: 600;
         font-size: 0.82rem;
         letter-spacing: 0.34em;
@@ -196,7 +202,7 @@
         content: "";
         width: 38px;
         height: 1px;
-        background: var(--navy);
+        background: #ddd9ff;
       }
       h1 {
         font-family: var(--serif);
@@ -205,10 +211,11 @@
         margin: 0 0 30px;
         font-weight: 700;
         letter-spacing: 0.03em;
-        color: var(--navy-deep);
+        color: #fff;
+        text-shadow: 0 2px 24px rgba(0, 0, 0, 0.3);
       }
       .hero-sub {
-        color: #45455c;
+        color: rgba(255, 255, 255, 0.85);
         font-size: 1.05rem;
         max-width: 600px;
         margin: 0 0 42px;
@@ -221,8 +228,8 @@
       }
       .cta {
         display: inline-block;
-        background: var(--navy);
-        color: #fff;
+        background: #fff;
+        color: var(--navy);
         font-weight: 700;
         font-size: 1rem;
         text-decoration: none;
@@ -230,19 +237,19 @@
         transition: background 0.2s ease;
       }
       a.cta:hover {
-        background: var(--navy-2);
+        background: #ece9ff;
       }
       .cta-ghost {
         display: inline-block;
-        border: 1px solid var(--navy);
-        color: var(--navy);
+        border: 1px solid rgba(255, 255, 255, 0.55);
+        color: #fff;
         font-weight: 700;
         text-decoration: none;
         padding: 15px 34px;
         transition: background 0.2s ease;
       }
       .cta-ghost:hover {
-        background: rgba(34, 26, 99, 0.05);
+        background: rgba(255, 255, 255, 0.1);
       }
       /* ヒーローのエントランス（読み込み時に一度だけ） */
       @keyframes rise-in {
@@ -287,7 +294,7 @@
         z-index: 2;
         display: grid;
         grid-template-columns: repeat(4, 1fr);
-        border-top: 1px solid var(--border);
+        border-top: 1px solid rgba(255, 255, 255, 0.16);
         margin-top: 88px;
         padding: 36px 0 104px;
       }
@@ -300,7 +307,7 @@
       }
       .stat {
         padding: 0 22px;
-        border-left: 1px solid var(--border);
+        border-left: 1px solid rgba(255, 255, 255, 0.16);
       }
       .stat:first-child {
         border-left: none;
@@ -320,14 +327,14 @@
         font-size: 2.3rem;
         font-weight: 700;
         line-height: 1.2;
-        color: var(--navy-deep);
+        color: #fff;
       }
       .stat .num small {
         font-size: 0.95rem;
         font-weight: 700;
       }
       .stat .lbl {
-        color: var(--muted);
+        color: rgba(255, 255, 255, 0.66);
         font-size: 0.78rem;
         font-weight: 600;
         letter-spacing: 0.06em;
@@ -379,6 +386,7 @@
         outline-offset: 3px;
       }
       .dark :focus-visible,
+      .hero :focus-visible,
       footer :focus-visible {
         outline-color: #a79dff;
       }
