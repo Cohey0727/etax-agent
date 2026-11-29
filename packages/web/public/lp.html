@@ -29,7 +29,7 @@
         --accent-2: #4a3aff;
         --gold: #8f84ff;
         --border: #e4e4f0;
-        --radius: 18px;
+        --radius: 0;
         --shadow: 0 14px 34px rgba(34, 26, 99, 0.1);
         --shadow-lg: 0 34px 64px -20px rgba(34, 26, 99, 0.35);
         --bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -123,7 +123,7 @@
       .brand-mark {
         width: 34px;
         height: 34px;
-        border-radius: 9px;
+        border-radius: 0;
         display: block;
       }
       /* ワードマークは「e」だけラベンダーを差す（banner-reversed と同じ配色）。 */
@@ -163,7 +163,7 @@
         background: #fff;
         color: var(--navy) !important;
         padding: 8px 20px;
-        border-radius: 999px;
+        border-radius: 0;
         transition: transform 0.18s var(--bounce);
       }
       .header-cta:hover {
@@ -203,14 +203,14 @@
         font-weight: 700;
         font-size: 0.83rem;
         padding: 5px 16px;
-        border-radius: 999px;
+        border-radius: 0;
         margin-bottom: 24px;
       }
       .eyebrow::before {
         content: "";
         width: 7px;
         height: 7px;
-        border-radius: 50%;
+        border-radius: 0;
         background: var(--gold);
       }
       h1 {
@@ -244,7 +244,7 @@
         font-size: 1rem;
         text-decoration: none;
         padding: 14px 34px;
-        border-radius: 999px;
+        border-radius: 0;
         box-shadow: var(--shadow-lg);
         transition: transform 0.18s var(--bounce);
       }
@@ -261,7 +261,7 @@
         font-weight: 700;
         text-decoration: none;
         padding: 13px 28px;
-        border-radius: 999px;
+        border-radius: 0;
         transition:
           transform 0.18s var(--bounce),
           background 0.2s ease;
@@ -277,7 +277,7 @@
       .hero-card {
         background: var(--surface);
         color: var(--ink);
-        border-radius: 22px;
+        border-radius: 0;
         box-shadow: var(--shadow-lg);
         padding: 28px 28px 24px;
         max-width: 340px;
@@ -302,7 +302,7 @@
       .hero-card .doc {
         width: 62px;
         height: 62px;
-        border-radius: 16px;
+        border-radius: 0;
         background: linear-gradient(140deg, #f0eeff, #ddd9ff);
         display: grid;
         place-items: center;
@@ -327,7 +327,7 @@
         font-size: 0.9rem;
         text-decoration: none;
         padding: 10px 22px;
-        border-radius: 999px;
+        border-radius: 0;
         transition: transform 0.18s var(--bounce);
       }
       .hero-card a:hover {
@@ -444,7 +444,7 @@
       :focus-visible {
         outline: 2px solid var(--accent);
         outline-offset: 3px;
-        border-radius: 4px;
+        border-radius: 0;
       }
       .hero :focus-visible,
       .dark :focus-visible,
@@ -521,7 +521,7 @@
         }
       }
       .split-photo {
-        border-radius: 24px;
+        border-radius: 0;
         overflow: hidden;
         box-shadow: var(--shadow-lg);
         position: relative;
@@ -564,7 +564,7 @@
         top: 15px;
         width: 23px;
         height: 23px;
-        border-radius: 50%;
+        border-radius: 0;
         background: var(--navy);
         color: #fff;
         font-size: 0.75rem;
@@ -631,7 +631,7 @@
       .chat-card {
         background: rgba(255, 255, 255, 0.06);
         border: 1px solid rgba(255, 255, 255, 0.16);
-        border-radius: 22px;
+        border-radius: 0;
         padding: 24px;
         backdrop-filter: blur(6px);
         box-shadow: var(--shadow-lg);
@@ -642,7 +642,7 @@
         color: rgba(255, 255, 255, 0.85);
       }
       .bubble {
-        border-radius: 14px;
+        border-radius: 0;
         padding: 11px 14px;
         margin-bottom: 11px;
         line-height: 1.6;
@@ -654,12 +654,12 @@
         color: var(--navy);
         font-weight: 600;
         margin-left: auto;
-        border-bottom-right-radius: 4px;
+        border-bottom-right-radius: 0;
       }
       .bubble.ai {
         background: rgba(255, 255, 255, 0.1);
         border: 1px solid rgba(255, 255, 255, 0.16);
-        border-bottom-left-radius: 4px;
+        border-bottom-left-radius: 0;
       }
       .bubble .tool {
         display: inline-flex;
@@ -671,7 +671,7 @@
         font-size: 0.72rem;
         font-weight: 700;
         padding: 2px 10px;
-        border-radius: 999px;
+        border-radius: 0;
       }
       .bubble .tool svg {
         width: 11px;
@@ -688,7 +688,7 @@
       .plan-card {
         background: var(--surface);
         border: 1px solid var(--border);
-        border-radius: 24px;
+        border-radius: 0;
         box-shadow: var(--shadow);
         padding: 30px 26px;
         position: relative;
@@ -793,7 +793,7 @@
         font-weight: 800;
         letter-spacing: 0.08em;
         padding: 3px 12px;
-        border-radius: 999px;
+        border-radius: 0;
       }
       /* ---------- FAQ ---------- */
       .faq {
@@ -803,7 +803,7 @@
       details {
         background: var(--surface);
         border: 1px solid var(--border);
-        border-radius: 14px;
+        border-radius: 0;
         margin-bottom: 12px;
         padding: 4px 22px;
         box-shadow: var(--shadow);
@@ -845,7 +845,7 @@
       .notice {
         background: var(--surface);
         border: 1px solid var(--border);
-        border-radius: 14px;
+        border-radius: 0;
         padding: 24px 28px;
         color: var(--muted);
         font-size: 0.92rem;
