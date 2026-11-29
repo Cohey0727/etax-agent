@@ -180,10 +180,6 @@
       .hero-body {
         position: relative;
         z-index: 2;
-        display: grid;
-        grid-template-columns: 1.25fr 0.75fr;
-        gap: 44px;
-        align-items: center;
         padding: 74px 0 30px;
       }
       @media (max-width: 900px) {
@@ -220,9 +216,6 @@
         font-weight: 800;
         letter-spacing: 0.01em;
         text-shadow: 0 2px 24px rgba(0, 0, 0, 0.3);
-      }
-      h1 .u {
-        background: linear-gradient(transparent 72%, rgba(143, 132, 255, 0.85) 72%);
       }
       .hero-sub {
         color: rgba(255, 255, 255, 0.82);
@@ -272,73 +265,6 @@
       }
       .cta-ghost:active {
         transform: translateY(0) scale(0.98);
-      }
-      /* ヒーロー右の浮きカード */
-      .hero-card {
-        background: var(--surface);
-        color: var(--ink);
-        border-radius: 0;
-        box-shadow: var(--shadow-lg);
-        padding: 28px 28px 24px;
-        max-width: 340px;
-        justify-self: end;
-        animation:
-          fade-in 0.8s ease 0.2s both,
-          floaty 6s ease-in-out 1.2s infinite alternate;
-      }
-      @media (max-width: 900px) {
-        .hero-card {
-          justify-self: start;
-        }
-      }
-      @keyframes floaty {
-        from {
-          transform: translateY(-5px);
-        }
-        to {
-          transform: translateY(7px);
-        }
-      }
-      .hero-card .doc {
-        width: 62px;
-        height: 62px;
-        border-radius: 0;
-        background: linear-gradient(140deg, #f0eeff, #ddd9ff);
-        display: grid;
-        place-items: center;
-        font-size: 1.8rem;
-        margin-bottom: 16px;
-      }
-      .hero-card h3 {
-        margin: 0 0 8px;
-        font-size: 1.18rem;
-      }
-      .hero-card p {
-        margin: 0 0 18px;
-        color: var(--muted);
-        font-size: 0.9rem;
-        line-height: 1.7;
-      }
-      .hero-card a {
-        display: inline-block;
-        background: var(--navy);
-        color: #fff;
-        font-weight: 700;
-        font-size: 0.9rem;
-        text-decoration: none;
-        padding: 10px 22px;
-        border-radius: 0;
-        transition: transform 0.18s var(--bounce);
-      }
-      .hero-card a:hover {
-        transform: translateY(-1px) scale(1.03);
-      }
-      .hero-card a:active {
-        transform: translateY(0) scale(0.98);
-      }
-      .hero-card .doc svg {
-        width: 34px;
-        height: 34px;
       }
       /* ヒーローのエントランス（読み込み時に一度だけ） */
       @keyframes rise-in {
@@ -897,13 +823,11 @@
       }
       @media (prefers-reduced-motion: reduce) {
         .reveal,
-        .hero-card,
         .cta,
         .cta-ghost,
         .header-cta,
         .card,
         .plan-card,
-        .hero-card a,
         .hero .eyebrow,
         .hero h1,
         .hero .hero-sub,
@@ -1157,7 +1081,7 @@
         <div class="hero-body">
           <div>
             <span class="eyebrow">個人事業主のための確定申告準備ツール</span>
-            <h1>AIネイティブな<br /><span class="u">確定申告ツール</span></h1>
+            <h1>AIネイティブな<br />確定申告ツール</h1>
             <p class="hero-sub">
               銀行・カード明細の取り込みから、e-Tax
               用の申告データ生成まで。税額の計算は法令パラメータに基づく決定的なエンジンが行うので、数字がブレません。
@@ -1166,28 +1090,6 @@
               <span class="cta" aria-disabled="true">近日公開</span>
               <a class="cta-ghost" href="#features">機能を見る</a>
             </div>
-          </div>
-          <div class="hero-card">
-            <div class="doc">
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="#221a63"
-                stroke-width="1.8"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M6 3h12v18l-2-1.5L14 21l-2-1.5L10 21l-2-1.5L6 21z"></path>
-                <path d="M9 8h6M9 12h6"></path>
-              </svg>
-            </div>
-            <h3>申告データの生成</h3>
-            <p>
-              所得税・消費税の申告データ（XTX）を生成し、e-Tax
-              WEB版からそのまま提出できます。簡易課税・2割特例・75%特例にも対応。
-            </p>
-            <a href="#features">詳しく見る</a>
           </div>
         </div>
 
