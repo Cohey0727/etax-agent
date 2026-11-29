@@ -8,9 +8,9 @@
  */
 import { generateText } from "ai";
 import { createAgentModel } from "../../gateways/agentModelGateway";
-import { AgentConfig, loadAgentConfig, pairApiKeyWithBaseUrl } from "../../lib/config";
-import { assertSafeUserBaseUrl } from "../../lib/ssrfGuard";
+import { AgentConfig } from "../../lib/config";
 import { TestAgentSettingsResponse } from "../../schemas/agentSettings";
+import { resolveAgentConfig } from "./resolveAgentConfig";
 
 /** 接続テストへの上書き入力（省略した項目はサーバーの現在の設定を使う）。 */
 export interface TestAgentConnectionInput {
@@ -29,29 +29,16 @@ export async function testAgentConnection(
 ): Promise<TestAgentSettingsResponse> {
   let cfg: AgentConfig;
   try {
-    cfg = loadAgentConfig();
+    // 合成規則は実行時と同じ（未保存の上書き → 保存済み BYOK 設定 → 環境変数）。
+    // カスタム宛先の SSRF 検証とキー対応付けも resolveAgentConfig が担う。
+    cfg = await resolveAgentConfig({
+      baseUrl: input.baseUrl,
+      model: input.model,
+      apiKey: input.apiKey,
+    });
   } catch (e) {
     return { ok: false, model: null, reply: null, error: errorText(e) };
   }
-  // baseUrl がカスタム宛先ならサーバー環境変数のキーは組み合わせない
-  // （キー漏洩防止）。カスタム宛先は SSRF 検証も行う。
-  const customBaseUrl = input.baseUrl?.trim() ? input.baseUrl.trim() : null;
-  if (customBaseUrl) {
-    try {
-      await assertSafeUserBaseUrl(customBaseUrl);
-    } catch (e) {
-      return { ok: false, model: cfg.model, reply: null, error: errorText(e) };
-    }
-  }
-  const paired = pairApiKeyWithBaseUrl({
-    customBaseUrl,
-    serverBaseUrl: cfg.baseUrl,
-    userKey: input.apiKey?.trim() || null,
-    serverKey: cfg.apiKey,
-  });
-  cfg.baseUrl = paired.baseUrl;
-  cfg.apiKey = paired.apiKey;
-  if (input.model?.trim()) cfg.model = input.model.trim();
   if (!cfg.apiKey) {
     return {
       ok: false,

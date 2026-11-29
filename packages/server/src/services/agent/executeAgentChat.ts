@@ -2,33 +2,23 @@
  * executeAgentChat.ts — 対話エージェント実行の本体（services/agent）。
  *
  * REST（usecases/runAgentChat）と MCP（agent_chat ツール）が共用する。
- * 設定読込 → 接続情報の上書き → キー確認 → 入力検証 → runAgentTurn の
- * 順で処理する（入力検証より先に設定・キーのゲートを通し、未設定は
- * 503 を返す）。失敗は AgentChatError（REST の HTTP
- * ステータス相当つき）で表し、呼び出し側が表現に合わせて変換する。
- * 会話の実行自体は runAgentTurn が担う。
+ * 設定の合成（resolveAgentConfig: リクエスト上書き → 保存済み BYOK 設定 →
+ * 環境変数）→ キー確認 → 入力検証 → runAgentTurn の順で処理する
+ * （入力検証より先に設定・キーのゲートを通し、未設定は 503 を返す）。
+ * 失敗は AgentChatError（REST の HTTP ステータス相当つき）で表し、
+ * 呼び出し側が表現に合わせて変換する。会話の実行自体は runAgentTurn が担う。
  */
 import { normalizeTransactions } from "@etax/shared";
-import {
-  AgentConfig,
-  ConfigError,
-  loadAgentConfig,
-  pairApiKeyWithBaseUrl,
-} from "../../lib/config";
+import { AgentConfig, ConfigError } from "../../lib/config";
 import { BusinessError, errorMessage } from "../../lib/errors";
-import { assertSafeUserBaseUrl, UnsafeUrlError } from "../../lib/ssrfGuard";
+import { UnsafeUrlError } from "../../lib/ssrfGuard";
 import { AgentChatRequestSchema, AgentChatResponse } from "../../schemas/agentChat";
 import { singleCsvText, validateChatAttachments } from "./agentAttachments";
+import { AgentConfigOverrideInput, resolveAgentConfig } from "./resolveAgentConfig";
 import { runAgentTurn } from "./runAgentTurn";
 
 /** エージェント実行の失敗。status は REST 側の HTTP ステータスに対応する。 */
 export class AgentChatError extends BusinessError {}
-
-interface AgentConfigOverride {
-  apiKey?: unknown;
-  baseUrl?: unknown;
-  model?: unknown;
-}
 
 /**
  * 対話エージェントを1ターン実行する。raw は REST のリクエストボディと
@@ -36,49 +26,18 @@ interface AgentConfigOverride {
  * agentConfig）。検証はここで行う。
  */
 export async function executeAgentChat(raw: unknown): Promise<AgentChatResponse> {
-  let cfg: AgentConfig;
-  try {
-    cfg = loadAgentConfig();
-  } catch (e) {
-    throw new AgentChatError(500, errorMessage(e));
-  }
   const body = (typeof raw === "object" && raw !== null ? raw : null) as
     | Record<string, unknown>
     | null;
-  // 設定画面（外部接続）から送られた接続情報があれば、環境変数より優先する。
-  // ただし baseUrl がカスタム宛先の場合、サーバー環境変数のキーは送らない
-  // （キー漏洩防止: pairApiKeyWithBaseUrl）。カスタム宛先は SSRF 検証も行う。
-  const override = body?.["agentConfig"] as AgentConfigOverride | undefined;
-  if (override) {
-    const customBaseUrl =
-      typeof override.baseUrl === "string" && override.baseUrl.trim()
-        ? override.baseUrl.trim()
-        : null;
-    const userKey =
-      typeof override.apiKey === "string" && override.apiKey.trim()
-        ? override.apiKey.trim()
-        : null;
-    if (customBaseUrl) {
-      try {
-        await assertSafeUserBaseUrl(customBaseUrl);
-      } catch (e) {
-        if (e instanceof UnsafeUrlError) {
-          throw new AgentChatError(400, e.message);
-        }
-        throw e;
-      }
-    }
-    const paired = pairApiKeyWithBaseUrl({
-      customBaseUrl,
-      serverBaseUrl: cfg.baseUrl,
-      userKey,
-      serverKey: cfg.apiKey,
-    });
-    cfg.baseUrl = paired.baseUrl;
-    cfg.apiKey = paired.apiKey;
-    if (typeof override.model === "string" && override.model.trim()) {
-      cfg.model = override.model.trim();
-    }
+  // 設定画面（外部接続）から送られた接続情報があれば最優先、無ければ
+  // サーバー保存済みの BYOK 設定、それも無ければ環境変数を使う。
+  const override = body?.["agentConfig"] as AgentConfigOverrideInput | undefined;
+  let cfg: AgentConfig;
+  try {
+    cfg = await resolveAgentConfig(override);
+  } catch (e) {
+    if (e instanceof UnsafeUrlError) throw new AgentChatError(400, e.message);
+    throw new AgentChatError(500, errorMessage(e));
   }
   if (!cfg.apiKey) {
     throw new AgentChatError(

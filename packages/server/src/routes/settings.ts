@@ -8,6 +8,14 @@ import {
   getSystemOneSettingsRoute,
 } from "../usecases/getSystemOneSettings";
 import {
+  getAgentConnectionSettingsHandler,
+  getAgentConnectionSettingsRoute,
+} from "../usecases/getAgentConnectionSettings";
+import {
+  updateAgentConnectionSettingsHandler,
+  updateAgentConnectionSettingsRoute,
+} from "../usecases/updateAgentConnectionSettings";
+import {
   testSystemOneSettingsHandler,
   testSystemOneSettingsRoute,
 } from "../usecases/testSystemOneSettings";
@@ -35,6 +43,12 @@ app.openapi(
 app.openapi(
   testAgentSettingsRoute,
   testAgentSettingsHandler,
+  validationHook(() => "JSONボディが必要です"),
+);
+app.openapi(getAgentConnectionSettingsRoute, getAgentConnectionSettingsHandler);
+app.openapi(
+  updateAgentConnectionSettingsRoute,
+  updateAgentConnectionSettingsHandler,
   validationHook(() => "JSONボディが必要です"),
 );
 

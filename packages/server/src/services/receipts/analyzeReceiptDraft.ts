@@ -19,12 +19,13 @@ import {
   StorageError,
   StorageObjectNotFoundError,
 } from "../../gateways/storageGateway";
-import { loadAgentConfig, loadStorageConfig } from "../../lib/config";
+import { loadStorageConfig } from "../../lib/config";
 import { Db } from "../../lib/db";
-import { BusinessError } from "../../lib/errors";
+import { BusinessError, errorMessage } from "../../lib/errors";
 import { ALLOWED_UPLOAD_CONTENT_TYPES } from "../../lib/uploadTypes";
 import { upsertReceiptExtraction } from "../../repositories/receiptRepository";
 import { AnalyzeReceiptResponse } from "../../schemas/receipt";
+import { resolveAgentConfig } from "../agent/resolveAgentConfig";
 import { classifyAccount } from "../classification/classifyAccount";
 import { loadClassifyDeps } from "../classification/loadClassifyDeps";
 import { extractReceipt, ReceiptImage } from "./extractReceipt";
@@ -80,7 +81,13 @@ export async function analyzeReceiptDraft(
   db: Db | null,
   input: AnalyzeReceiptDraftInput,
 ): Promise<AnalyzeReceiptResponse> {
-  const agentConfig = loadAgentConfig();
+  // 接続設定はチャットと同じ合成（保存済み BYOK 設定 → 環境変数）。
+  let agentConfig;
+  try {
+    agentConfig = await resolveAgentConfig(null);
+  } catch (e) {
+    throw new ReceiptAnalysisError(503, errorMessage(e));
+  }
   if (!agentConfig.apiKey) {
     throw new ReceiptAnalysisError(
       503,

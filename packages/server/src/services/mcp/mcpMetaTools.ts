@@ -26,7 +26,12 @@ import {
   loadSystemOneConfig,
 } from "../../lib/config";
 import { Db, isDatabaseConfigured } from "../../lib/db";
+import { assertSafeUserBaseUrl } from "../../lib/ssrfGuard";
 import { ownerIdForWrite } from "../../lib/tenantContext";
+import {
+  readStoredAgentSettings,
+  saveAgentSettings,
+} from "../../repositories/agentSettingsRepository";
 import { saveJevPromptOverride } from "../../repositories/jevPromptRepository";
 import { saveRegexRulesOverride } from "../../repositories/regexRulesRepository";
 import { settingsFilePath } from "../../repositories/settingsFiles";
@@ -36,6 +41,7 @@ import { listTransactionRows } from "../../repositories/transactionRepository";
 import { BalanceSheetInputSchema } from "../../schemas/etax";
 import { balanceSheetFromWire } from "../etax/xtxInputs";
 import { toSystemOneSettingsResponse } from "../../usecases/systemOneSettingsView";
+import { toAgentConnectionSettingsResponse } from "../../usecases/agentConnectionSettingsView";
 import { AgentChatError, executeAgentChat } from "../agent/executeAgentChat";
 import { testAgentConnection } from "../agent/testAgentConnection";
 import { testSystemOneConnection } from "../classification/testSystemOneConnection";
@@ -127,6 +133,26 @@ export const mcpMetaTools: McpToolModule = {
           base_url: { type: "string", description: "接続先 URL（任意）" },
           model: { type: "string", description: "モデル名（任意）" },
           api_key: { type: "string", description: "APIキー（任意）" },
+        },
+      },
+    },
+    {
+      name: "get_agent_connection_settings",
+      description:
+        "自分の API キー（トークン持ち込み / BYOK）の接続設定を返す。APIキーの実値は返らず、設定済みかどうかだけが分かる。",
+      inputSchema: { type: "object", properties: {} },
+    },
+    {
+      name: "update_agent_connection_settings",
+      description:
+        "自分の API キー（トークン持ち込み / BYOK）の接続設定を保存する。base_url / model は渡した項目だけが置き換わり（空文字で保存値クリア、省略した項目は保存値のまま）、api_key は渡した時だけ差し替わり、clear_api_key=true で削除する。キーは暗号化して保存される。",
+      inputSchema: {
+        type: "object",
+        properties: {
+          base_url: { type: "string", description: "接続先 URL（任意）" },
+          model: { type: "string", description: "モデル名（任意）" },
+          api_key: { type: "string", description: "APIキー（任意）" },
+          clear_api_key: { type: "boolean", description: "保存済みAPIキーを削除する（任意）" },
         },
       },
     },
@@ -302,6 +328,25 @@ export const mcpMetaTools: McpToolModule = {
           apiKey: typeof args["api_key"] === "string" ? args["api_key"] : undefined,
         }),
       );
+    },
+    get_agent_connection_settings: async () => {
+      const db = requireDb();
+      const stored = await readStoredAgentSettings(db);
+      return textResult(toAgentConnectionSettingsResponse(stored, loadAgentConfig()));
+    },
+    update_agent_connection_settings: async (args) => {
+      const db = requireDb();
+      const optionalText = (value: unknown): string | undefined =>
+        typeof value === "string" ? value : undefined;
+      const baseUrl = optionalText(args["base_url"]);
+      if (baseUrl?.trim()) await assertSafeUserBaseUrl(baseUrl.trim());
+      const saved = await saveAgentSettings(db, {
+        baseUrl,
+        model: optionalText(args["model"]),
+        apiKey: optionalText(args["api_key"]),
+        clearApiKey: args["clear_api_key"] === true,
+      });
+      return textResult(toAgentConnectionSettingsResponse(saved, loadAgentConfig()));
     },
     test_agent_connection: async (args) => {
       return textResult(
