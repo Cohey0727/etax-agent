@@ -6,7 +6,7 @@
     <title>eTaxAgent — 確定申告の準備を、正式な税務処理で</title>
     <meta
       name="description"
-      content="個人事業主のための確定申告準備ツール。明細の取り込みから e-Tax 用申告データ（XTX）の生成まで、決定的な計算エンジンと AI エージェント連携で支援します。月額490円。"
+      content="個人事業主のための確定申告準備ツール。明細の取り込みから e-Tax 用申告データ（XTX）の生成まで、決定的な計算エンジンと AI エージェント連携で支援します。無料プランあり（セルフホスト／匿名利用／トークン持ち込み）、クラウドプランは月額490円。"
     />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/fonts/ibm-plex-sans-jp.css" />
@@ -578,53 +578,109 @@
         border-radius: 999px;
       }
       /* ---------- 料金 ---------- */
-      .price-card {
-        max-width: 500px;
-        margin: 0 auto;
-        text-align: center;
+      .plans {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 20px;
+        align-items: stretch;
+      }
+      .plan-card {
         background: var(--surface);
         border: 1px solid var(--border);
         border-radius: 24px;
+        box-shadow: var(--shadow);
+        padding: 30px 26px;
+        display: flex;
+        flex-direction: column;
+        transition:
+          transform 0.25s var(--bounce),
+          box-shadow 0.25s ease;
+      }
+      .plan-card:hover {
+        transform: translateY(-6px);
         box-shadow: var(--shadow-lg);
-        padding: 42px 34px;
-        position: relative;
       }
-      .price-card .plan {
+      .plan-card .plan {
         font-weight: 800;
-        letter-spacing: 0.14em;
-        font-size: 0.82rem;
-        color: var(--muted);
+        letter-spacing: 0.1em;
+        font-size: 0.85rem;
+        color: var(--navy);
       }
-      .price {
-        font-size: 3rem;
+      .plan-card .plan-price {
+        font-size: 2rem;
         font-weight: 800;
-        margin: 10px 0 4px;
-        line-height: 1.15;
+        margin: 8px 0 2px;
+        line-height: 1.2;
       }
-      .price small {
-        font-size: 1.02rem;
+      .plan-card .plan-price small {
+        font-size: 0.9rem;
         font-weight: 700;
         color: var(--muted);
       }
-      .price-card ul {
+      .plan-card .plan-desc {
+        color: var(--muted);
+        font-size: 0.9rem;
+        margin: 6px 0 0;
+      }
+      .plan-card ul {
         list-style: none;
-        margin: 22px 0 6px;
-        padding: 20px 0 0;
+        margin: 18px 0 0;
+        padding: 16px 0 0;
         border-top: 1px solid var(--border);
         text-align: left;
       }
-      .price-card li {
-        padding: 7px 0 7px 28px;
+      .plan-card li {
+        padding: 6px 0 6px 26px;
         position: relative;
         color: var(--muted);
-        font-size: 0.95rem;
+        font-size: 0.9rem;
       }
-      .price-card li::before {
+      .plan-card li::before {
         content: "✓";
         position: absolute;
         left: 2px;
         color: var(--accent);
         font-weight: 800;
+      }
+      .plan-card li.no {
+        color: #a5a5b5;
+      }
+      .plan-card li.no::before {
+        content: "×";
+        color: #c3c3d4;
+      }
+      .plan-card.dark {
+        background: var(--navy);
+        color: #fff;
+        border-color: var(--navy);
+        box-shadow: var(--shadow-lg);
+      }
+      .plan-card.dark .plan {
+        color: var(--gold);
+      }
+      .plan-card.dark .plan-price small,
+      .plan-card.dark .plan-desc {
+        color: rgba(255, 255, 255, 0.7);
+      }
+      .plan-card.dark ul {
+        border-top-color: rgba(255, 255, 255, 0.2);
+      }
+      .plan-card.dark li {
+        color: rgba(255, 255, 255, 0.85);
+      }
+      .plan-card.dark li::before {
+        color: var(--gold);
+      }
+      .plan-card .badge {
+        align-self: flex-start;
+        background: var(--gold);
+        color: var(--navy);
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        padding: 3px 12px;
+        border-radius: 999px;
+        margin-bottom: 12px;
       }
       /* ---------- FAQ ---------- */
       .faq {
@@ -782,8 +838,8 @@
 
         <div class="stats">
           <div class="stat">
-            <div class="num">490<small> 円</small></div>
-            <div class="lbl">月額プラン（全機能）</div>
+            <div class="num">0<small> 円〜</small></div>
+            <div class="lbl">無料プランあり（クラウドは月490円）</div>
           </div>
           <div class="stat">
             <div class="num">2<small> 税目</small></div>
@@ -925,21 +981,59 @@
     <section id="price">
       <div class="wrap">
         <p class="kicker reveal">PRICING</p>
-        <h2 class="reveal">プランはひとつだけ。シンプルに。</h2>
-        <p class="section-sub reveal">機能で分けない、全機能プランです。</p>
-        <div class="price-card reveal">
-          <div class="plan">月額プラン</div>
-          <div class="price">490<small> 円 / 月</small></div>
-          <p style="color: var(--muted); margin: 0">
-            税務シーズンだけの利用も OK。月単位でいつでも解約できます。
-          </p>
-          <ul>
-            <li>帳簿・明細取り込み・自動分類</li>
-            <li>所得税・消費税の申告データ（XTX）生成</li>
-            <li>簡易課税・2割特例・75%特例</li>
-            <li>固定資産台帳・減価償却</li>
-            <li>AI エージェント連携（API / MCP）</li>
-          </ul>
+        <h2 class="reveal">無料ではじめて、必要ならクラウドへ。</h2>
+        <p class="section-sub reveal">
+          使い方は4つのプランから選べます。帳簿と計算エンジンの機能は、どのプランでも同じです。
+        </p>
+        <div class="plans">
+          <div class="plan-card reveal">
+            <div class="plan">セルフホスト</div>
+            <div class="plan-price">無料</div>
+            <p class="plan-desc">オープンソースを、自分の環境で。</p>
+            <ul>
+              <li>セットアップ手順書をAIに読み込ませて構築</li>
+              <li>データは自分のサーバー・PCに保管</li>
+              <li>利用料はかかりません</li>
+              <li class="no">e-Tax連携は利用できません</li>
+            </ul>
+          </div>
+          <div class="plan-card reveal d1">
+            <div class="plan">Web（匿名利用）</div>
+            <div class="plan-price">無料</div>
+            <p class="plan-desc">登録不要。匿名のままブラウザで使えます。</p>
+            <ul>
+              <li>帳簿・申告データ（XTX）生成</li>
+              <li>MCP・API連携が利用可能</li>
+              <li class="no">画像アップロードは利用できません</li>
+              <li class="no">AIチャットは利用できません</li>
+              <li class="no">e-Tax連携は利用できません</li>
+            </ul>
+          </div>
+          <div class="plan-card reveal d2">
+            <div class="plan">トークン持ち込み</div>
+            <div class="plan-price">無料<small> ＋ ご自身のAPI契約</small></div>
+            <p class="plan-desc">OpenRouterなどのAPIキーを、自分で用意して使います。</p>
+            <ul>
+              <li>AIチャットを自分のトークンで利用</li>
+              <li>MCP・API連携が利用可能</li>
+              <li class="no">画像アップロードは利用できません</li>
+            </ul>
+          </div>
+          <div class="plan-card dark reveal d3">
+            <span class="badge">おすすめ</span>
+            <div class="plan">クラウド</div>
+            <div class="plan-price">490<small> 円 / 月</small></div>
+            <p class="plan-desc">
+              画像もAIチャットも、全部入り。税務シーズンだけの利用もOKで、月単位でいつでも解約できます。
+            </p>
+            <ul>
+              <li>画像アップロード（証憑の取り込み）</li>
+              <li>AIチャット</li>
+              <li>e-Tax連携</li>
+              <li>MCP・API連携</li>
+              <li>帳簿・申告データ（XTX）生成</li>
+            </ul>
+          </div>
         </div>
       </div>
     </section>
@@ -960,7 +1054,13 @@
           <details class="reveal">
             <summary>確定申告の時期だけ使うことはできますか？</summary>
             <p>
-              できます。月額プランはいつでも解約でき、税務シーズンだけの利用でも問題ありません。
+              できます。クラウドプランはいつでも解約でき、税務シーズンだけの利用でも問題ありません。
+            </p>
+          </details>
+          <details class="reveal">
+            <summary>無料プランはありますか？</summary>
+            <p>
+              あります。OSSを自分で立てるセルフホスト、登録不要で使える匿名のWeb利用、ご自身のAPIキーを使うトークン持ち込みの3つは無料です。セルフホストと匿名利用ではe-Tax連携は使えません。画像アップロードやe-Tax連携を使いたい場合は、月額490円のクラウドプランをご利用ください。
             </p>
           </details>
           <details class="reveal">
