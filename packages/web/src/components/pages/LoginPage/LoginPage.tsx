@@ -7,7 +7,7 @@
  * 見た目は organisms/auth の部品に委ね、このファイルは状態と認証の配線だけを持つ。
  */
 import { useEffect, useRef, useState } from "react";
-import { Button, Col, Icon } from "@components/atoms";
+import { Button, Col, Icon, Text } from "@components/atoms";
 import {
   AuthModeTabs,
   AuthSentNotice,
@@ -26,6 +26,7 @@ import {
   loginWithTotp,
   registerAccount,
   requestMagicLink,
+  startAnonymousSession,
   verifyEmailAccount,
 } from "@utils";
 import styles from "./LoginPage.css";
@@ -149,6 +150,19 @@ export const LoginPage = ({
     }
   };
 
+  const handleAnonymousStart = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await startAnonymousSession();
+      onAuthenticated();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "匿名利用を開始できませんでした");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleMagicSubmit = async () => {
     setBusy(true);
     setError(null);
@@ -198,6 +212,16 @@ export const LoginPage = ({
                 <Icon name="mail" size={15} />
                 メールリンクでログイン
               </Button>
+            ) : null}
+            {config.methods.anonymous && mode === "login" ? (
+              <>
+                <Button variant="ghost" size="sm" disabled={busy} onClick={() => void handleAnonymousStart()}>
+                  登録せずに使う（匿名・無料）
+                </Button>
+                <Text variant="caption">
+                  匿名利用では画像アップロード・AIチャット・e-Tax連携は使えません（MCPは利用できます）
+                </Text>
+              </>
             ) : null}
           </Col>
         ) : null}

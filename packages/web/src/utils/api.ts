@@ -3,6 +3,7 @@ import {
   AccountClassification,
   AgentChatResponse,
   AgentConnectionConfig,
+  AgentConnectionSettings,
   AgentTestResult,
   AnalyzeReceiptResponse,
   AuthConfig,
@@ -255,6 +256,24 @@ export async function updateSystemOneSettings(input: {
   clearApiKey?: boolean;
 }): Promise<SystemOneSettings> {
   return requestJson<SystemOneSettings>("/api/settings/systemone", jsonBody("PUT", input));
+}
+
+/** AI接続設定（トークン持ち込み / BYOK、サーバー保存分）を取得する。キーは有無のみ。 */
+export async function fetchAgentConnectionSettings(): Promise<AgentConnectionSettings> {
+  return requestJson<AgentConnectionSettings>("/api/settings/agent-connection");
+}
+
+/** AI接続設定（BYOK）をサーバーへ保存する。apiKey は渡した時だけ差し替わる。 */
+export async function updateAgentConnectionSettings(input: {
+  baseUrl: string;
+  model: string;
+  apiKey?: string;
+  clearApiKey?: boolean;
+}): Promise<AgentConnectionSettings> {
+  return requestJson<AgentConnectionSettings>(
+    "/api/settings/agent-connection",
+    jsonBody("PUT", input),
+  );
 }
 
 /** 外部エージェント連携（MCP）用 API キーの一覧を取得する。 */
@@ -839,6 +858,11 @@ export async function fetchMe(): Promise<AuthUser | null> {
   if (resp.status === 401) return null;
   const data = await parseJson<{ user: AuthUser }>(resp);
   return data.user;
+}
+
+/** 登録せずに匿名利用を開始する（無料プラン）。セッションが発行される。 */
+export async function startAnonymousSession(): Promise<LoginResponse> {
+  return requestJson<LoginResponse>("/api/auth/anonymous", jsonBody("POST", {}));
 }
 
 export async function loginAccount(email: string, secret: string): Promise<LoginResponse> {

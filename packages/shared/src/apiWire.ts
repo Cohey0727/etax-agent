@@ -84,6 +84,15 @@ export interface SystemOneSettings {
   effectiveModel: string | null;
 }
 
+/** サーバーへ保存された AI 接続設定（トークン持ち込み / BYOK）。キーは有無のみ。 */
+export interface AgentConnectionSettings {
+  baseUrl: string;
+  model: string;
+  apiKeySet: boolean;
+  effectiveBaseUrl: string;
+  effectiveModel: string;
+}
+
 export interface SystemOneTestResult {
   ok: boolean;
   top: string | null;
@@ -765,11 +774,22 @@ export interface FilingSubmissionHistoryEntry {
   created_at: string;
 }
 
+/** 無料プラン形態ごとの利用可否（/api/auth/me が返す）。 */
+export interface AccessCapabilities {
+  image_upload: boolean;
+  agent_chat: boolean;
+  etax_linkage: boolean;
+}
+
 /** ログインユーザー（/api/auth/me・ログイン応答）。 */
 export interface AuthUser {
   id: number;
   email: string;
   totp_enabled?: boolean;
+  /** 匿名ユーザー（登録なし利用）か */
+  anonymous?: boolean;
+  /** 利用可否（形態ごとの制約の出し分け用） */
+  capabilities?: AccessCapabilities;
 }
 
 /** 利用可能なログイン方法（/api/auth/config）。 */
@@ -780,6 +800,8 @@ export interface AuthMethods {
   passkey: boolean;
   google: boolean;
   github: boolean;
+  /** 登録なしの匿名利用（無料）ができるか */
+  anonymous: boolean;
 }
 
 /** 認証の公開設定（/api/auth/config）。 */

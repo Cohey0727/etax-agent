@@ -31,4 +31,6 @@ export interface FilingTabProps {
   currentFigures: FilingSnapshotFigures;
   onOpenSection: (section: FilingSection) => void;
   onOpenLedger: (kind: LedgerFilterKind) => void;
+  /** e-Tax連携が使えない形態（匿名・セルフホスト）のとき true。出力ボタンを無効化する。 */
+  etaxLinkageDisabled?: boolean;
 }

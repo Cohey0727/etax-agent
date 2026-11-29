@@ -1,7 +1,17 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button, Card, Col, Icon, IconName, Input, Row, Text } from "@components/atoms";
-import { AgentConnectionConfig, SendKeyMode, StatusMessage, ThemeMode } from "@types";
-import { testAgentSettings } from "@utils";
+import {
+  AgentConnectionConfig,
+  AgentConnectionSettings,
+  SendKeyMode,
+  StatusMessage,
+  ThemeMode,
+} from "@types";
+import {
+  fetchAgentConnectionSettings,
+  testAgentSettings,
+  updateAgentConnectionSettings,
+} from "@utils";
 import { AiMemoryPanel } from "../AiMemoryPanel";
 import { AccountPanel } from "../AccountPanel";
 import { SystemOneSettingsPanel } from "../SystemOneSettingsPanel";
@@ -59,6 +69,40 @@ export const SettingsPanel = ({
   const activeSendKeyOption = sendKeyOptions.find((option) => option.mode === sendKeyMode);
   const [agentTestBusy, setAgentTestBusy] = useState(false);
   const [agentTestMessage, setAgentTestMessage] = useState<StatusMessage | null>(null);
+  // サーバー保存済みの接続設定（トークン持ち込み / BYOK）。取得できない環境では null。
+  const [serverSettings, setServerSettings] = useState<AgentConnectionSettings | null>(null);
+  const [serverSaveBusy, setServerSaveBusy] = useState(false);
+  const [serverSaveMessage, setServerSaveMessage] = useState<StatusMessage | null>(null);
+
+  useEffect(() => {
+    fetchAgentConnectionSettings()
+      .then(setServerSettings)
+      .catch(() => setServerSettings(null));
+  }, []);
+
+  const handleServerSave = async (clearApiKey = false) => {
+    setServerSaveBusy(true);
+    setServerSaveMessage(null);
+    try {
+      const saved = await updateAgentConnectionSettings({
+        baseUrl: agentConnection.baseUrl.trim(),
+        model: agentConnection.model.trim(),
+        apiKey: clearApiKey ? undefined : agentConnection.apiKey ? agentConnection.apiKey : undefined,
+        clearApiKey,
+      });
+      setServerSettings(saved);
+      setServerSaveMessage({
+        ok: true,
+        text: clearApiKey
+          ? "サーバー保存済みのAPIキーを削除しました"
+          : "サーバーに保存しました（暗号化して保管されます）",
+      });
+    } catch {
+      setServerSaveMessage({ ok: false, text: "サーバーへの保存に失敗しました" });
+    } finally {
+      setServerSaveBusy(false);
+    }
+  };
 
   const handleAgentTest = async () => {
     setAgentTestBusy(true);
@@ -183,6 +227,26 @@ export const SettingsPanel = ({
             >
               {agentTestBusy ? "接続テスト中…" : "接続テスト"}
             </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => void handleServerSave()}
+              disabled={serverSaveBusy}
+              disabledReason="保存中です"
+            >
+              {serverSaveBusy ? "保存中…" : "サーバーに保存（自分のキーで使う）"}
+            </Button>
+            {serverSettings?.apiKeySet ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => void handleServerSave(true)}
+                disabled={serverSaveBusy}
+                disabledReason="処理中です"
+              >
+                サーバーのキーを削除
+              </Button>
+            ) : null}
           </Row>
           {agentTestMessage ? (
             <Text variant="caption">
@@ -190,8 +254,21 @@ export const SettingsPanel = ({
               {agentTestMessage.text}
             </Text>
           ) : null}
+          {serverSaveMessage ? (
+            <Text variant="caption">
+              {serverSaveMessage.ok ? "✓ " : "⚠ "}
+              {serverSaveMessage.text}
+            </Text>
+          ) : null}
+          {serverSettings ? (
+            <Text variant="caption">
+              サーバー保存済み: {serverSettings.apiKeySet ? "APIキーあり" : "APIキーなし"}
+              {serverSettings.baseUrl ? `（接続先: ${serverSettings.baseUrl}）` : ""}
+              {serverSettings.model ? `（モデル: ${serverSettings.model}）` : ""}
+            </Text>
+          ) : null}
           <Text variant="caption">
-            入力した項目だけがサーバーの設定より優先されます。APIキーはこの端末にだけ保存され、チャット送信時にのみサーバーへ送られます。
+            入力した項目だけがサーバーの設定より優先されます。APIキーはこの端末にだけ保存され、チャット送信時にのみサーバーへ送られます。「サーバーに保存」を使うと、自分のAPIキーを暗号化してサーバーに保管し、どの端末からでもそのキーでAI機能を使えます（トークン持ち込み）。この使い方では画像アップロードは使えません。
           </Text>
         </Col>
       </Card>

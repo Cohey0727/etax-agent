@@ -18,6 +18,8 @@ export interface ReceiptPanelProps {
   onAnalyzed: () => void;
   /** 帳簿へ登録した取引を画面の取引へ加える。 */
   onRegistered: (transaction: Transaction) => void;
+  /** 画像アップロードが使えない形態（匿名・BYOK）のとき true。理由を案内する。 */
+  uploadDisabled?: boolean;
 }
 
 interface ReceiptDraft {
@@ -31,7 +33,7 @@ interface ReceiptDraft {
   fileId: string | null;
 }
 
-export const ReceiptPanel = ({ onAnalyzed, onRegistered }: ReceiptPanelProps) => {
+export const ReceiptPanel = ({ onAnalyzed, onRegistered, uploadDisabled = false }: ReceiptPanelProps) => {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [draft, setDraft] = useState<ReceiptDraft | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -137,8 +139,10 @@ export const ReceiptPanel = ({ onAnalyzed, onRegistered }: ReceiptPanelProps) =>
           <Row gap="sm" align="center" wrap>
             <Button
               size="md"
-              disabled={loading}
-              disabledReason="読み取り中です"
+              disabled={loading || uploadDisabled}
+              disabledReason={
+                uploadDisabled ? "現在のご利用形態では画像アップロードは使えません" : "読み取り中です"
+              }
               onClick={() => cameraRef.current?.click()}
             >
               <Icon name="camera" />
@@ -147,14 +151,21 @@ export const ReceiptPanel = ({ onAnalyzed, onRegistered }: ReceiptPanelProps) =>
             <Button
               variant="ghost"
               size="md"
-              disabled={loading}
-              disabledReason="読み取り中です"
+              disabled={loading || uploadDisabled}
+              disabledReason={
+                uploadDisabled ? "現在のご利用形態では画像アップロードは使えません" : "読み取り中です"
+              }
               onClick={() => fileRef.current?.click()}
             >
               <Icon name="image" />
               画像を選ぶ
             </Button>
           </Row>
+          {uploadDisabled ? (
+            <Text variant="muted">
+              画像アップロードは現在のご利用形態（無料プラン）では使えません。手入力やCSV取込は利用できます。
+            </Text>
+          ) : null}
           {previewUrl && <img src={previewUrl} alt="領収書のプレビュー" className={styles.preview} />}
         </Col>
       </Card>

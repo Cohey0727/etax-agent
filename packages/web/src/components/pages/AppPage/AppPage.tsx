@@ -271,6 +271,11 @@ export const AppPage = () => {
           historyOpen={historyOpen}
           viewing={viewingSession}
           onSelectSession={setViewingSession}
+          disabledReason={
+            authUser?.capabilities && !authUser.capabilities.agent_chat
+              ? "AIチャットは匿名利用では使えません。アカウント登録後にご利用ください"
+              : undefined
+          }
         />
       }
       agentHeaderExtra={
@@ -315,6 +320,7 @@ export const AppPage = () => {
           onAgentConnectionChange={handleAgentConnectionChange}
           filingTab={filingTab}
           onFilingTabChange={setFilingTab}
+          capabilities={authUser?.capabilities}
         />
       )}
     </AppTemplate>

@@ -12,6 +12,7 @@ export const FilingOverviewTab = ({
   snapshots,
   currentFigures,
   onOpenSection,
+  etaxLinkageDisabled = false,
 }: FilingTabProps) => {
   const state = deduction.state;
   return (
@@ -34,6 +35,7 @@ export const FilingOverviewTab = ({
         figures={figures}
         onIncomeTaxPaymentsChange={(next) => deduction.update({ incomeTaxPayments: next })}
         onOpenSection={onOpenSection}
+        etaxLinkageDisabled={etaxLinkageDisabled}
       />
       <SubmissionRecordPanel year={year} kind="income" />
     </>

@@ -28,6 +28,8 @@ export interface AgentChatPanelProps {
   historyOpen: boolean;
   viewing: ChatSession | null;
   onSelectSession: (session: ChatSession) => void;
+  /** 利用できない形態（匿名など）の理由。指定時は入力欄の代わりに案内を出す。 */
+  disabledReason?: string;
 }
 
 // 送信キーの修飾キー表示。Mac は ⌘、それ以外（Windows 等）は Ctrl。
@@ -47,6 +49,7 @@ export const AgentChatPanel = ({
   historyOpen,
   viewing,
   onSelectSession,
+  disabledReason,
 }: AgentChatPanelProps) => {
   const [input, setInput] = useState("");
   // 添付の読み込み・検証の失敗（送信の失敗は error で受け取る）。
@@ -155,6 +158,9 @@ export const AgentChatPanel = ({
           </div>
           {(attachError ?? error) && <AlertBox variant="error">{attachError ?? error}</AlertBox>}
           <PendingAttachmentChips pending={pending} onRemove={removeFile} />
+          {disabledReason ? (
+            <AlertBox variant="notice">{disabledReason}</AlertBox>
+          ) : (
           <Row gap="sm" align="end" className={styles.inputRow}>
             <input
               ref={fileInputRef}
@@ -208,6 +214,7 @@ export const AgentChatPanel = ({
               <Button onClick={send}>送信</Button>
             )}
           </Row>
+          )}
         </>
       )}
     </div>

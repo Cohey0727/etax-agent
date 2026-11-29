@@ -1,5 +1,5 @@
 import { Transaction } from "@etax/shared";
-import { AgentConnectionConfig } from "./Api";
+import { AccessCapabilities, AgentConnectionConfig } from "./Api";
 import { AppView } from "./AppView";
 import { SendKeyMode } from "./Chat";
 import { ThemeMode } from "./Theme";
@@ -44,4 +44,6 @@ export interface ViewPageProps {
   /** 確定申告画面のタブ（URL連動）。確定申告画面だけが使うが、共通の形で配る。 */
   filingTab?: FilingTab;
   onFilingTabChange?: (tab: FilingTab) => void;
+  /** 無料プラン形態ごとの利用可否（/api/auth/me 由来）。未取得なら制限なしとして扱う。 */
+  capabilities?: AccessCapabilities;
 }
