@@ -571,6 +571,19 @@
         color: var(--gold);
         font-weight: 800;
       }
+      .agent-doc-link {
+        margin: 20px 0 0;
+      }
+      .agent-doc-link a {
+        color: #cfc8ff;
+        font-weight: 700;
+        text-decoration: none;
+        white-space: nowrap;
+      }
+      .agent-doc-link a:hover {
+        color: #fff;
+        text-decoration: underline;
+      }
       .chat-card {
         background: rgba(255, 255, 255, 0.06);
         border: 1px solid rgba(255, 255, 255, 0.16);
@@ -1221,17 +1234,20 @@
         <div class="agent-grid">
           <div class="agent-copy reveal">
             <p class="kicker" style="text-align: left">AI AGENT</p>
-            <h2>あなたの AI エージェントが、<br />そのまま経理担当になる</h2>
+            <h2>帳簿と計算エンジンは、<br />AIエージェントが操作する</h2>
             <p>
-              eTaxAgent は、外部の AI エージェントと連携できる設計です。利用はあなた自身の
-              LLM 契約の範囲で完結し、eTaxAgent
-              は帳簿と計算エンジンとして振る舞います。
+              Claude Code・Codex・Muse などの AI エージェントが、API / MCP
+              経由で帳簿と計算エンジンを使います。推論はあなたの LLM
+              契約の側で行われ、eTaxAgent は計算と記録だけを担います。
             </p>
             <ul class="agent-points">
-              <li>Claude Code・Codex・Muse などから API / MCP で接続</li>
-              <li>集計・分類・申告データ生成をチャットで依頼</li>
-              <li>計算そのものは決定的なエンジンが担当し、結果がブレない</li>
+              <li>Claude Code・Codex・Muse などから、API / MCP で接続する</li>
+              <li>帳簿の操作・集計・申告データの生成を、チャットで依頼する</li>
+              <li>税額の計算は決定的なエンジンが行う。AIは計算しない</li>
             </ul>
+            <p class="agent-doc-link">
+              <a href="https://etax-agent.occam.co.jp/docs/mcp/">MCPの導入方法をドキュメントで見る →</a>
+            </p>
           </div>
           <div class="chat-card reveal d1">
             <h4>エージェントとのやり取り（イメージ）</h4>
@@ -1255,7 +1271,7 @@
             </div>
             <div class="bubble me">申告データを作って</div>
             <div class="bubble ai">
-              所得税の申告データ（XTX）を生成しました。e-Tax WEB版から提出できます。
+              所得税の申告データ（XTX）を生成しました。提出は e-Tax WEB版から行ってください。
               <span class="tool">
                 <svg
                   viewBox="0 0 24 24"
@@ -1279,22 +1295,22 @@
     <section id="price">
       <div class="wrap">
         <p class="kicker reveal">PRICING</p>
-        <h2 class="reveal">プランは3つ。自分に合った使い方を。</h2>
+        <h2 class="reveal">プランは3つ</h2>
         <p class="section-sub reveal">
-          プランはセルフホスト／無料／Proの3つです。匿名利用とトークン持ち込みはプランではなく機能で、セルフホストと無料では、自分のAPIキーを持ち込むとAI機能が有効になります。
+          セルフホスト／無料／Pro の3つ。匿名利用とトークン持ち込みはプランではなく機能で、セルフホストと無料では、自分のAPIキーを持ち込むとAI機能が有効になる。
         </p>
         <div class="plans">
           <div class="plan-card reveal">
             <div class="plan">セルフホスト</div>
             <div class="plan-price">無料</div>
             <p class="plan-desc">
-              オープンソースを自分の環境で立てるプラン。セットアップ手順書をAIに読み込ませて構築でき、データは自分のサーバー・PCに保管します。
+              オープンソースを、自分の環境で動かす。構築は、セットアップ手順書をAIに読み込ませて行う。データは自分のサーバー・PCに置く。
             </p>
             <ul>
-              <li>匿名利用が可能</li>
+              <li>匿名利用</li>
               <li class="partial">AI機能はトークン持ち込みで有効</li>
-              <li>MCP・API連携が利用可能</li>
-              <li>画像アップロードが可能</li>
+              <li>MCP・API連携</li>
+              <li>画像アップロード</li>
               <li class="partial">画像の自動判定はトークン持ち込みで有効</li>
               <li class="no">e-Tax連携（直接送信）は事実上利用できません</li>
               <li>申告データ（XTX）生成・申告書PDF</li>
@@ -1305,13 +1321,13 @@
             <div class="plan">無料</div>
             <div class="plan-price">無料</div>
             <p class="plan-desc">
-              Webでそのまま使える無料プラン。登録不要の匿名利用で、すぐに試せます。
+              Webで使う。登録不要の匿名利用ができる。
             </p>
             <ul>
-              <li>匿名利用が可能</li>
+              <li>匿名利用</li>
               <li class="partial">AI機能はトークン持ち込みで有効</li>
-              <li>MCP・API連携が利用可能</li>
-              <li>画像アップロードが可能</li>
+              <li>MCP・API連携</li>
+              <li>画像アップロード</li>
               <li class="partial">画像の自動判定はトークン持ち込みで有効</li>
               <li class="no">e-Tax連携（直接送信）は事実上利用できません</li>
               <li>申告データ（XTX）生成・申告書PDF</li>
@@ -1321,21 +1337,21 @@
             <div class="plan">Pro</div>
             <div class="plan-price">490<small> 円 / 月</small></div>
             <p class="plan-desc">
-              AI機能が標準で使える有料プラン。税務シーズンだけの利用もOKで、月単位でいつでも解約できます。
+              AI機能が標準で有効。登録が必要。税務シーズンだけの利用もでき、月単位で解約できる。
             </p>
             <ul>
-              <li class="no">匿名利用はできません（登録が必要）</li>
-              <li>AI機能が標準で使えます</li>
-              <li>MCP・API連携が利用可能</li>
-              <li>画像アップロードが可能</li>
-              <li>画像の自動判定が使えます</li>
+              <li class="no">匿名利用は不可（登録が必要）</li>
+              <li>AI機能が標準で有効</li>
+              <li>MCP・API連携</li>
+              <li>画像アップロード</li>
+              <li>画像の自動判定</li>
               <li>e-Tax連携</li>
               <li>申告データ（XTX）生成・申告書PDF</li>
             </ul>
           </div>
         </div>
         <p class="section-sub plans-note reveal">
-          MCP・API連携と画像アップロードは全プランで利用できます。画像の自動判定（AIによる読み取り・科目の提案）は、AI機能が有効な場合のみ使えます。
+          MCP・API連携と画像アップロードは、全プラン共通。画像の自動判定（AIによる読み取りと科目の提案）は、AI機能が有効な場合のみ使える。
         </p>
       </div>
     </section>
@@ -1349,19 +1365,19 @@
             <summary>税務相談や申告の代行はしてもらえますか？</summary>
             <p>
               いいえ。eTaxAgent
-              は申告書の作成を支援するソフトウェアです。税務代理や個別の事情に基づく税務相談は行いません。申告データの提出はご本人が行ってください。判断に迷う場合は、税理士などの専門家にご相談ください。
+              は、帳簿と計算、申告データの生成を行うソフトウェアです。税務代理や個別の事情に基づく税務相談は行いません。申告データの提出はご本人が行ってください。判断に迷う場合は、税理士などの専門家にご相談ください。
             </p>
           </details>
           <details class="reveal">
             <summary>確定申告の時期だけ使うことはできますか？</summary>
             <p>
-              できます。Proプランはいつでも解約でき、税務シーズンだけの利用でも問題ありません。
+              できます。Pro は月単位で解約でき、確定申告の時期だけの利用もできます。
             </p>
           </details>
           <details class="reveal">
             <summary>無料で使えますか？</summary>
             <p>
-              使えます。プランは3つあり、セルフホスト（オープンソースを自分で立てる）と無料プランは無料、有料はPro（月額490円）だけです。匿名利用（登録不要で使える）とトークン持ち込み（ご自身のAPIキーを登録するとAI機能が有効になる）はプランではなく機能で、セルフホストと無料プランで使えます。画像アップロード・MCP・API連携・申告データ（XTX）の生成は全プランでご利用いただけます。画像の自動判定はAI機能が有効な場合のみ使えます。e-Tax連携（直接送信）は公式サービス側の仕組みを使うため、セルフホスト・匿名利用では事実上ご利用いただけません。
+              使えます。有料は Pro（月額490円）だけで、セルフホストと無料プランは無料です。匿名利用（登録不要）とトークン持ち込み（ご自身のAPIキーを登録するとAI機能が有効になる）はプランではなく機能で、セルフホストと無料プランで使えます。画像アップロード、MCP・API連携、申告データ（XTX）の生成は全プラン共通です。画像の自動判定は、AI機能が有効な場合のみ使えます。e-Taxへの直接送信は公式サービス側の仕組みによるため、セルフホストと匿名利用では事実上できません。
             </p>
           </details>
           <details class="reveal">
@@ -1369,8 +1385,8 @@
             <p>
               Claude Code・Codex・Muse などの外部 AI エージェントから、API / MCP
               経由で eTaxAgent
-              の帳簿や計算エンジンを使う仕組みです。エージェントの利用には、ご自身の
-              LLM 契約が別途必要です。
+              の帳簿と計算エンジンを使う仕組みです。推論は、ご自身の LLM
+              契約の側で行われます。
             </p>
           </details>
           <details class="reveal">
@@ -1394,8 +1410,8 @@
         <div class="notice reveal">
           <strong>ご利用にあたって：</strong>
           eTaxAgent
-          は申告書の作成を支援するソフトウェアです。税務代理や、個別の事情に基づく税務相談は行いません。申告データの提出はご本人が行ってください。
-          電子帳簿保存法への対応には、訂正・削除履歴などの機能に加えて、ご利用者側での事務処理規程の整備といった運用面の要件も含まれます。JIIMA（公益社団法人日本文書情報マネジメント協会）の法的要件認証は、現在取得に向けて準備中です。
+          は、帳簿と計算、申告データの生成を行うソフトウェアです。税務代理や、個別の事情に基づく税務相談は行いません。申告データの提出はご本人が行ってください。
+          電子帳簿保存法への対応には、訂正・削除履歴などの機能に加えて、利用者側での事務処理規程の整備といった運用面の要件も含まれます。JIIMA（公益社団法人日本文書情報マネジメント協会）の法的要件認証は、取得に向けて準備中です。
         </div>
       </div>
     </section>
