@@ -37,8 +37,6 @@ export interface ConsumptionTaxPanelProps {
   /** 申告の種類と帳簿の外にある数字の手入力（申告入力に保存されたもの）。 */
   consumptionFiling: ConsumptionFilingInputs;
   onConsumptionFilingChange: (next: ConsumptionFilingInputs) => void;
-  /** e-Tax連携が使えない形態（匿名・セルフホスト）のとき true。出力ボタンを無効化する。 */
-  etaxLinkageDisabled?: boolean;
 }
 
 /** 計算結果の値の単位ごとの表示。 */
@@ -60,7 +58,6 @@ export const ConsumptionTaxPanel = ({
   onOpenLedger,
   consumptionFiling,
   onConsumptionFilingChange,
-  etaxLinkageDisabled = false,
 }: ConsumptionTaxPanelProps) => {
   const [taxpayer, setTaxpayer] = useState<XtxTaxpayerInput>(() => emptyTaxpayer());
 
@@ -261,14 +258,11 @@ export const ConsumptionTaxPanel = ({
           <Button
             variant="primary"
             onClick={handleExport}
-            disabled={exporting || etaxLinkageDisabled}
-            disabledReason={etaxLinkageDisabled ? "e-Tax連携は現在のご利用形態では使えません" : "出力中です"}
+            disabled={exporting}
+            disabledReason={"出力中です"}
           >
             {exporting ? "出力中…" : "消費税のe-Tax用データを出力（XTX）"}
           </Button>
-          {etaxLinkageDisabled ? (
-            <Text variant="muted">e-Tax連携は現在のご利用形態では使えません</Text>
-          ) : null}
         </Row>
         {exportedFilename ? <EtaxImportGuide filename={exportedFilename} /> : null}
       </Col>

@@ -34,8 +34,6 @@ export interface FilingWorkspaceProps {
   /** 選択中のタブ。URL（AppPage が保持）と連動する。 */
   tab: FilingTab;
   onTabChange: (tab: FilingTab) => void;
-  /** e-Tax連携が使えない形態のとき true。 */
-  etaxLinkageDisabled?: boolean;
 }
 
 /** タブの並び。総合が起点で、収支・控除・消費税はそれぞれ独立した作業場。納税者情報は独立画面。 */
@@ -74,7 +72,6 @@ export const FilingWorkspace = ({
   onNavigate,
   tab,
   onTabChange,
-  etaxLinkageDisabled = false,
 }: FilingWorkspaceProps) => {
   const yearTransactions = useMemo(() => filterYear(transactions, year), [transactions, year]);
   const deduction = useDeductionState(year);
@@ -160,7 +157,6 @@ export const FilingWorkspace = ({
         currentFigures={currentFigures}
         onOpenSection={openSection}
         onOpenLedger={openLedger}
-        etaxLinkageDisabled={etaxLinkageDisabled}
       />
     </Col>
   );

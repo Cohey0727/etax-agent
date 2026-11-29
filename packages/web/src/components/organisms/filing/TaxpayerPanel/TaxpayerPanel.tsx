@@ -40,8 +40,6 @@ export interface TaxpayerPanelProps {
   onIncomeTaxPaymentsChange: (next: IncomeTaxPaymentInputs) => void;
   /** 納税者情報タブへの遷移。 */
   onOpenSection: (section: FilingSection) => void;
-  /** e-Tax連携が使えない形態（匿名・セルフホスト）のとき true。出力ボタンを無効化する。 */
-  etaxLinkageDisabled?: boolean;
 }
 
 /**
@@ -56,7 +54,6 @@ export const TaxpayerPanel = ({
   figures,
   onIncomeTaxPaymentsChange,
   onOpenSection,
-  etaxLinkageDisabled = false,
 }: TaxpayerPanelProps) => {
   const [taxpayer, setTaxpayer] = useState<XtxTaxpayerInput>(() => emptyTaxpayer());
   const [submissionDate, setSubmissionDate] = useState<string>(() => todayIso());
@@ -253,28 +250,26 @@ export const TaxpayerPanel = ({
           <Button
             variant="primary"
             onClick={handleExport}
-            disabled={!supported || exporting || etaxLinkageDisabled}
+            disabled={!supported || exporting}
             disabledReason={
-              etaxLinkageDisabled
-                ? "e-Tax連携は現在のご利用形態では使えません"
-                : exporting
-                  ? "出力中です"
-                  : "この年度はXTX出力に未対応です"
+              exporting
+                ? "出力中です"
+                : "この年度はXTX出力に未対応です"
             }
           >
             {exporting ? "出力中…" : "e-Tax用データを出力（XTX）"}
           </Button>
           <Button
             onClick={handleExportPdf}
-            disabled={exportingPdf || etaxLinkageDisabled}
-            disabledReason={etaxLinkageDisabled ? "e-Tax連携は現在のご利用形態では使えません" : "出力中です"}
+            disabled={exportingPdf}
+            disabledReason={"出力中です"}
           >
             {exportingPdf ? "出力中…" : "申告書の紙イメージ（PDF）"}
           </Button>
           <Button
             onClick={handleExportDomicilePdf}
-            disabled={exportingDomicile || etaxLinkageDisabled}
-            disabledReason={etaxLinkageDisabled ? "e-Tax連携は現在のご利用形態では使えません" : "出力中です"}
+            disabled={exportingDomicile}
+            disabledReason={"出力中です"}
           >
             {exportingDomicile ? "出力中…" : "納税地の異動申出書（PDF）"}
           </Button>
@@ -282,9 +277,6 @@ export const TaxpayerPanel = ({
             <Text variant="muted">
               {year}年分はXTX出力に未対応です（対応: {xtxSupportedYears().join("・")}年分）
             </Text>
-          ) : null}
-          {etaxLinkageDisabled ? (
-            <Text variant="muted">e-Tax連携（XTX・申告書PDFの出力）は現在のご利用形態では使えません</Text>
           ) : null}
         </Row>
 

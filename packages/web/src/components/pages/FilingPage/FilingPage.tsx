@@ -7,7 +7,6 @@ export const FilingPage = ({
   onNavigate,
   filingTab,
   onFilingTabChange,
-  capabilities,
 }: ViewPageProps) => {
   return (
     <FilingWorkspace
@@ -17,7 +16,6 @@ export const FilingPage = ({
       onNavigate={onNavigate}
       tab={filingTab ?? "overview"}
       onTabChange={onFilingTabChange ?? (() => {})}
-      etaxLinkageDisabled={capabilities !== undefined && !capabilities.etax_linkage}
     />
   );
 };

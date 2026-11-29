@@ -219,7 +219,7 @@ export const LoginPage = ({
                   登録せずに使う（匿名・無料）
                 </Button>
                 <Text variant="caption">
-                  匿名利用では画像アップロード・AIチャット・e-Tax連携は使えません（MCPは利用できます）
+                  匿名利用では画像アップロード・AIチャットは使えません（MCP・申告データの生成は利用できます）
                 </Text>
               </>
             ) : null}
