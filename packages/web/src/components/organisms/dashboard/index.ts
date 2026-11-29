@@ -1,5 +1,6 @@
 export * from "./DashboardPanel";
 export * from "./SetupChecklistPanel";
+export * from "./AgentConnectPanel";
 export * from "./DashboardSkeleton";
 export * from "./YearlyTrendPanel";
 export * from "./BreakdownPanel";

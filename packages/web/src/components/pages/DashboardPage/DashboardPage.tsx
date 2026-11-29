@@ -1,5 +1,6 @@
 import { Col } from "@components/atoms";
 import {
+  AgentConnectPanel,
   BreakdownPanel,
   DashboardPanel,
   FilingStatusPanel,
@@ -17,6 +18,7 @@ export const DashboardPage = ({ transactions, year, onNavigate }: ViewPageProps)
   return (
     <Col gap="md">
       <SetupChecklistPanel transactions={transactions} year={year} onNavigate={onNavigate} />
+      <AgentConnectPanel onNavigate={onNavigate} />
       <YearlyTrendPanel transactions={transactions} />
       <FilingStatusPanel transactions={transactions} year={year} onNavigate={onNavigate} />
       <DashboardPanel transactions={transactions} year={year} />
