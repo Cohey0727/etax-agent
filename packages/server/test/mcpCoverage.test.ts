@@ -15,7 +15,7 @@
  *     含まれ、REST と同じ本体で応答すること（未設定環境では ok=false /
  *     AGENT_API_KEY 未設定エラー）
  *   - /api/auth/mcp-info のツール件数が tools/list と一致すること
- *   - GET /openapi.json が全ルート（99 オペレーション）のスペックを返すこと
+ *   - GET /openapi.json が全ルート（102 オペレーション）のスペックを返すこと
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdtemp, writeFile } from "node:fs/promises";
@@ -559,7 +559,7 @@ describe("MCP の接続テスト・エージェントと OpenAPI", () => {
     expect(res.body.result?.content?.[0]?.text ?? "").toContain("AGENT_API_KEY");
   });
 
-  test("GET /openapi.json が全ルートのスペックを返す（99 オペレーション）", async () => {
+  test("GET /openapi.json が全ルートのスペックを返す（102 オペレーション）", async () => {
     const res = await appFetch(new Request("http://localhost/openapi.json"));
     expect(res.status).toBe(200);
     const doc = (await res.json()) as {
@@ -572,7 +572,7 @@ describe("MCP の接続テスト・エージェントと OpenAPI", () => {
     for (const methods of Object.values(doc.paths)) {
       operations += Object.keys(methods).length;
     }
-    expect(operations).toBe(99);
+    expect(operations).toBe(102);
     // 代表パス（今回ツール化した3件と、手書きオブジェクト定義の試算表を含む）
     for (const path of [
       "/api/settings/systemone/test",
