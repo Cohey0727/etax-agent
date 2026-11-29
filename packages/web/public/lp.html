@@ -8,6 +8,13 @@
       name="description"
       content="個人事業主のための確定申告準備ツール。明細の取り込みから e-Tax 用申告データ（XTX）の生成まで、決定的な計算エンジンと AI エージェント連携で支援します。プランはセルフホスト／無料／Pro の3つ。Proは月額490円です。"
     />
+    <meta name="theme-color" content="#221a63" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="eTaxAgent — 確定申告の準備を、正式な税務処理で" />
+    <meta
+      property="og:description"
+      content="個人事業主のための確定申告準備ツール。明細の取り込みから e-Tax 用申告データ（XTX）の生成まで、決定的な計算エンジンと AI エージェント連携で支援します。プランはセルフホスト／無料／Pro の3つ。Proは月額490円です。"
+    />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/fonts/ibm-plex-sans-jp.css" />
     <style>
@@ -426,6 +433,10 @@
         section {
           padding: 64px 0;
         }
+      }
+      /* FAQと地続きの注記セクションは上余白を持たない */
+      section.section-tight {
+        padding-top: 0;
       }
       ::selection {
         background: #ddd9ff;
@@ -947,7 +958,20 @@
             </div>
           </div>
           <div class="hero-card">
-            <div class="doc">🧾</div>
+            <div class="doc">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#221a63"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M6 3h12v18l-2-1.5L14 21l-2-1.5L10 21l-2-1.5L6 21z"></path>
+                <path d="M9 8h6M9 12h6"></path>
+              </svg>
+            </div>
             <h3>申告データの生成</h3>
             <p>
               所得税・消費税の申告データ（XTX）を生成し、e-Tax
@@ -1014,7 +1038,7 @@
       </div>
     </section>
 
-    <section id="features" style="padding-top: 12px">
+    <section id="features">
       <div class="wrap">
         <p class="kicker reveal">FEATURES</p>
         <h2 class="reveal">日々の帳簿付けから、申告データの生成まで</h2>
@@ -1022,13 +1046,13 @@
           取り込み・分類・計算・生成をひとつの流れで。
         </p>
         <div class="split">
-          <div class="split-photo reveal">
-            <div class="tag">
+          <div class="split-photo reveal" aria-hidden="true"></div>
+          <div class="reveal d1">
+            <p class="split-lead">
               帳簿は eTaxAgent が正本
               <small>明細の取り込みから申告まで一貫管理</small>
-            </div>
-          </div>
-          <ul class="feature-list reveal d1">
+            </p>
+            <ul class="feature-list">
             <li>
               <span class="ttl">明細の取り込みと自動分類</span>
               <span class="detail">銀行・カードの CSV を取り込み、AI による列マッピングとルールベースの2段階分類で仕訳を提案します。</span>
@@ -1061,7 +1085,8 @@
               <span class="ttl">充実したログイン保護</span>
               <span class="detail">認証アプリによる2要素認証、マジックリンク、Google / GitHub ログインに対応します。</span>
             </li>
-          </ul>
+            </ul>
+          </div>
         </div>
       </div>
     </section>
@@ -1088,12 +1113,38 @@
             <div class="bubble me">今月の売上合計を教えて</div>
             <div class="bubble ai">
               2026年11月の売上は 1,940,000 円です。
-              <span class="tool">🔧 帳簿を集計</span>
+              <span class="tool">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.4"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M5 6l6 6-6 6M13 19h6"></path>
+                </svg>
+                帳簿を集計
+              </span>
             </div>
             <div class="bubble me">申告データを作って</div>
             <div class="bubble ai">
               所得税の申告データ（XTX）を生成しました。e-Tax WEB版から提出できます。
-              <span class="tool">🔧 XTXを生成</span>
+              <span class="tool">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.4"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M5 6l6 6-6 6M13 19h6"></path>
+                </svg>
+                XTXを生成
+              </span>
             </div>
           </div>
         </div>
@@ -1158,17 +1209,16 @@
             </ul>
           </div>
         </div>
-        <p class="section-sub reveal">
+        <p class="section-sub plans-note reveal">
           MCP・API連携と画像アップロードは全プランで利用できます。画像の自動判定（AIによる読み取り・科目の提案）は、AI機能が有効な場合のみ使えます。
         </p>
       </div>
     </section>
 
-    <section id="faq" style="padding-top: 12px">
+    <section id="faq">
       <div class="wrap">
         <p class="kicker reveal">FAQ</p>
         <h2 class="reveal">よくある質問</h2>
-        <p class="section-sub reveal"></p>
         <div class="faq">
           <details class="reveal">
             <summary>税務相談や申告の代行はしてもらえますか？</summary>
@@ -1214,7 +1264,7 @@
       </div>
     </section>
 
-    <section style="padding-top: 0">
+    <section class="section-tight">
       <div class="wrap">
         <div class="notice reveal">
           <strong>ご利用にあたって：</strong>
