@@ -4,6 +4,18 @@ eTaxAgent のネイティブアプリは、Web アプリを表示する薄いシ
 構成する。画面と業務ロジックの正本は Web アプリに一本化し、ネイティブ
 側は端末機能への入口だけを持つ。
 
+## スタック
+
+- Android は Kotlin、iOS は Swift の純ネイティブ実装とする。
+  フレームワークを介さず、各プラットフォームの WebView と端末 API を
+  直接使う。
+- Android の実装は `packages/native-android/` に置く。iOS の実装は
+  `packages/native-ios/` に置き、本ドキュメントの仕様（シェルの動作と
+  JS ブリッジ契約）をそのまま実装する。
+- プラットフォームが変わっても、Web 側から見たシェルの契約は変えない。
+  画面・業務ロジックと JS ブリッジの仕様はプラットフォーム非依存とし、
+  ネイティブ側の都合を Web 側へ持ち込まない。
+
 ## 方針
 
 - 画面は Web アプリを WebView でそのまま表示する。ネイティブ側に
@@ -20,17 +32,20 @@ eTaxAgent のネイティブアプリは、Web アプリを表示する薄いシ
 ## シェルの動作
 
 - 起動するとスプラッシュを表示し、WebView の初回読み込みが完了した
-  時点でスプラッシュをフェードで消す。スプラッシュの最小表示時間と
-  フェードのみで構成し、バウンスやスプリングのアニメーションは使わない。
-- 表示先 URL は環境変数 `EXPO_PUBLIC_WEB_URL` で差し替えでき、
-  既定は本番の Web アプリ（`https://mini-etax.spaghetti-monster.com`）。
+  時点でスプラッシュをフェードで消す。スプラッシュは最小表示時間と
+  フェードのみで構成し、バウンスやスプリングのアニメーションは
+  使わない。スプラッシュにはワードマークとタグライン
+  「用意したのは、ルールと箱だけです。」を表示する。
+- 表示先 URL はビルド設定で差し替えでき、既定は本番の Web アプリ
+  （`https://mini-etax.spaghetti-monster.com`）。Android では Gradle
+  プロパティ `webUrl` を BuildConfig の `WEB_URL` に渡す。
 - Web アプリと同一ホストへの遷移は WebView 内で開く。それ以外の
   http(s) リンクと `mailto:` / `tel:` 等のスキームは OS の標準
   ブラウザ・アプリで開く。アプリのカスタムスキーム
   （`etaxagent://`）で呼ばれた場合は、対応するパスを Web アプリの
   URL に読み替えて WebView で開く。
-- Android のバックキーは、WebView に履歴があれば履歴を戻り、
-  無ければ OS の既定動作（アプリ終了）に任せる。
+- 戻る操作は、WebView に履歴があれば履歴を戻り、無ければ OS の
+  既定動作（アプリ終了）に任せる。
 - セーフエリアはシェル側で確保し、WebView はその内側に配置する。
 - 読み込み中は上部に進捗バーを出す。読み込みに失敗した場合は
   エラー画面（再読み込みボタン付き）を表示する。HTTP エラーは
@@ -42,7 +57,9 @@ eTaxAgent のネイティブアプリは、Web アプリを表示する薄いシ
 ## JS ブリッジ
 
 Web 側から端末機能を呼ぶためのインターフェース。WebView へ注入した
-スクリプトが `window.eTaxNative` を定義する。
+スクリプトが `window.eTaxNative` を定義する。この契約は
+プラットフォーム共通で、Android・iOS のどちらのシェルでも同じ
+形式で呼び出せる。
 
 ### 呼び出し形式
 
@@ -52,12 +69,17 @@ Promise ベースの RPC とする。
 window.eTaxNative.call(method: string, params?: unknown): Promise<unknown>
 ```
 
-- Web 側は `window.ReactNativeWebView.postMessage` で
+- Web 側は、シェルが用意するトランスポートで
   `{ type: "etax-bridge", id, method, params }` を送る。
 - ネイティブ側は結果を `window.__eTaxNativeResolve(id, value)` /
   `window.__eTaxNativeReject(id, error)` の注入で返す。
 - `id` は呼び出しごとに一意な文字列。タイムアウトは Web 側の責務とし、
   ブリッジ自体は保持しない。
+- Android のトランスポートは AndroidX WebKit の WebMessageListener を
+  使う。許可オリジンは表示先 URL のオリジンに限定する。
+  WebMessageListener に対応しない環境では JavaScript インターフェース
+  にフォールバックする。結果の返却はどちらの場合も
+  `__eTaxNativeResolve` / `__eTaxNativeReject` の注入で行う。
 
 ### エラー形式
 
@@ -90,8 +112,9 @@ type BridgeError = {
 
 ## マイナンバーカード NFC 読み取り
 
-- 実装は Expo ローカルモジュール `modules/mynumber-nfc` に置く
-  （通信方式と TS 側 API の考え方は同ディレクトリの README に従う）。
+- 実装は各プラットフォームのネイティブ層に置く。Android は Kotlin で
+  NFC（IsoDep）を使い、`packages/native-android/` のアプリ内に
+  モジュールとして構成する。iOS は Swift で Core NFC を使う。
 - ブリッジが公開するのは読み取り系メソッドのみとする。対象は
   券面事項入力補助 AP の基本4情報など、読み取りで完結する用途に限る。
 - 署名用電子証明書の利用など、署名用パスワードの照合（VERIFY）を
@@ -123,19 +146,21 @@ type BridgeError = {
 
 ## 移行手順
 
-1. エントリ（`app/_layout.tsx`）はシェルのみを描画する状態にする。
-   （実施済み）
-2. `app/` 配下の画面ファイルと `src/` 配下の画面用コンポーネント・
-   状態管理は、エントリから参照されない状態でツリーに残す。
-   シェルの動作に影響しない範囲で、依存関係の整理はしない。
-3. 実機で次の検証を行い、すべて通った時点で 2 の残置分を削除する。
+1. Android 殻を `packages/native-android/` に作成し、ビルドして
+   実機で次の検証を行う。
    - ログイン（メール＋パスワード、マジックリンク、Google、GitHub）
      が WebView 内で完結する。外部ブラウザへ出る認証方式がある場合は、
-     その引き継ぎ方法を別途定めてから削除に進む
+     その引き継ぎ方法を別途定めてから次へ進む
    - 領収書画像のアップロード（カメラ撮影・ファイル選択）が動く
    - 帳簿・確定申告など主要画面の操作と表示に問題がない
-   - Android バックキー、外部リンク、エラー時の再読み込みが動く
+   - 戻る操作、外部リンク、エラー時の再読み込みが動く
    - ブリッジ `getAppInfo` が Web 側から呼べる
-4. 削除は画面ファイル群と、それら専用の依存（API クライアント、
-   認証・状態管理、画面用コンポーネント）をまとめて行い、
-   型チェックとテストが通ることを確認する。
+2. Android 殻の実機検証がすべて通った時点で、`packages/native/` の
+   実装を撤去する。撤去は画面ファイル群と、それら専用の依存
+   （API クライアント、認証・状態管理、画面用コンポーネント）を
+   まとめて行い、型チェックとテストが通ることを確認する。
+3. iOS 殻は Apple Developer の法人登録が完了した後に着手し、
+   `packages/native-ios/` に Swift で同じ契約を実装する。
+   Android と同じ検証項目を通してから配布する。
+4. マイナンバー NFC の本実装は、Android・iOS それぞれの殻が
+   実機検証を通った後に、読み取り系メソッドから順に実装する。
