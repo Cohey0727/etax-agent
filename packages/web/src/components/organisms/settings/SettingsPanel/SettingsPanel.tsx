@@ -53,6 +53,10 @@ const sendKeyOptions: readonly { mode: SendKeyMode; label: string; caption: stri
 
 const infoRows: readonly { label: string; value: string }[] = [
   { label: "アプリ", value: "eTaxAgent — 確定申告 準備ツール" },
+  {
+    label: "サービスの役割",
+    value: "税務のルールに基づく計算エンジンと帳簿の提供（推論はあなたのAIエージェントが担います）",
+  },
   { label: "データの保存先", value: "このブラウザとサーバー（帳簿・学習履歴）" },
   { label: "申告の提出", value: "e-Tax での最終提出は納税者本人が行います" },
 ];
