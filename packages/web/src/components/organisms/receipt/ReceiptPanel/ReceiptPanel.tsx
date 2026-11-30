@@ -28,6 +28,8 @@ interface ReceiptDraft {
   /** 金額（税込・円）。空欄は null。 */
   amount: number | null;
   description: string;
+  /** 解析で読み取った取引先。登録する取引の取引先にする。 */
+  payee: string;
   account: string;
   classification: AccountClassification;
   /** 証憑台帳に記録された証憑。登録した取引へ紐付ける（Base64 で解析した場合は null）。 */
@@ -78,6 +80,7 @@ export const ReceiptPanel = ({ onAnalyzed, onRegistered, analyzeDisabled = false
         date: res.date ?? "",
         amount: res.amount,
         description,
+        payee: res.payee,
         account: res.classification.account,
         classification: res.classification,
         fileId,
@@ -101,6 +104,7 @@ export const ReceiptPanel = ({ onAnalyzed, onRegistered, analyzeDisabled = false
       date: draft.date,
       year: Number(draft.date.slice(0, 4)),
       description: draft.description,
+      counterparty: draft.payee,
       amount: -Math.abs(Math.trunc(amount)),
       account: "領収書画像",
       category: draft.account,
