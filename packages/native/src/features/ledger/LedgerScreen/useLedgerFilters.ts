@@ -77,7 +77,7 @@ export function applyLedgerFilters(
     }
     if (filters.mismatchOnly && !taxCategorySignMismatch(row)) return false;
     if (!q) return true;
-    return [row.description, row.category, row.account, row.tax_category].some((v) =>
+    return [row.description, row.counterparty, row.category, row.account, row.tax_category].some((v) =>
       normalizeSearchText(v).includes(q),
     );
   });

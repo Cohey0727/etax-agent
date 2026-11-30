@@ -74,6 +74,7 @@ export const LedgerTable = ({
               <TableHeaderCell>日付</TableHeaderCell>
               <TableHeaderCell>年度</TableHeaderCell>
               <TableHeaderCell>摘要</TableHeaderCell>
+              <TableHeaderCell>取引先</TableHeaderCell>
               <TableHeaderCell>金額（税込）</TableHeaderCell>
               <TableHeaderCell>勘定科目</TableHeaderCell>
               <TableHeaderCell>区分</TableHeaderCell>

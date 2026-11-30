@@ -22,6 +22,7 @@ export const transactionSnapshotFields = (
   { label: "日付", value: snapshot.date },
   { label: "年度", value: `${snapshot.fiscal_year}年` },
   { label: "摘要", value: snapshot.description },
+  { label: "取引先", value: snapshot.counterparty || "―" },
   { label: "金額", value: formatYen(snapshot.amount) },
   { label: "勘定科目", value: snapshot.category },
   { label: "区分", value: ledgerIncomeTypeLabel(snapshot.income_type) },

@@ -75,6 +75,12 @@ export function LedgerForm({ value, yearOptions, onChange, showClassify = true }
         onChangeText={(description) => set({ description })}
         placeholder="例: サーバー利用料"
       />
+      <Field
+        label="取引先"
+        value={value.counterparty}
+        onChangeText={(counterparty) => set({ counterparty })}
+        placeholder="例: クラウドサービス"
+      />
       {showClassify ? (
         <View style={{ gap: 6 }}>
           <AppButton

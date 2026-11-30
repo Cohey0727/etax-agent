@@ -83,6 +83,14 @@ export const LedgerTableRow = ({
     </TableCell>
     <TableCell>
       <Input
+        className={`${styles.descriptionInput} ${styles.cellControl}`}
+        value={edit.counterparty}
+        onChange={(e) => onEdit(row, { counterparty: e.target.value })}
+        aria-label="取引先"
+      />
+    </TableCell>
+    <TableCell>
+      <Input
         type="number"
         className={`${styles.amountInput} ${styles.cellControl}`}
         value={edit.amount ?? ""}

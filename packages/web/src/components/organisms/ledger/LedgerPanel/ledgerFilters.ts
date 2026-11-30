@@ -75,7 +75,7 @@ export const filterRows = (
   return rows.filter((row) => {
     if (!filters.every((filter) => matchesFilter(row, filter))) return false;
     if (!normalizedQuery) return true;
-    return [row.description, row.category, row.account, row.tax_category].some((value) =>
+    return [row.description, row.counterparty, row.category, row.account, row.tax_category].some((value) =>
       normalizeSearchText(value).includes(normalizedQuery),
     );
   });

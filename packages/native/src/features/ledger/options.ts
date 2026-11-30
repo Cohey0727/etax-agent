@@ -36,6 +36,7 @@ export function toInput(row: LedgerTransaction): LedgerTransactionInput {
     tax_category: row.tax_category,
     business_ratio_percent: row.business_ratio_percent ?? 100,
     business_ratio_basis: row.business_ratio_basis ?? "",
+    counterparty: row.counterparty ?? "",
   };
 }
 
@@ -51,5 +52,6 @@ export function emptyDraft(fiscalYear: number): LedgerTransactionInput {
     tax_category: "",
     business_ratio_percent: 100,
     business_ratio_basis: "",
+    counterparty: "",
   };
 }

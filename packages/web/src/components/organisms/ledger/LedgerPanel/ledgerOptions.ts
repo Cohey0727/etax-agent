@@ -52,6 +52,7 @@ export const toDraft = (row: LedgerTransaction): LedgerRowDraft => ({
   tax_category: row.tax_category,
   business_ratio_percent: row.business_ratio_percent ?? 100,
   business_ratio_basis: row.business_ratio_basis ?? "",
+  counterparty: row.counterparty ?? "",
 });
 
 export const emptyDraft = (fiscalYear: number): LedgerRowDraft => ({
@@ -65,6 +66,7 @@ export const emptyDraft = (fiscalYear: number): LedgerRowDraft => ({
   tax_category: "",
   business_ratio_percent: 100,
   business_ratio_basis: "",
+  counterparty: "",
 });
 
 /** 数値の入力欄の値（valueAsNumber）。数として読めない入力は空欄（null）にする。 */

@@ -81,6 +81,14 @@ export const LedgerAddForm = ({
               />
             </Col>
             <Col gap="sm">
+              <Text variant="statLabel">取引先</Text>
+              <Input
+                value={draft.counterparty}
+                onChange={(e) => onDraftChange({ ...draft, counterparty: e.target.value })}
+                placeholder="例: クラウドサービス"
+              />
+            </Col>
+            <Col gap="sm">
               <Text variant="statLabel">金額（支出はマイナス）</Text>
               <Input
                 type="number"
