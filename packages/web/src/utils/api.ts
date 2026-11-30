@@ -56,6 +56,7 @@ import {
   LedgerTransactionInput,
   ListLedgerTransactionsResponse,
   PresignUploadFileResponse,
+  ReceiptHistoryEntry,
   ReceiptListResponse,
   ReceiptRecord,
   SystemOneSettings,
@@ -390,9 +391,39 @@ export async function analyzeReceiptImage(file: File): Promise<AnalyzedReceipt> 
 }
 
 /** 証憑の一覧を取得する。帳簿DBが未接続（503）の場合は null。 */
-export async function fetchReceipts(): Promise<ReceiptRecord[] | null> {
-  const data = await requestJsonOrNull<ReceiptListResponse>("/api/receipts");
+/** 証憑の検索条件（解析結果の日付・金額・取引先で絞り込む）。 */
+export interface ReceiptSearchFilter {
+  dateFrom?: string;
+  dateTo?: string;
+  amountMin?: number;
+  amountMax?: number;
+  payee?: string;
+}
+
+export async function fetchReceipts(
+  filter: ReceiptSearchFilter = {},
+): Promise<ReceiptRecord[] | null> {
+  const params = new URLSearchParams();
+  if (filter.dateFrom) params.set("date_from", filter.dateFrom);
+  if (filter.dateTo) params.set("date_to", filter.dateTo);
+  if (filter.amountMin !== undefined) params.set("amount_min", String(filter.amountMin));
+  if (filter.amountMax !== undefined) params.set("amount_max", String(filter.amountMax));
+  if (filter.payee) params.set("payee", filter.payee);
+  const query = params.toString();
+  const data = await requestJsonOrNull<ReceiptListResponse>(
+    query ? `/api/receipts?${query}` : "/api/receipts",
+  );
   return data ? data.receipts : null;
+}
+
+/** 証憑1件の変更履歴（新しい順）。取得できない場合は null。 */
+export async function fetchReceiptHistory(
+  receiptId: number,
+): Promise<ReceiptHistoryEntry[] | null> {
+  const data = await requestJsonOrNull<{ history: ReceiptHistoryEntry[] }>(
+    `/api/receipts/${receiptId}/history`,
+  );
+  return data ? data.history : null;
 }
 
 /** 証憑を取引へ紐付ける。 */
