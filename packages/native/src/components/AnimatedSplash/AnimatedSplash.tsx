@@ -142,7 +142,7 @@ export function AnimatedSplash({
         entering={FadeInDown.delay(800).duration(550)}
         style={styles.tagline}
       >
-        AIが、すべてやります。
+        用意したのは、ルールと箱だけです。
       </Animated.Text>
     </Animated.View>
   );
