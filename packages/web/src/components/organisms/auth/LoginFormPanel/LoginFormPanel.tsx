@@ -12,7 +12,7 @@ export interface LoginFormPanelProps {
 
 // モードごとの見出し。列挙分岐はこのマッピング表に寄せる。
 const modeHeadings: Record<LoginMode, { title: string; caption: string }> = {
-  login: { title: "ログイン", caption: "おかえりなさい。続きは AI が進めます。" },
+  login: { title: "ログイン", caption: "おかえりなさい。続きから始められます。" },
   register: { title: "アカウント作成", caption: "メールアドレスとパスワードで登録できます。" },
   totp: {
     title: "2段階認証",
@@ -52,7 +52,7 @@ export const LoginFormPanel = ({ mode, error, children }: LoginFormPanelProps) =
             {children}
           </div>
           <Text variant="caption" className={styles.footer}>
-            申告の提出はご本人が行います。AI は整備の自動化を担います。
+            申告の提出はご本人が行います。eTaxAgent は帳簿と計算を担います。
           </Text>
         </Col>
       </div>
