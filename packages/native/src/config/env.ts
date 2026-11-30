@@ -10,3 +10,16 @@ export function resolveApiUrl(): string {
 }
 
 export const API_URL = resolveApiUrl();
+
+/** WebView シェルが表示する Web アプリのオリジン。EXPO_PUBLIC_WEB_URL で差し替えでき、既定は本番。 */
+const DEFAULT_WEB_URL = "https://mini-etax.spaghetti-monster.com";
+
+export function resolveWebUrl(): string {
+  const configured = process.env.EXPO_PUBLIC_WEB_URL;
+  if (typeof configured === "string" && configured.trim() !== "") {
+    return configured.trim().replace(/\/+$/, "");
+  }
+  return DEFAULT_WEB_URL;
+}
+
+export const WEB_URL = resolveWebUrl();
