@@ -6,7 +6,8 @@
         "backgroundImage": "./assets/adaptive-background.png",
         "foregroundImage": "./assets/adaptive-icon.png"
       },
-      "package": "jp.co.occam.etaxagent"
+      "package": "jp.co.occam.etaxagent",
+      "permissions": ["android.permission.CAMERA"]
     },
     "backgroundColor": "#18124d",
     "experiments": {

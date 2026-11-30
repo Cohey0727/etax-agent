@@ -20,3 +20,4 @@ export * from "./Skeleton";
 export * from "./SorobanMark";
 export * from "./SwitchRow";
 export * from "./Tabs";
+export * from "./WebAppShell";
