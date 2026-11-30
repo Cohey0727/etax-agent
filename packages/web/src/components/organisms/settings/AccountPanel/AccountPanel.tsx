@@ -243,7 +243,7 @@ export const AccountPanel = () => {
         <Col gap="md">
           <Text variant="sectionTitle">課金プラン</Text>
           <Text variant="caption">
-            eTaxAgent は月額490円（税込）です。税務シーズンだけの利用もでき、月単位で解約できます。
+            有料は Pro プラン（月額490円・税込）だけです。税務シーズンだけの利用もでき、月単位で解約できます。
           </Text>
           {!billing || !billing.billing_enabled ? (
             <Text variant="caption">課金は現在準備中です。</Text>
