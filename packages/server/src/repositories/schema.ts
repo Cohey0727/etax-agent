@@ -305,6 +305,30 @@ export type ReceiptRow = typeof receiptsTable.$inferSelect;
 export type NewReceiptRow = typeof receiptsTable.$inferInsert;
 
 /**
+ * 証憑の変更履歴（電子帳簿保存法・電子取引データ保存の訂正・削除履歴）。
+ * 証憑の登録・解析結果の更新・紐付け・紐付け解除のたびに1行残し、
+ * 変更前後の値を API 形式の JSON スナップショットで保持する。
+ * 登録は before が null。
+ */
+export const receiptHistoryTable = pgTable("receipt_history", {
+  id: integer("id").primaryKey().generatedByDefaultAsIdentity(),
+  receiptId: integer("receipt_id")
+    .notNull()
+    .references(() => receiptsTable.id),
+  /** created / updated / linked / unlinked */
+  action: text("action").notNull(),
+  /** 変更前の値（ReceiptResponse の JSON）。登録時は null */
+  before: jsonb("before"),
+  /** 変更後の値（ReceiptResponse の JSON） */
+  after: jsonb("after"),
+  createdAt: timestampColumn("created_at")
+    .notNull()
+    .$defaultFn(() => new Date()),
+});
+
+export type ReceiptHistoryRow = typeof receiptHistoryTable.$inferSelect;
+
+/**
  * ユーザー（SaaS のマルチテナントの単位）。
  * ローカル運用（認証オフ）では行を作らず、データの所有者は既定の 1 として扱う。
  */

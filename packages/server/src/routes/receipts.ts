@@ -5,6 +5,7 @@ import { OpenAPIHono } from "@hono/zod-openapi";
 import { validationHook } from "../lib/validationHook";
 import { analyzeReceiptHandler, analyzeReceiptRoute } from "../usecases/analyzeReceipt";
 import { getReceiptContentHandler, getReceiptContentRoute } from "../usecases/getReceiptContent";
+import { getReceiptHistoryHandler, getReceiptHistoryRoute } from "../usecases/getReceiptHistory";
 import { linkReceiptHandler, linkReceiptRoute } from "../usecases/linkReceipt";
 import { listReceiptsHandler, listReceiptsRoute } from "../usecases/listReceipts";
 import {
@@ -20,6 +21,7 @@ app.openapi(
   validationHook(() => "JSONボディが必要です"),
 );
 app.openapi(listReceiptsRoute, listReceiptsHandler);
+app.openapi(getReceiptHistoryRoute, getReceiptHistoryHandler);
 app.openapi(getReceiptContentRoute, getReceiptContentHandler);
 app.openapi(linkReceiptRoute, linkReceiptHandler);
 app.openapi(unlinkReceiptRoute, unlinkReceiptHandler);

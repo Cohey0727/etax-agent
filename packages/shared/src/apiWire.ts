@@ -353,6 +353,22 @@ export interface ReceiptListResponse {
   receipts: ReceiptRecord[];
 }
 
+/** 証憑の変更履歴1件（登録・訂正・紐付けの記録）。 */
+export interface ReceiptHistoryEntry {
+  id: number;
+  receipt_id: number;
+  /** created / updated / linked / unlinked */
+  action: string;
+  before: ReceiptRecord | null;
+  after: ReceiptRecord | null;
+  created_at: string;
+}
+
+export interface ReceiptHistoryListResponse {
+  count: number;
+  history: ReceiptHistoryEntry[];
+}
+
 /** 固定資産レコード。サーバーAPIのワイヤ形式（snake_case）。 */
 export interface FixedAssetRecord {
   id: number;

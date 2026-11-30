@@ -5,11 +5,20 @@
  * 紐付け先の取引を持つ。解析のたびに fileId で upsert し、紐付けは
  * link / unlink で付け替える。行 → API 形式への変換もここで行う。
  */
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { Db, DbOrTx } from "../lib/db";
 import { currentUserId, ownerIdForWrite } from "../lib/tenantContext";
-import { AnalyzeReceiptResponse, ReceiptResponse } from "../schemas/receipt";
-import { ReceiptRow, receiptsTable } from "./schema";
+import {
+  AnalyzeReceiptResponse,
+  ReceiptHistoryEntryResponse,
+  ReceiptResponse,
+} from "../schemas/receipt";
+import {
+  ReceiptHistoryRow,
+  receiptHistoryTable,
+  ReceiptRow,
+  receiptsTable,
+} from "./schema";
 import { getTransactionRow } from "./transactionRepository";
 
 /** DB行を API レスポンス形式（snake_case）に変換する。 */
@@ -23,6 +32,49 @@ export function receiptToApi(row: ReceiptRow): ReceiptResponse {
     created_at: row.createdAt.toISOString(),
     updated_at: row.updatedAt.toISOString(),
   };
+}
+
+/** 変更履歴の DB 行を API レスポンス形式に変換する。 */
+export function receiptHistoryToApi(row: ReceiptHistoryRow): ReceiptHistoryEntryResponse {
+  return {
+    id: row.id,
+    receipt_id: row.receiptId,
+    action: row.action,
+    before: (row.before as ReceiptResponse | null) ?? null,
+    after: (row.after as ReceiptResponse | null) ?? null,
+    created_at: row.createdAt.toISOString(),
+  };
+}
+
+/** 証憑の変更履歴を1行残す。呼び出し側の実行単位（トランザクション）の中で呼ぶ。 */
+async function recordReceiptHistory(
+  executor: DbOrTx,
+  receiptId: number,
+  action: "created" | "updated" | "linked" | "unlinked",
+  before: ReceiptResponse | null,
+  after: ReceiptResponse | null,
+): Promise<void> {
+  await executor.insert(receiptHistoryTable).values({ receiptId, action, before, after });
+}
+
+/** 証憑を ID で取得する（現在のテナントのものだけ。他テナントの証憑は null）。 */
+export async function getReceiptRow(db: DbOrTx, id: number): Promise<ReceiptRow | null> {
+  const rows = await db.select().from(receiptsTable).where(eq(receiptsTable.id, id));
+  const row = rows[0] ?? null;
+  if (!row || !isReceiptAccessible(row)) return null;
+  return row;
+}
+
+/** 証憑の変更履歴を新しい順に返す。 */
+export async function listReceiptHistoryRows(
+  db: Db,
+  receiptId: number,
+): Promise<ReceiptHistoryRow[]> {
+  return db
+    .select()
+    .from(receiptHistoryTable)
+    .where(eq(receiptHistoryTable.receiptId, receiptId))
+    .orderBy(desc(receiptHistoryTable.id));
 }
 
 /** fileId の行を所有者を問わず取得する（所有権判定専用。通常の読み取りには使わない）。 */
@@ -43,29 +95,39 @@ function isReceiptAccessible(row: ReceiptRow): boolean {
   return owner === undefined || row.ownerUserId === owner;
 }
 
-/** 解析結果を fileId で upsert する（紐付けは保持する）。 */
+/** 解析結果を fileId で upsert する（紐付けは保持する）。変更履歴も同じ実行単位で残す。 */
 export async function upsertReceiptExtraction(
   db: Db,
   fileId: string,
   mimeType: string,
   extracted: AnalyzeReceiptResponse,
 ): Promise<ReceiptRow | null> {
-  const existing = await getReceiptRowByFileIdUnscoped(db, fileId);
-  if (existing) {
-    // 他テナントの証憑は上書きしない（解析結果の横取り・改竄を防ぐ）。
-    if (!isReceiptAccessible(existing)) return null;
-    const updated = await db
-      .update(receiptsTable)
-      .set({ mimeType, extracted, updatedAt: new Date() })
-      .where(eq(receiptsTable.fileId, fileId))
+  return db.transaction(async (tx) => {
+    const existing = await getReceiptRowByFileIdUnscoped(tx, fileId);
+    if (existing) {
+      // 他テナントの証憑は上書きしない（解析結果の横取り・改竄を防ぐ）。
+      if (!isReceiptAccessible(existing)) return null;
+      const updated = await tx
+        .update(receiptsTable)
+        .set({ mimeType, extracted, updatedAt: new Date() })
+        .where(eq(receiptsTable.fileId, fileId))
+        .returning();
+      const row = updated[0] ?? null;
+      if (row) {
+        await recordReceiptHistory(tx, row.id, "updated", receiptToApi(existing), receiptToApi(row));
+      }
+      return row;
+    }
+    const inserted = await tx
+      .insert(receiptsTable)
+      .values({ fileId, mimeType, extracted, ownerUserId: ownerIdForWrite() })
       .returning();
-    return updated[0] ?? null;
-  }
-  const inserted = await db
-    .insert(receiptsTable)
-    .values({ fileId, mimeType, extracted, ownerUserId: ownerIdForWrite() })
-    .returning();
-  return inserted[0] ?? null;
+    const row = inserted[0] ?? null;
+    if (row) {
+      await recordReceiptHistory(tx, row.id, "created", null, receiptToApi(row));
+    }
+    return row;
+  });
 }
 
 export async function getReceiptRowByFileId(db: Db, fileId: string): Promise<ReceiptRow | null> {
@@ -74,12 +136,41 @@ export async function getReceiptRowByFileId(db: Db, fileId: string): Promise<Rec
   return row;
 }
 
-export async function listReceiptRows(db: Db): Promise<ReceiptRow[]> {
+/** 証憑の検索条件（解析結果の日付・金額・取引先で絞り込む）。 */
+export interface ReceiptSearchFilter {
+  dateFrom?: string;
+  dateTo?: string;
+  amountMin?: number;
+  amountMax?: number;
+  payee?: string;
+}
+
+export async function listReceiptRows(
+  db: Db,
+  filter: ReceiptSearchFilter = {},
+): Promise<ReceiptRow[]> {
   const owner = currentUserId();
+  const conditions = [];
+  if (owner !== undefined) conditions.push(eq(receiptsTable.ownerUserId, owner));
+  // 検索は解析結果（extracted）の項目に対して行う。解析結果の無い証憑は
+  // 条件に一致しない（NULL との比較は真にならない）ため、絞り込み時は返らない。
+  if (filter.dateFrom) {
+    conditions.push(sql`${receiptsTable.extracted}->>'date' >= ${filter.dateFrom}`);
+  }
+  if (filter.dateTo) {
+    conditions.push(sql`${receiptsTable.extracted}->>'date' <= ${filter.dateTo}`);
+  }
+  if (filter.amountMin !== undefined) {
+    conditions.push(sql`(${receiptsTable.extracted}->>'amount')::numeric >= ${filter.amountMin}`);
+  }
+  if (filter.amountMax !== undefined) {
+    conditions.push(sql`(${receiptsTable.extracted}->>'amount')::numeric <= ${filter.amountMax}`);
+  }
+  if (filter.payee) {
+    conditions.push(sql`${receiptsTable.extracted}->>'payee' ilike ${`%${filter.payee}%`}`);
+  }
   const query = db.select().from(receiptsTable);
-  const scoped = owner !== undefined
-    ? query.where(eq(receiptsTable.ownerUserId, owner))
-    : query;
+  const scoped = conditions.length > 0 ? query.where(and(...conditions)) : query;
   return scoped.orderBy(desc(receiptsTable.createdAt));
 }
 
@@ -114,7 +205,11 @@ export async function linkReceiptRow(
       .insert(receiptsTable)
       .values({ fileId, transactionId, ownerUserId: ownerIdForWrite() })
       .returning();
-    return inserted[0] ?? null;
+    const row = inserted[0] ?? null;
+    if (row) {
+      await recordReceiptHistory(db, row.id, "created", null, receiptToApi(row));
+    }
+    return row;
   }
   // 他テナントの証憑は紐付け直さない。
   if (!isReceiptAccessible(existing)) return null;
@@ -123,17 +218,27 @@ export async function linkReceiptRow(
     .set({ transactionId, updatedAt: new Date() })
     .where(eq(receiptsTable.fileId, fileId))
     .returning();
-  return updated[0] ?? null;
+  const row = updated[0] ?? null;
+  if (row) {
+    await recordReceiptHistory(db, row.id, "linked", receiptToApi(existing), receiptToApi(row));
+  }
+  return row;
 }
 
-/** 紐付けを外す。証憑レコードが無ければ null。他テナントの証憑も null。 */
+/** 紐付けを外す。証憑レコードが無ければ null。他テナントの証憑も null。変更履歴も残す。 */
 export async function unlinkReceiptRow(db: Db, fileId: string): Promise<ReceiptRow | null> {
-  const existing = await getReceiptRowByFileIdUnscoped(db, fileId);
-  if (!existing || !isReceiptAccessible(existing)) return null;
-  const updated = await db
-    .update(receiptsTable)
-    .set({ transactionId: null, updatedAt: new Date() })
-    .where(eq(receiptsTable.fileId, fileId))
-    .returning();
-  return updated[0] ?? null;
+  return db.transaction(async (tx) => {
+    const existing = await getReceiptRowByFileIdUnscoped(tx, fileId);
+    if (!existing || !isReceiptAccessible(existing)) return null;
+    const updated = await tx
+      .update(receiptsTable)
+      .set({ transactionId: null, updatedAt: new Date() })
+      .where(eq(receiptsTable.fileId, fileId))
+      .returning();
+    const row = updated[0] ?? null;
+    if (row) {
+      await recordReceiptHistory(tx, row.id, "unlinked", receiptToApi(existing), receiptToApi(row));
+    }
+    return row;
+  });
 }

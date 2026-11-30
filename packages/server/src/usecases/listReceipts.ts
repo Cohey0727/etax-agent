@@ -5,7 +5,11 @@ import { createRoute, RouteHandler } from "@hono/zod-openapi";
 import { requireDb } from "../lib/errors";
 import { listReceiptRows, receiptToApi } from "../repositories/receiptRepository";
 import { ErrorSchema } from "../schemas/common";
-import { ReceiptListResponse, ReceiptListResponseSchema } from "../schemas/receipt";
+import {
+  ListReceiptsQuerySchema,
+  ReceiptListResponse,
+  ReceiptListResponseSchema,
+} from "../schemas/receipt";
 
 export const listReceiptsRoute = createRoute({
   method: "get",
@@ -13,6 +17,7 @@ export const listReceiptsRoute = createRoute({
   operationId: "listReceipts",
   tags: ["Receipts"],
   summary: "証憑の一覧（DB必須）",
+  request: { query: ListReceiptsQuerySchema },
   responses: {
     200: {
       content: { "application/json": { schema: ReceiptListResponseSchema } },
@@ -27,7 +32,14 @@ export const listReceiptsRoute = createRoute({
 
 export const listReceiptsHandler: RouteHandler<typeof listReceiptsRoute> = async (c) => {
   const db = requireDb();
-  const rows = await listReceiptRows(db);
+  const query = c.req.valid("query");
+  const rows = await listReceiptRows(db, {
+    dateFrom: query.date_from,
+    dateTo: query.date_to,
+    amountMin: query.amount_min,
+    amountMax: query.amount_max,
+    payee: query.payee,
+  });
   const response: ReceiptListResponse = { receipts: rows.map(receiptToApi) };
   return c.json(response, 200);
 };

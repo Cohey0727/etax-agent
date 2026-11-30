@@ -14,8 +14,11 @@ import { recordClassification } from "../../repositories/classificationHistoryRe
 import {
   getReceiptRowByFileId,
   linkReceiptRow,
+  getReceiptRow,
+  listReceiptHistoryRows,
   listReceiptRows,
   listReceiptRowsForTransaction,
+  receiptHistoryToApi,
   receiptToApi,
   unlinkReceiptRow,
 } from "../../repositories/receiptRepository";
@@ -368,8 +371,28 @@ export const mcpLedgerTools: McpToolModule = {
     },
     {
       name: "list_receipts",
-      description: "証憑（領収書画像）の一覧を返す。各証憑の解析結果と、紐付いている取引IDを含む。",
-      inputSchema: { type: "object", properties: {} },
+      description:
+        "証憑（領収書画像）の一覧を返す。各証憑の解析結果と、紐付いている取引IDを含む。日付・金額の範囲と取引先（payee）で絞り込める（解析結果の項目で検索する）。",
+      inputSchema: {
+        type: "object",
+        properties: {
+          date_from: { type: "string", description: "日付の下限（YYYY-MM-DD、任意）" },
+          date_to: { type: "string", description: "日付の上限（YYYY-MM-DD、任意）" },
+          amount_min: { type: "number", description: "金額の下限（任意）" },
+          amount_max: { type: "number", description: "金額の上限（任意）" },
+          payee: { type: "string", description: "取引先の部分一致キーワード（任意）" },
+        },
+      },
+    },
+    {
+      name: "get_receipt_history",
+      description:
+        "証憑の変更履歴（登録・解析結果の更新・紐付け・紐付け解除）を新しい順に返す。電子帳簿保存法の訂正・削除履歴にあたる。",
+      inputSchema: {
+        type: "object",
+        properties: { id: { type: "integer", description: "証憑ID" } },
+        required: ["id"],
+      },
     },
     {
       name: "link_receipt",
@@ -578,10 +601,27 @@ export const mcpLedgerTools: McpToolModule = {
       await recordClassification(description, account);
       return textResult({ ok: true });
     },
-    list_receipts: async () => {
+    list_receipts: async (args) => {
       const db = requireDb();
-      const rows = await listReceiptRows(db);
+      const num = (key: string): number | undefined =>
+        typeof args[key] === "number" ? (args[key] as number) : undefined;
+      const text = (key: string): string | undefined =>
+        typeof args[key] === "string" && args[key] ? (args[key] as string) : undefined;
+      const rows = await listReceiptRows(db, {
+        dateFrom: text("date_from"),
+        dateTo: text("date_to"),
+        amountMin: num("amount_min"),
+        amountMax: num("amount_max"),
+        payee: text("payee"),
+      });
       return textResult({ receipts: rows.map(receiptToApi) });
+    },
+    get_receipt_history: async (args) => {
+      const db = requireDb();
+      const id = idArg(args, "id");
+      const receipt = await getReceiptRow(db, id);
+      const rows = receipt ? await listReceiptHistoryRows(db, id) : [];
+      return textResult({ history: rows.map(receiptHistoryToApi) });
     },
     link_receipt: async (args) => {
       const db = requireDb();

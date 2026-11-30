@@ -8,6 +8,7 @@
  */
 import { z } from "@hono/zod-openapi";
 import { AccountClassificationSchema } from "./classify";
+import { IdSchema } from "./common";
 import { UploadableImageMimeTypeSchema } from "./file";
 
 export const AnalyzeReceiptRequestSchema = z
@@ -71,3 +72,50 @@ export const LinkReceiptRequestSchema = z
   .openapi("LinkReceiptRequest");
 
 export type LinkReceiptRequest = z.infer<typeof LinkReceiptRequestSchema>;
+
+export const ReceiptIdParamSchema = z
+  .object({ id: IdSchema })
+  .openapi("ReceiptIdParam");
+
+export type ReceiptIdParam = z.infer<typeof ReceiptIdParamSchema>;
+
+/** 証憑の変更履歴1件（登録・訂正・紐付けの記録）。 */
+export const ReceiptHistoryEntrySchema = z
+  .object({
+    id: z.number(),
+    receipt_id: z.number(),
+    /** created / updated / linked / unlinked */
+    action: z.string(),
+    before: ReceiptSchema.nullable(),
+    after: ReceiptSchema.nullable(),
+    created_at: z.string(),
+  })
+  .openapi("ReceiptHistoryEntry");
+
+export type ReceiptHistoryEntryResponse = z.infer<typeof ReceiptHistoryEntrySchema>;
+
+export const ListReceiptHistoryResponseSchema = z
+  .object({
+    count: z.number(),
+    history: z.array(ReceiptHistoryEntrySchema),
+  })
+  .openapi("ReceiptHistoryList");
+
+export type ListReceiptHistoryResponse = z.infer<typeof ListReceiptHistoryResponseSchema>;
+
+/**
+ * 証憑の検索条件（電子帳簿保存法の検索要件: 日付・金額・取引先）。
+ * 解析結果（extracted）の項目で絞り込む。範囲指定とキーワードは組み合わせて使える。
+ * 不正な値は未指定として扱う。
+ */
+export const ListReceiptsQuerySchema = z
+  .object({
+    date_from: z.string().optional().catch(undefined),
+    date_to: z.string().optional().catch(undefined),
+    amount_min: z.coerce.number().optional().catch(undefined).openapi({ type: "number" }),
+    amount_max: z.coerce.number().optional().catch(undefined).openapi({ type: "number" }),
+    payee: z.string().optional().catch(undefined),
+  })
+  .openapi("ListReceiptsQuery");
+
+export type ListReceiptsQuery = z.infer<typeof ListReceiptsQuerySchema>;
