@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- カメラ撮影した領収書画像の一時保存先 -->
+    <cache-path
+        name="receipt_captures"
+        path="receipt_captures/" />
+</paths>

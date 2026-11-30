@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">eTaxAgent</string>
+    <string name="splash_tagline">用意したのは、ルールと箱だけです。</string>
+    <string name="error_default_message">ページを読み込めませんでした。通信環境を確認して、もう一度お試しください。</string>
+    <string name="error_retry">再読み込み</string>
+    <string name="file_chooser_title">ファイルを選択</string>
+</resources>
