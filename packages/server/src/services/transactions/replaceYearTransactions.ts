@@ -51,6 +51,7 @@ export async function replaceYearTransactions(
       taxCategory: body.tax_category ?? "",
       businessRatioPercent: normalizeBusinessRatio(body.business_ratio_percent),
       businessRatioBasis: body.business_ratio_basis ?? "",
+      counterparty: body.counterparty ?? "",
     };
   });
   return replaceYearTransactionRows(db, year, values);

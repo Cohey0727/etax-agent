@@ -68,6 +68,7 @@ export const updateTransactionHandler: RouteHandler<typeof updateTransactionRout
       date: body.date,
       fiscalYear: body.fiscal_year,
       description: body.description,
+      counterparty: body.counterparty,
       amount: body.amount,
       account: body.account,
       category: body.category,

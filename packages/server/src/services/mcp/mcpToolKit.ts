@@ -121,6 +121,7 @@ export function rowToTransaction(row: TransactionRow): Transaction {
     tax_category: row.taxCategory,
     business_ratio_percent: row.businessRatioPercent,
     business_ratio_basis: row.businessRatioBasis,
+    counterparty: row.counterparty,
   };
 }
 

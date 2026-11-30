@@ -18,6 +18,8 @@ export interface Transaction {
    */
   year: number;
   description: string;
+  /** 取引先（電子帳簿保存法の検索要件の項目）。未指定は空。 */
+  counterparty?: string;
   /** 符号つき税込金額（収入は正、支出は負） */
   amount: number;
   account: string;

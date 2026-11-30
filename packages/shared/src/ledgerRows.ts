@@ -30,6 +30,7 @@ export function ledgerRowToTransaction(row: LedgerTransaction): Transaction {
     tax_category: row.tax_category,
     business_ratio_percent: row.business_ratio_percent,
     business_ratio_basis: row.business_ratio_basis,
+    counterparty: row.counterparty ?? "",
   };
 }
 
@@ -46,5 +47,6 @@ export function transactionToLedgerInput(tx: Transaction): LedgerTransactionInpu
     tax_category: tx.tax_category,
     business_ratio_percent: tx.business_ratio_percent ?? 100,
     business_ratio_basis: tx.business_ratio_basis ?? "",
+    counterparty: tx.counterparty ?? "",
   };
 }

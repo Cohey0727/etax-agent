@@ -8,6 +8,7 @@ const row = (partial: Partial<LedgerCsvRow>): LedgerCsvRow => ({
   date: "2025-04-01",
   fiscal_year: 2025,
   description: "サーバー利用料",
+  counterparty: "",
   amount: -1200,
   category: "通信費",
   income_type: "business",
@@ -23,8 +24,8 @@ describe("buildLedgerCsv", () => {
     const csv = buildLedgerCsv([row({})]);
     expect(csv.startsWith("﻿")).toBe(true);
     expect(lines(csv)).toEqual([
-      "日付,年度,摘要,金額,勘定科目,区分,税区分,出所",
-      "2025-04-01,2025,サーバー利用料,-1200,通信費,事業,課税仕入10%,カード",
+      "日付,年度,摘要,取引先,金額,勘定科目,区分,税区分,出所",
+      "2025-04-01,2025,サーバー利用料,,-1200,通信費,事業,課税仕入10%,カード",
     ]);
   });
 

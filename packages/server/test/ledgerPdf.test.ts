@@ -43,6 +43,7 @@ const transaction = (overrides: Partial<TransactionResponse>): TransactionRespon
   tax_category: "",
   business_ratio_percent: 100,
   business_ratio_basis: "",
+  counterparty: "",
   import_id: null,
   created_at: "2025-01-05T00:00:00.000Z",
   updated_at: "2025-01-05T00:00:00.000Z",

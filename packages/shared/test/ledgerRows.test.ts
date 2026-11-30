@@ -19,6 +19,7 @@ const row: LedgerTransaction = {
   tax_category: "課対仕入10%",
   business_ratio_percent: 50,
   business_ratio_basis: "使用時間",
+  counterparty: "クラウドサービス",
   import_id: null,
   created_at: "2025-12-31T00:00:00.000Z",
   updated_at: "2025-12-31T00:00:00.000Z",
@@ -38,6 +39,7 @@ describe("帳簿の行の変換", () => {
       tax_category: "課対仕入10%",
       business_ratio_percent: 50,
       business_ratio_basis: "使用時間",
+      counterparty: "クラウドサービス",
     });
   });
 
@@ -54,6 +56,7 @@ describe("帳簿の行の変換", () => {
       tax_category: row.tax_category,
       business_ratio_percent: row.business_ratio_percent,
       business_ratio_basis: row.business_ratio_basis,
+      counterparty: row.counterparty,
     });
   });
 

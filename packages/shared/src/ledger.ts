@@ -335,6 +335,7 @@ export function importCsvText(text: string, rules: CategoryRule[] = CATEGORY_RUL
       date: dateRaw,
       year,
       description,
+      counterparty: col(row, "counterparty").trim(),
       amount: Math.trunc(amount),
       account: col(row, "account").trim(),
       category: classified.category,
@@ -412,6 +413,7 @@ export function normalizeTransaction(raw: Record<string, unknown>): Transaction 
         ? normalizeBusinessRatio(ratioRaw)
         : undefined,
     business_ratio_basis: typeof basisRaw === "string" ? basisRaw : undefined,
+    counterparty: typeof raw["counterparty"] === "string" ? (raw["counterparty"] as string) : undefined,
   };
 }
 

@@ -27,6 +27,8 @@ export interface TransactionInput {
   /** 割り当て年度。1900〜2100 の整数でなければ、登録では日付の年、更新では変更しない。 */
   fiscalYear?: number;
   description?: string;
+  /** 取引先 */
+  counterparty?: string;
   /** 符号つき税込金額（収入は正、支出は負）。0 は受け付けない。 */
   amount?: number;
   account?: string;
@@ -118,6 +120,7 @@ export async function createTransaction(
       date,
       fiscalYear: validFiscalYear(input.fiscalYear) ?? Number(date.slice(0, 4)),
       description,
+      counterparty: input.counterparty ?? "",
       amount,
       account: input.account ?? "",
       category,
@@ -157,6 +160,7 @@ export async function updateTransaction(
   const fiscalYear = validFiscalYear(input.fiscalYear);
   if (fiscalYear !== undefined) patch.fiscalYear = fiscalYear;
   if (input.description !== undefined) patch.description = input.description;
+  if (input.counterparty !== undefined) patch.counterparty = input.counterparty;
   if (input.amount !== undefined) patch.amount = assertAmount(input.amount);
   if (input.account !== undefined) patch.account = input.account;
   if (input.category !== undefined) patch.category = categoryOrUnclassified(input.category);

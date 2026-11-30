@@ -73,6 +73,7 @@ const transactionItemProperties = {
     description: "事業専用割合（家事按分、0〜100の整数。任意、既定は100）",
   },
   business_ratio_basis: { type: "string", description: "按分根拠のメモ（任意）" },
+  counterparty: { type: "string", description: "取引先（任意）" },
 };
 
 /** 取引の登録・更新の引数を、共通の本体（transactionWrites）の入力にする。型の違う値はエラーにする。 */
@@ -95,6 +96,7 @@ function transactionInputArg(args: Record<string, unknown>): TransactionInput {
     businessRatioPercent:
       typeof args["business_ratio_percent"] === "number" ? args["business_ratio_percent"] : undefined,
     businessRatioBasis: text("business_ratio_basis"),
+    counterparty: text("counterparty"),
   };
 }
 
@@ -297,6 +299,7 @@ export const mcpLedgerTools: McpToolModule = {
             type: "string",
             description: "按分根拠のメモ（任意。例: 面積割合 20㎡/60㎡）",
           },
+          counterparty: { type: "string", description: "取引先（任意）" },
         },
         required: ["date", "description", "amount"],
       },
@@ -324,6 +327,7 @@ export const mcpLedgerTools: McpToolModule = {
             description: "事業専用割合（家事按分、0〜100の整数）",
           },
           business_ratio_basis: { type: "string", description: "按分根拠のメモ" },
+          counterparty: { type: "string", description: "取引先" },
         },
         required: ["id"],
       },

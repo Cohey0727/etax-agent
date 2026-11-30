@@ -49,6 +49,7 @@ export interface CsvMapping {
   categoryColumn: string | null;
   incomeTypeColumn: string | null;
   taxCategoryColumn: string | null;
+  counterpartyColumn: string | null;
   dateFormat: string;
   amountSign: "as-is" | "inverted" | "split";
 }
@@ -305,6 +306,8 @@ export interface LedgerTransaction {
   business_ratio_percent: number;
   /** 按分根拠のメモ（任意） */
   business_ratio_basis: string;
+  /** 取引先 */
+  counterparty: string;
   import_id: number | null;
   created_at: string;
   updated_at: string;
@@ -331,6 +334,8 @@ export interface LedgerTransactionInput {
   business_ratio_percent: number;
   /** 按分根拠のメモ（任意） */
   business_ratio_basis: string;
+  /** 取引先 */
+  counterparty: string;
 }
 
 /** 証憑（領収書画像）レコード。サーバーAPIのワイヤ形式（snake_case）。 */

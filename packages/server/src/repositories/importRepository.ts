@@ -83,6 +83,7 @@ export async function createImportWithTransactions(
               taxCategory: t.tax_category,
               businessRatioPercent: normalizeBusinessRatio(t.business_ratio_percent),
               businessRatioBasis: t.business_ratio_basis ?? "",
+              counterparty: t.counterparty ?? "",
               importId,
               ownerUserId,
             })),

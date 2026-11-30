@@ -60,6 +60,7 @@ export const createTransactionHandler: RouteHandler<typeof createTransactionRout
       date: body.date,
       fiscalYear: body.fiscal_year,
       description: body.description,
+      counterparty: body.counterparty,
       amount: body.amount,
       account: body.account,
       category: body.category,

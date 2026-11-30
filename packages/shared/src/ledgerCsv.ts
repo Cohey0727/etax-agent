@@ -23,6 +23,7 @@ export interface LedgerCsvRow {
   date: string;
   fiscal_year: number;
   description: string;
+  counterparty: string;
   amount: number;
   category: string;
   income_type: string;
@@ -34,6 +35,7 @@ const CSV_HEADER: readonly string[] = [
   "日付",
   "年度",
   "摘要",
+  "取引先",
   "金額",
   "勘定科目",
   "区分",
@@ -59,6 +61,7 @@ export function buildLedgerCsv(rows: readonly LedgerCsvRow[]): string {
       row.date,
       row.fiscal_year,
       row.description,
+      row.counterparty,
       row.amount,
       row.category,
       ledgerIncomeTypeLabel(row.income_type),

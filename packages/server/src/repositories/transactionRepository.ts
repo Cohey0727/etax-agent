@@ -51,6 +51,7 @@ export function transactionToApi(row: TransactionRow): TransactionResponse {
     date: row.date,
     fiscal_year: effectiveFiscalYear(row),
     description: row.description,
+    counterparty: row.counterparty,
     amount: row.amount,
     account: row.account,
     category: row.category,
@@ -207,6 +208,8 @@ type TransactionValues = {
   date: string;
   fiscalYear: number;
   description: string;
+  /** 取引先。未指定は空として保存する */
+  counterparty?: string;
   amount: number;
   account: string;
   category: string;
@@ -223,7 +226,7 @@ export async function insertTransactionRowWith(
 ): Promise<TransactionRow | undefined> {
   const [row] = await executor
     .insert(transactionsTable)
-    .values({ ...values, ownerUserId: ownerIdForWrite() })
+    .values({ ...values, counterparty: values.counterparty ?? "", ownerUserId: ownerIdForWrite() })
     .returning();
   if (row) {
     await recordTransactionHistory(executor, row.id, "created", null, transactionToApi(row));

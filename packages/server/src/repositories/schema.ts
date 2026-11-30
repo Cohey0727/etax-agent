@@ -55,6 +55,8 @@ export const transactionsTable = pgTable("transactions", {
    */
   fiscalYear: integer("fiscal_year").notNull().default(0),
   description: text("description").notNull().default(""),
+  /** 取引先（電子帳簿保存法の検索要件の項目として独立に保持する） */
+  counterparty: text("counterparty").notNull().default(""),
   /** 符号つき税込金額（収入は正、支出は負） */
   amount: integer("amount").notNull(),
   account: text("account").notNull().default(""),

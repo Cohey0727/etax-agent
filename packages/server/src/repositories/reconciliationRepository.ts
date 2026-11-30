@@ -218,6 +218,7 @@ function adjustmentValues(
     taxCategory: "",
     businessRatioPercent: 100,
     businessRatioBasis: "",
+    counterparty: "",
   };
 }
 

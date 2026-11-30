@@ -15,6 +15,8 @@ export const TransactionSchema = z
     /** 割り当て年度（この取引を計上する年）。既定は日付の年。 */
     fiscal_year: z.number(),
     description: z.string(),
+    /** 取引先（検索要件の項目として独立に保持する） */
+    counterparty: z.string(),
     amount: z.number(),
     account: z.string(),
     category: z.string(),
@@ -101,6 +103,7 @@ export const CreateTransactionRequestSchema = z
     date: z.string().optional().catch(undefined),
     fiscal_year: z.number().optional().catch(undefined),
     description: z.string().optional().catch(undefined),
+    counterparty: z.string().optional().catch(undefined),
     amount: z.number().optional(),
     account: z.string().optional().catch(undefined),
     category: z.string().optional().catch(undefined),
@@ -123,6 +126,7 @@ export const UpdateTransactionRequestSchema = z
     date: z.string().optional().catch(undefined),
     fiscal_year: z.number().optional().catch(undefined),
     description: z.string().optional().catch(undefined),
+    counterparty: z.string().optional().catch(undefined),
     amount: z.number().optional(),
     account: z.string().optional().catch(undefined),
     category: z.string().optional().catch(undefined),
