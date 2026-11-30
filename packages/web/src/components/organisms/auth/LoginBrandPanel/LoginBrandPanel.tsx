@@ -4,7 +4,7 @@ import styles from "./LoginBrandPanel.css";
 
 // 価値訴求。実装済みの事実の範囲で書く（実績数値などの誇大表示はしない）。
 const valueProps: readonly string[] = [
-  "領収書の取り込みから申告書の作成まで、AI が自動で進めます",
+  "明細の取り込みから申告データ（XTX）の生成までを備えます",
   "MCP 連携で、Claude Code など外部の AI エージェントからそのまま操作できます",
   "計算は決定的エンジン。何度でも同じ結果を再現できます",
 ];
@@ -19,8 +19,9 @@ const riseDelays = [
 
 /**
  * LoginBrandPanel — ログイン画面の左側ブランドパネル（organisms/auth）。
- * 主役のコピーは「AIが、すべてやります」。自動化の流れ（WorkflowSteps）と
- * 税理士法の線引き注記で、世界観と境界を第一印象で伝える。
+ * 主役のコピーは LP と同じ「用意したのは、ルールと箱だけです」。
+ * ルール（決定的な計算エンジン）と箱（帳簿・API / MCP）を用意し、推論は
+ * 利用者の AI が担うという線引きを、流れ（WorkflowSteps）と注記で伝える。
  */
 export const LoginBrandPanel = () => {
   return (
@@ -45,11 +46,12 @@ export const LoginBrandPanel = () => {
 
         <Col gap="md" className={`${styles.rise} ${riseDelays[1]}`}>
           <Text variant="hero" className={styles.headline}>
-            AIが、<span className={styles.headlineAccent}>すべて</span>やります。
+            用意したのは、<span className={styles.headlineAccent}>ルール</span>と
+            <span className={styles.headlineAccent}>箱</span>だけです。
           </Text>
           <Text className={styles.lead}>
-            取り込みから帳簿、チェック、申告書の作成まで。税務の整備は AI
-            が一気通貫で回します。あなたは確認と最終判断だけ。
+            税務のルールに基づく決定的な税額計算と、帳簿と、AIエージェントが操作するための
+            API / MCP。推論は、あなたのAIが担います。あなたは確認と最終判断だけ。
           </Text>
         </Col>
 
