@@ -37,6 +37,7 @@ export function parseWithMapping(
   const iCategory = idxOf(mapping.categoryColumn);
   const iIncomeType = idxOf(mapping.incomeTypeColumn);
   const iTaxCategory = idxOf(mapping.taxCategoryColumn);
+  const iCounterparty = idxOf(mapping.counterpartyColumn);
 
   if (iDate < 0) throw new Error("日付列が特定できませんでした（マッピング失敗）");
   if (iAmount < 0 && iDebit < 0 && iCredit < 0) {
@@ -91,6 +92,7 @@ export function parseWithMapping(
       date,
       year: Number(date.slice(0, 4)),
       description,
+      counterparty: cell(row, iCounterparty).trim(),
       amount,
       account,
       category,

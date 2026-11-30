@@ -20,6 +20,7 @@ const mappingRows: readonly { key: keyof CsvMapping; label: string }[] = [
   { key: "creditColumn", label: "入金" },
   { key: "balanceColumn", label: "残高" },
   { key: "accountColumn", label: "口座" },
+  { key: "counterpartyColumn", label: "取引先" },
 ];
 
 const amountSignDescriptions = {

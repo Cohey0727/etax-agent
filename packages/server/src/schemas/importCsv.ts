@@ -34,6 +34,8 @@ export const CsvMappingSchema = z
     incomeTypeColumn: z.string().nullable(),
     /** 消費税の税区分の明示列（あれば、その値がそのまま税区分になる） */
     taxCategoryColumn: z.string().nullable(),
+    /** 取引先の明示列（あれば、その値が取引先になる） */
+    counterpartyColumn: z.string().nullable(),
     /** 検出した日付書式（例: "YYYY/MM/DD"） */
     dateFormat: z.string(),
     /**
@@ -54,6 +56,7 @@ export const ImportedTransactionSchema = z
     date: z.string(),
     year: z.number(),
     description: z.string(),
+    counterparty: z.string(),
     amount: z.number(),
     account: z.string(),
     category: z.string(),

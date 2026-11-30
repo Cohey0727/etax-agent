@@ -28,6 +28,7 @@ const amountKeywords = ["金額", "入出金", "ご利用代金", "amount"];
 const categoryKeywords = ["勘定科目", "科目", "費目", "category"];
 const incomeTypeKeywords = ["収入区分", "所得区分", "income_type", "incometype"];
 const taxCategoryKeywords = ["税区分", "消費税区分", "tax_category", "taxcategory"];
+const counterpartyKeywords = ["取引先", "相手先", "支払先", "振込先", "請求先", "counterparty"];
 
 /**
  * 入金と出金の両方を表す見出し（入出金・入払区分など）か。符号付きの金額1列
@@ -108,6 +109,7 @@ export function heuristicMapping(headers: string[], dataRows: string[][]): CsvMa
   const categoryColumn = take(categoryKeywords);
   const incomeTypeColumn = take(incomeTypeKeywords);
   const taxCategoryColumn = take(taxCategoryKeywords);
+  const counterpartyColumn = take(counterpartyKeywords);
 
   // 日付書式は実データから検出する
   let dateFormat = "不明";
@@ -133,6 +135,7 @@ export function heuristicMapping(headers: string[], dataRows: string[][]): CsvMa
     categoryColumn,
     incomeTypeColumn,
     taxCategoryColumn,
+    counterpartyColumn,
     dateFormat,
     amountSign,
   };
@@ -156,11 +159,12 @@ const MAPPING_SYSTEM_PROMPT = `あなたは銀行・カード明細CSVの「列�
 - categoryColumn: 勘定科目が明示されている列（無ければ null）
 - incomeTypeColumn: 収入区分（business / real_estate / other）が明示されている列（無ければ null）
 - taxCategoryColumn: 消費税の税区分（課税売上10% / 課対仕入10% / 非課売上 / 対象外 など）が明示されている列（無ければ null）
+- counterpartyColumn: 取引先（支払先・請求先の名称）が明示されている列（無ければ null）
 - dateFormat: 日付の書式（例 "YYYY/MM/DD"、"YYYY-MM-DD"、"YYYYMMDD"、"YY/MM/DD"、"YYYY年M月D日"）
 - amountSign: amountColumn を使う場合の符号の約束。"as-is"（収入が正、そのまま使える）/ "inverted"（支出が正・収入が負など反転が必要）/ "split"（debitColumn と creditColumn を使う）
 
 回答は次の JSON オブジェクトのみを出力してください。説明文やコードフェンスは不要です:
-{"dateColumn":null,"descriptionColumn":null,"amountColumn":null,"debitColumn":null,"creditColumn":null,"balanceColumn":null,"accountColumn":null,"categoryColumn":null,"incomeTypeColumn":null,"taxCategoryColumn":null,"dateFormat":"YYYY/MM/DD","amountSign":"as-is"}`;
+{"dateColumn":null,"descriptionColumn":null,"amountColumn":null,"debitColumn":null,"creditColumn":null,"balanceColumn":null,"accountColumn":null,"categoryColumn":null,"incomeTypeColumn":null,"taxCategoryColumn":null,"counterpartyColumn":null,"dateFormat":"YYYY/MM/DD","amountSign":"as-is"}`;
 
 /** LLMの応答JSONを検証して CsvMapping にする。不正なら null（呼び出し側がヒューリスティクスへ落とす）。 */
 function validateAiMapping(raw: unknown, headers: string[]): CsvMapping | null {
@@ -183,7 +187,8 @@ function validateAiMapping(raw: unknown, headers: string[]): CsvMapping | null {
   const categoryColumn = col(o["categoryColumn"]);
   const incomeTypeColumn = col(o["incomeTypeColumn"]);
   const taxCategoryColumn = col(o["taxCategoryColumn"]);
-  const cols = [dateColumn, descriptionColumn, amountColumn, debitColumn, creditColumn, balanceColumn, accountColumn, categoryColumn, incomeTypeColumn, taxCategoryColumn];
+  const counterpartyColumn = col(o["counterpartyColumn"]);
+  const cols = [dateColumn, descriptionColumn, amountColumn, debitColumn, creditColumn, balanceColumn, accountColumn, categoryColumn, incomeTypeColumn, taxCategoryColumn, counterpartyColumn];
   if (cols.some((c) => c === undefined)) return null;
   if (!dateColumn) return null;
   if (!amountColumn && !debitColumn && !creditColumn) return null;
@@ -205,6 +210,7 @@ function validateAiMapping(raw: unknown, headers: string[]): CsvMapping | null {
     categoryColumn: categoryColumn ?? null,
     incomeTypeColumn: incomeTypeColumn ?? null,
     taxCategoryColumn: taxCategoryColumn ?? null,
+    counterpartyColumn: counterpartyColumn ?? null,
     dateFormat,
     amountSign,
   };

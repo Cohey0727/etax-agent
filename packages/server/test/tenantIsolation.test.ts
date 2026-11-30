@@ -40,7 +40,8 @@ const mapping: CsvMapping = {
   accountColumn: null,
   categoryColumn: null,
   incomeTypeColumn: null,
-  taxCategoryColumn: null,
+  counterpartyColumn: null,
+    taxCategoryColumn: null,
   dateFormat: "YYYY/MM/DD",
   amountSign: "as-is",
 };

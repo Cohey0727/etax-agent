@@ -105,6 +105,8 @@ export async function importCsvText(db: Db | null, input: CsvImportInput): Promi
     persisted,
     importId,
     persistWarning,
-    transactions: transactions.slice(0, MAX_RESPONSE_TRANSACTIONS),
+    transactions: transactions
+      .slice(0, MAX_RESPONSE_TRANSACTIONS)
+      .map((t) => ({ ...t, counterparty: t.counterparty ?? "" })),
   };
 }

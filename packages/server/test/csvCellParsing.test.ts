@@ -72,6 +72,7 @@ describe("parseWithMapping", () => {
     accountColumn: null,
     categoryColumn: null,
     incomeTypeColumn: null,
+    counterpartyColumn: null,
     taxCategoryColumn: null,
     dateFormat: "YYYY/MM/DD",
     amountSign: "as-is",
