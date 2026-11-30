@@ -19,6 +19,7 @@ const testDatabaseUrl =
 /** TRUNCATE 対象（全テーブル）。 */
 const allTables = [
   "transaction_history",
+  "receipt_history",
   "receipts",
   "transactions",
   "imports",

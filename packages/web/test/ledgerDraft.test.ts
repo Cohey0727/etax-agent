@@ -38,6 +38,7 @@ describe("ledgerDraftToInput", () => {
         tax_category: "",
         business_ratio_percent: 100,
         business_ratio_basis: "",
+        counterparty: "",
       },
     });
   });

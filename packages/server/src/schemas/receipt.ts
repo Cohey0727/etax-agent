@@ -110,11 +110,11 @@ export type ListReceiptHistoryResponse = z.infer<typeof ListReceiptHistoryRespon
  */
 export const ListReceiptsQuerySchema = z
   .object({
-    date_from: z.string().optional().catch(undefined),
-    date_to: z.string().optional().catch(undefined),
+    date_from: z.string().optional().catch(undefined).openapi({ type: "string" }),
+    date_to: z.string().optional().catch(undefined).openapi({ type: "string" }),
     amount_min: z.coerce.number().optional().catch(undefined).openapi({ type: "number" }),
     amount_max: z.coerce.number().optional().catch(undefined).openapi({ type: "number" }),
-    payee: z.string().optional().catch(undefined),
+    payee: z.string().optional().catch(undefined).openapi({ type: "string" }),
   })
   .openapi("ListReceiptsQuery");
 

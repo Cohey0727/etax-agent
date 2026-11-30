@@ -7,8 +7,10 @@ import { createTestDb } from "./testDb";
 import { Db } from "../src/lib/db";
 import {
   linkReceiptRow,
+  listReceiptHistoryRows,
   listReceiptRows,
   listReceiptRowsForTransaction,
+  receiptHistoryToApi,
   receiptToApi,
   unlinkReceiptRow,
   upsertReceiptExtraction,
@@ -68,5 +70,65 @@ describe("証憑リポジトリ", () => {
     expect(unlinked?.transactionId).toBeNull();
     expect((await listReceiptRowsForTransaction(db, transactionId)).length).toBe(0);
     expect(await unlinkReceiptRow(db, "unknown-file")).toBeNull();
+  });
+  test("変更履歴が登録・更新・紐付け・解除の順に残る", async () => {
+    const db = await createTestDb();
+    const transactionId = await createTransactionId(db);
+    const fileId = "123e4567-e89b-12d3-a456-426614174002";
+    const created = await upsertReceiptExtraction(db, fileId, "image/jpeg", EXTRACTED);
+    await upsertReceiptExtraction(db, fileId, "image/jpeg", { ...EXTRACTED, amount: 6600 });
+    await linkReceiptRow(db, fileId, transactionId);
+    await unlinkReceiptRow(db, fileId);
+
+    const history = (await listReceiptHistoryRows(db, created!.id)).map(receiptHistoryToApi);
+    expect(history.map((h) => h.action)).toEqual(["unlinked", "linked", "updated", "created"]);
+    expect(history[3]!.before).toBeNull();
+    expect(history[3]!.after?.extracted?.amount).toBe(5500);
+    expect(history[2]!.before?.extracted?.amount).toBe(5500);
+    expect(history[2]!.after?.extracted?.amount).toBe(6600);
+    expect(history[1]!.after?.transaction_id).toBe(transactionId);
+    expect(history[0]!.after?.transaction_id).toBeNull();
+  });
+
+  test("紐付けで新規作成された証憑にも登録の履歴が残る", async () => {
+    const db = await createTestDb();
+    const transactionId = await createTransactionId(db);
+    const fileId = "123e4567-e89b-12d3-a456-426614174003";
+    const linked = await linkReceiptRow(db, fileId, transactionId);
+    const history = (await listReceiptHistoryRows(db, linked!.id)).map(receiptHistoryToApi);
+    expect(history.map((h) => h.action)).toEqual(["created"]);
+    expect(history[0]!.after?.transaction_id).toBe(transactionId);
+  });
+
+  test("解析結果の日付・金額・取引先で検索できる（範囲と組合せ）", async () => {
+    const db = await createTestDb();
+    await upsertReceiptExtraction(db, "123e4567-e89b-12d3-a456-426614174010", "image/jpeg", {
+      ...EXTRACTED,
+      date: "2026-11-05",
+      amount: 5500,
+      payee: "コンビニA",
+    });
+    await upsertReceiptExtraction(db, "123e4567-e89b-12d3-a456-426614174011", "image/jpeg", {
+      ...EXTRACTED,
+      date: "2026-11-20",
+      amount: 22000,
+      payee: "スーパーB",
+    });
+
+    expect((await listReceiptRows(db)).length).toBe(2);
+    expect((await listReceiptRows(db, { payee: "コンビニ" })).length).toBe(1);
+    expect((await listReceiptRows(db, { dateFrom: "2026-11-10" })).length).toBe(1);
+    expect((await listReceiptRows(db, { dateTo: "2026-11-10" })).length).toBe(1);
+    expect((await listReceiptRows(db, { amountMin: 10000 })).length).toBe(1);
+    expect((await listReceiptRows(db, { amountMax: 10000 })).length).toBe(1);
+    const combined = await listReceiptRows(db, {
+      dateFrom: "2026-11-01",
+      dateTo: "2026-11-30",
+      amountMin: 1000,
+      payee: "スーパー",
+    });
+    expect(combined.length).toBe(1);
+    expect(receiptToApi(combined[0]!).extracted?.payee).toBe("スーパーB");
+    expect((await listReceiptRows(db, { payee: "存在しない" })).length).toBe(0);
   });
 });

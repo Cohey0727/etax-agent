@@ -44,7 +44,7 @@ describe("buildLedgerCsv", () => {
     ]);
     const [, line] = lines(csv);
     expect(line).toBe(
-      `2025-04-01,2025,"'=HYPERLINK(""http://example.com"",""x"")",-1200,'+科目,事業,課税仕入10%,'@口座`,
+      `2025-04-01,2025,"'=HYPERLINK(""http://example.com"",""x"")",,-1200,'+科目,事業,課税仕入10%,'@口座`,
     );
   });
 });

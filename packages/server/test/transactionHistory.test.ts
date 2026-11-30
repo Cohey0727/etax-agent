@@ -42,6 +42,20 @@ describe("取引の変更履歴と論理削除", () => {
     expect(entry.after?.deleted_at).toBeNull();
   });
 
+  test("取引先が保存され、更新と履歴にも残る", async () => {
+    const db = await createTestDb();
+    const row = await insertTransactionRow(db, { ...values, counterparty: "Amazon Web Services" });
+    expect(row?.counterparty).toBe("Amazon Web Services");
+    const listed = await listTransactionRows(db);
+    expect(listed[0]?.counterparty).toBe("Amazon Web Services");
+    const updated = await updateTransactionRow(db, row!.id, { counterparty: "AWS ジャパン" });
+    expect(updated?.counterparty).toBe("AWS ジャパン");
+    const history = await listTransactionHistoryRows(db, row!.id);
+    const entry = transactionHistoryToApi(history[0]);
+    expect(entry.before?.counterparty).toBe("Amazon Web Services");
+    expect(entry.after?.counterparty).toBe("AWS ジャパン");
+  });
+
   test("更新すると変更前後の値が履歴に残る", async () => {
     const db = await createTestDb();
     const row = await insertTransactionRow(db, values);
