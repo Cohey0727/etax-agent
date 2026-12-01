@@ -26,26 +26,26 @@
 
 リポジトリルート：
 
-| パス | 役割 |
-| --- | --- |
-| `packages/` | 機能パッケージ群（下記） |
-| `docs/` | 設計・運用のドキュメント（設計思想は `docs/architecture.md`） |
-| `scripts/` | リポジトリ運用スクリプト（TypeScript、Bun で実行） |
-| `.agents/skills/` | エージェント向け手順書（スキル）。ルールは置かない |
-| `.github/workflows/` | CI 定義（gate と同一内容を実行する） |
-| `eslint.config.ts` | 共有 ESLint flat config（正本） |
-| `AGENTS.md` | エージェント向けルールと索引（全体） |
-| `CODING_CONVENTIONS*.md` | コーディング規約（本書＋FE＋BE） |
+| パス                     | 役割                                                          |
+| ------------------------ | ------------------------------------------------------------- |
+| `packages/`              | 機能パッケージ群（下記）                                      |
+| `docs/`                  | 設計・運用のドキュメント（設計思想は `docs/architecture.md`） |
+| `scripts/`               | リポジトリ運用スクリプト（TypeScript、Bun で実行）            |
+| `.agents/skills/`        | エージェント向け手順書（スキル）。ルールは置かない            |
+| `.github/workflows/`     | CI 定義（gate と同一内容を実行する）                          |
+| `eslint.config.ts`       | 共有 ESLint flat config（正本）                               |
+| `AGENTS.md`              | エージェント向けルールと索引（全体）                          |
+| `CODING_CONVENTIONS*.md` | コーディング規約（本書＋FE＋BE）                              |
 
 パッケージ構成：
 
-| パッケージ | 役割 |
-| --- | --- |
-| `packages/shared` | 決定的な計算コア（税計算・帳簿・様式）。数字の計算の正本 |
-| `packages/server` | API サーバー（Hono on Bun）。OpenAPI と MCP の提供面 |
-| `packages/web` | Web 画面（React）。API の利用者であり、計算の正本を持たない |
-| `packages/cli` | コマンドラインの操作面 |
-| `packages/native-android` | Android の薄い WebView シェル（Kotlin） |
+| パッケージ                | 役割                                                        |
+| ------------------------- | ----------------------------------------------------------- |
+| `packages/shared`         | 決定的な計算コア（税計算・帳簿・様式）。数字の計算の正本    |
+| `packages/server`         | API サーバー（Hono on Bun）。OpenAPI と MCP の提供面        |
+| `packages/web`            | Web 画面（React）。API の利用者であり、計算の正本を持たない |
+| `packages/cli`            | コマンドラインの操作面                                      |
+| `packages/native-android` | Android の薄い WebView シェル（Kotlin）                     |
 
 - 依存方向は `web / cli → server の API`、`server → shared` を基本とし、
   `shared` は他パッケージに依存しない。
@@ -94,15 +94,15 @@
 機械化の導入途中の項目。状態が変わったら本表と `docs/gaps.md` を
 同じ変更で更新する。
 
-| 項目 | 現在の扱い | error 化／完了の条件 |
-| --- | --- | --- |
-| Prettier（format check） | gate で警告扱い（対象ファイルが多数） | 専用の整形変更で全量を整形してから error 化 |
-| `@typescript-eslint/no-explicit-any` | warn | 既存違反（少数）の解消後に error 化 |
-| `@typescript-eslint/consistent-type-imports`（import type 不使用） | warn | 既存違反の解消後に error 化 |
-| `react-hooks/set-state-in-effect` / `immutability` | warn | 対象コンポーネントの設計是正後に error 化 |
-| `preserve-caught-error` / `no-useless-assignment` | warn | 既存違反の解消後に error 化 |
-| TypeScript の版 | 6 系に固定 | typescript-eslint が 7 系に対応したら再移行 |
-| ESLint の版 | 9 系に固定 | 利用プラグインが 10 系に対応したら再移行 |
+| 項目                                                               | 現在の扱い                            | error 化／完了の条件                        |
+| ------------------------------------------------------------------ | ------------------------------------- | ------------------------------------------- |
+| Prettier（format check）                                           | gate で警告扱い（対象ファイルが多数） | 専用の整形変更で全量を整形してから error 化 |
+| `@typescript-eslint/no-explicit-any`                               | warn                                  | 既存違反（少数）の解消後に error 化         |
+| `@typescript-eslint/consistent-type-imports`（import type 不使用） | warn                                  | 既存違反の解消後に error 化                 |
+| `react-hooks/set-state-in-effect` / `immutability`                 | warn                                  | 対象コンポーネントの設計是正後に error 化   |
+| `preserve-caught-error` / `no-useless-assignment`                  | warn                                  | 既存違反の解消後に error 化                 |
+| TypeScript の版                                                    | 6 系に固定                            | typescript-eslint が 7 系に対応したら再移行 |
+| ESLint の版                                                        | 9 系に固定                            | 利用プラグインが 10 系に対応したら再移行    |
 
 ## 規約の変更手続き
 

@@ -31,7 +31,7 @@
 
 手順（スキル）：
 
-| スキル | 用途 |
-| --- | --- |
-| `.agents/skills/add-api-endpoint/SKILL.md` | API エンドポイントの追加手順 |
+| スキル                                            | 用途                           |
+| ------------------------------------------------- | ------------------------------ |
+| `.agents/skills/add-api-endpoint/SKILL.md`        | API エンドポイントの追加手順   |
 | `.agents/skills/add-tax-year-parameters/SKILL.md` | 年度別税務パラメータの追加手順 |

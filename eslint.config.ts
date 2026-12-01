@@ -33,10 +33,7 @@ export default tseslint.config(
       // 規約: any 禁止（必要な場合は unknown）。段階導入のため当面 warn
       "@typescript-eslint/no-explicit-any": "warn",
       // 規約: 型のみの import でも `import type` を使わない
-      "@typescript-eslint/consistent-type-imports": [
-        "warn",
-        { prefer: "no-type-imports" },
-      ],
+      "@typescript-eslint/consistent-type-imports": ["warn", { prefer: "no-type-imports" }],
       // `_` 始まりは「意図的に使わない」印（分割代入の残り受け等）
       "@typescript-eslint/no-unused-vars": [
         "error",

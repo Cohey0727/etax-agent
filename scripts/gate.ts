@@ -61,8 +61,7 @@ for (const step of STEPS) {
 
 console.log("\n=== gate summary ===");
 for (const result of results) {
-  const status =
-    result.exitCode === 0 ? "ok" : result.fatal ? "FAILED" : "warning (段階導入中)";
+  const status = result.exitCode === 0 ? "ok" : result.fatal ? "FAILED" : "warning (段階導入中)";
   console.log(`${result.name}: ${status} (exit ${result.exitCode})`);
 }
 

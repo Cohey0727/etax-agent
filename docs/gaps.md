@@ -65,14 +65,14 @@
 2026-12-02 実測の件数。解消は対象ルールごとの専用の変更で行い、
 解消後に error 化する（共通規約「段階導入の状態」）。
 
-| ルール | 件数 | 内容 |
-| --- | --- | --- |
-| `@typescript-eslint/consistent-type-imports` | 62 | `import type` の既存使用 |
-| `react-hooks/set-state-in-effect` | 13 | effect 内の同期 setState（設計是正が必要） |
-| `no-useless-assignment` | 6 | 使われない代入 |
-| `@typescript-eslint/no-explicit-any` | 4 | `any` の既存使用 |
-| `preserve-caught-error` | 3 | cause なしの再 throw |
-| `react-hooks/immutability` | 3 | レンダー中の不変性違反 |
+| ルール                                       | 件数 | 内容                                       |
+| -------------------------------------------- | ---- | ------------------------------------------ |
+| `@typescript-eslint/consistent-type-imports` | 62   | `import type` の既存使用                   |
+| `react-hooks/set-state-in-effect`            | 13   | effect 内の同期 setState（設計是正が必要） |
+| `no-useless-assignment`                      | 6    | 使われない代入                             |
+| `@typescript-eslint/no-explicit-any`         | 4    | `any` の既存使用                           |
+| `preserve-caught-error`                      | 3    | cause なしの再 throw                       |
+| `react-hooks/immutability`                   | 3    | レンダー中の不変性違反                     |
 
 ### G8. default export 禁止が機械化されていない
 
@@ -81,13 +81,13 @@
 
 ## ツールチェーンの例外（Bun + TypeScript のみ、への例外）
 
-| 項目 | 理由 |
-| --- | --- |
-| TypeScript は 6 系に固定 | typescript-eslint が TypeScript 7 系に未対応（7.0.2 では lint が起動しない）。typecheck 結果が同一であることを確認済み。対応後に再移行する |
-| ESLint は 9 系に固定 | 利用プラグイン（eslint-plugin-react 等）が ESLint 10 系に未対応。対応後に再移行する |
-| `scripts/provision-garage.sh` | 既存のシェルスクリプト。TypeScript 化は今後の変更で行う |
-| `packages/web/public/sw.js` | Service Worker の静的アセット（素の JavaScript）。配信形態上そのまま置いている |
-| `packages/native` / `packages/native-android` | 別ツールチェーン（React Native / Kotlin・Gradle）。native は撤去予定 |
+| 項目                                          | 理由                                                                                                                                       |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| TypeScript は 6 系に固定                      | typescript-eslint が TypeScript 7 系に未対応（7.0.2 では lint が起動しない）。typecheck 結果が同一であることを確認済み。対応後に再移行する |
+| ESLint は 9 系に固定                          | 利用プラグイン（eslint-plugin-react 等）が ESLint 10 系に未対応。対応後に再移行する                                                        |
+| `scripts/provision-garage.sh`                 | 既存のシェルスクリプト。TypeScript 化は今後の変更で行う                                                                                    |
+| `packages/web/public/sw.js`                   | Service Worker の静的アセット（素の JavaScript）。配信形態上そのまま置いている                                                             |
+| `packages/native` / `packages/native-android` | 別ツールチェーン（React Native / Kotlin・Gradle）。native は撤去予定                                                                       |
 
 ## テスト・CI
 
