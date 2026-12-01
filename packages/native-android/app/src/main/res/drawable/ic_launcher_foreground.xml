@@ -1,20 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- そろばんの珠を模した2つの円。アダプティブアイコンの前景。 -->
+<!-- ブランドマーク（そろばんの珠の幾何学パターン）。アダプティブアイコンの前景。 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-    <path
-        android:fillColor="#8f84ff"
-        android:pathData="M38,30 m-13,0 a13,13 0 1,0 26,0 a13,13 0 1,0 -26,0" />
-    <path
-        android:fillColor="#ffffff"
-        android:pathData="M70,30 m-13,0 a13,13 0 1,0 26,0 a13,13 0 1,0 -26,0" />
-    <path
-        android:fillColor="#ffffff"
-        android:pathData="M38,66 m-13,0 a13,13 0 1,0 26,0 a13,13 0 1,0 -26,0" />
-    <path
-        android:fillColor="#8f84ff"
-        android:pathData="M70,66 m-13,0 a13,13 0 1,0 26,0 a13,13 0 1,0 -26,0" />
+    android:viewportWidth="1024"
+    android:viewportHeight="1024">
+    <group
+        android:pivotX="512"
+        android:pivotY="512"
+        android:scaleX="0.8"
+        android:scaleY="0.8">
+        <path
+            android:fillColor="#ffffff"
+            android:pathData="M297,208 L512,360 L82,360 Z" />
+        <path
+            android:fillColor="#a79dff"
+            android:pathData="M82,360 L512,360 L297,512 Z" />
+        <path
+            android:fillColor="#a79dff"
+            android:pathData="M727,208 L942,360 L512,360 Z" />
+        <path
+            android:fillColor="#ffffff"
+            android:pathData="M512,360 L942,360 L727,512 Z" />
+        <path
+            android:fillColor="#a79dff"
+            android:pathData="M297,512 L512,664 L82,664 Z" />
+        <path
+            android:fillColor="#ffffff"
+            android:pathData="M82,664 L512,664 L297,816 Z" />
+        <path
+            android:fillColor="#ffffff"
+            android:pathData="M727,512 L942,664 L512,664 Z" />
+        <path
+            android:fillColor="#a79dff"
+            android:pathData="M512,664 L942,664 L727,816 Z" />
+    </group>
 </vector>
