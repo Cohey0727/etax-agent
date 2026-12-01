@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:19
+        env:
+          POSTGRES_USER: etax
+          POSTGRES_PASSWORD: etax
+          POSTGRES_DB: etaxagent_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U etax -d etaxagent_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+      # ローカルと同じ単一コマンドで判定する（部分実行は代替にならない）
+      - name: Gate
+        run: bun run gate
