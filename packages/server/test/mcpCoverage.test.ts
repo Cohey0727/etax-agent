@@ -15,7 +15,7 @@
  *     含まれ、REST と同じ本体で応答すること（未設定環境では ok=false /
  *     AGENT_API_KEY 未設定エラー）
  *   - /api/auth/mcp-info のツール件数が tools/list と一致すること
- *   - GET /openapi.json が全ルート（103 オペレーション）のスペックを返すこと
+ *   - GET /openapi.json が全ルート（104 オペレーション）のスペックを返すこと
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdtemp, writeFile } from "node:fs/promises";
@@ -37,9 +37,21 @@ const CONNECTION_ENV_KEYS = ["AGENT_API_KEY", "SYSTEMONE_API_KEY", "SYSTEMONE_BA
 const savedConnectionEnv: Partial<Record<(typeof CONNECTION_ENV_KEYS)[number], string>> = {};
 
 const CHECKBOX_NAMES = [
-  "Check Box63", "Check Box64", "Check Box65", "Check Box66", "Check Box67",
-  "Check Box68", "Check Box69", "Check Box70", "Check Box71", "Check Box72",
-  "Check Box73", "Check Box74", "Check Box75", "Check Box76", "Check Box77",
+  "Check Box63",
+  "Check Box64",
+  "Check Box65",
+  "Check Box66",
+  "Check Box67",
+  "Check Box68",
+  "Check Box69",
+  "Check Box70",
+  "Check Box71",
+  "Check Box72",
+  "Check Box73",
+  "Check Box74",
+  "Check Box75",
+  "Check Box76",
+  "Check Box77",
 ] as const;
 
 beforeAll(async () => {
@@ -271,11 +283,7 @@ describe("MCP の請求書・提出記録・開業・試算表ツール", () => 
       keyA,
     );
     expect(updateIssued.body.result?.isError).toBe(true);
-    const deleteIssued = await callTool(
-      "delete_invoice",
-      { invoice_id: invoice.id },
-      keyA,
-    );
+    const deleteIssued = await callTool("delete_invoice", { invoice_id: invoice.id }, keyA);
     expect(deleteIssued.body.result?.isError).toBe(true);
     const reissue = await callTool("issue_invoice", { invoice_id: invoice.id }, keyA);
     expect(reissue.body.result?.isError).toBe(true);
@@ -304,11 +312,7 @@ describe("MCP の請求書・提出記録・開業・試算表ツール", () => 
     expect(correctionInvoice.corrects_document_number).toBe("2026-0001");
 
     // 下書きの削除は可能で、消した後は取得できない
-    const deleted = await callTool(
-      "delete_invoice",
-      { invoice_id: correctionInvoice.id },
-      keyA,
-    );
+    const deleted = await callTool("delete_invoice", { invoice_id: correctionInvoice.id }, keyA);
     expect(deleted.body.result?.isError).toBeUndefined();
     const gone = await callTool("get_invoice", { invoice_id: correctionInvoice.id }, keyA);
     expect(gone.body.result?.isError).toBe(true);
@@ -337,22 +341,16 @@ describe("MCP の請求書・提出記録・開業・試算表ツール", () => 
     const statuses = status["statuses"] as { year: number; submitted: boolean }[];
     expect(statuses.find((s) => s.year === 2025)?.submitted).toBe(true);
 
-    const listed = toolJson(
-      await callTool("list_filing_submissions", { year: 2025 }, keyA),
-    );
+    const listed = toolJson(await callTool("list_filing_submissions", { year: 2025 }, keyA));
     const submissions = listed["submissions"] as { kind: string }[];
     expect(submissions.map((s) => s.kind)).toContain("income");
 
     // テナント分離: B の一覧には出ない
-    const listedB = toolJson(
-      await callTool("list_filing_submissions", { year: 2025 }, keyB),
-    );
+    const listedB = toolJson(await callTool("list_filing_submissions", { year: 2025 }, keyB));
     expect(listedB["submissions"]).toEqual([]);
 
     // 変更履歴に作成が残る
-    const history = toolJson(
-      await callTool("get_filing_submission_history", { year: 2025 }, keyA),
-    );
+    const history = toolJson(await callTool("get_filing_submission_history", { year: 2025 }, keyA));
     const entries = history["history"] as { action: string }[];
     expect(entries.some((e) => e.action === "created")).toBe(true);
 
@@ -396,9 +394,7 @@ describe("MCP の請求書・提出記録・開業・試算表ツール", () => 
       keyA,
     );
     expect(deleted.body.result?.isError).toBeUndefined();
-    const afterDelete = toolJson(
-      await callTool("list_filing_submissions", { year: 2025 }, keyA),
-    );
+    const afterDelete = toolJson(await callTool("list_filing_submissions", { year: 2025 }, keyA));
     expect(afterDelete["submissions"]).toEqual([]);
   });
 
@@ -559,7 +555,7 @@ describe("MCP の接続テスト・エージェントと OpenAPI", () => {
     expect(res.body.result?.content?.[0]?.text ?? "").toContain("AGENT_API_KEY");
   });
 
-  test("GET /openapi.json が全ルートのスペックを返す（103 オペレーション）", async () => {
+  test("GET /openapi.json が全ルートのスペックを返す（104 オペレーション）", async () => {
     const res = await appFetch(new Request("http://localhost/openapi.json"));
     expect(res.status).toBe(200);
     const doc = (await res.json()) as {
@@ -572,7 +568,7 @@ describe("MCP の接続テスト・エージェントと OpenAPI", () => {
     for (const methods of Object.values(doc.paths)) {
       operations += Object.keys(methods).length;
     }
-    expect(operations).toBe(103);
+    expect(operations).toBe(104);
     // 代表パス（今回ツール化した3件と、手書きオブジェクト定義の試算表を含む）
     for (const path of [
       "/api/settings/systemone/test",
