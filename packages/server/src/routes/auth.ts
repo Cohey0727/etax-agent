@@ -14,6 +14,8 @@ import {
   registerRoute,
 } from "../usecases/authAccount";
 import {
+  claimInitialApiKeyHandler,
+  claimInitialApiKeyRoute,
   createApiKeyHandler,
   createApiKeyRoute,
   listApiKeysHandler,
@@ -68,6 +70,7 @@ app.openapi(magicLinkConsumeRoute, magicLinkConsumeHandler);
 app.openapi(verifyEmailRoute, verifyEmailHandler);
 app.get("/api/auth/oauth/:provider/start", oauthStartHandler);
 app.get("/api/auth/oauth/:provider/callback", oauthCallbackHandler);
+app.openapi(claimInitialApiKeyRoute, claimInitialApiKeyHandler);
 app.openapi(createApiKeyRoute, createApiKeyHandler);
 app.openapi(listApiKeysRoute, listApiKeysHandler);
 app.openapi(revokeApiKeyRoute, revokeApiKeyHandler);

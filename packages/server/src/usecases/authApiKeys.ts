@@ -14,7 +14,12 @@ import {
   revokeApiKeyRow,
 } from "../repositories/userRepository";
 import { ApiKeyRow } from "../repositories/schema";
-import { ApiKeyResponseSchema, CreateApiKeyRequestSchema } from "../schemas/auth";
+import {
+  ApiKeyResponseSchema,
+  ClaimInitialApiKeyResponseSchema,
+  CreateApiKeyRequestSchema,
+} from "../schemas/auth";
+import { claimInitialApiKey } from "../services/auth/initialApiKey";
 import { requireAuthDb } from "./authSession";
 
 function requireUser(): { db: Db; userId: number } {
@@ -54,7 +59,10 @@ export const createApiKeyRoute = createRoute({
   method: "post",
   path: "/api/auth/api-keys",
   request: {
-    body: { content: { "application/json": { schema: CreateApiKeyRequestSchema } }, required: true },
+    body: {
+      content: { "application/json": { schema: CreateApiKeyRequestSchema } },
+      required: true,
+    },
   },
   responses: {
     200: {
@@ -70,6 +78,29 @@ export const createApiKeyHandler: RouteHandler<typeof createApiKeyRoute> = async
   const expiresAt = parseExpiresAt(body.expires_at);
   const { row, key } = await createApiKey(db, userId, body.name, expiresAt);
   return c.json({ ...keyToApi(row), key });
+};
+
+export const claimInitialApiKeyRoute = createRoute({
+  method: "post",
+  path: "/api/auth/api-keys/initial",
+  responses: {
+    200: {
+      content: { "application/json": { schema: ClaimInitialApiKeyResponseSchema } },
+      description:
+        "初回 API キーを提示した（提示できる場合だけ平文つきで返る。提示済み・有効なキー保有済みは api_key が null）",
+    },
+  },
+});
+
+export const claimInitialApiKeyHandler: RouteHandler<typeof claimInitialApiKeyRoute> = async (
+  c,
+) => {
+  const { db, userId } = requireUser();
+  // OAuth の戻りなど、サインアップ応答に平文を載せられなかった経路の受け口。
+  // 発行は権限昇格にあたるため、他のキー操作と同じくセッション専用
+  // （API キー認証ではミドルウェアが 403 にする）で、MCP ツール化もしない。
+  const issued = await claimInitialApiKey(db, userId);
+  return c.json({ api_key: issued ? { ...keyToApi(issued.row), key: issued.key } : null });
 };
 
 export const listApiKeysRoute = createRoute({
