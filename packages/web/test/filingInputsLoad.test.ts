@@ -5,8 +5,7 @@
  * 担保すること:
  * - 取得に失敗したら、端末の値をサーバーへ送らず、読み込み失敗として返す
  * - 未保存（state: null）のときだけ、端末の値をサーバーへ送る
- * - 納税者情報は、端末の値を一度送った年分では、その後サーバーで空にしても
- *   端末の値で上書きし直さない
+ * - 納税者情報はサーバーの保存値をそのまま返し、読み込みでは保存しない
  */
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 
@@ -108,25 +107,19 @@ describe("申告入力（hydrateDeductionStateFromServer）", () => {
 describe("納税者情報（loadTaxpayer）", () => {
   const saved = { ...emptyTaxpayer(), name: "山田太郎", address: "東京都千代田区" };
 
-  test("取得に失敗したら端末の値を送らず、null を返す", async () => {
-    local.setItem("etax-taxpayer-2025", JSON.stringify(saved));
+  test("取得に失敗したら null を返し、保存はしない", async () => {
     mockFetch({});
     expect(await loadTaxpayer(2025)).toBeNull();
     expect(calls.filter((c) => c.method === "PUT")).toHaveLength(0);
   });
 
-  test("端末の値を送った年分は、その後サーバーで空にしても端末の値で上書きしない", async () => {
-    local.setItem("etax-taxpayer-2025", JSON.stringify(saved));
-    const empty = { taxpayer: emptyTaxpayer(), carried_from: null };
-    mockFetch({ "/api/taxpayer/2025": { status: 200, body: empty } });
-
-    const first = await loadTaxpayer(2025);
-    expect(first?.taxpayer.name).toBe("山田太郎");
-    expect(calls.filter((c) => c.method === "PUT")).toHaveLength(1);
-
-    calls = [];
-    const second = await loadTaxpayer(2025);
-    expect(second?.taxpayer.name).toBe("");
+  test("サーバーの保存値をそのまま返し、引き継ぎ元も伝える", async () => {
+    mockFetch({
+      "/api/taxpayer/2025": { status: 200, body: { taxpayer: saved, carried_from: 2024 } },
+    });
+    const loaded = await loadTaxpayer(2025);
+    expect(loaded?.taxpayer.name).toBe("山田太郎");
+    expect(loaded?.carriedFrom).toBe(2024);
     expect(calls.filter((c) => c.method === "PUT")).toHaveLength(0);
   });
 });
