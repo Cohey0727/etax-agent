@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ブランドマーク（そろばんの珠の幾何学パターン）。スプラッシュ表示用。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="1024dp"
+    android:height="1024dp"
+    android:viewportWidth="1024"
+    android:viewportHeight="1024">
+    <group
+        android:pivotX="512"
+        android:pivotY="512"
+        android:scaleX="0.76"
+        android:scaleY="0.76">
+        <path
+            android:fillColor="#ffffff"
+            android:pathData="M297,208 L512,360 L82,360 Z" />
+        <path
+            android:fillColor="#a79dff"
+            android:pathData="M82,360 L512,360 L297,512 Z" />
+        <path
+            android:fillColor="#a79dff"
+            android:pathData="M727,208 L942,360 L512,360 Z" />
+        <path
+            android:fillColor="#ffffff"
+            android:pathData="M512,360 L942,360 L727,512 Z" />
+        <path
+            android:fillColor="#a79dff"
+            android:pathData="M297,512 L512,664 L82,664 Z" />
+        <path
+            android:fillColor="#ffffff"
+            android:pathData="M82,664 L512,664 L297,816 Z" />
+        <path
+            android:fillColor="#ffffff"
+            android:pathData="M727,512 L942,664 L512,664 Z" />
+        <path
+            android:fillColor="#a79dff"
+            android:pathData="M512,664 L942,664 L727,816 Z" />
+    </group>
+</vector>
