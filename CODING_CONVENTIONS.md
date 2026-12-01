@@ -139,13 +139,13 @@ export * from "./Button";
 
 **分類の基準は規模ではなく、ドメインを含むかどうか。**
 
-| 階層 | ドメイン | 役割 | 例 |
-|---|---|---|---|
-| `atoms` | **含まない** | 単一責務の最小単位 | `Button` `Input` `Row` `Col` `Table` |
-| `molecules` | **含まない** | atoms を組み合わせた部品 | `Modal` `Markdown` `Tabs` `ToastProvider` |
-| `organisms` | 含む | ドメインの機能を持つ複合部品。ドメインでネストする | `thread/MessageBubble` `agent/AgentSelector` `artifact/ArtifactPane` |
-| `templates` | — | 画面全体の骨格・アプリシェル | `PlainTemplate` `ChatUiTemplate` `Header` |
-| `pages` | 含む | ルートに対応する画面 | `ThreadPage` `MonitorEventPage` `ProfilePage` |
+| 階層        | ドメイン     | 役割                                               | 例                                                                   |
+| ----------- | ------------ | -------------------------------------------------- | -------------------------------------------------------------------- |
+| `atoms`     | **含まない** | 単一責務の最小単位                                 | `Button` `Input` `Row` `Col` `Table`                                 |
+| `molecules` | **含まない** | atoms を組み合わせた部品                           | `Modal` `Markdown` `Tabs` `ToastProvider`                            |
+| `organisms` | 含む         | ドメインの機能を持つ複合部品。ドメインでネストする | `thread/MessageBubble` `agent/AgentSelector` `artifact/ArtifactPane` |
+| `templates` | —            | 画面全体の骨格・アプリシェル                       | `PlainTemplate` `ChatUiTemplate` `Header`                            |
+| `pages`     | 含む         | ルートに対応する画面                               | `ThreadPage` `MonitorEventPage` `ProfilePage`                        |
 
 `AgentSelector` が実装数行で済んだとしても、「エージェント」というドメインを含むので `organisms/agent` に置く。小さいから `atoms` に置く、という判断はしない。
 
@@ -169,10 +169,10 @@ export * from "./ThreadMessageList";
 
 その画面・その organism 専用の部品なら、名前にドメインを入れる。ドメインを含む名前は何のための部品かを名前だけで示し、他の場所から呼ばれる余地を消す。
 
-| NG | OK |
-|---|---|
-| `Row2` | `GraphDetailRow` |
-| `Item` | `ThreadMessageItem` |
+| NG           | OK                  |
+| ------------ | ------------------- |
+| `Row2`       | `GraphDetailRow`    |
+| `Item`       | `ThreadMessageItem` |
 | `ProfileRow` | `ThreadOverviewRow` |
 
 逆に、ドメインを含まない汎用の名前（`Row` `Field` `Panel`）を名乗れるのは `atoms` / `molecules` に置いたものだけ。汎用の名前を付けたくなったら、置き場所が間違っていないかを先に疑う。
@@ -246,7 +246,9 @@ export function MaterialChip({ material, hidden }: MaterialChipProps) {
 <MaterialChip material={material} hidden={material.deletedAt !== null} />;
 
 // ✅ 良い例: レンダリングするかどうかは呼び出し元でコントロールする
-{material.deletedAt === null && <MaterialChip material={material} />}
+{
+  material.deletedAt === null && <MaterialChip material={material} />;
+}
 ```
 
 ```tsx
@@ -338,13 +340,13 @@ const activeItemIndex = Math.min(activeIndex, Math.max(items.length - 1, 0));
 
 代わりに次のどれかで書く。
 
-| 場面 | 書き方 |
-| --- | --- |
-| 変化がユーザーの操作から起きる | その操作のハンドラで、関係する state を一緒に書き換える |
-| 描画中に求められる | state に持たず、描画中に求める。範囲を超えた index は state を直さず描画で詰める |
-| サーバーの値を初期値にした編集欄 | 入力中の値だけを state に持ち (手を入れていない間は `null`)、表示する値は `draft ?? サーバーの値` で求める。保存したら `null` に戻す |
-| X が変わったら捨てたい state | 選んだときの X (ID など) と組にして持ち、描画では X が一致するときだけ使う。子の state をまるごと捨ててよいなら、子に渡す `key` を X にする |
-| 親と子で同じ値を持ちたくなる | 親に持ち上げ、子は props で受け取る |
+| 場面                             | 書き方                                                                                                                                      |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| 変化がユーザーの操作から起きる   | その操作のハンドラで、関係する state を一緒に書き換える                                                                                     |
+| 描画中に求められる               | state に持たず、描画中に求める。範囲を超えた index は state を直さず描画で詰める                                                            |
+| サーバーの値を初期値にした編集欄 | 入力中の値だけを state に持ち (手を入れていない間は `null`)、表示する値は `draft ?? サーバーの値` で求める。保存したら `null` に戻す        |
+| X が変わったら捨てたい state     | 選んだときの X (ID など) と組にして持ち、描画では X が一致するときだけ使う。子の state をまるごと捨ててよいなら、子に渡す `key` を X にする |
+| 親と子で同じ値を持ちたくなる     | 親に持ち上げ、子は props で受け取る                                                                                                         |
 
 effect で state を書いてよいのは、外部 (タイマー・購読・SSE・外部ライブラリ) から届いた変化を、そのコールバックの中で写すときだけ。サーバーから届いた変化でしか分からない出来事 (生成の完了など) は effect で見張ってよいが、そこで state を書く前に、その値を描画中に求められないかを考える。
 
@@ -666,7 +668,9 @@ const { Component } = organizationTabs[activeTabIndex];
 <CreditRemaining remaining={remaining} />;
 
 function CreditRemaining({ remaining }: { remaining: number }) {
-  return <span>残り {remaining.toLocaleString("ja-JP", { maximumFractionDigits: 4 })} クレジット</span>;
+  return (
+    <span>残り {remaining.toLocaleString("ja-JP", { maximumFractionDigits: 4 })} クレジット</span>
+  );
 }
 ```
 
@@ -682,7 +686,9 @@ const total = (quantity ?? 0) * unitPrice;
 <Input
   type="number"
   value={quantity ?? ""}
-  onChange={(e) => setQuantity(Number.isNaN(e.target.valueAsNumber) ? null : e.target.valueAsNumber)}
+  onChange={(e) =>
+    setQuantity(Number.isNaN(e.target.valueAsNumber) ? null : e.target.valueAsNumber)
+  }
 />;
 ```
 
@@ -903,11 +909,11 @@ export default styles;
 // ✅ 良い例: モバイルファースト
 const styles = {
   container: style({
-    flexDirection: "column",  // モバイル: 縦並び
+    flexDirection: "column", // モバイル: 縦並び
     padding: theme.space.sm,
     "@media": {
       [mediaquery.md]: {
-        flexDirection: "row",  // デスクトップ: 横並び
+        flexDirection: "row", // デスクトップ: 横並び
         padding: theme.space.xl,
       },
     },
@@ -959,14 +965,14 @@ const styles = {
 
 #### 利用可能なブレークポイント
 
-| キー | 値 | 用途 |
-|------|-----|------|
-| `xs` | 480px | 小型モバイル |
-| `sm` | 640px | モバイル |
-| `md` | 768px | タブレット / デスクトップ切り替え |
-| `lg` | 1024px | デスクトップ |
-| `xl` | 1280px | 大型デスクトップ |
-| `xxl` | 1536px | 超大型デスクトップ |
+| キー  | 値     | 用途                              |
+| ----- | ------ | --------------------------------- |
+| `xs`  | 480px  | 小型モバイル                      |
+| `sm`  | 640px  | モバイル                          |
+| `md`  | 768px  | タブレット / デスクトップ切り替え |
+| `lg`  | 1024px | デスクトップ                      |
+| `xl`  | 1280px | 大型デスクトップ                  |
+| `xxl` | 1536px | 超大型デスクトップ                |
 
 #### コンテンツの出し分け
 
@@ -978,15 +984,7 @@ import { useMediaQuery } from "@components/atoms";
 export function MyComponent() {
   const isDesktop = useMediaQuery("md"); // 768px以上でtrue
 
-  return (
-    <div>
-      {isDesktop ? (
-        <DesktopNavigation />
-      ) : (
-        <MobileNavigation />
-      )}
-    </div>
-  );
+  return <div>{isDesktop ? <DesktopNavigation /> : <MobileNavigation />}</div>;
 }
 ```
 
@@ -1043,7 +1041,7 @@ export * from "./Input";
 
 ### 1. Linting
 
-コミット前に必ず gate を実行する。format（Prettier）・lint（ESLint、
+コミット前に必ず gate を実行する。format（bun fmt）・lint（ESLint、
 共有設定はリポジトリルートの `eslint.config.ts`）・型チェック・テストが
 まとめて実行され、成否は exit code で判定する。
 
@@ -1070,7 +1068,6 @@ bun run typecheck
 
 - 環境変数名および環境変数から読み取った値
 - モジュールスコープの純粋な定数（プリミティブ値）
-
 
 ```ts
 // ✅ 良い例: 環境変数（モジュールスコープ）

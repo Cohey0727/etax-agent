@@ -8,13 +8,29 @@
 ## 全体原則
 
 1. **規約ドリブン**：規約文書が正であり、機械判定できる規約は
-   ツール設定（`eslint.config.ts`、Prettier 設定、`bun run gate`）に
-   落として自動で判定する。prose だけで終わらせない。
-2. **Bun + TypeScript のみ**：パッケージマネージャとスクリプト実行は
-   Bun のみ。npm / npx / yarn 前提の手順を規約・ドキュメント・CI に
-   持ち込まない。リポジトリ内のスクリプトは TypeScript で書き、
-   Bun で実行する。ツールの設定ファイルも可能な限り TypeScript 形式
-   にする。例外は `docs/gaps.md` に理由つきで記録する。
+   ツール設定（`eslint.config.ts`、`bun run gate`）に落として
+   自動で判定する。prose だけで終わらせない。
+2. **すべて Bun で統一する**：ツールチェーンは Bun + TypeScript のみ
+   とし、Bun のバージョンは **v1.4.5** に統一する
+   （`package.json` の `packageManager` / `engines` と CI で固定）。
+   パッケージマネージャとスクリプト実行は Bun のみで、npm / npx /
+   yarn 前提の手順を規約・ドキュメント・CI に持ち込まない。
+   リポジトリ内のスクリプトは TypeScript で書き、Bun で実行する。
+   ツールの設定ファイルも可能な限り TypeScript 形式にする。
+   **Bun 標準の機能がある領域は Bun 標準で統一する**：
+
+   | 領域                             | 採用                                                                     |
+   | -------------------------------- | ------------------------------------------------------------------------ |
+   | パッケージ管理                   | Bun（`bun install`）                                                     |
+   | スクリプト実行                   | Bun（`bun run` / `bun <file>.ts`）                                       |
+   | テストランナー                   | `bun test`                                                               |
+   | フォーマッタ                     | `bun fmt`（整形設定は `package.json` の `prettier` キーを読む）          |
+   | 型チェック                       | `bun check`                                                              |
+   | 例外：Lint                       | ESLint（Bun 標準に等価物がないため。共有設定で機械化する）               |
+   | 例外：web のビルド／開発サーバー | Vite（プラグイン機構とブラウザ向け配信が必要で、Bun 標準の範囲外のため） |
+
+   上記以外の例外は `docs/gaps.md` に理由つきで記録する。
+
 3. **検証は gate で判定する**：作業の完了判定は `bun run gate`
    （format / lint / typecheck / test、CI と同一内容）の exit code で
    行う。部分実行は代替にならない。実行していない検証を
@@ -96,7 +112,7 @@
 
 | 項目                                                               | 現在の扱い                            | error 化／完了の条件                        |
 | ------------------------------------------------------------------ | ------------------------------------- | ------------------------------------------- |
-| Prettier（format check）                                           | gate で警告扱い（対象ファイルが多数） | 専用の整形変更で全量を整形してから error 化 |
+| `bun fmt`（format check）                                          | gate で警告扱い（対象ファイルが多数） | 専用の整形変更で全量を整形してから error 化 |
 | `@typescript-eslint/no-explicit-any`                               | warn                                  | 既存違反（少数）の解消後に error 化         |
 | `@typescript-eslint/consistent-type-imports`（import type 不使用） | warn                                  | 既存違反の解消後に error 化                 |
 | `react-hooks/set-state-in-effect` / `immutability`                 | warn                                  | 対象コンポーネントの設計是正後に error 化   |

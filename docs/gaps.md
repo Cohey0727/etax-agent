@@ -54,10 +54,15 @@
 
 ## 機械化の段階導入
 
-### G6. Prettier の全量整形が未実施
+### G6. bun fmt の全量整形が未実施
 
-- 状態： format check は gate で警告扱い。printWidth 100 の
-  設定でも対象は 456 ファイル（2026-12-02 実測）。
+- 状態： format check は gate で警告扱い。`bun fmt --check` の
+  対象は 348 ファイル（2026-12-02 実測）。
+- 補足： フォーマッタは `bun fmt` に移行済み。Prettier 本体の
+  依存は外し、整形設定（`package.json` の `prettier` キーと
+  `.prettierignore`）は `bun fmt` が読む形で残している。
+  移行時に、整形済みファイルの判定が移行前後で変わらないことを
+  確認した。
 - 解消条件： 専用の整形変更で全量を整形し、gate を error 化する。
 
 ### G7. ESLint の warn ルール（既存違反）
@@ -79,19 +84,21 @@
 - 状態： 規約は prose のみ。ESLint のルール化
   （import 系プラグインの導入判断を含む）は未実施。
 
-## ツールチェーンの例外（Bun + TypeScript のみ、への例外）
+## ツールチェーンの例外（すべて Bun で統一、への例外）
 
-| 項目                                          | 理由                                                                                                                                       |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| TypeScript は 6 系に固定                      | typescript-eslint が TypeScript 7 系に未対応（7.0.2 では lint が起動しない）。typecheck 結果が同一であることを確認済み。対応後に再移行する |
-| ESLint は 9 系に固定                          | 利用プラグイン（eslint-plugin-react 等）が ESLint 10 系に未対応。対応後に再移行する                                                        |
-| `scripts/provision-garage.sh`                 | 既存のシェルスクリプト。TypeScript 化は今後の変更で行う                                                                                    |
-| `packages/web/public/sw.js`                   | Service Worker の静的アセット（素の JavaScript）。配信形態上そのまま置いている                                                             |
-| `packages/native` / `packages/native-android` | 別ツールチェーン（React Native / Kotlin・Gradle）。native は撤去予定                                                                       |
+| 項目                                          | 理由                                                                                                                                                                                                                                |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Lint は ESLint                                | Bun 標準に Lint の等価物がないため。共有 flat config（`eslint.config.ts`）で機械化する                                                                                                                                              |
+| web のビルド／開発サーバーは Vite             | プラグイン機構（vanilla-extract・React）とブラウザ向け配信が必要で、Bun 標準の範囲外のため                                                                                                                                          |
+| TypeScript は 6 系に固定                      | typescript-eslint が TypeScript 7 系に未対応（7.0.2 では lint が起動しない）。型チェック（`bun check`）の結果が同一であることを確認済み。対応後に再移行する。`typescript` パッケージ自体は typescript-eslint の peer として保持する |
+| ESLint は 9 系に固定                          | 利用プラグイン（eslint-plugin-react 等）が ESLint 10 系に未対応。対応後に再移行する                                                                                                                                                 |
+| `scripts/provision-garage.sh`                 | 既存のシェルスクリプト。TypeScript 化は今後の変更で行う                                                                                                                                                                             |
+| `packages/web/public/sw.js`                   | Service Worker の静的アセット（素の JavaScript）。配信形態上そのまま置いている                                                                                                                                                      |
+| `packages/native` / `packages/native-android` | 別ツールチェーン（React Native / Kotlin・Gradle）。native は撤去予定                                                                                                                                                                |
 
 ## テスト・CI
 
-### G9. 環境依存で失敗する既存テスト（5 件）
+### G9. 環境依存で失敗する既存テスト（5 件＋間欠 1 件）
 
 2026-12-02 実測（今回の規約変更前でも同一に失敗することを確認済み）：
 
@@ -102,6 +109,9 @@
   通る前提のテスト。
 - `outboundSafety.test.ts` 1 件：外部ホスト名の DNS 解決結果に
   依存し、ネットワークが仲介される環境では想定どおりにならない。
+- `authRateLimit.test.ts` 1 件：多数の HTTP 試行を行うため
+  実行環境の負荷が高いと 5 秒のタイムアウトで間欠的に失敗する
+  （負荷のない全実行では通過することを確認済み）。
 
 ### G10. changesets / ADR が未導入
 
