@@ -1,22 +1,26 @@
 /**
  * xsdValidator.ts — 生成した XTX の公式 XML スキーマ検証（services/etax）。
  *
- * XTX 生成時に常時実行する。検証エンジンは python3 + lxml
- * （packages/shared/assets/validate-xtx-xsd.py）で、他のリクエストを
- * 止めないよう非同期のサブプロセスで動かす。公式 XSD は shared の
- * assets/etax-xsd に同梱し、環境変数 ETAX_XSD_DIR があればそちらを優先する。
+ * XTX 生成時に常時実行する。検証エンジンは libxml2-wasm（libxml2 の
+ * WebAssembly 版）で、プロセス内で同期的に動く。公式 XSD は shared の
+ * assets/etax-xsd に同梱し、環境変数 ETAX_XSD_DIR があればそちらを
+ * 優先する。XSD の schemaLocation による相対参照は、実ファイル
+ * システムを読む input provider 経由で解決する。コンパイル済み
+ * スキーマは再利用のためキャッシュする。
  *
  * 結果は3値で返す:
  * - valid: 公式スキーマを通った
  * - invalid: スキーマ違反（生成を止める。理由は errors に入る）
- * - unavailable: 検証できなかった（XSD 未同梱・検証エンジン不在など）。
- *   呼び出し側は必ず警告として表面化させること（無言スキップ禁止）。
+ * - unavailable: 検証できなかった（XSD 未同梱・スキーマのコンパイル
+ *   失敗など）。呼び出し側は必ず警告として表面化させること
+ *   （無言スキップ禁止）。
  *   例: 所得税2026年分の RKO0010-260.xsd は令和9年1月受付開始分で
  *   公開予定のため、公開までは同梱できず unavailable になる。
  */
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { XmlDocument, XmlParseError, XmlValidateError, XsdValidator } from "libxml2-wasm";
+import { xmlRegisterFsInputProviders } from "libxml2-wasm/lib/nodejs.mjs";
 
 export type XtxXsdValidation =
   | { kind: "valid" }
@@ -52,8 +56,6 @@ const PROCEDURE_FOLDERS: Record<string, string> = {
   RSH: "shohi",
 };
 
-const VALIDATION_TIMEOUT_MS = 30_000;
-
 /**
  * XTX の手続ルート要素（例: <RKO0010 VR="25.0.1"）から、対応する公式
  * XSD の相対パス（例: shotoku/RKO0010-250.xsd）を決める。ファイル名の
@@ -74,11 +76,6 @@ function bundledXsdDir(): string {
   return join(import.meta.dir, "../../../../shared/assets/etax-xsd");
 }
 
-/** 検証スクリプト（shared パッケージの assets に同梱）。 */
-function validationScriptPath(): string {
-  return join(import.meta.dir, "../../../../shared/assets/validate-xtx-xsd.py");
-}
-
 /**
  * 使用する XSD ディレクトリを決める。ETAX_XSD_DIR があればそちら、
  * 無ければ同梱資産。どちらも存在しなければ null。
@@ -90,10 +87,47 @@ export function resolveEtaxXsdDir(): string | null {
   return existsSync(bundled) ? bundled : null;
 }
 
+let inputProviderRegistered = false;
+
+/** XSD の相対参照を実ファイルシステムから解決するための登録（初回のみ）。 */
+function ensureInputProvider(): void {
+  if (inputProviderRegistered) return;
+  xmlRegisterFsInputProviders();
+  inputProviderRegistered = true;
+}
+
 /**
- * 生成直後の XTX を公式スキーマで検証する。検証エンジン
- * （python3 + lxml）が無い環境では unavailable を返す。
+ * コンパイル済みスキーマのキャッシュ。スキーマ文書はバリデータが
+ * 参照し続けるため、バリデータと一緒にプロセスの生存期間中保持する。
  */
+const validatorCache = new Map<string, XsdValidator>();
+
+function compiledValidator(xsdDir: string, relativePath: string): XsdValidator {
+  const key = `${xsdDir}::${relativePath}`;
+  const cached = validatorCache.get(key);
+  if (cached) return cached;
+  const schemaPath = join(xsdDir, relativePath);
+  const schemaDoc = XmlDocument.fromString(readFileSync(schemaPath, "utf-8"), {
+    url: schemaPath,
+  });
+  try {
+    const validator = XsdValidator.fromDoc(schemaDoc);
+    validatorCache.set(key, validator);
+    return validator;
+  } catch (e) {
+    schemaDoc.dispose();
+    throw e;
+  }
+}
+
+function errorMessages(error: XmlParseError | XmlValidateError): string[] {
+  const messages = error.details
+    .map((detail) => detail.message.trim())
+    .filter((message) => message.length > 0);
+  return messages.length > 0 ? messages : [error.message];
+}
+
+/** 生成直後の XTX を公式スキーマで検証する。 */
 export async function validateXtxWithOfficialXsd(xtx: string): Promise<XtxXsdValidation> {
   const relativePath = etaxSchemaRelativePath(xtx);
   if (!relativePath) {
@@ -112,65 +146,31 @@ export async function validateXtxWithOfficialXsd(xtx: string): Promise<XtxXsdVal
       reason: `公式XMLスキーマ ${relativePath} が未同梱のため、スキーマ検証を行えませんでした（未公開の年分では公開後に同梱されます）`,
     };
   }
-  const script = validationScriptPath();
-  if (!existsSync(script)) {
-    return { kind: "unavailable", reason: "スキーマ検証スクリプトが配置されていません" };
-  }
-  const dir = mkdtempSync(join(tmpdir(), "etax-xsd-validate-"));
+  ensureInputProvider();
+  let validator: XsdValidator;
   try {
-    const xmlPath = join(dir, "filing.xtx");
-    writeFileSync(xmlPath, xtx);
-    const run = await runValidationScript([script, xsdDir, `${xmlPath}:${relativePath}`]);
-    if (run.kind === "failed") {
-      return {
-        kind: "unavailable",
-        reason: `スキーマ検証エンジン（python3）を実行できませんでした: ${run.message}`,
-      };
-    }
-    const lines = run.stdout.split("\n").map((line) => line.trim());
-    // "INVALID" は "VALID" を部分文字列に含むため、行頭で判定する。
-    if (lines.some((line) => line.startsWith("INVALID"))) {
-      const errors = lines
-        .filter((line) => line.startsWith("line "))
-        .map((line) => line.replace(/^line \d+: /, ""));
-      return {
-        kind: "invalid",
-        errors: errors.length > 0 ? errors : ["公式XMLスキーマに適合しませんでした"],
-      };
-    }
-    if (lines.some((line) => line.startsWith("VALID"))) return { kind: "valid" };
-    // スクリプトが検証結果を出さずに終わった（lxml 不在・タイムアウトなど）。
-    // 解析エラーの traceback にも "lxml" は出るため、モジュール不在の文言で判定する。
-    const detail = run.stderr.includes("No module named 'lxml'")
-      ? "python3 の lxml がインストールされていません"
-      : "検証スクリプトが結果を返しませんでした";
-    return { kind: "unavailable", reason: `スキーマ検証を実行できませんでした: ${detail}` };
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
-}
-
-type ScriptRun =
-  | { kind: "finished"; stdout: string; stderr: string }
-  | { kind: "failed"; message: string };
-
-/** 検証スクリプトを非同期に実行する。時間切れなら強制終了し、出力は途中までになる。 */
-async function runValidationScript(args: string[]): Promise<ScriptRun> {
-  try {
-    const proc = Bun.spawn(["python3", ...args], { stdout: "pipe", stderr: "pipe" });
-    const timer = setTimeout(() => proc.kill(), VALIDATION_TIMEOUT_MS);
-    try {
-      const [stdout, stderr] = await Promise.all([
-        new Response(proc.stdout).text(),
-        new Response(proc.stderr).text(),
-      ]);
-      await proc.exited;
-      return { kind: "finished", stdout, stderr };
-    } finally {
-      clearTimeout(timer);
-    }
+    validator = compiledValidator(xsdDir, relativePath);
   } catch (e) {
-    // python3 が見つからない場合は spawn 自体が例外になる
-    return { kind: "failed", message: e instanceof Error ? e.message : String(e) };
+    return {
+      kind: "unavailable",
+      reason: `公式XMLスキーマ ${relativePath} を読み込めなかったため、スキーマ検証を行えませんでした: ${e instanceof Error ? e.message : String(e)}`,
+    };
+  }
+  let doc: XmlDocument;
+  try {
+    doc = XmlDocument.fromString(xtx);
+  } catch (e) {
+    // XML として解析できない生成物はスキーマ違反として扱う。
+    if (e instanceof XmlParseError) return { kind: "invalid", errors: errorMessages(e) };
+    throw e;
+  }
+  try {
+    validator.validate(doc);
+    return { kind: "valid" };
+  } catch (e) {
+    if (e instanceof XmlValidateError) return { kind: "invalid", errors: errorMessages(e) };
+    throw e;
+  } finally {
+    doc.dispose();
   }
 }

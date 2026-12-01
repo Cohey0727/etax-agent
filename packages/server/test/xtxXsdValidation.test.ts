@@ -5,11 +5,11 @@
  * - 手続ID・VR から対応する公式XSDを特定できる（etaxSchemaRelativePath）
  * - 同梱XSDで検証が常時走り、正しい生成物は valid になる
  * - スキーマ違反の生成物は invalid として生成が止まる（HTTP 400）
- * - XSD未同梱（2026年分の所得税 RKO0010-260.xsd は未公開）や検証
- *   エンジン不在では、無言スキップせず理由つきの警告になる
+ * - XSD未同梱（2026年分の所得税 RKO0010-260.xsd は未公開）では、
+ *   無言スキップせず理由つきの警告になる
  *
- * 検証エンジン（python3 + lxml）が無い環境では、エンジン依存の検証
- * 結果アサーションはスキップする（shared の xtxXsd.test.ts と同じ扱い）。
+ * 検証エンジンはプロセス内で動くため、検証結果のアサーションは
+ * 環境によらず常時有効。
  */
 import { afterEach, beforeAll, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
@@ -101,11 +101,6 @@ function exportIncomeRequest(year: number): Record<string, unknown> {
   };
 }
 
-/** 検証エンジンが使える環境か（unavailable の理由がエンジン不在なら false）。 */
-function engineAvailable(result: Awaited<ReturnType<typeof validateXtxWithOfficialXsd>>): boolean {
-  return !(result.kind === "unavailable" && /python3|lxml/.test(result.reason));
-}
-
 /** RKO0010-250.xsd を「別のルート要素しか許さない」最小スキーマに差し替えた検証用ディレクトリ。 */
 function makeRejectingXsdDir(): string {
   const dir = mkdtempSync(join(tmpdir(), "etax-xsd-reject-"));
@@ -149,10 +144,6 @@ describe("validateXtxWithOfficialXsd", () => {
     const r = await requestJson("POST", "/api/etax/export-xtx", exportIncomeRequest(2025));
     expect(r.status).toBe(200);
     const result = await validateXtxWithOfficialXsd(r.body.xtx as string);
-    if (!engineAvailable(result)) {
-      console.log("検証エンジンが無いためスキップ:", result);
-      return;
-    }
     expect(result.kind).toBe("valid");
   });
 
@@ -173,14 +164,9 @@ describe("validateXtxWithOfficialXsd", () => {
     expect(result.kind).toBe("unavailable");
   });
 
-  test("XMLとして解析できないXTXは invalid（検証エンジン不在と取り違えない）", async () => {
+  test("XMLとして解析できないXTXは invalid（検証未実施と取り違えない）", async () => {
     const r = await requestJson("POST", "/api/etax/export-xtx", exportIncomeRequest(2025));
     const broken = (r.body.xtx as string).replace("</NOZEISHA_NM>", "\u0001</NOZEISHA_NM>");
-    const probe = await validateXtxWithOfficialXsd(r.body.xtx as string);
-    if (!engineAvailable(probe)) {
-      console.log("検証エンジンが無いためスキップ:", probe);
-      return;
-    }
     const result = await validateXtxWithOfficialXsd(broken);
     expect(result.kind).toBe("invalid");
   });
@@ -189,10 +175,6 @@ describe("validateXtxWithOfficialXsd", () => {
     const r = await requestJson("POST", "/api/etax/export-xtx", exportIncomeRequest(2025));
     process.env.ETAX_XSD_DIR = makeRejectingXsdDir();
     const result = await validateXtxWithOfficialXsd(r.body.xtx as string);
-    if (!engineAvailable(result)) {
-      console.log("検証エンジンが無いためスキップ:", result);
-      return;
-    }
     expect(result.kind).toBe("invalid");
     if (result.kind === "invalid") expect(result.errors.length).toBeGreaterThan(0);
   });
@@ -202,11 +184,6 @@ describe("HTTP: XTX出力時の常時検証", () => {
   test("所得税2025年分は検証が通り xsd_warning が null", async () => {
     const r = await requestJson("POST", "/api/etax/export-xtx", exportIncomeRequest(2025));
     expect(r.status).toBe(200);
-    const probe = await validateXtxWithOfficialXsd(r.body.xtx as string);
-    if (!engineAvailable(probe)) {
-      console.log("検証エンジンが無いためスキップ:", probe);
-      return;
-    }
     expect(r.body.xsd_warning).toBeNull();
   });
 
@@ -220,10 +197,6 @@ describe("HTTP: XTX出力時の常時検証", () => {
   test("スキーマ違反になる生成物は 400 で止まる", async () => {
     process.env.ETAX_XSD_DIR = makeRejectingXsdDir();
     const probe = await requestJson("POST", "/api/etax/export-xtx", exportIncomeRequest(2025));
-    if (probe.status === 200 && typeof probe.body.xsd_warning === "string" && /python3|lxml/.test(probe.body.xsd_warning)) {
-      console.log("検証エンジンが無いためスキップ");
-      return;
-    }
     expect(probe.status).toBe(400);
     expect(probe.body.error as string).toContain("公式XMLスキーマ");
   });
@@ -248,11 +221,6 @@ describe("HTTP: XTX出力時の常時検証", () => {
       original_local: null,
     });
     expect(r.status).toBe(200);
-    const probe = await validateXtxWithOfficialXsd(r.body.xtx as string);
-    if (!engineAvailable(probe)) {
-      console.log("検証エンジンが無いためスキップ:", probe);
-      return;
-    }
     expect(r.body.xsd_warning).toBeNull();
   });
 
