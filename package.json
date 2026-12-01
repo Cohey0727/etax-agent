@@ -19,6 +19,10 @@
   "scripts": {
     "build": "cd packages/web && bun x vite build",
     "cli": "bun run packages/cli/src/cli.ts",
+    "format": "bun x prettier --write .",
+    "format:check": "bun x prettier --check .",
+    "gate": "bun run scripts/gate.ts",
+    "lint": "bun x eslint .",
     "dev": "sh -c \"(cd packages/server && bun run dev) & (cd packages/web && bun run dev) & wait\"",
     "test": "bun test packages/shared packages/server packages/web packages/cli packages/native/test",
     "typecheck": "bun x tsc --noEmit -p packages/shared/tsconfig.json && bun x tsc --noEmit -p packages/server/tsconfig.json && bun x tsc --noEmit -p packages/web/tsconfig.json && bun x tsc --noEmit -p packages/cli/tsconfig.json && bun run --cwd packages/native typecheck"
