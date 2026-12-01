@@ -283,6 +283,7 @@ const schemaDdl: string[] = [
   // SaaS 運用のパスワード新規登録だけで、登録ハンドラが明示的に false を書く。
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified boolean NOT NULL DEFAULT true`,
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS is_anonymous boolean NOT NULL DEFAULT false`,
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS initial_api_key_presented_at timestamptz`,
   `CREATE TABLE IF NOT EXISTS user_agent_settings (
     owner_user_id integer PRIMARY KEY REFERENCES users(id),
     base_url text NOT NULL DEFAULT '',

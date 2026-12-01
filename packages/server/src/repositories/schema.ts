@@ -28,8 +28,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 /** 日時カラム（timestamptz、Date として読み書きする）。 */
-const timestampColumn = (name: string) =>
-  timestamp(name, { withTimezone: true, mode: "date" });
+const timestampColumn = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
 
 export const importsTable = pgTable("imports", {
   id: integer("id").primaryKey().generatedByDefaultAsIdentity(),
@@ -356,6 +355,13 @@ export const usersTable = pgTable("users", {
    * 使えない。データは通常ユーザーと同じくこの行に紐付けて保持する。
    */
   isAnonymous: boolean("is_anonymous").notNull().default(false),
+  /**
+   * 初回 API キー（サインアップ時の自動発行分）の平文を提示済みの日時。
+   * 平文は提示の瞬間にしか存在しないため、この日時が入ったあとは
+   * 自動発行・再提示をしない（再発行は設定画面での手動発行が正規経路）。
+   * 列の無い行は null（未提示）として扱う。
+   */
+  initialApiKeyPresentedAt: timestampColumn("initial_api_key_presented_at"),
   createdAt: timestampColumn("created_at")
     .notNull()
     .$defaultFn(() => new Date()),
@@ -492,14 +498,18 @@ export type FilingInputRow = typeof filingInputsTable.$inferSelect;
  * 別に、所有者ごとに1件だけ持つ。形は schemas/businessStart で検証済みの
  * BusinessStartInputs の JSON。
  */
-export const businessStartInputsTable = pgTable("business_start_inputs", {
-  ownerUserId: integer("owner_user_id").notNull().default(1),
-  /** BusinessStartInputs の JSON */
-  state: text("state").notNull(),
-  updatedAt: timestampColumn("updated_at")
-    .notNull()
-    .$defaultFn(() => new Date()),
-}, (table) => [primaryKey({ columns: [table.ownerUserId] })]);
+export const businessStartInputsTable = pgTable(
+  "business_start_inputs",
+  {
+    ownerUserId: integer("owner_user_id").notNull().default(1),
+    /** BusinessStartInputs の JSON */
+    state: text("state").notNull(),
+    updatedAt: timestampColumn("updated_at")
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (table) => [primaryKey({ columns: [table.ownerUserId] })],
+);
 
 export type BusinessStartInputRow = typeof businessStartInputsTable.$inferSelect;
 
