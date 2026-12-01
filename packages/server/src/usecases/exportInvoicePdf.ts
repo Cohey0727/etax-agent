@@ -42,8 +42,7 @@ export const exportInvoicePdfRoute = createRoute({
 export const exportInvoicePdfHandler: RouteHandler<typeof exportInvoicePdfRoute> = async (c) => {
   const db = requireDb();
   const { id } = c.req.valid("param");
-  let result: { filename: string; pdf: Uint8Array };
-  result = await getInvoicePdf(db, id);
+  const result: { filename: string; pdf: Uint8Array } = await getInvoicePdf(db, id);
   const body = new Uint8Array(result.pdf.byteLength);
   body.set(result.pdf);
   return c.body(body, 200, {

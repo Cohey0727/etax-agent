@@ -1,4 +1,4 @@
-import { AgentScreen, AgentUiAction, sampleTransactions, Transaction } from "@etax/shared";
+import { AgentScreen, AgentUiAction, sampleTransactions } from "@etax/shared";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PageSkeleton, TableSkeleton } from "@components/molecules";
 import { DashboardSkeleton } from "@components/organisms/dashboard";

@@ -1,5 +1,5 @@
 import { Transaction, yearlyIncomeTotals } from "@etax/shared";
-import { Fragment, useMemo } from "react";
+import { useMemo } from "react";
 import { Card, Col, Row, Text } from "@components/atoms";
 import { formatCompactYen, formatYen } from "@utils";
 import styles from "./YearlyTrendPanel.css";

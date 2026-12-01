@@ -1,4 +1,4 @@
-import { Fragment, ReactNode, useEffect, useState } from "react";
+import { Fragment, ReactNode, useState } from "react";
 import { clsx } from "clsx";
 import { Button, Col, Icon, IconName, Logo, Row, Select, Text } from "@components/atoms";
 import { AppView } from "@types";

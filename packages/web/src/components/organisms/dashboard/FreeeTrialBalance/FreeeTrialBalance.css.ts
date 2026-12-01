@@ -1,5 +1,4 @@
 import { style } from "@vanilla-extract/css";
-import { theme } from "@configs";
 
 const styles = {
   scroll: style({

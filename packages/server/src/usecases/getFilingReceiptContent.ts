@@ -37,8 +37,8 @@ export const getFilingReceiptContentHandler: RouteHandler<
   const db = requireDb();
   const params = c.req.valid("param");
   const { year } = params;
-  let result: { filename: string; mimeType: string; dataBase64: string };
-  result = await getFilingReceiptBytes(db, year, params.kind);
+  const result: { filename: string; mimeType: string; dataBase64: string } =
+    await getFilingReceiptBytes(db, year, params.kind);
   const bytes = Buffer.from(result.dataBase64, "base64");
   return c.body(bytes, 200, {
     "Content-Type": result.mimeType,
