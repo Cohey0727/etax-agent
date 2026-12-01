@@ -7,7 +7,6 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",
     "jiti": "^2.7.0",
-    "prettier": "^3.10.1",
     "typescript": "^6.0.0",
     "typescript-eslint": "^8.74.0"
   },
@@ -23,13 +22,13 @@
   "scripts": {
     "build": "cd packages/web && bun x vite build",
     "cli": "bun run packages/cli/src/cli.ts",
-    "format": "bun x prettier --write .",
-    "format:check": "bun x prettier --check .",
+    "format": "bun fmt",
+    "format:check": "bun fmt --check",
     "gate": "bun run scripts/gate.ts",
     "lint": "bun x eslint .",
     "dev": "sh -c \"(cd packages/server && bun run dev) & (cd packages/web && bun run dev) & wait\"",
     "test": "bun test packages/shared packages/server packages/web packages/cli packages/native/test",
-    "typecheck": "bun x tsc --noEmit -p packages/shared/tsconfig.json && bun x tsc --noEmit -p packages/server/tsconfig.json && bun x tsc --noEmit -p packages/web/tsconfig.json && bun x tsc --noEmit -p packages/cli/tsconfig.json && bun run --cwd packages/native typecheck"
+    "typecheck": "bun check -p packages/shared/tsconfig.json && bun check -p packages/server/tsconfig.json && bun check -p packages/web/tsconfig.json && bun check -p packages/cli/tsconfig.json && bun run --cwd packages/native typecheck"
   },
   "type": "module",
   "version": "0.1.0",

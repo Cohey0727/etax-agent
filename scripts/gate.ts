@@ -20,8 +20,8 @@ type GateStep = {
 
 const STEPS: GateStep[] = [
   {
-    name: "format (prettier --check)",
-    command: ["bun", "x", "prettier", "--check", "."],
+    name: "format (bun fmt --check)",
+    command: ["bun", "fmt", "--check"],
     // 段階導入中: 既存コード全体の整形は専用の変更で行う
     fatal: false,
   },
@@ -31,7 +31,7 @@ const STEPS: GateStep[] = [
     fatal: true,
   },
   {
-    name: "typecheck (tsc)",
+    name: "typecheck (bun check)",
     command: ["bun", "run", "typecheck"],
     fatal: true,
   },
