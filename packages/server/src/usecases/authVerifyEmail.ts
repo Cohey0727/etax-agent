@@ -9,15 +9,13 @@ import { eq } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 import { issueChallenge } from "../lib/loginChallenge";
 import { usersTable } from "../repositories/schema";
-import {
-  consumeEmailVerificationToken,
-  markEmailVerified,
-} from "../repositories/userRepository";
+import { consumeEmailVerificationToken, markEmailVerified } from "../repositories/userRepository";
 import {
   AuthSessionResponseSchema,
   TotpChallengeResponseSchema,
   VerifyEmailRequestSchema,
 } from "../schemas/auth";
+import { issueInitialApiKey } from "../services/auth/initialApiKey";
 import { issueSession, requireAuthDb } from "./authSession";
 
 export const verifyEmailRoute = createRoute({
@@ -58,8 +56,12 @@ export const verifyEmailHandler: RouteHandler<typeof verifyEmailRoute> = async (
     });
   }
   const sessionToken = await issueSession(c, db, user.id);
+  // メール確認の完了が SaaS 運用でのサインアップ完了点。初回 API キーを
+  // 発行し、この応答でだけ平文を返す（既に提示済みなら発行しない）。
+  const initial = await issueInitialApiKey(db, user.id);
   return c.json({
     user: { id: user.id, email: user.email, totp_enabled: user.totpEnabled },
     token: sessionToken,
+    ...(initial ? { initial_api_key: initial.key } : {}),
   });
 };

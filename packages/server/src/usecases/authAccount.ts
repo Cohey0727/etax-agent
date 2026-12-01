@@ -27,6 +27,7 @@ import {
   TotpChallengeResponseSchema,
 } from "../schemas/auth";
 import { sendMail } from "../gateways/mailGateway";
+import { issueInitialApiKey } from "../services/auth/initialApiKey";
 import { issueSession, requestSessionToken, requireAuthDb, SESSION_COOKIE } from "./authSession";
 
 export const registerRoute = createRoute({
@@ -49,9 +50,10 @@ export const registerRoute = createRoute({
 
 export const registerHandler: RouteHandler<typeof registerRoute> = async (c) => {
   const db = requireAuthDb();
-  const body = (await c.req.json().catch(() => null)) as
-    | { email?: unknown; password?: unknown }
-    | null;
+  const body = (await c.req.json().catch(() => null)) as {
+    email?: unknown;
+    password?: unknown;
+  } | null;
   const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
   const password = typeof body?.password === "string" ? body.password : "";
   if (!email.includes("@") || password.length < 8) {
@@ -84,9 +86,13 @@ export const registerHandler: RouteHandler<typeof registerRoute> = async (c) => 
   }
   const user = await createUser(db, email, password);
   const token = await issueSession(c, db, user.id);
+  // サインアップ完了と同時に初回 API キーを発行し、この応答でだけ平文を返す
+  // （MCP ファーストの前提。画面は発行済みキーでセットアップを案内する）。
+  const initial = await issueInitialApiKey(db, user.id);
   return c.json({
     user: { id: user.id, email: user.email, totp_enabled: false, anonymous: false },
     token,
+    ...(initial ? { initial_api_key: initial.key } : {}),
   });
 };
 
@@ -114,9 +120,10 @@ export const loginRoute = createRoute({
 
 export const loginHandler: RouteHandler<typeof loginRoute> = async (c) => {
   const db = requireAuthDb();
-  const body = (await c.req.json().catch(() => null)) as
-    | { email?: unknown; password?: unknown }
-    | null;
+  const body = (await c.req.json().catch(() => null)) as {
+    email?: unknown;
+    password?: unknown;
+  } | null;
   const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
   const password = typeof body?.password === "string" ? body.password : "";
   if (email) {

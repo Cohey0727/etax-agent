@@ -11,6 +11,7 @@
 import { createRoute, RouteHandler } from "@hono/zod-openapi";
 import { createAnonymousUser } from "../repositories/userRepository";
 import { AuthSessionResponseSchema } from "../schemas/auth";
+import { issueInitialApiKey } from "../services/auth/initialApiKey";
 import { issueSession, requireAuthDb } from "./authSession";
 
 export const anonymousStartRoute = createRoute({
@@ -28,6 +29,9 @@ export const anonymousStartHandler: RouteHandler<typeof anonymousStartRoute> = a
   const db = requireAuthDb();
   const user = await createAnonymousUser(db);
   const token = await issueSession(c, db, user.id);
+  // 匿名利用の開始もサインアップにあたるため、初回 API キーを発行し、
+  // この応答でだけ平文を返す（匿名でも MCP は利用できる）。
+  const initial = await issueInitialApiKey(db, user.id);
   return c.json({
     user: {
       id: user.id,
@@ -37,5 +41,6 @@ export const anonymousStartHandler: RouteHandler<typeof anonymousStartRoute> = a
       capabilities: { image_upload: true, agent_chat: false },
     },
     token,
+    ...(initial ? { initial_api_key: initial.key } : {}),
   });
 };

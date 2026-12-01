@@ -38,6 +38,11 @@ export const AuthSessionResponseSchema = z
     }),
     /** セッショントークン（Cookie にも同じ値を設定する） */
     token: z.string(),
+    /**
+     * サインアップ完了時に自動発行した初回 API キーの平文。
+     * 発行した応答でだけ返る（以後は再表示できない）。
+     */
+    initial_api_key: z.string().optional(),
   })
   .openapi("AuthSessionResponse");
 
@@ -144,6 +149,16 @@ export const ApiKeyResponseSchema = z
     created_at: z.string(),
   })
   .openapi("ApiKeyResponse");
+
+/**
+ * 初回 API キーの提示（claim）の応答。提示できる場合だけ平文つきのキーが入り、
+ * 提示済み・有効なキー保有済みの場合は null（画面はオンボーディングを出さない）。
+ */
+export const ClaimInitialApiKeyResponseSchema = z
+  .object({
+    api_key: ApiKeyResponseSchema.nullable(),
+  })
+  .openapi("ClaimInitialApiKeyResponse");
 
 export const McpToolInfoSchema = z
   .object({

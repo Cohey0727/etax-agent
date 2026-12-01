@@ -27,6 +27,7 @@ import {
   TotpChallengeResponseSchema,
 } from "../schemas/auth";
 import { sendMail } from "../gateways/mailGateway";
+import { issueInitialApiKey } from "../services/auth/initialApiKey";
 import { issueSession, requireAuthDb } from "./authSession";
 
 /** 同じメールアドレスへのリンク送信の上限（宛先へのメール爆撃を止める）。 */
@@ -109,6 +110,7 @@ export const magicLinkConsumeHandler: RouteHandler<typeof magicLinkConsumeRoute>
     existing.passwordHash = "";
     existing.emailVerified = true;
   }
+  const isNewUser = !existing;
   const user = existing ?? (await createPasswordlessUser(db, email));
   // TOTP 有効なユーザーはパスワード経路と同じく2段階目を必須にする
   // （マジックリンクだけで 2FA を迂回させない）。
@@ -119,8 +121,12 @@ export const magicLinkConsumeHandler: RouteHandler<typeof magicLinkConsumeRoute>
     });
   }
   const sessionToken = await issueSession(c, db, user.id);
+  // 未登録メールでの消費はパスワードレス登録（サインアップ完了）にあたるため、
+  // 新規ユーザーのときだけ初回 API キーを発行し、この応答でだけ平文を返す。
+  const initial = isNewUser ? await issueInitialApiKey(db, user.id) : null;
   return c.json({
     user: { id: user.id, email: user.email, totp_enabled: user.totpEnabled },
     token: sessionToken,
+    ...(initial ? { initial_api_key: initial.key } : {}),
   });
 };
