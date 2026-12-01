@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ブランドマークのグリフ（そろばんの珠）。テーマアイコン用の単色レイヤー。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="1024"
+    android:viewportHeight="1024">
+    <path
+        android:fillColor="#000000"
+        android:pathData="M348.6,281.0 L512.0,396.5 L185.2,396.5 Z" />
+    <path
+        android:fillColor="#000000"
+        android:pathData="M185.2,396.5 L512.0,396.5 L348.6,512.0 Z" />
+    <path
+        android:fillColor="#000000"
+        android:pathData="M675.4,281.0 L838.8,396.5 L512.0,396.5 Z" />
+    <path
+        android:fillColor="#000000"
+        android:pathData="M512.0,396.5 L838.8,396.5 L675.4,512.0 Z" />
+    <path
+        android:fillColor="#000000"
+        android:pathData="M348.6,512.0 L512.0,627.5 L185.2,627.5 Z" />
+    <path
+        android:fillColor="#000000"
+        android:pathData="M185.2,627.5 L512.0,627.5 L348.6,743.0 Z" />
+    <path
+        android:fillColor="#000000"
+        android:pathData="M675.4,512.0 L838.8,627.5 L512.0,627.5 Z" />
+    <path
+        android:fillColor="#000000"
+        android:pathData="M512.0,627.5 L838.8,627.5 L675.4,743.0 Z" />
+</vector>
