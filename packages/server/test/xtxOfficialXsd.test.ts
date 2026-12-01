@@ -109,7 +109,16 @@ function incomeSample(year: number): string {
 function flatReductionSample(): string {
   const year = 2024;
   const transactions: Transaction[] = [
-    { date: `${year}-06-15`, year, description: "事業売上", amount: 12_000_000, account: "普通預金", category: "売上高", income_type: "business", tax_category: "" },
+    {
+      date: `${year}-06-15`,
+      year,
+      description: "事業売上",
+      amount: 12_000_000,
+      account: "普通預金",
+      category: "売上高",
+      income_type: "business",
+      tax_category: "",
+    },
   ];
   const figures = computeCorrectedFigures(transactions, year);
   const tax = computeIncomeTax({
@@ -138,7 +147,16 @@ function flatReductionSample(): string {
 function specialRelativeSample(): string {
   const year = 2025;
   const transactions: Transaction[] = [
-    { date: `${year}-06-15`, year, description: "事業売上", amount: 12_000_000, account: "普通預金", category: "売上高", income_type: "business", tax_category: "" },
+    {
+      date: `${year}-06-15`,
+      year,
+      description: "事業売上",
+      amount: 12_000_000,
+      account: "普通預金",
+      category: "売上高",
+      income_type: "business",
+      tax_category: "",
+    },
   ];
   const figures = computeCorrectedFigures(transactions, year);
   const deductionInputs = {
@@ -210,15 +228,96 @@ function salarySample(year: number): string {
 
 function whiteSample(year: number): string {
   const transactions: Transaction[] = [
-    { date: `${year}-06-15`, year, description: "事業売上", amount: 12_000_000, account: "普通預金", category: "売上高", income_type: "business", tax_category: "" },
-    { date: `${year}-06-15`, year, description: "仕入", amount: -1_000_000, account: "普通預金", category: "仕入高", income_type: "business", tax_category: "" },
-    { date: `${year}-06-15`, year, description: "通信費", amount: -300_000, account: "普通預金", category: "通信費", income_type: "business", tax_category: "" },
-    { date: `${year}-06-15`, year, description: "固定資産税", amount: -50_000, account: "普通預金", category: "租税公課", income_type: "business", tax_category: "" },
-    { date: `${year}-06-15`, year, description: "会議費", amount: -20_000, account: "普通預金", category: "会議費", income_type: "business", tax_category: "" },
-    { date: `${year}-06-15`, year, description: "雑費", amount: -10_000, account: "普通預金", category: "雑費", income_type: "business", tax_category: "" },
-    { date: `${year}-06-15`, year, description: "家賃収入", amount: 1_764_000, account: "普通預金", category: "家賃収入", income_type: "real_estate", tax_category: "" },
-    { date: `${year}-06-15`, year, description: "修繕費", amount: -100_000, account: "普通預金", category: "修繕費", income_type: "real_estate", tax_category: "" },
-    { date: `${year}-06-15`, year, description: "管理費", amount: -60_000, account: "普通預金", category: "管理費", income_type: "real_estate", tax_category: "" },
+    {
+      date: `${year}-06-15`,
+      year,
+      description: "事業売上",
+      amount: 12_000_000,
+      account: "普通預金",
+      category: "売上高",
+      income_type: "business",
+      tax_category: "",
+    },
+    {
+      date: `${year}-06-15`,
+      year,
+      description: "仕入",
+      amount: -1_000_000,
+      account: "普通預金",
+      category: "仕入高",
+      income_type: "business",
+      tax_category: "",
+    },
+    {
+      date: `${year}-06-15`,
+      year,
+      description: "通信費",
+      amount: -300_000,
+      account: "普通預金",
+      category: "通信費",
+      income_type: "business",
+      tax_category: "",
+    },
+    {
+      date: `${year}-06-15`,
+      year,
+      description: "固定資産税",
+      amount: -50_000,
+      account: "普通預金",
+      category: "租税公課",
+      income_type: "business",
+      tax_category: "",
+    },
+    {
+      date: `${year}-06-15`,
+      year,
+      description: "会議費",
+      amount: -20_000,
+      account: "普通預金",
+      category: "会議費",
+      income_type: "business",
+      tax_category: "",
+    },
+    {
+      date: `${year}-06-15`,
+      year,
+      description: "雑費",
+      amount: -10_000,
+      account: "普通預金",
+      category: "雑費",
+      income_type: "business",
+      tax_category: "",
+    },
+    {
+      date: `${year}-06-15`,
+      year,
+      description: "家賃収入",
+      amount: 1_764_000,
+      account: "普通預金",
+      category: "家賃収入",
+      income_type: "real_estate",
+      tax_category: "",
+    },
+    {
+      date: `${year}-06-15`,
+      year,
+      description: "修繕費",
+      amount: -100_000,
+      account: "普通預金",
+      category: "修繕費",
+      income_type: "real_estate",
+      tax_category: "",
+    },
+    {
+      date: `${year}-06-15`,
+      year,
+      description: "管理費",
+      amount: -60_000,
+      account: "普通預金",
+      category: "管理費",
+      income_type: "real_estate",
+      tax_category: "",
+    },
   ];
   const figures = computeCorrectedFigures(transactions, year, { filingType: "white" });
   const tax = computeIncomeTax({
@@ -238,7 +337,13 @@ function whiteSample(year: number): string {
     miscIncome: EMPTY_MISC_INCOME,
     tax,
     categoryTotals: {
-      business: { 仕入高: 1_000_000, 通信費: 300_000, 租税公課: 50_000, 会議費: 20_000, 雑費: 10_000 },
+      business: {
+        仕入高: 1_000_000,
+        通信費: 300_000,
+        租税公課: 50_000,
+        会議費: 20_000,
+        雑費: 10_000,
+      },
       realEstate: { 家賃収入: 1_764_000, 修繕費: 100_000, 管理費: 60_000 },
     },
     withholdingTax: 0,
@@ -249,8 +354,26 @@ function whiteSample(year: number): string {
 
 function depBsSample(year: number): string {
   const transactions: Transaction[] = [
-    { date: `${year}-06-15`, year, description: "事業売上", amount: 12_000_000, account: "普通預金", category: "売上高", income_type: "business", tax_category: "" },
-    { date: `${year}-06-15`, year, description: "家賃収入", amount: 1_764_000, account: "普通預金", category: "家賃収入", income_type: "real_estate", tax_category: "" },
+    {
+      date: `${year}-06-15`,
+      year,
+      description: "事業売上",
+      amount: 12_000_000,
+      account: "普通預金",
+      category: "売上高",
+      income_type: "business",
+      tax_category: "",
+    },
+    {
+      date: `${year}-06-15`,
+      year,
+      description: "家賃収入",
+      amount: 1_764_000,
+      account: "普通預金",
+      category: "家賃収入",
+      income_type: "real_estate",
+      tax_category: "",
+    },
   ];
   const figures = computeCorrectedFigures(transactions, year);
   const tax = computeIncomeTax({
@@ -435,7 +558,16 @@ function special20Sample(): string {
 /** 配当・一時・株式等譲渡あり（第三表＋KOC080 の XSD 検証用） */
 function expandedSample(year: number): string {
   const transactions: Transaction[] = [
-    { date: `${year}-06-15`, year, description: "事業売上", amount: 12_000_000, account: "普通預金", category: "売上高", income_type: "business", tax_category: "" },
+    {
+      date: `${year}-06-15`,
+      year,
+      description: "事業売上",
+      amount: 12_000_000,
+      account: "普通預金",
+      category: "売上高",
+      income_type: "business",
+      tax_category: "",
+    },
   ];
   const figures = computeCorrectedFigures(transactions, year);
   const expandedIncome: ExpandedIncomeInput = {
@@ -451,11 +583,30 @@ function expandedSample(year: number): string {
       interestExpense: 100_000,
     },
     stocks: {
-      general: { revenue: 1_000_000, otherRevenue: 0, acquisitionCost: 600_000, transferFees: 0, otherExpenses: 0 },
-      listed: { revenue: 500_000, otherRevenue: 0, acquisitionCost: 900_000, transferFees: 0, otherExpenses: 0 },
+      general: {
+        revenue: 1_000_000,
+        otherRevenue: 0,
+        acquisitionCost: 600_000,
+        transferFees: 0,
+        otherExpenses: 0,
+      },
+      listed: {
+        revenue: 500_000,
+        otherRevenue: 0,
+        acquisitionCost: 900_000,
+        transferFees: 0,
+        otherExpenses: 0,
+      },
       listedWithholding: 0,
       specialAccounts: [
-        { brokerName: "テスト証券", branchName: "本店", withholdingAccount: true, revenue: 2_000_000, cost: 1_900_000, withholding: 15_315 },
+        {
+          brokerName: "テスト証券",
+          branchName: "本店",
+          withholdingAccount: true,
+          revenue: 2_000_000,
+          cost: 1_900_000,
+          withholding: 15_315,
+        },
       ],
     },
   };
@@ -463,7 +614,9 @@ function expandedSample(year: number): string {
   const tax = computeIncomeTax({
     year,
     totalIncome:
-      figures._detail.business_income + figures._detail.real_estate_income + expanded.comprehensiveAddition,
+      figures._detail.business_income +
+      figures._detail.real_estate_income +
+      expanded.comprehensiveAddition,
     deductions: EMPTY_DEDUCTION_INPUTS,
     taxCredits: resolveTaxCreditInputs({ ...EMPTY_TAX_CREDIT_INPUTS }, expanded),
     separateTaxation: {

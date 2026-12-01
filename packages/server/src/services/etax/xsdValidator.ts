@@ -19,12 +19,7 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import {
-  XmlDocument,
-  XmlParseError,
-  XmlValidateError,
-  XsdValidator,
-} from "libxml2-wasm";
+import { XmlDocument, XmlParseError, XmlValidateError, XsdValidator } from "libxml2-wasm";
 import { xmlRegisterFsInputProviders } from "libxml2-wasm/lib/nodejs.mjs";
 
 export type XtxXsdValidation =
