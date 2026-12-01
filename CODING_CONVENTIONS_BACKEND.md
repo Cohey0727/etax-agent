@@ -2,33 +2,30 @@
 
 ## 概要
 
-このドキュメントは、Cataris AIバックエンドプロジェクトにおけるコーディング規約を定めるものです。
+このドキュメントは、eTaxAgent バックエンド（`packages/server`）におけるコーディング規約を定めるものです。
 一貫性のあるコードベースを維持し、チーム開発を円滑にするために、以下の規約に従ってください。
+共通規約（`CODING_CONVENTIONS_COMMON.md`）と矛盾する場合は、共通規約を正とします。
 
 ## 技術スタック
 
 - **フレームワーク**: Hono 4
 - **ランタイム**: Bun
 - **言語**: TypeScript (Strict Mode)
-- **ORM**: Prisma 7
+- **ORM**: Drizzle ORM
 - **バリデーション**: Zod (with @hono/zod-openapi)
-- **データベース**: PostgreSQL 18
+- **データベース**: PostgreSQL 19
 
 ## プロジェクト構造
 
 ```
 src/
-├── constants/        # 定数（規約外レイヤー。新規追加しない）
-├── generated/        # 自動生成ファイル（Prisma等）- 手動編集禁止
 ├── gateways/         # 外部サービス連携（AI API等）
-├── lib/              # 共通ライブラリ（prisma, redis, llmClient等）
-├── middlewares/      # Honoミドルウェア
-├── repositories/     # データアクセス層（ストレージ等）
-├── routes/           # ルート定義（usecasesを組み合わせる）
-├── schemas/          # Zodスキーマ定義
+├── lib/              # 共通ライブラリ（db, config, tenantContext等）
+├── repositories/     # データアクセス層（Drizzle。schema.ts にテーブル定義）
+├── routes/           # ルート登録のみ（usecasesを組み合わせる）
+├── schemas/          # Zodスキーマ定義（.openapi名つき）
 ├── services/         # 複数usecaseで共有するビジネスロジック。ドメインごとのサブディレクトリに置く（詳細は「7. Services」参照）
-├── usecases/         # ビジネスロジック（Route + Handler）
-├── utils/            # 汎用ユーティリティ（objectValuesと型ユーティリティのみ残存。新規追加はlib/へ）
+├── usecases/         # ビジネスロジック（Route + Handler、1ファイル1ユースケース）
 └── index.ts          # エントリーポイント
 ```
 
@@ -43,7 +40,7 @@ src/
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { createThreadRoute, createThreadHandler } from "../usecases/createThread";
 
-const app = new OpenAPIHono<AuthContext>();
+const app = new OpenAPIHono();
 app.openapi(createThreadRoute, createThreadHandler);
 
 export default app;
@@ -55,7 +52,7 @@ export default app;
 
 ```ts
 // usecases/createThread.ts
-import { createRoute, type RouteHandler } from "@hono/zod-openapi";
+import { createRoute, RouteHandler } from "@hono/zod-openapi";
 
 export const createThreadRoute = createRoute({
   method: "post",
@@ -67,7 +64,7 @@ export const createThreadRoute = createRoute({
   responses: { ... },
 });
 
-export const createThreadHandler: RouteHandler<typeof createThreadRoute, AuthContext> = async (c) => {
+export const createThreadHandler: RouteHandler<typeof createThreadRoute> = async (c) => {
   // ビジネスロジック
 };
 ```
@@ -150,22 +147,24 @@ export async function generateUploadSignedUrl(
 プロジェクト全体で使用する共通インスタンス。
 
 ```ts
-// lib/prisma.ts
-export const prisma = new PrismaClient({ adapter });
+// lib/db.ts
+export function getDb(): Db | null {
+  // DATABASE_URL 未設定なら null（接続プールは初回利用時に作る）
+}
 ```
 
 ### 7. Services（サービス層）
 
 複数の usecase から共有されるビジネスロジックを置く層（例: `services/external/externalApiKeys.ts`）。
 
-配置はドメイン名のサブディレクトリ（`services/<domain>/`）配下とし、`services/` 直下には置かない。テストも同じ構造で `tests/services/<domain>/` に置く。
+配置はドメイン名のサブディレクトリ（`services/<domain>/`）配下とし、`services/` 直下には置かない。テストはパッケージルートの `test/` に置く。
 
 関数ベースのモジュール設計（plain function の named export + plain object）を基本とする。
 
 クラスは用途で使い分ける:
 
 - **型や情報の入れ物としては使わない。** データ形状は `type` / `interface` / union で表し、値は plain object で持つ。フィールドだけを持つクラス、あるいは型のためだけのクラスは作らない
-- **関数と状態をカプセル化したものとしては使ってよい。** 一連の呼び出しにまたがって内部状態を持ち、その状態を操作するメソッドを束ねる対象（`lib/` の Redis ストリームマネージャなど）はクラスで書く
+- **関数と状態をカプセル化したものとしては使ってよい。** 一連の呼び出しにまたがって内部状態を持ち、その状態を操作するメソッドを束ねる対象（`lib/` の接続プール管理など）はクラスで書く
 - `extends Error` のカスタム例外クラスは `instanceof` 判定のための慣用として使う
 
 運用ルール:
@@ -211,10 +210,10 @@ const updated = {
 
 ```ts
 // ✅ 良い例
-import { AuthContext } from "../middlewares/auth";
+import { TenantContext } from "../lib/tenantContext";
 
 // ❌ 悪い例
-import type { AuthContext } from "../middlewares/auth";
+import type { TenantContext } from "../lib/tenantContext";
 ```
 
 ### 2. 型のエクスポート
@@ -278,7 +277,7 @@ export async function buildAgentDefinition(name: string, ctx: RunContext) {
 
 **件数・金額・クレジット・割合など、計算・比較・集計できる値に `string` 型を使うことは全面禁止。例外は作らない。**
 DB の列・API のスキーマ (リクエストもレスポンスも)・関数の引数と戻り値のどこでも数値で持つ。
-DB は整数なら `Int`、小数なら `Decimal` (`@db.Decimal`) にし、小数の計算は `Prisma.Decimal` で行う。クエリパラメータのように文字列で届く値は、zod の `z.coerce.number()` で受け取った時点で数値にする。
+金額は円の整数で保持し、計算は `number` で行う（小数・文字列化した金額を持たない）。クエリパラメータのように文字列で届く値は、zod の `z.coerce.number()` で受け取った時点で数値にする。
 桁区切りや丸めた表示用の文字列は backend では作らず、画面に出すところで作る。
 
 理由: 一度文字列にすると、合計・差・並べ替え・比較のたびに数値へ戻す処理が要り、桁区切りや丸めで値も変わる。型で数値であることも守れなくなる。
@@ -289,9 +288,9 @@ const CreditUsageSchema = z.object({ used: z.string() });
 return c.json({ used: usage.used.toFixed(1) }, 200);
 const QuerySchema = z.object({ months: z.string() }); // 使う側で Number(months)
 
-// ✅ 良い例: 計算は Prisma.Decimal で行い、受け取りも返しも数値にする
+// ✅ 良い例: 計算は number で行い、受け取りも返しも数値にする
 const CreditUsageSchema = z.object({ used: z.number() });
-return c.json({ used: usage.used.toNumber() }, 200);
+return c.json({ used: usage.used }, 200);
 const QuerySchema = z.object({ months: z.coerce.number().int() });
 ```
 
@@ -337,6 +336,17 @@ export const MessageContentSchema = z
   .openapi("MessageContent");
 ```
 
+### 4. クライアント型と MCP は OpenAPI から生成する
+
+- Zod スキーマが API 契約の単一の正。フロントのクライアント型は
+  OpenAPI から生成し、ワイヤ型を手書きで二重定義しない。
+- すべての API は MCP でも提供し、MCP ツールは OpenAPI 定義
+  （`operationId` と Zod スキーマ）から自動生成する。
+  手作業で MCP ツールを書き足してはならない。
+- OpenAPI に載らない素のルート登録は原則禁止。やむを得ない場合は
+  理由つきで `docs/gaps.md` に記録する。
+- 生成への移行状態（未達の部分）は `docs/gaps.md` に記録する。
+
 ## Honoルート規約
 
 ### 1. createRoute定義
@@ -360,10 +370,8 @@ export const createThreadRoute = createRoute({
 RouteHandlerに正確な型を指定。
 
 ```ts
-export const createThreadHandler: RouteHandler<typeof createThreadRoute, AuthContext> = async (
-  c,
-) => {
-  const user = c.get("user"); // 認証済みユーザー
+export const createThreadHandler: RouteHandler<typeof createThreadRoute> = async (c) => {
+  const db = requireDb(); // DB必須のユースケースでは冒頭で取得
   const body = c.req.valid("json"); // バリデーション済みボディ
   // ...
 };
@@ -384,52 +392,48 @@ return c.json(response, 201);
 
 ## 認証規約
 
-### 1. AuthContextの使用
+### 1. テナント文脈の使用
 
-認証が必要なルートでは`AuthContext`を使用。
-
-```ts
-import { AuthContext } from "../middlewares/auth";
-
-const app = new OpenAPIHono<AuthContext>();
-```
+認証はミドルウェアが解決し、ユーザーIDは `lib/tenantContext` の
+AsyncLocalStorage 文脈に載る。ハンドラや repository は Hono の
+context からユーザー情報を取り出さない。
 
 ### 2. ユーザー情報の取得
 
 ```ts
-const user = c.get("user"); // AuthUser（sub, email, nickname）
-const dbUser = c.get("dbUser"); // Prisma UserModel
+import { currentUserId } from "../lib/tenantContext";
+
+const userId = currentUserId(); // 文脈が無ければ undefined（認証オフ運用）
 ```
 
-## Prisma規約
+- 所有者で絞る処理は、文脈の有無で振る舞いが変わることを前提に書く
+  （認証オフ運用では既定ユーザー `DEFAULT_OWNER_ID` として扱われる）。
+- テナント分離は repository 層の所有者フィルタで担保する。
+  usecase 側の手作業の絞り込みに依存しない。
 
-### 1. インスタンスのインポート
+## Drizzle規約
+
+### 1. DB の取得
+
+usecase では `requireDb()`（`lib/errors`）で取得し、repository には
+引数で渡す。DB 未設定を許す処理では `getDb()`（`lib/db`）を使い、
+null を明示的に扱う。
 
 ```ts
-import { prisma } from "../lib/prisma";
+import { requireDb } from "../lib/errors";
+
+const db = requireDb();
+const rows = await listTransactionRows(db, incomeType, year);
 ```
 
-### 2. クエリパターン
+### 2. クエリの置き場所
 
-```ts
-// 作成
-const thread = await prisma.thread.create({
-  data: { userId: user.sub, title },
-});
-
-// 検索
-const threads = await prisma.thread.findMany({
-  where: { userId: user.sub },
-  orderBy: { createdAt: "desc" },
-});
-
-// Upsert
-const user = await prisma.user.upsert({
-  where: { id: user.sub },
-  update: { email },
-  create: { id: user.sub, email },
-});
-```
+- Drizzle のクエリは repositories 層に置く。usecase から直接
+  クエリを書かない。
+- テーブル定義の正は `repositories/schema.ts`。DDL は `lib/db` の
+  `applySchema` と一致させる（片方だけを変えない）。
+- 所有者（テナント）の絞り込みは repository 側で必ず行う
+  （`lib/tenantContext` の文脈を使う）。
 
 ## エラーハンドリング
 
@@ -545,31 +549,40 @@ const attachmentFiles = await validateOwnedUploadedAttachmentFiles({
 });
 ```
 
+## テスト規約
+
+- **テストはモックに対して行わない。** DB アクセスは実 PostgreSQL
+  （テスト専用 DB、本番と同じ DDL を `applySchema` で適用）で検証する。
+  テスト DB の用意は `test/testDb.ts` の `createTestDb` を使う。
+- モックで置き換えてよいのは外部サービスとの境界（gateway 層）に
+  限る。計算・保存の本体をモック化しない。
+- API と MCP の同一性は契約テストで担保する（OpenAPI の
+  全オペレーションと MCP ツール一覧の対応を検証する）。
+
 ## コード品質
 
-### 1. Linting
+### 1. Gate
 
-コミット前に必ずlintを実行。
+コミット前に必ず gate を実行し、exit code で判定する
+（format / lint / typecheck / test、CI と同一内容）。
 
 ```bash
-bun run lint
+bun run gate
 ```
 
 ### 2. 型チェック
 
-TypeScriptの型エラーはすべて解決してからコミット。
+TypeScriptの型エラーはすべて解決してからコミット（gate に含まれる）。
 
 ```bash
-bun check -b
+bun run typecheck
 ```
 
-### 3. Prisma
+### 3. スキーマ変更
 
-スキーマ変更後は必ずコード生成。
-
-```bash
-bun run codegen
-```
+テーブル定義（`repositories/schema.ts`）を変えたら、DDL
+（`lib/db` の `applySchema`）とテストを同じ変更で揃える。
+コード生成の手順は存在しない（Drizzle の TS 定義が正）。
 
 ## まとめ
 
