@@ -300,6 +300,18 @@ export async function fetchMcpInfo(): Promise<McpInfo> {
   return requestJson<McpInfo>("/api/auth/mcp-info");
 }
 
+/**
+ * 初回 API キーの提示を受ける（サインアップ応答に平文を載せられなかった
+ * 経路の初回到達用）。提示できる場合だけ平文つきのキーが返り、それ以外は null。
+ */
+export async function claimInitialApiKey(): Promise<CreatedApiKey | null> {
+  const data = await requestJson<{ api_key: CreatedApiKey | null }>(
+    "/api/auth/api-keys/initial",
+    jsonBody("POST", {}),
+  );
+  return data.api_key;
+}
+
 /** 外部接続（AI）への接続テスト。入力中の値（未保存）でも試せる。 */
 export async function testAgentSettings(input: {
   baseUrl?: string;
@@ -457,9 +469,7 @@ export async function fetchFixedAssets(): Promise<FixedAssetRecord[] | null> {
 }
 
 /** 指定年度の償却サマリを取得する。DB未接続の場合は null。 */
-export async function fetchDepreciationSummary(
-  year: number,
-): Promise<DepreciationSummary | null> {
+export async function fetchDepreciationSummary(year: number): Promise<DepreciationSummary | null> {
   return requestJsonOrNull<DepreciationSummary>(`/api/fixed-assets/depreciation?year=${year}`);
 }
 
@@ -492,9 +502,7 @@ export async function deleteFixedAsset(id: number): Promise<void> {
 }
 
 /** 固定資産の画像一覧を取得する（表示用URLつき）。 */
-export async function fetchFixedAssetImages(
-  assetId: number,
-): Promise<FixedAssetImageRecord[]> {
+export async function fetchFixedAssetImages(assetId: number): Promise<FixedAssetImageRecord[]> {
   const data = await requestJson<{ images: FixedAssetImageRecord[] }>(
     `/api/fixed-assets/${assetId}/images`,
   );
@@ -568,9 +576,7 @@ export async function updateFilingStatus(
 }
 
 /** 対象年の提出の記録（受付番号・受信通知）一覧。取得できない場合は null。 */
-export async function fetchFilingSubmissions(
-  year: number,
-): Promise<FilingSubmission[] | null> {
+export async function fetchFilingSubmissions(year: number): Promise<FilingSubmission[] | null> {
   const data = await requestJsonOrNull<{ submissions: FilingSubmission[] }>(
     `/api/filing-submissions/${year}`,
   );
@@ -668,9 +674,7 @@ export interface TaxpayerProfileResult {
  * 分ける。失敗を未保存と読むと、空の入力で保存値を丸ごと上書きしてしまう。
  */
 export type SavedInputResult<T> =
-  | { status: "loaded"; value: T }
-  | { status: "empty" }
-  | { status: "failed" };
+  { status: "loaded"; value: T } | { status: "empty" } | { status: "failed" };
 
 /** 対象年の申告入力（控除・税額控除・雑所得・申告種別など）をDBから取得する。 */
 export async function fetchFilingInputs(year: number): Promise<SavedInputResult<unknown>> {
@@ -826,9 +830,7 @@ export async function exportConsumptionXtxFile(
  * 帳簿の取引を取得する。year 省略時は全件。
  * 帳簿DBが未接続（503）の場合は null を返す（呼び出し側で未接続表示にする）。
  */
-export async function fetchLedgerTransactions(
-  year?: number,
-): Promise<LedgerTransaction[] | null> {
+export async function fetchLedgerTransactions(year?: number): Promise<LedgerTransaction[] | null> {
   const query = year ? `?year=${year}` : "";
   const data = await requestJsonOrNull<ListLedgerTransactionsResponse>(`/api/transactions${query}`);
   return data ? data.transactions : null;
@@ -1035,10 +1037,9 @@ export async function issueInvoice(id: number): Promise<InvoiceRecord> {
 
 /** 発行済み請求書の修正用下書きを作成する（修正した適格請求書の元）。 */
 export async function createInvoiceCorrection(id: number): Promise<InvoiceRecord> {
-  const data = await requestJson<{ invoice: InvoiceRecord | null }>(
-    `/api/invoices/${id}/correct`,
-    { method: "POST" },
-  );
+  const data = await requestJson<{ invoice: InvoiceRecord | null }>(`/api/invoices/${id}/correct`, {
+    method: "POST",
+  });
   if (!data.invoice) throw new Error("修正用下書きの作成に失敗しました");
   return data.invoice;
 }
@@ -1066,10 +1067,9 @@ export async function deleteInvoicePayment(
   invoiceId: number,
   paymentId: number,
 ): Promise<InvoicePaymentsResult> {
-  return requestJson<InvoicePaymentsResult>(
-    `/api/invoices/${invoiceId}/payments/${paymentId}`,
-    { method: "DELETE" },
-  );
+  return requestJson<InvoicePaymentsResult>(`/api/invoices/${invoiceId}/payments/${paymentId}`, {
+    method: "DELETE",
+  });
 }
 
 /** 消込候補の自動推測を取得する。DB未接続の場合は null。 */

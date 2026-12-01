@@ -1,5 +1,6 @@
 export * from "./agentConnection";
 export * from "./api";
+export * from "./initialApiKey";
 export * from "./mcpClientGuide";
 export * from "./chatStorage";
 export * from "./classification";

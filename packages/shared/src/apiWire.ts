@@ -11,7 +11,11 @@ import type { ExpandedIncomeWire } from "./expandedIncome";
 import type { FilingSnapshotFigures } from "./filingInputs";
 import type { FixedAssetIncomeType } from "./fixedAssetLedger";
 import type { InvoiceTaxRounding } from "./invoice";
-import type { InvoicePaymentKind, InvoicePaymentStatus, ReconciliationReason } from "./reconciliation";
+import type {
+  InvoicePaymentKind,
+  InvoicePaymentStatus,
+  ReconciliationReason,
+} from "./reconciliation";
 import type { FilingType } from "./taxcalc";
 import type {
   TrialBalanceBs,
@@ -840,6 +844,11 @@ export interface LoginResponse {
   challenge?: string;
   /** 登録直後（メール確認待ち）。セッションはまだ発行されていない。 */
   verification_required?: boolean;
+  /**
+   * サインアップ完了時に自動発行された初回 API キーの平文。
+   * 発行された応答でだけ入り、以後は再表示できない。
+   */
+  initial_api_key?: string;
 }
 
 /** 課金の状態（/api/billing/plan）。 */
