@@ -1,11 +1,11 @@
 /**
  * userStorage.test.ts — 端末内の一時保存のユーザー分離と APIキーの
- * セッション保存の検証。
+ * 保持先の検証。
  *
  * 担保すること:
  * - 会話などの一時状態はメモリ内にだけ持ち、ユーザーIDで分離される
  * - ログアウト時はそのユーザーの分だけ消える
- * - APIキーは localStorage に書かれず sessionStorage にだけ入る
+ * - APIキーを含む一時状態は localStorage / sessionStorage に一切書かれない
  */
 import { beforeEach, describe, expect, test } from "bun:test";
 
@@ -83,26 +83,31 @@ describe("userScopedKey とログアウト時のクリア", () => {
     expect(userScopedKey("etax-agent-chat-current")).toBe("etax-agent-chat-current");
   });
 
-  test("一時状態は localStorage に一切書かれない", () => {
+  test("一時状態は localStorage / sessionStorage に一切書かれない", () => {
     setStorageUserId(3);
     saveCurrentMessages([{ role: ChatRole.User, content: "Aの会話" } as never]);
     saveAgentConnection({ baseUrl: "https://a.example", model: "model-a", apiKey: "sk-a" });
     expect(local.length).toBe(0);
+    expect(session.length).toBe(0);
   });
 });
 
-describe("APIキーの保存先", () => {
-  test("キーは sessionStorage にだけ入り、baseUrl と model はメモリ内に保持される", () => {
+describe("APIキーの保持先", () => {
+  test("接続設定はメモリ内にだけ保持され、保存領域には書かれない", () => {
     saveAgentConnection({ baseUrl: "http://localhost:11434", model: "m1", apiKey: "sk-secret" });
     expect(local.length).toBe(0);
-    expect(session.getItem("etax-agent-connection-key")).toBe("sk-secret");
+    expect(session.length).toBe(0);
     expect(loadAgentConnection()).toEqual({
       baseUrl: "http://localhost:11434",
       model: "m1",
       apiKey: "sk-secret",
     });
     clearStoredAgentApiKey();
-    expect(loadAgentConnection().apiKey).toBe("");
+    expect(loadAgentConnection()).toEqual({
+      baseUrl: "http://localhost:11434",
+      model: "m1",
+      apiKey: "",
+    });
   });
 
   test("接続設定は別のアカウントへ引き継がない", () => {

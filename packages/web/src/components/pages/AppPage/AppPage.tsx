@@ -203,7 +203,7 @@ export const AppPage = () => {
   };
   const handleAgentConnectionChange = (config: AgentConnectionConfig) => {
     setAgentConnection(config);
-    // APIキーはセッション保存のみにする（utils/agentConnection）
+    // 接続設定はメモリ内にだけ保持する（utils/agentConnection）
     saveAgentConnection(config);
   };
   const handleArchiveChat = (messages: ChatMessage[]) => {
