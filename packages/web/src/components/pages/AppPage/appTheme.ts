@@ -8,7 +8,8 @@ import { ThemeMode } from "@types";
 const DARK_SCHEME_QUERY = "(prefers-color-scheme: dark)";
 
 export const applyThemeMode = (mode: ThemeMode) => {
-  const dark = mode === "dark" || (mode === "system" && window.matchMedia(DARK_SCHEME_QUERY).matches);
+  const dark =
+    mode === "dark" || (mode === "system" && window.matchMedia(DARK_SCHEME_QUERY).matches);
   document.documentElement.dataset.theme = dark ? "dark" : "light";
 };
 
