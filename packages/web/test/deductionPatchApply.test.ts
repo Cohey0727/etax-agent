@@ -3,39 +3,14 @@
  * 当てて保存することの検証（applyDeductionPatchToSaved）。
  *
  * 担保すること:
- * - 端末のキャッシュではなく、サーバーの保存値にパッチを当てて保存する
+ * - サーバーの保存値にパッチを当てて保存する
  * - 画面の編集でまとめ保存を待っている分は、取得の前にサーバーへ送る
  * - サーバーから読めなければ保存しない
  */
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 
-class MemoryStorage {
-  private map = new Map<string, string>();
-  get length(): number {
-    return this.map.size;
-  }
-  key(index: number): string | null {
-    return [...this.map.keys()][index] ?? null;
-  }
-  getItem(key: string): string | null {
-    return this.map.get(key) ?? null;
-  }
-  setItem(key: string, value: string): void {
-    this.map.set(key, value);
-  }
-  removeItem(key: string): void {
-    this.map.delete(key);
-  }
-  clear(): void {
-    this.map.clear();
-  }
-}
-
-const local = new MemoryStorage();
-(globalThis as Record<string, unknown>).localStorage = local;
-
 const { freshDeductionState } = await import("@etax/shared");
-const { applyDeductionPatchToSaved, loadDeductionState, saveDeductionState } = await import(
+const { applyDeductionPatchToSaved, fetchDeductionState, saveDeductionState } = await import(
   "../src/components/organisms/filing/DeductionPanel/deductionStorage"
 );
 
@@ -50,7 +25,6 @@ let serverAvailable = true;
 const originalFetch = globalThis.fetch;
 
 beforeEach(() => {
-  local.clear();
   calls = [];
   serverState = null;
   serverAvailable = true;
@@ -72,7 +46,7 @@ afterEach(() => {
 });
 
 describe("applyDeductionPatchToSaved", () => {
-  test("端末のキャッシュが空でも、サーバーの保存値にパッチを当てる", async () => {
+  test("サーバーの保存値にパッチを当てる", async () => {
     serverState = {
       ...freshDeductionState(),
       salaryIncome: { revenue: 5_000_000, adjustmentEligible: false },
@@ -84,7 +58,7 @@ describe("applyDeductionPatchToSaved", () => {
     const put = calls.find((c) => c.method === "PUT");
     expect(put?.body?.state?.salaryIncome).toEqual({ revenue: 5_000_000, adjustmentEligible: false });
     expect((put?.body?.state?.deductions as Record<string, unknown>).medicalExpensesPaid).toBe(120_000);
-    expect(loadDeductionState(2025).salaryIncome.revenue).toBe(5_000_000);
+    expect((await fetchDeductionState(2025))?.salaryIncome.revenue).toBe(5_000_000);
   });
 
   test("まとめ保存を待っている画面の編集は、取得の前にサーバーへ送る", async () => {

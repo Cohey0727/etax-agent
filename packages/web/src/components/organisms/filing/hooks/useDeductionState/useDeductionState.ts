@@ -1,25 +1,21 @@
-import { DeductionState } from "@etax/shared";
+import { DeductionState, freshDeductionState } from "@etax/shared";
 import { useEffect, useState } from "react";
-import {
-  hydrateDeductionStateFromServer,
-  loadDeductionState,
-  saveDeductionState,
-} from "../../DeductionPanel";
+import { fetchDeductionState, saveDeductionState } from "../../DeductionPanel";
 
 /** 申告入力を読み込めなかったときに出す文言。 */
 export const DEDUCTION_STATE_LOAD_FAILED =
   "申告入力をサーバーから読み込めませんでした。読み込めるまで、ここでの変更は保存されません。";
 
 export interface UseDeductionStateResult {
-  /** 対象年の申告入力。サーバー値を取り込むまでは端末のキャッシュ（無ければ空）。 */
+  /** 対象年の申告入力。サーバーから読み込むまでは空の入力。 */
   state: DeductionState;
-  /** サーバー値の取り込みが終わったか。終わるまでは変更を保存しない。 */
+  /** サーバーの値の読み込みが終わったか。終わるまでは変更を保存しない。 */
   hydrated: boolean;
   /** サーバーから読み込めなかったか。 */
   loadFailed: boolean;
-  /** 一部を書き換えて、取り込み後なら保存する。 */
+  /** 一部を書き換えて、読み込み後なら保存する。 */
   update: (patch: Partial<DeductionState>) => void;
-  /** 状態をまるごと差し替えて、取り込み後なら保存する。 */
+  /** 状態をまるごと差し替えて、読み込み後なら保存する。 */
   replace: (next: DeductionState) => void;
   /** 読み込みに失敗したあと、もう一度読み込む。 */
   retry: () => void;
@@ -28,25 +24,25 @@ export interface UseDeductionStateResult {
 /**
  * 年度別の申告入力（DeductionState）を読み書きするフック。年度ごとに
  * 作り直す（key={year}）前提で、year は変わらない。
- * サーバー値を取り込むまでは保存しない。保存は状態全体の置き換えなので、
- * 取り込み前（または取り込みに失敗した状態）で保存すると、保存済みの
- * 控除などを空で上書きしてしまうため。
+ * サーバーの値を読み込むまでは保存しない。保存は状態全体の置き換え
+ * なので、読み込む前（または読み込みに失敗した状態）で保存すると、
+ * 保存済みの控除などを空で上書きしてしまうため。
  */
 export const useDeductionState = (year: number): UseDeductionStateResult => {
-  const [state, setState] = useState<DeductionState>(() => loadDeductionState(year));
+  const [state, setState] = useState<DeductionState>(() => freshDeductionState());
   const [hydrated, setHydrated] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const [loadAttempt, setLoadAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
-    void hydrateDeductionStateFromServer(year).then((ok) => {
+    void fetchDeductionState(year).then((loaded) => {
       if (cancelled) return;
-      if (!ok) {
+      if (loaded === null) {
         setLoadFailed(true);
         return;
       }
-      setState(loadDeductionState(year));
+      setState(loaded);
       setHydrated(true);
     });
     return () => {

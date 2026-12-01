@@ -1,4 +1,4 @@
-import { AgentScreen, AgentUiAction, sampleTransactions } from "@etax/shared";
+import { AgentScreen, AgentUiAction, DeductionState, sampleTransactions } from "@etax/shared";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PageSkeleton, TableSkeleton } from "@components/molecules";
 import { DashboardSkeleton } from "@components/organisms/dashboard";
@@ -9,8 +9,7 @@ import {
 } from "@components/organisms/agent";
 import {
   applyDeductionPatchToSaved,
-  hydrateDeductionStateFromServer,
-  loadDeductionState,
+  fetchDeductionState,
 } from "@components/organisms/filing";
 import { McpSetupOverlay } from "@components/organisms/onboarding";
 import { AppTemplate } from "@components/templates";
@@ -117,14 +116,17 @@ export const AppPage = () => {
   // エージェントの変更の影響を受けた画面ごとの読み直し回数。表示中の画面の key に使い、
   // 影響の無い画面（入力途中の設定など）は作り直さない。
   const [viewReloads, setViewReloads] = useState<Partial<Record<AppView, number>>>({});
-  // エージェントへ送る控除入力は、サーバーの値を取り込めた年度のものだけにする
-  // （取り込む前の端末キャッシュは空か古いことがある）。
-  const [deductionsHydratedYear, setDeductionsHydratedYear] = useState<number | null>(null);
+  // エージェントへ送る控除入力は、サーバーから読み込めた年度のものだけにする
+  // （読み込む前の値は空の入力で、保存済みの控除と取り違えるため）。
+  const [deductionsSnapshot, setDeductionsSnapshot] = useState<{
+    year: number;
+    state: DeductionState;
+  } | null>(null);
   useEffect(() => {
     if (!authChecked || loginRequired) return;
     let cancelled = false;
-    void hydrateDeductionStateFromServer(year).then((ok) => {
-      if (!cancelled && ok) setDeductionsHydratedYear(year);
+    void fetchDeductionState(year).then((state) => {
+      if (!cancelled && state !== null) setDeductionsSnapshot({ year, state });
     });
     return () => {
       cancelled = true;
@@ -255,7 +257,9 @@ export const AppPage = () => {
     transactions,
     agentConnection,
     getDeductionsSnapshot: () =>
-      deductionsHydratedYear === year ? { year, state: loadDeductionState(year) } : null,
+      deductionsSnapshot?.year === year
+        ? { year, state: deductionsSnapshot.state }
+        : null,
     onUiAction: handleUiAction,
     onArchive: handleArchiveChat,
   });

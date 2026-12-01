@@ -1,7 +1,7 @@
-import { dashboardFigures, DeductionState, filterYear, isAgricultureEmpty, Transaction } from "@etax/shared";
+import { dashboardFigures, DeductionState, filterYear, freshDeductionState, isAgricultureEmpty, Transaction } from "@etax/shared";
 import { useEffect, useMemo, useState } from "react";
 import { Col, Text } from "@components/atoms";
-import { hydrateDeductionStateFromServer, loadDeductionState } from "@components/organisms/filing";
+import { fetchDeductionState } from "@components/organisms/filing";
 import { ConsumptionTaxComparison } from "../ConsumptionTaxComparison";
 import { DashboardIncomeSummary } from "../DashboardIncomeSummary";
 
@@ -13,22 +13,19 @@ export interface DashboardPanelProps {
 
 export const DashboardPanel = ({ transactions, year }: DashboardPanelProps) => {
   const tx = useMemo(() => filterYear(transactions, year), [transactions, year]);
-  // 申告の種類・農業所得は申告入力（サーバーの保存値が正）から取る。サーバーから
-  // 取り込むまでは端末のキャッシュを出し、取り込んだ値はその年度のときだけ使う。
-  const [hydrated, setHydrated] = useState<{ year: number; state: DeductionState } | null>(null);
+  // 申告の種類・農業所得は申告入力（サーバーの保存値が正）から取る。読み込む
+  // までは空の入力で集計し、読み込んだ値はその年度のときだけ使う。
+  const [loaded, setLoaded] = useState<{ year: number; state: DeductionState } | null>(null);
   useEffect(() => {
     let cancelled = false;
-    void hydrateDeductionStateFromServer(year)
-      .catch(() => undefined)
-      .then(() => {
-        if (!cancelled) setHydrated({ year, state: loadDeductionState(year) });
-      });
+    void fetchDeductionState(year).then((state) => {
+      if (!cancelled && state !== null) setLoaded({ year, state });
+    });
     return () => {
       cancelled = true;
     };
   }, [year]);
-  const cachedState = useMemo(() => loadDeductionState(year), [year]);
-  const deductionState = hydrated?.year === year ? hydrated.state : cachedState;
+  const deductionState = loaded?.year === year ? loaded.state : freshDeductionState();
   const figures = useMemo(
     () =>
       dashboardFigures(tx, year, {

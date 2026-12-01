@@ -3,38 +3,14 @@
  * 取得失敗を未保存と取り違えてサーバーの保存値を上書きしないことの検証。
  *
  * 担保すること:
- * - 取得に失敗したら、端末の値をサーバーへ送らず、読み込み失敗として返す
- * - 未保存（state: null）のときだけ、端末の値をサーバーへ送る
+ * - 取得に失敗したら、読み込み失敗として返し、保存はしない
+ * - 申告入力は未保存（state: null）なら空の入力を返し、保存値があれば
+ *   その値を返す（読み込みでは一切保存しない）
  * - 納税者情報はサーバーの保存値をそのまま返し、読み込みでは保存しない
  */
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 
-class MemoryStorage {
-  private map = new Map<string, string>();
-  get length(): number {
-    return this.map.size;
-  }
-  key(index: number): string | null {
-    return [...this.map.keys()][index] ?? null;
-  }
-  getItem(key: string): string | null {
-    return this.map.get(key) ?? null;
-  }
-  setItem(key: string, value: string): void {
-    this.map.set(key, value);
-  }
-  removeItem(key: string): void {
-    this.map.delete(key);
-  }
-  clear(): void {
-    this.map.clear();
-  }
-}
-
-const local = new MemoryStorage();
-(globalThis as Record<string, unknown>).localStorage = local;
-
-const { hydrateDeductionStateFromServer, loadDeductionState } = await import(
+const { fetchDeductionState } = await import(
   "../src/components/organisms/filing/DeductionPanel/deductionStorage"
 );
 const { emptyTaxpayer, loadTaxpayer } = await import(
@@ -66,7 +42,6 @@ function mockFetch(routes: Record<string, { status: number; body?: unknown }>): 
 }
 
 beforeEach(() => {
-  local.clear();
   calls = [];
 });
 
@@ -74,32 +49,26 @@ afterEach(() => {
   globalThis.fetch = originalFetch;
 });
 
-describe("申告入力（hydrateDeductionStateFromServer）", () => {
-  test("取得に失敗したら端末の値を送らず、失敗として返す", async () => {
-    local.setItem("etax-amend-deductions-2025", JSON.stringify({ filingType: "white" }));
+describe("申告入力（fetchDeductionState）", () => {
+  test("取得に失敗したら null を返し、保存はしない", async () => {
     mockFetch({});
-    const result = await hydrateDeductionStateFromServer(2025);
-    expect(result).toBe(false);
+    expect(await fetchDeductionState(2025)).toBeNull();
     expect(calls.filter((c) => c.method === "PUT")).toHaveLength(0);
   });
 
-  test("未保存なら端末の値をサーバーへ送る", async () => {
-    local.setItem("etax-amend-deductions-2025", JSON.stringify({ filingType: "white" }));
+  test("未保存なら空の入力を返し、保存はしない", async () => {
     mockFetch({ "/api/filing-inputs/2025": { status: 200, body: { year: 2025, state: null } } });
-    const result = await hydrateDeductionStateFromServer(2025);
-    expect(result).toBe(true);
-    const put = calls.find((c) => c.method === "PUT");
-    expect(put?.url).toBe("/api/filing-inputs/2025");
-    expect(put?.body).toEqual({ state: { filingType: "white" } });
+    const state = await fetchDeductionState(2025);
+    expect(state?.filingType).toBe("blue65");
+    expect(calls.filter((c) => c.method === "PUT")).toHaveLength(0);
   });
 
-  test("保存値があればそれを端末のキャッシュへ取り込む", async () => {
+  test("保存値があればその値を返す", async () => {
     mockFetch({
       "/api/filing-inputs/2025": { status: 200, body: { year: 2025, state: { filingType: "blue55" } } },
     });
-    const result = await hydrateDeductionStateFromServer(2025);
-    expect(result).toBe(true);
-    expect(loadDeductionState(2025).filingType).toBe("blue55");
+    const state = await fetchDeductionState(2025);
+    expect(state?.filingType).toBe("blue55");
     expect(calls.filter((c) => c.method === "PUT")).toHaveLength(0);
   });
 });

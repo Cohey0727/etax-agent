@@ -3,15 +3,13 @@ import {
   Transaction,
   agricultureToWire,
   balanceSheetToWire,
+  freshDeductionState,
   isAgricultureEmpty,
   isBalanceSheetEmpty,
 } from "@etax/shared";
 import { useEffect, useMemo, useState } from "react";
 import { Card, Col, Text } from "@components/atoms";
-import {
-  hydrateDeductionStateFromServer,
-  loadDeductionState,
-} from "@components/organisms/filing";
+import { fetchDeductionState } from "@components/organisms/filing";
 import { AppView, TrialBalanceResponse } from "@types";
 import { fetchTrialBalance } from "@utils";
 import { ReportSkeleton } from "../ReportSkeleton";
@@ -30,8 +28,8 @@ export interface TrialBalancePanelProps {
  * 残高試算表レポート。帳簿の取引から、XTXの青色申告
  * 決算書と一致する損益計算書・月次推移・前年比較を表示する。
  * 集計はサーバー側の決定的な計算（POST /api/calc/trial-balance）に寄せ、
- * 申告種別・貸借対照表・農業所得は申告入力（サーバー保存が正、localStorageは
- * キャッシュ）を渡して決算書と揃える。
+ * 申告種別・貸借対照表・農業所得は申告入力（サーバーの保存値）を渡して
+ * 決算書と揃える。
  */
 export const TrialBalancePanel = ({ transactions, year, onNavigate }: TrialBalancePanelProps) => {
   const [report, setReport] = useState<TrialBalanceResponse | null>(null);
@@ -42,10 +40,9 @@ export const TrialBalancePanel = ({ transactions, year, onNavigate }: TrialBalan
     setReport(null);
     setFailed(false);
     void (async () => {
-      // 申告入力の正はサーバーDB。取り込んでから読み直して集計に渡す。
-      await hydrateDeductionStateFromServer(year).catch(() => undefined);
+      // 申告入力の正はサーバーDB。読み込んでから集計に渡す（読めなければ空の入力）。
+      const filing = (await fetchDeductionState(year)) ?? freshDeductionState();
       if (cancelled) return;
-      const filing = loadDeductionState(year);
       try {
         const result = await fetchTrialBalance({
           transactions,
