@@ -43,12 +43,12 @@ LLM は会話・CSVマッピングの判定・ツールの選択だけを担当�
 
 ## 技術スタック
 
-| 層 | 技術 |
-|---|---|
-| ランタイム / パッケージ | Bun 1.4+（workspaces モノレポ） |
-| バックエンド | TypeScript + Hono（port 3001） |
-| DB | PostgreSQL 19 + Drizzle ORM（node-postgres ドライバ） |
-| フロントエンド | TypeScript + React + Vite（port 5173）+ vanilla-extract |
+| 層                      | 技術                                                    |
+| ----------------------- | ------------------------------------------------------- |
+| ランタイム / パッケージ | Bun 1.4+（workspaces モノレポ）                         |
+| バックエンド            | TypeScript + Hono（port 3001）                          |
+| DB                      | PostgreSQL 19 + Drizzle ORM（node-postgres ドライバ）   |
+| フロントエンド          | TypeScript + React + Vite（port 5173）+ vanilla-extract |
 
 ※ Next.js は使用していません。
 
@@ -158,28 +158,28 @@ DATABASE_URL が未設定、または DB に接続できない場合でもサー
 
 ### 環境変数
 
-| 変数 | 意味 |
-|---|---|
-| `DATABASE_URL` | PostgreSQL の接続文字列（DB機能に必須）。compose 起動時は自動で組み立てられる |
-| `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | compose の db サービス用（リポジトリ直下の `.env` に置く）。既定は `etax` / （必須） / `etaxagent` |
-| `TEST_DATABASE_URL` | テスト用 PostgreSQL の接続文字列。既定は `postgres://etax:etax@127.0.0.1:5432/etaxagent_test`（使い捨てのテスト専用DBを指すこと） |
-| `ETAX_DATA_DIR` | 運用データ（アップロードファイル・学習履歴）の置き場。既定は `packages/server/data` |
-| `PORT` | APIサーバーのポート（既定 3001） |
-| `AGENT_SCHEMA` | `openai`（OpenAI互換）または `claude`（Anthropic）。既定は `openai` |
-| `AGENT_API_KEY` | APIキー。CSVのAIマッピングと対話エージェントでのみ使用 |
-| `AGENT_BASE_URL` | 任意。エンドポイントの上書き（既定: OpenRouter `https://openrouter.ai/api/v1` ／ claude 時は `https://api.anthropic.com`） |
-| `AGENT_MODEL` | 任意。モデル名の上書き（既定: openai `openai/gpt-4o-mini` ／ claude `claude-sonnet-4-5`） |
-| `MCP_TOKEN` | 任意。`/mcp`（MCP連携）の従来互換マスタートークン。通常は設定画面で発行するユーザーごとの API キーを使う |
-| `ETAX_AUTH_MODE` | `required` でログイン必須（SaaS運用）。未設定はローカル運用（認証なし） |
-| `ETAX_AUTH_SECRET` | ログイン・チャレンジの署名鍵。未設定時は `ETAX_ENCRYPTION_KEY` を使う |
-| `ETAX_ENCRYPTION_KEY` | 機微項目（マイナンバー・TOTP秘密）の保存時暗号化キー。未設定だと平文保存になるため、公開運用では必ず設定 |
-| `ETAX_PUBLIC_URL` | メールリンクや OAuth 戻り先の生成に使う公開URL（Host/Origin には依存しない） |
-| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Google ログインを使う場合に設定 |
-| `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | GitHub ログインを使う場合に設定 |
-| `RESEND_API_KEY` / `RESEND_FROM` | メール送信（マジックリンク・メール確認）に Resend を使う場合に設定 |
-| `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET` / `STRIPE_PRICE_ID` | 課金（Stripe）を使う場合に設定。未設定だと課金は「準備中」表示 |
-| `SYSTEMONE_API_KEY` / `SYSTEMONE_BASE_URL` / `SYSTEMONE_MODEL` | 科目判定AI（外部LLM）の接続上書き。未設定時は内蔵の接続設定を使う |
-| `ETAX_CORS_ORIGINS` | 許可する Origin の上書き（カンマ区切り）。未設定時は同一オリジン前提 |
+| 変数                                                              | 意味                                                                                                                              |
+| ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                                                    | PostgreSQL の接続文字列（DB機能に必須）。compose 起動時は自動で組み立てられる                                                     |
+| `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB`             | compose の db サービス用（リポジトリ直下の `.env` に置く）。既定は `etax` / （必須） / `etaxagent`                                |
+| `TEST_DATABASE_URL`                                               | テスト用 PostgreSQL の接続文字列。既定は `postgres://etax:etax@127.0.0.1:5432/etaxagent_test`（使い捨てのテスト専用DBを指すこと） |
+| `ETAX_DATA_DIR`                                                   | 運用データ（アップロードファイル・学習履歴）の置き場。既定は `packages/server/data`                                               |
+| `PORT`                                                            | APIサーバーのポート（既定 3001）                                                                                                  |
+| `AGENT_SCHEMA`                                                    | `openai`（OpenAI互換）または `claude`（Anthropic）。既定は `openai`                                                               |
+| `AGENT_API_KEY`                                                   | APIキー。CSVのAIマッピングと対話エージェントでのみ使用                                                                            |
+| `AGENT_BASE_URL`                                                  | 任意。エンドポイントの上書き（既定: OpenRouter `https://openrouter.ai/api/v1` ／ claude 時は `https://api.anthropic.com`）        |
+| `AGENT_MODEL`                                                     | 任意。モデル名の上書き（既定: openai `openai/gpt-4o-mini` ／ claude `claude-sonnet-4-5`）                                         |
+| `MCP_TOKEN`                                                       | 任意。`/mcp`（MCP連携）の従来互換マスタートークン。通常は設定画面で発行するユーザーごとの API キーを使う                          |
+| `ETAX_AUTH_MODE`                                                  | `required` でログイン必須（SaaS運用）。未設定はローカル運用（認証なし）                                                           |
+| `ETAX_AUTH_SECRET`                                                | ログイン・チャレンジの署名鍵。未設定時は `ETAX_ENCRYPTION_KEY` を使う                                                             |
+| `ETAX_ENCRYPTION_KEY`                                             | 機微項目（マイナンバー・TOTP秘密）の保存時暗号化キー。未設定だと平文保存になるため、公開運用では必ず設定                          |
+| `ETAX_PUBLIC_URL`                                                 | メールリンクや OAuth 戻り先の生成に使う公開URL（Host/Origin には依存しない）                                                      |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`                       | Google ログインを使う場合に設定                                                                                                   |
+| `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET`                       | GitHub ログインを使う場合に設定                                                                                                   |
+| `RESEND_API_KEY` / `RESEND_FROM`                                  | メール送信（マジックリンク・メール確認）に Resend を使う場合に設定                                                                |
+| `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET` / `STRIPE_PRICE_ID` | 課金（Stripe）を使う場合に設定。未設定だと課金は「準備中」表示                                                                    |
+| `SYSTEMONE_API_KEY` / `SYSTEMONE_BASE_URL` / `SYSTEMONE_MODEL`    | 科目判定AI（外部LLM）の接続上書き。未設定時は内蔵の接続設定を使う                                                                 |
+| `ETAX_CORS_ORIGINS`                                               | 許可する Origin の上書き（カンマ区切り）。未設定時は同一オリジン前提                                                              |
 
 OpenCode Go 等の OpenAI 互換エンドポイントも `AGENT_BASE_URL` 差し替えで使えます。
 （LLM送信時は `User-Agent: etax-agent/0.1` と `x-opencode-session` ヘッダーを送ります。
@@ -233,26 +233,26 @@ bun run cli -- amend --year 2024 --original examples/original_2024.json --correc
 
 ## API
 
-| メソッド | パス | 内容 |
-|---|---|---|
-| GET | `/api/health` | 疎通確認（DB・LLMの設定有無を含む） |
-| POST | `/api/calc/aggregate` | `{transactions, year?}` → 所得集計＋青色控除（DB不要） |
-| POST | `/api/calc/consumption` | `{transactions, year?}` → 消費税3方式の比較（DB不要） |
-| POST | `/api/calc/amend` | `{original, corrected, year?}` → 修正申告の差分（DB不要） |
-| GET/POST/PUT/DELETE | `/api/transactions(/:id)` | 取引CRUD（DB必須）。年度一括置換 `/api/transactions/replace-year`、帳簿PDF `/api/transactions/pdf`、変更履歴 `/:id/history` |
-| GET | `/api/imports` | 取込履歴（DB必須） |
-| POST | `/api/import/csv` | CSV取込（生バイト or JSON `{filename, content}` / `{filename, contentBase64}`） |
-| POST | `/api/calc/income-tax` | 所得税額の計算（所得控除・税額控除・復興特別所得税・外国税額控除） |
-| POST | `/api/classify/account` ほか | 科目判定・一括判定・学習フィードバック・分類ルール/プロンプトの取得と保存 |
-| POST | `/api/agent/chat` | `{messages, transactions}` → エージェント応答（要 `AGENT_API_KEY`） |
-| `/api/auth/*` | 登録・ログイン（パスワード/TOTP/マジックリンク/Google/GitHub）・メール確認・APIキー管理 |
-| `/api/etax/*` | 所得税・消費税のXTX出力、申告書PDF・納税地異動届PDFの出力 |
-| `/api/taxpayer/{year}`・`/api/filing-inputs/{year}`・`/api/filing-status`・`/api/filing-snapshots/{year}` | 納税者情報・申告入力・申告ステータス・確定スナップショット |
-| `/api/receipts/*`・`/api/files/presign-upload` | 領収書の解析・証憑ファイルのアップロード/取得・取引への紐付け |
-| `/api/fixed-assets` | 固定資産台帳と減価償却の計算 |
-| `/api/settings/*` | 科目判定AIの接続設定と接続テスト、エージェント接続テスト |
-| `/api/billing/*` | 課金（Stripe のチェックアウト・プラン状態・Webhook） |
-| ALL | `/mcp` | MCP（外部エージェント連携。下記） |
+| メソッド                                                                                                  | パス                                                                                    | 内容                                                                                                                        |
+| --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| GET                                                                                                       | `/api/health`                                                                           | 疎通確認（DB・LLMの設定有無を含む）                                                                                         |
+| POST                                                                                                      | `/api/calc/aggregate`                                                                   | `{transactions, year?}` → 所得集計＋青色控除（DB不要）                                                                      |
+| POST                                                                                                      | `/api/calc/consumption`                                                                 | `{transactions, year?}` → 消費税3方式の比較（DB不要）                                                                       |
+| POST                                                                                                      | `/api/calc/amend`                                                                       | `{original, corrected, year?}` → 修正申告の差分（DB不要）                                                                   |
+| GET/POST/PUT/DELETE                                                                                       | `/api/transactions(/:id)`                                                               | 取引CRUD（DB必須）。年度一括置換 `/api/transactions/replace-year`、帳簿PDF `/api/transactions/pdf`、変更履歴 `/:id/history` |
+| GET                                                                                                       | `/api/imports`                                                                          | 取込履歴（DB必須）                                                                                                          |
+| POST                                                                                                      | `/api/import/csv`                                                                       | CSV取込（生バイト or JSON `{filename, content}` / `{filename, contentBase64}`）                                             |
+| POST                                                                                                      | `/api/calc/income-tax`                                                                  | 所得税額の計算（所得控除・税額控除・復興特別所得税・外国税額控除）                                                          |
+| POST                                                                                                      | `/api/classify/account` ほか                                                            | 科目判定・一括判定・学習フィードバック・分類ルール/プロンプトの取得と保存                                                   |
+| POST                                                                                                      | `/api/agent/chat`                                                                       | `{messages, transactions}` → エージェント応答（要 `AGENT_API_KEY`）                                                         |
+| `/api/auth/*`                                                                                             | 登録・ログイン（パスワード/TOTP/マジックリンク/Google/GitHub）・メール確認・APIキー管理 |
+| `/api/etax/*`                                                                                             | 所得税・消費税のXTX出力、申告書PDF・納税地異動届PDFの出力                               |
+| `/api/taxpayer/{year}`・`/api/filing-inputs/{year}`・`/api/filing-status`・`/api/filing-snapshots/{year}` | 納税者情報・申告入力・申告ステータス・確定スナップショット                              |
+| `/api/receipts/*`・`/api/files/presign-upload`                                                            | 領収書の解析・証憑ファイルのアップロード/取得・取引への紐付け                           |
+| `/api/fixed-assets`                                                                                       | 固定資産台帳と減価償却の計算                                                            |
+| `/api/settings/*`                                                                                         | 科目判定AIの接続設定と接続テスト、エージェント接続テスト                                |
+| `/api/billing/*`                                                                                          | 課金（Stripe のチェックアウト・プラン状態・Webhook）                                    |
+| ALL                                                                                                       | `/mcp`                                                                                  | MCP（外部エージェント連携。下記）                                                                                           |
 
 ### MCP（外部エージェント連携）
 
@@ -307,8 +307,7 @@ claude mcp add --transport http etax-agent http://localhost:3001/mcp \
 ## 検証
 
 ```bash
-bun run test       # shared / server / cli のテスト（bun test）
-bun run typecheck  # shared / server / web / cli の tsc --noEmit
+bun run gate       # format（bun fmt）/ lint（ESLint）/ typecheck（bun check）/ test（bun test）
 bun run build      # web の vite build
 ```
 
