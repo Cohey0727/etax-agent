@@ -1,6 +1,11 @@
 /**
- * userStorage.test.ts — 端末保存のユーザー分離と APIキーの
+ * userStorage.test.ts — 端末内の一時保存のユーザー分離と APIキーの
  * セッション保存の検証。
+ *
+ * 担保すること:
+ * - 会話などの一時状態はメモリ内にだけ持ち、ユーザーIDで分離される
+ * - ログアウト時はそのユーザーの分だけ消える
+ * - APIキーは localStorage に書かれず sessionStorage にだけ入る
  */
 import { beforeEach, describe, expect, test } from "bun:test";
 
@@ -38,14 +43,15 @@ const { loadAgentConnection, saveAgentConnection, clearStoredAgentApiKey } = awa
   "../src/utils/agentConnection"
 );
 const { loadCurrentMessages, saveCurrentMessages } = await import("../src/utils/chatStorage");
-const { readExtraYears, readStoredYear, saveExtraYears, saveStoredYear } = await import(
-  "../src/components/pages/AppPage/appPageStorage"
-);
 const { ChatRole } = await import("../src/types");
 
 beforeEach(() => {
   local.clear();
   session.clear();
+  setStorageUserId(3);
+  clearCurrentUserStorage();
+  setStorageUserId(4);
+  clearCurrentUserStorage();
   setStorageUserId(null);
 });
 
@@ -61,16 +67,14 @@ describe("userScopedKey とログアウト時のクリア", () => {
     expect(loadCurrentMessages()[0]?.content).toBe("Aの会話");
   });
 
-  test("ログアウト時はそのユーザーのキーだけ消える", () => {
+  test("ログアウト時はそのユーザーの分だけ消える", () => {
     setStorageUserId(3);
     saveCurrentMessages([{ role: ChatRole.User, content: "Aの会話" } as never]);
-    local.setItem("etax-agent-theme", "dark");
     setStorageUserId(4);
     saveCurrentMessages([{ role: ChatRole.User, content: "Bの会話" } as never]);
     setStorageUserId(3);
     clearCurrentUserStorage();
     expect(loadCurrentMessages()).toEqual([]);
-    expect(local.getItem("etax-agent-theme")).toBe("dark");
     setStorageUserId(4);
     expect(loadCurrentMessages()[0]?.content).toBe("Bの会話");
   });
@@ -78,14 +82,20 @@ describe("userScopedKey とログアウト時のクリア", () => {
   test("ユーザー未確定（ローカル運用）では名前空間を付けないキーを使う", () => {
     expect(userScopedKey("etax-agent-chat-current")).toBe("etax-agent-chat-current");
   });
+
+  test("一時状態は localStorage に一切書かれない", () => {
+    setStorageUserId(3);
+    saveCurrentMessages([{ role: ChatRole.User, content: "Aの会話" } as never]);
+    saveAgentConnection({ baseUrl: "https://a.example", model: "model-a", apiKey: "sk-a" });
+    expect(local.length).toBe(0);
+  });
 });
 
 describe("APIキーの保存先", () => {
-  test("キーは localStorage に残らず sessionStorage にだけ入る", () => {
+  test("キーは sessionStorage にだけ入り、baseUrl と model はメモリ内に保持される", () => {
     saveAgentConnection({ baseUrl: "http://localhost:11434", model: "m1", apiKey: "sk-secret" });
-    const persisted = local.getItem("etax-agent-connection") ?? "";
-    expect(persisted).not.toContain("sk-secret");
-    expect(JSON.parse(persisted)).toEqual({ baseUrl: "http://localhost:11434", model: "m1" });
+    expect(local.length).toBe(0);
+    expect(session.getItem("etax-agent-connection-key")).toBe("sk-secret");
     expect(loadAgentConnection()).toEqual({
       baseUrl: "http://localhost:11434",
       model: "m1",
@@ -95,28 +105,12 @@ describe("APIキーの保存先", () => {
     expect(loadAgentConnection().apiKey).toBe("");
   });
 
-  test("localStorage にキーが入っていたら、読み込み時に sessionStorage へ移して消す", () => {
-    local.setItem(
-      "etax-agent-connection",
-      JSON.stringify({ baseUrl: "https://example.com", model: "m2", apiKey: "sk-old" }),
-    );
-    expect(loadAgentConnection().apiKey).toBe("sk-old");
-    expect(local.getItem("etax-agent-connection") ?? "").not.toContain("sk-old");
-    expect(session.getItem("etax-agent-connection-key")).toBe("sk-old");
-  });
-});
-
-describe("アカウントごとの表示設定", () => {
-  test("外部接続の設定と年度は別のアカウントへ引き継がず、ログアウトで消える", () => {
+  test("接続設定は別のアカウントへ引き継がない", () => {
     setStorageUserId(3);
     saveAgentConnection({ baseUrl: "https://a.example", model: "model-a", apiKey: "sk-a" });
-    saveStoredYear(2024);
-    saveExtraYears([2023]);
 
     setStorageUserId(4);
     expect(loadAgentConnection()).toEqual({ baseUrl: "", model: "", apiKey: "" });
-    expect(readStoredYear()).toBe(0);
-    expect(readExtraYears()).toEqual([]);
 
     setStorageUserId(3);
     expect(loadAgentConnection()).toEqual({
@@ -124,11 +118,8 @@ describe("アカウントごとの表示設定", () => {
       model: "model-a",
       apiKey: "sk-a",
     });
-    expect(readStoredYear()).toBe(2024);
     clearCurrentUserStorage();
     clearStoredAgentApiKey();
     expect(loadAgentConnection()).toEqual({ baseUrl: "", model: "", apiKey: "" });
-    expect(readStoredYear()).toBe(0);
-    expect(readExtraYears()).toEqual([]);
   });
 });

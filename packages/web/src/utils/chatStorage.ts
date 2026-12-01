@@ -1,5 +1,5 @@
 import { ChatMessage, ChatRole } from "@types";
-import { userScopedKey } from "./userStorage";
+import { readMemoryItem, userScopedKey, writeMemoryItem } from "./userStorage";
 
 /** 保存された過去の会話（クリア時にアーカイブされる）。 */
 export interface ChatSession {
@@ -11,7 +11,7 @@ export interface ChatSession {
 
 const CURRENT_KEY = "etax-agent-chat-current";
 const SESSIONS_KEY = "etax-agent-chat-sessions";
-// 履歴の保持上限。古いものから落とす（ブラウザ保存容量の節約）。
+// 履歴の保持上限。古いものから落とす。
 const MAX_SESSIONS = 50;
 
 const parseMessages = (raw: string | null): ChatMessage[] => {
@@ -33,28 +33,19 @@ const parseMessages = (raw: string | null): ChatMessage[] => {
   }
 };
 
-/** 進行中の会話（再読み込みしても残るよう随時保存する）。 */
-export const loadCurrentMessages = (): ChatMessage[] => {
-  try {
-    return parseMessages(localStorage.getItem(userScopedKey(CURRENT_KEY)));
-  } catch {
-    return [];
-  }
-};
+/** 進行中の会話（画面を開いている間だけ保持する）。 */
+export const loadCurrentMessages = (): ChatMessage[] =>
+  parseMessages(readMemoryItem(userScopedKey(CURRENT_KEY)));
 
 export const saveCurrentMessages = (messages: ChatMessage[]): void => {
-  try {
-    localStorage.setItem(userScopedKey(CURRENT_KEY), JSON.stringify(messages));
-  } catch {
-    // 保存できなくても会話自体は続けられる
-  }
+  writeMemoryItem(userScopedKey(CURRENT_KEY), JSON.stringify(messages));
 };
 
 /** アーカイブ済みの過去の会話一覧（新しい順）。 */
 export const loadChatSessions = (): ChatSession[] => {
+  const raw = readMemoryItem(userScopedKey(SESSIONS_KEY));
+  if (!raw) return [];
   try {
-    const raw = localStorage.getItem(userScopedKey(SESSIONS_KEY));
-    if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
     return parsed
@@ -72,11 +63,7 @@ export const loadChatSessions = (): ChatSession[] => {
 };
 
 const saveChatSessions = (sessions: ChatSession[]): void => {
-  try {
-    localStorage.setItem(userScopedKey(SESSIONS_KEY), JSON.stringify(sessions));
-  } catch {
-    // 保存できなくても会話自体は続けられる
-  }
+  writeMemoryItem(userScopedKey(SESSIONS_KEY), JSON.stringify(sessions));
 };
 
 /** 現在の会話を履歴へアーカイブし、新しい一覧を返す。 */

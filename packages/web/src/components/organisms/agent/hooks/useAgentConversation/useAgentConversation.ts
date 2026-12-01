@@ -25,7 +25,7 @@ const AGENT_REPLY_TIMEOUT_MS = 5 * 60 * 1000;
 /**
  * エージェントとの会話（発言・応答待ち・エラー）と、送信・中断・クリア。
  * クリアのボタンはパネルの外（見出しの履歴の隣）に置くため、会話はパネルではなく
- * AppPage が持つ。会話は端末に保存し、再読み込みしても続きから使えるようにする。
+ * AppPage が持つ。会話はメモリ内にだけ保持し、再読み込みすると空に戻る。
  */
 export function useAgentConversation(options: AgentConversationOptions) {
   const { transactions, agentConnection, getDeductionsSnapshot, onUiAction, onArchive } = options;
@@ -118,9 +118,9 @@ export function useAgentConversation(options: AgentConversationOptions) {
   };
 
   /**
-   * ログインしたアカウントの会話を読み直す（端末保存はアカウントごとに分かれており、
-   * ログインの確認が終わるまでどのアカウントの会話かが決まらない）。前のアカウントの
-   * 応答待ちはやめる。
+   * ログインしたアカウントの会話を読み直す（保持中の会話はアカウントごとに
+   * 分かれており、ログインの確認が終わるまでどのアカウントの会話かが
+   * 決まらない）。前のアカウントの応答待ちはやめる。
    */
   const reloadForAccount = () => {
     pendingRequestRef.current?.abort("account");
