@@ -17,11 +17,9 @@
     <meta name="apple-mobile-web-app-title" content="eTaxAgent" />
     <script>
       // 描画前にテーマを確定させ、ライト/ダークのちらつきを防ぐ。
+      // 初期テーマは端末設定に合わせる（選択はメモリ内にだけ持つ）。
       try {
-        var saved = localStorage.getItem("etax-theme");
-        if (saved === "dark" || saved === "light") {
-          document.documentElement.dataset.theme = saved;
-        } else if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
+        if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
           document.documentElement.dataset.theme = "dark";
         }
       } catch (e) {}

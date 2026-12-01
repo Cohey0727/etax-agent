@@ -34,14 +34,7 @@ import {
 } from "@utils";
 import { LoginPage } from "../LoginPage";
 import { withEntryIds } from "./appPageHelpers";
-import {
-  applyThemeMode,
-  followSystemTheme,
-  readStoredSendKeyMode,
-  readStoredThemeMode,
-  SEND_KEY_STORAGE_KEY,
-  THEME_STORAGE_KEY,
-} from "./appPageStorage";
+import { applyThemeMode, followSystemTheme } from "./appTheme";
 import { appViews, filingNavChildren } from "./appViews";
 import { useAuthGate } from "./hooks/useAuthGate";
 import { useLedgerSync } from "./hooks/useLedgerSync";
@@ -63,13 +56,12 @@ export const AppPage = () => {
   const [chatSessions, setChatSessions] = useState<ChatSession[]>(() => loadChatSessions());
   // 認証ゲート: 設定（必須かどうか）とログイン状態を確認するまで待つ。
   // 必須でないローカル運用ではログインせずに使える。
-  // 確認が終わったら、そのアカウントの端末保存（会話・会話履歴・外部接続・年度）を読み直す。
+  // 確認が終わったら、そのアカウントの保持分（会話・会話履歴・外部接続）を読み直す。
   const { authConfig, authUser, authChecked, authQuery, refreshAuth, loginRequired } = useAuthGate(
     () => {
       conversation.reloadForAccount();
       setChatSessions(loadChatSessions());
       setAgentConnection(loadAgentConnection());
-      reloadStoredYears();
     },
   );
   // 起動時のURL（/<画面>/<年度>）があれば、保存値より優先して初期状態にする。
@@ -98,7 +90,7 @@ export const AppPage = () => {
     sample,
     setActiveView,
   });
-  const { years, year, handleYearChange, handleAddYear, reloadStoredYears } = useYearSelection(
+  const { years, year, handleYearChange, handleAddYear } = useYearSelection(
     transactions,
     initialRoute?.year ?? undefined,
   );
@@ -106,8 +98,8 @@ export const AppPage = () => {
   const [filingTab, setFilingTab] = useState<FilingTab>(
     () => initialRoute?.filingTab ?? "overview",
   );
-  const [themeMode, setThemeMode] = useState<ThemeMode>(() => readStoredThemeMode());
-  const [sendKeyMode, setSendKeyMode] = useState<SendKeyMode>(() => readStoredSendKeyMode());
+  const [themeMode, setThemeMode] = useState<ThemeMode>("system");
+  const [sendKeyMode, setSendKeyMode] = useState<SendKeyMode>("enter");
   const [agentConnection, setAgentConnection] = useState<AgentConnectionConfig>(() =>
     loadAgentConnection(),
   );
@@ -166,19 +158,9 @@ export const AppPage = () => {
   const handleThemeModeChange = (mode: ThemeMode) => {
     setThemeMode(mode);
     applyThemeMode(mode);
-    try {
-      localStorage.setItem(THEME_STORAGE_KEY, mode);
-    } catch {
-      // 保存できなくても切替自体は有効にする
-    }
   };
   const handleSendKeyModeChange = (mode: SendKeyMode) => {
     setSendKeyMode(mode);
-    try {
-      localStorage.setItem(SEND_KEY_STORAGE_KEY, mode);
-    } catch {
-      // 保存できなくても切替自体は有効にする
-    }
   };
 
   // 「端末に合わせる」の間は、開いたまま端末の外観設定が変わっても追随する。
@@ -221,7 +203,7 @@ export const AppPage = () => {
   };
   const handleAgentConnectionChange = (config: AgentConnectionConfig) => {
     setAgentConnection(config);
-    // APIキーは localStorage に置かずセッション保存にする（utils/agentConnection）
+    // APIキーはセッション保存のみにする（utils/agentConnection）
     saveAgentConnection(config);
   };
   const handleArchiveChat = (messages: ChatMessage[]) => {

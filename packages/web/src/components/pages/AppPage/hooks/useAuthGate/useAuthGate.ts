@@ -39,7 +39,7 @@ export function useAuthGate(onUserResolved: () => void) {
     });
     signedInRef.current = me !== null;
     if (config) setAuthConfig(config);
-    // 端末保存の名前空間をログイン中ユーザーに合わせる。
+    // 端末内の一時保存の名前空間をログイン中ユーザーに合わせる。
     // 画面の子コンポーネントが読み書きする前に、ここで同期的に設定する。
     setStorageUserId(me?.id ?? null);
     // 初期表示で読んだ会話履歴は名前空間が未確定だったため、確定後に読み直す

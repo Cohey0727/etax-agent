@@ -4,13 +4,7 @@ import { Button, Col, Icon, IconName, Logo, Row, Select, Text } from "@component
 import { AppView } from "@types";
 import styles from "./AppTemplate.css";
 import { useMatchMedia } from "../hooks/useMatchMedia";
-import {
-  AGENT_OPEN_KEY,
-  SIDEBAR_OPEN_KEY,
-  loadPanelOpen,
-  savePanelOpen,
-  yearSelectOptions,
-} from "./AppTemplate.utils";
+import { yearSelectOptions } from "./AppTemplate.utils";
 
 export interface AppTemplateProps<NavChildKey extends string> {
   /** 全画面の登録。nav が false の画面はサイドバーに出さず、他画面からの遷移専用。 */
@@ -61,29 +55,19 @@ export const AppTemplate = <NavChildKey extends string>({
       onYearChange(Number(raw));
     }
   };
-  // 左右パネルの開閉はレイアウト側の状態で、端末に保存して次回も引き継ぐ。
-  // ただし狭い画面ではサイドバーが上部を占有するので、保存値によらず閉じた状態から始める
-  // （下部バーのボタンでいつでも開ける。開閉の保存はデスクトップ幅でのみ効く）。
-  const [sidebarOpen, setSidebarOpen] = useState(
-    () =>
-      loadPanelOpen(SIDEBAR_OPEN_KEY, true) &&
-      !(typeof window !== "undefined" && window.matchMedia("(max-width: 900px)").matches),
-  );
-  const [agentPanelOpen, setAgentPanelOpen] = useState(
-    () =>
-      loadPanelOpen(AGENT_OPEN_KEY, false) &&
-      !(typeof window !== "undefined" && window.matchMedia("(max-width: 900px)").matches),
-  );
+  // 左右パネルの開閉はレイアウト側の状態（メモリ内のみ。再読み込みすると
+  // 既定に戻る）。狭い画面ではサイドバーが上部を占有するので閉じた状態から
+  // 始める（下部バーのボタンでいつでも開ける）。
+  const isNarrowInitial =
+    typeof window !== "undefined" && window.matchMedia("(max-width: 900px)").matches;
+  const [sidebarOpen, setSidebarOpen] = useState(() => !isNarrowInitial);
+  const [agentPanelOpen, setAgentPanelOpen] = useState(false);
 
   const toggleSidebar = () => {
-    const next = !sidebarOpen;
-    setSidebarOpen(next);
-    savePanelOpen(SIDEBAR_OPEN_KEY, next);
+    setSidebarOpen(!sidebarOpen);
   };
   const toggleAgentPanel = () => {
-    const next = !agentPanelOpen;
-    setAgentPanelOpen(next);
-    savePanelOpen(AGENT_OPEN_KEY, next);
+    setAgentPanelOpen(!agentPanelOpen);
   };
   const activeLabel = views.find((view) => view.id === activeView)?.label ?? "";
   const navViews = views.filter((view) => view.nav);
