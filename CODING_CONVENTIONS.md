@@ -2,8 +2,9 @@
 
 ## 概要
 
-このドキュメントは、Cataris AI フロントエンドにおけるコーディング規約を定めるものです。
+このドキュメントは、eTaxAgent フロントエンド（`packages/web`）におけるコーディング規約を定めるものです。
 一貫性のあるコードベースを維持し、チーム開発を円滑にするために、以下の規約に従ってください。
+共通規約（`CODING_CONVENTIONS_COMMON.md`）と矛盾する場合は、共通規約を正とします。
 
 ## 技術スタック
 
@@ -11,8 +12,8 @@
 - **言語**: TypeScript (Strict Mode)
 - **ビルドツール**: Vite (Rolldown)
 - **スタイリング**: Vanilla Extract
-- **ルーティング**: Wouter
-- **UIライブラリ**: 自作atoms（`src/components/atoms/`、一部はRadix UIプリミティブをラップ）
+- **画面遷移**: 状態ベース（ルーティングライブラリは使わない）
+- **UIライブラリ**: 自作atoms（`src/components/atoms/`）
 
 ## プロジェクト構造
 
@@ -25,10 +26,8 @@ src/
 │   ├── templates/    # レイアウトコンポーネント
 │   └── pages/        # ページコンポーネント
 ├── configs/          # 設定ファイル(Themeなど)
-├── generated/        # 自動生成ファイル（orval等）- 手動編集禁止
-├── types/            # 型定義
-├── utils/            # ユーティリティ関数
-├── routes.tsx        # ルート定義
+├── types/            # 型定義（Api.ts は API のワイヤ型の供給口）
+├── utils/            # ユーティリティ関数（api.ts が API クライアント）
 └── main.tsx          # エントリーポイント
 ```
 
@@ -723,6 +722,13 @@ const [tab, setTab] = useUrlState("tab", z.enum(Tab), Tab.Info);
 if (tab === "members") { ... }
 ```
 
+### 5. API の型は OpenAPI から生成する
+
+- API のワイヤ型は、サーバーの OpenAPI（Zod スキーマが単一の正）から
+  生成した型を使う。ワイヤ型を手書きで定義してはならない。
+- 生成型への移行状態は `docs/gaps.md` に記録する。移行が済むまでの間、
+  既存の供給口（`src/types/Api.ts`）以外の場所にワイヤ型を新設しない。
+
 ## レイアウト規約
 
 ### 1. ColとRowの使用（必須）
@@ -1037,18 +1043,23 @@ export * from "./Input";
 
 ### 1. Linting
 
-コミット前に必ずlintを実行する。bun fmt・oxlint・TypeScript型チェックがまとめて実行される。
+コミット前に必ず gate を実行する。format（Prettier）・lint（ESLint、
+共有設定はリポジトリルートの `eslint.config.ts`）・型チェック・テストが
+まとめて実行され、成否は exit code で判定する。
 
 ```bash
-bun run lint  # bun fmt --check && oxlint --deny-warnings . && bun check -b
+bun run gate
 ```
+
+段階導入中のルール（warn 扱い）は共通規約の「段階導入の状態」を参照。
+lint の指摘は設定を緩めて回避せず、設計で直す（後述の state の規約も参照）。
 
 ### 2. 型チェック
 
-TypeScriptの型エラーはすべて解決してからコミットする。
+TypeScriptの型エラーはすべて解決してからコミットする（gate に含まれる）。
 
 ```bash
-bun check -b
+bun run typecheck
 ```
 
 ### 3. 命名規則
