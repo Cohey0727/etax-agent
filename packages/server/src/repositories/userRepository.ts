@@ -121,7 +121,11 @@ export async function clearUserPassword(db: Db, userId: number): Promise<void> {
  * TOTP 秘密を保存する（保存時暗号化）。有効化は別途 setUserTotpEnabled で行う。
  * 新しい秘密のコードは受け入れ記録と無関係なので、カウンタの記録も戻す。
  */
-export async function setUserTotpSecret(db: Db, userId: number, secretBase32: string): Promise<void> {
+export async function setUserTotpSecret(
+  db: Db,
+  userId: number,
+  secretBase32: string,
+): Promise<void> {
   await db
     .update(usersTable)
     .set({ totpSecret: encryptField(secretBase32), totpLastCounter: 0 })
@@ -179,10 +183,7 @@ export async function createMagicLinkToken(db: Db, email: string): Promise<strin
  * usedAt が NULL の行だけを更新し、実際に更新できた場合だけ成功とする
  * （並行した二重消費で片方が0行更新になっても成功扱いにしない TOCTOU 対策）。
  */
-export async function consumeMagicLinkToken(
-  db: Db,
-  token: string,
-): Promise<string | undefined> {
+export async function consumeMagicLinkToken(db: Db, token: string): Promise<string | undefined> {
   const [row] = await db
     .select()
     .from(magicLinkTokensTable)
@@ -351,11 +352,25 @@ export async function resolveApiKeyUserId(
     .where(eq(apiKeysTable.keyHash, hashToken(key)));
   if (!row) return undefined;
   if (apiKeyStatus(row, now) !== "active") return undefined;
-  await db
-    .update(apiKeysTable)
-    .set({ lastUsedAt: now })
-    .where(eq(apiKeysTable.id, row.id));
+  await db.update(apiKeysTable).set({ lastUsedAt: now }).where(eq(apiKeysTable.id, row.id));
   return row.userId;
+}
+
+/**
+ * 初回 API キーの提示済み日時を、未提示の場合だけ打つ（打てたら true）。
+ * 提示は一度きりにしたいので、同時実行でも片方だけが成功する条件付き更新にする。
+ */
+export async function markInitialApiKeyPresented(
+  db: Db,
+  userId: number,
+  now: Date = new Date(),
+): Promise<boolean> {
+  const updated = await db
+    .update(usersTable)
+    .set({ initialApiKeyPresentedAt: now })
+    .where(and(eq(usersTable.id, userId), isNull(usersTable.initialApiKeyPresentedAt)))
+    .returning({ id: usersTable.id });
+  return updated.length > 0;
 }
 
 /** ユーザーの API キー一覧（平文は含まない）。 */
