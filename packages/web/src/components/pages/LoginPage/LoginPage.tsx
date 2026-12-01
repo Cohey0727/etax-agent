@@ -19,13 +19,14 @@ import {
   PasswordAuthForm,
   TotpAuthForm,
 } from "@components/organisms/auth";
-import { AuthConfig, LoginMode } from "@types";
+import { AuthConfig, LoginMode, LoginResponse } from "@types";
 import {
   consumeMagicLink,
   loginAccount,
   loginWithTotp,
   registerAccount,
   requestMagicLink,
+  stashInitialApiKey,
   startAnonymousSession,
   verifyEmailAccount,
 } from "@utils";
@@ -83,7 +84,8 @@ export const LoginPage = ({
       return;
     }
     // ログイン結果を受ける共通処理（TOTP 有効ならコード入力へ）
-    const acceptLogin = (result: { totp_required?: boolean; challenge?: string }) => {
+    const acceptLogin = (result: LoginResponse) => {
+      stashFromLoginResult(result);
       if (result.totp_required && result.challenge) {
         setChallenge(result.challenge);
         setMode("totp");
@@ -124,6 +126,7 @@ export const LoginPage = ({
         setMode("verifySent");
         return;
       }
+      stashFromLoginResult(result);
       if (result.totp_required && result.challenge) {
         setChallenge(result.challenge);
         setMode("totp");
@@ -154,7 +157,8 @@ export const LoginPage = ({
     setBusy(true);
     setError(null);
     try {
-      await startAnonymousSession();
+      const result = await startAnonymousSession();
+      stashFromLoginResult(result);
       onAuthenticated();
     } catch (e) {
       setError(e instanceof Error ? e.message : "匿名利用を開始できませんでした");
@@ -215,7 +219,12 @@ export const LoginPage = ({
             ) : null}
             {config.methods.anonymous && mode === "login" ? (
               <>
-                <Button variant="ghost" size="sm" disabled={busy} onClick={() => void handleAnonymousStart()}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={busy}
+                  onClick={() => void handleAnonymousStart()}
+                >
                   登録せずに使う（匿名・無料）
                 </Button>
                 <Text variant="caption">
@@ -257,3 +266,13 @@ export const LoginPage = ({
     </div>
   );
 };
+
+/**
+ * サインアップ完了の応答に初回 API キーが含まれていれば、初回到達時の
+ * MCP セットアップ表示用に預ける（平文はこの応答でしか受け取れない）。
+ */
+function stashFromLoginResult(result: LoginResponse): void {
+  if (result.initial_api_key && result.user) {
+    stashInitialApiKey(result.user.id, result.initial_api_key);
+  }
+}

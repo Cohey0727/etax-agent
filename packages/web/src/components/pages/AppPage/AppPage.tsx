@@ -12,6 +12,7 @@ import {
   hydrateDeductionStateFromServer,
   loadDeductionState,
 } from "@components/organisms/filing";
+import { McpSetupOverlay } from "@components/organisms/onboarding";
 import { AppTemplate } from "@components/templates";
 import {
   AgentConnectionConfig,
@@ -24,11 +25,13 @@ import {
 import {
   archiveChatSession,
   ChatSession,
+  claimInitialApiKey,
   loadAgentConnection,
   loadChatSessions,
   parsePath,
   pathForView,
   saveAgentConnection,
+  takeInitialApiKey,
 } from "@utils";
 import { LoginPage } from "../LoginPage";
 import { withEntryIds } from "./appPageHelpers";
@@ -62,13 +65,14 @@ export const AppPage = () => {
   // 認証ゲート: 設定（必須かどうか）とログイン状態を確認するまで待つ。
   // 必須でないローカル運用ではログインせずに使える。
   // 確認が終わったら、そのアカウントの端末保存（会話・会話履歴・外部接続・年度）を読み直す。
-  const { authConfig, authUser, authChecked, authQuery, refreshAuth, loginRequired } =
-    useAuthGate(() => {
+  const { authConfig, authUser, authChecked, authQuery, refreshAuth, loginRequired } = useAuthGate(
+    () => {
       conversation.reloadForAccount();
       setChatSessions(loadChatSessions());
       setAgentConnection(loadAgentConnection());
       reloadStoredYears();
-    });
+    },
+  );
   // 起動時のURL（/<画面>/<年度>）があれば、保存値より優先して初期状態にする。
   const initialRoute = useMemo(() => parsePath(window.location.pathname), []);
   const initialView =
@@ -128,6 +132,34 @@ export const AppPage = () => {
   }, [authChecked, loginRequired, authUser?.id, year]);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [viewingSession, setViewingSession] = useState<ChatSession | null>(null);
+  // 初回 API キーのセットアップ表示（サインアップ直後の初回到達でだけ出す）。
+  const [setupApiKey, setSetupApiKey] = useState<string | null>(null);
+  const initialKeyCheckedUserRef = useRef<number | null>(null);
+  // 初回到達の判定: サインアップ応答から預けたキーがあればそれを出し、
+  // 無ければサーバーへ一度だけ提示を受けにいく（OAuth 等の応答に平文を
+  // 載せられない経路の受け口）。提示済み管理はサーバー側にあるため、
+  // 2回目以降はここで何も起きない。
+  useEffect(() => {
+    if (!authChecked || loginRequired || !authUser) return;
+    if (initialKeyCheckedUserRef.current === authUser.id) return;
+    initialKeyCheckedUserRef.current = authUser.id;
+    const stashed = takeInitialApiKey(authUser.id);
+    if (stashed) {
+      setSetupApiKey(stashed);
+      return;
+    }
+    let cancelled = false;
+    void claimInitialApiKey()
+      .then((created) => {
+        if (!cancelled && created) setSetupApiKey(created.key);
+      })
+      .catch(() => {
+        // 提示を受けられない場合は通常表示のまま（設定画面が正規経路）
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [authChecked, loginRequired, authUser]);
 
   const handleThemeModeChange = (mode: ThemeMode) => {
     setThemeMode(mode);
@@ -250,79 +282,84 @@ export const AppPage = () => {
   }
 
   return (
-    <AppTemplate
-      views={appViews}
-      activeView={activeView}
-      years={years}
-      selectedYear={year}
-      onYearChange={handleYearChange}
-      onAddYear={handleAddYear}
-      dataSource={dataSource}
-      transactionCount={transactions.length}
-      agentPanel={
-        <AgentChatPanel
-          messages={conversation.messages}
-          loading={conversation.loading}
-          error={conversation.error}
-          onSend={(text, attachments) => void conversation.send(text, attachments)}
-          onStop={conversation.stopWaiting}
-          sendKeyMode={sendKeyMode}
-          sessions={chatSessions}
-          historyOpen={historyOpen}
-          viewing={viewingSession}
-          onSelectSession={setViewingSession}
-          disabledReason={
-            authUser?.capabilities && !authUser.capabilities.agent_chat
-              ? "AIチャットは匿名利用では使えません。アカウント登録後にご利用ください"
-              : undefined
-          }
-        />
-      }
-      agentHeaderExtra={
-        <AgentHeaderActions
-          inHistory={historyOpen || viewingSession !== null}
-          sessionCount={chatSessions.length}
-          canClear={conversation.messages.length > 0 && !conversation.loading}
-          onOpenHistory={() => setHistoryOpen(true)}
-          onBackToChat={handleBackToChat}
-          onClear={conversation.clear}
-        />
-      }
-      onViewChange={setActiveView}
-      navChildren={filingNavChildren}
-      activeNavChildKey={filingTab}
-      onNavChildSelect={handleNavChildSelect}
-    >
-      {ledgerLoading ? (
-        activeView === AppView.Dashboard ? (
-          <DashboardSkeleton year={year} />
-        ) : activeView === AppView.Ledger ? (
-          <TableSkeleton />
+    <>
+      {setupApiKey ? (
+        <McpSetupOverlay apiKey={setupApiKey} onClose={() => setSetupApiKey(null)} />
+      ) : null}
+      <AppTemplate
+        views={appViews}
+        activeView={activeView}
+        years={years}
+        selectedYear={year}
+        onYearChange={handleYearChange}
+        onAddYear={handleAddYear}
+        dataSource={dataSource}
+        transactionCount={transactions.length}
+        agentPanel={
+          <AgentChatPanel
+            messages={conversation.messages}
+            loading={conversation.loading}
+            error={conversation.error}
+            onSend={(text, attachments) => void conversation.send(text, attachments)}
+            onStop={conversation.stopWaiting}
+            sendKeyMode={sendKeyMode}
+            sessions={chatSessions}
+            historyOpen={historyOpen}
+            viewing={viewingSession}
+            onSelectSession={setViewingSession}
+            disabledReason={
+              authUser?.capabilities && !authUser.capabilities.agent_chat
+                ? "AIチャットは匿名利用では使えません。アカウント登録後にご利用ください"
+                : undefined
+            }
+          />
+        }
+        agentHeaderExtra={
+          <AgentHeaderActions
+            inHistory={historyOpen || viewingSession !== null}
+            sessionCount={chatSessions.length}
+            canClear={conversation.messages.length > 0 && !conversation.loading}
+            onOpenHistory={() => setHistoryOpen(true)}
+            onBackToChat={handleBackToChat}
+            onClear={conversation.clear}
+          />
+        }
+        onViewChange={setActiveView}
+        navChildren={filingNavChildren}
+        activeNavChildKey={filingTab}
+        onNavChildSelect={handleNavChildSelect}
+      >
+        {ledgerLoading ? (
+          activeView === AppView.Dashboard ? (
+            <DashboardSkeleton year={year} />
+          ) : activeView === AppView.Ledger ? (
+            <TableSkeleton />
+          ) : (
+            <PageSkeleton />
+          )
         ) : (
-          <PageSkeleton />
-        )
-      ) : (
-        <ActiveComponent
-          key={`${viewRefreshKey}:${viewReloads[active.id] ?? 0}`}
-          transactions={transactions}
-          year={year}
-          onUseTransactions={handleUseImported}
-          onRegisterTransaction={handleRegisterTransaction}
-          onUseImportedCsv={handleUseCsvImported}
-          onLoadSample={handleLoadSample}
-          onSyncTransactions={handleSyncTransactions}
-          onNavigate={setActiveView}
-          themeMode={themeMode}
-          onThemeModeChange={handleThemeModeChange}
-          sendKeyMode={sendKeyMode}
-          onSendKeyModeChange={handleSendKeyModeChange}
-          agentConnection={agentConnection}
-          onAgentConnectionChange={handleAgentConnectionChange}
-          filingTab={filingTab}
-          onFilingTabChange={setFilingTab}
-          capabilities={authUser?.capabilities}
-        />
-      )}
-    </AppTemplate>
+          <ActiveComponent
+            key={`${viewRefreshKey}:${viewReloads[active.id] ?? 0}`}
+            transactions={transactions}
+            year={year}
+            onUseTransactions={handleUseImported}
+            onRegisterTransaction={handleRegisterTransaction}
+            onUseImportedCsv={handleUseCsvImported}
+            onLoadSample={handleLoadSample}
+            onSyncTransactions={handleSyncTransactions}
+            onNavigate={setActiveView}
+            themeMode={themeMode}
+            onThemeModeChange={handleThemeModeChange}
+            sendKeyMode={sendKeyMode}
+            onSendKeyModeChange={handleSendKeyModeChange}
+            agentConnection={agentConnection}
+            onAgentConnectionChange={handleAgentConnectionChange}
+            filingTab={filingTab}
+            onFilingTabChange={setFilingTab}
+            capabilities={authUser?.capabilities}
+          />
+        )}
+      </AppTemplate>
+    </>
   );
 };
