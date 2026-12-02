@@ -1,5 +1,5 @@
-import { AgentScreen, AgentUiAction, DeductionState, sampleTransactions } from "@etax/shared";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { AgentScreen, AgentUiAction, sampleTransactions } from "@etax/shared";
+import { useEffect, useMemo, useState } from "react";
 import { PageSkeleton, TableSkeleton } from "@components/molecules";
 import { DashboardSkeleton } from "@components/organisms/dashboard";
 import {
@@ -7,10 +7,7 @@ import {
   AgentHeaderActions,
   useAgentConversation,
 } from "@components/organisms/agent";
-import {
-  applyDeductionPatchToSaved,
-  fetchDeductionState,
-} from "@components/organisms/filing";
+import { applyDeductionPatchToSaved } from "@components/organisms/filing";
 import { McpSetupOverlay } from "@components/organisms/onboarding";
 import { AppTemplate } from "@components/templates";
 import {
@@ -24,20 +21,20 @@ import {
 import {
   archiveChatSession,
   ChatSession,
-  claimInitialApiKey,
   loadAgentConnection,
   loadChatSessions,
   parsePath,
-  pathForView,
   saveAgentConnection,
-  takeInitialApiKey,
 } from "@utils";
 import { LoginPage } from "../LoginPage";
 import { withEntryIds } from "./appPageHelpers";
 import { applyThemeMode, followSystemTheme } from "./appTheme";
 import { appViews, filingNavChildren } from "./appViews";
 import { useAuthGate } from "./hooks/useAuthGate";
+import { useDeductionsSnapshot } from "./hooks/useDeductionsSnapshot";
+import { useInitialApiKeySetup } from "./hooks/useInitialApiKeySetup";
 import { useLedgerSync } from "./hooks/useLedgerSync";
+import { useUrlRouting } from "./hooks/useUrlRouting";
 import { useYearSelection } from "./hooks/useYearSelection";
 
 /** エージェントの画面操作の対象 → この画面の表示切替。 */
@@ -108,52 +105,20 @@ export const AppPage = () => {
   // エージェントの変更の影響を受けた画面ごとの読み直し回数。表示中の画面の key に使い、
   // 影響の無い画面（入力途中の設定など）は作り直さない。
   const [viewReloads, setViewReloads] = useState<Partial<Record<AppView, number>>>({});
-  // エージェントへ送る控除入力は、サーバーから読み込めた年度のものだけにする
-  // （読み込む前の値は空の入力で、保存済みの控除と取り違えるため）。
-  const [deductionsSnapshot, setDeductionsSnapshot] = useState<{
-    year: number;
-    state: DeductionState;
-  } | null>(null);
-  useEffect(() => {
-    if (!authChecked || loginRequired) return;
-    let cancelled = false;
-    void fetchDeductionState(year).then((state) => {
-      if (!cancelled && state !== null) setDeductionsSnapshot({ year, state });
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [authChecked, loginRequired, authUser?.id, year]);
+  const deductionsSnapshot = useDeductionsSnapshot(
+    authChecked,
+    loginRequired,
+    authUser?.id ?? null,
+    year,
+  );
   const [historyOpen, setHistoryOpen] = useState(false);
   const [viewingSession, setViewingSession] = useState<ChatSession | null>(null);
   // 初回 API キーのセットアップ表示（サインアップ直後の初回到達でだけ出す）。
-  const [setupApiKey, setSetupApiKey] = useState<string | null>(null);
-  const initialKeyCheckedUserRef = useRef<number | null>(null);
-  // 初回到達の判定: サインアップ応答から預けたキーがあればそれを出し、
-  // 無ければサーバーへ一度だけ提示を受けにいく（OAuth 等の応答に平文を
-  // 載せられない経路の受け口）。提示済み管理はサーバー側にあるため、
-  // 2回目以降はここで何も起きない。
-  useEffect(() => {
-    if (!authChecked || loginRequired || !authUser) return;
-    if (initialKeyCheckedUserRef.current === authUser.id) return;
-    initialKeyCheckedUserRef.current = authUser.id;
-    const stashed = takeInitialApiKey(authUser.id);
-    if (stashed) {
-      setSetupApiKey(stashed);
-      return;
-    }
-    let cancelled = false;
-    void claimInitialApiKey()
-      .then((created) => {
-        if (!cancelled && created) setSetupApiKey(created.key);
-      })
-      .catch(() => {
-        // 提示を受けられない場合は通常表示のまま（設定画面が正規経路）
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [authChecked, loginRequired, authUser]);
+  const { setupApiKey, closeSetup } = useInitialApiKeySetup(
+    authChecked,
+    loginRequired,
+    authUser?.id ?? null,
+  );
 
   const handleThemeModeChange = (mode: ThemeMode) => {
     setThemeMode(mode);
@@ -166,35 +131,16 @@ export const AppPage = () => {
   // 「端末に合わせる」の間は、開いたまま端末の外観設定が変わっても追随する。
   useEffect(() => (themeMode === "system" ? followSystemTheme() : undefined), [themeMode]);
 
-  // 画面・年度（と確定申告タブ）の状態をURLへ反映する。初回だけ履歴を汚さず置き換える。
-  // 帳簿を読み終えるまでは年度が決まらない（取引のある年度から選び直される）ので反映しない。
-  // 読み込み中に反映すると、仮の年度の履歴が積まれ、「戻る」でその年度が保存されてしまう。
-  const firstUrlSyncRef = useRef(true);
-  useEffect(() => {
-    if (ledgerLoading) return;
-    const path = pathForView(activeView, year, filingTab);
-    if (window.location.pathname !== path) {
-      if (firstUrlSyncRef.current) {
-        window.history.replaceState(null, "", path);
-      } else {
-        window.history.pushState(null, "", path);
-      }
-    }
-    firstUrlSyncRef.current = false;
-  }, [activeView, year, filingTab, ledgerLoading]);
-
-  // ブラウザの戻る/進むに合わせて画面・年度を復元する。
-  useEffect(() => {
-    const onPopState = () => {
-      const route = parsePath(window.location.pathname);
-      if (!route || !appViews.some((view) => view.id === route.view)) return;
-      setActiveView(route.view);
-      if (route.year) handleYearChange(route.year);
-      if (route.filingTab) setFilingTab(route.filingTab);
-    };
-    window.addEventListener("popstate", onPopState);
-    return () => window.removeEventListener("popstate", onPopState);
-  }, [handleYearChange]);
+  // 画面・年度（と確定申告タブ）の状態とURLの連動。
+  useUrlRouting({
+    activeView,
+    year,
+    filingTab,
+    ledgerLoading,
+    onViewChange: setActiveView,
+    onYearChange: handleYearChange,
+    onFilingTabChange: setFilingTab,
+  });
 
   // サイドバーのネスト項目（確定申告のタブ）から直接そのタブへ遷移する。
   const handleNavChildSelect = (view: AppView, key: FilingTab) => {
@@ -238,10 +184,7 @@ export const AppPage = () => {
   const conversation = useAgentConversation({
     transactions,
     agentConnection,
-    getDeductionsSnapshot: () =>
-      deductionsSnapshot?.year === year
-        ? { year, state: deductionsSnapshot.state }
-        : null,
+    getDeductionsSnapshot: () => deductionsSnapshot,
     onUiAction: handleUiAction,
     onArchive: handleArchiveChat,
   });
@@ -270,7 +213,7 @@ export const AppPage = () => {
   return (
     <>
       {setupApiKey ? (
-        <McpSetupOverlay apiKey={setupApiKey} onClose={() => setSetupApiKey(null)} />
+        <McpSetupOverlay apiKey={setupApiKey} onClose={closeSetup} />
       ) : null}
       <AppTemplate
         views={appViews}
