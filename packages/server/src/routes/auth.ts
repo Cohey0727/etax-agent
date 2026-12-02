@@ -28,16 +28,10 @@ import {
 } from "../usecases/authMagicLink";
 import { oauthCallbackHandler, oauthStartHandler } from "../usecases/authOAuth";
 import { verifyEmailHandler, verifyEmailRoute } from "../usecases/authVerifyEmail";
-import {
-  loginTotpHandler,
-  loginTotpRoute,
-  totpDisableHandler,
-  totpDisableRoute,
-  totpEnableHandler,
-  totpEnableRoute,
-  totpSetupHandler,
-  totpSetupRoute,
-} from "../usecases/authTotp";
+import { loginTotpHandler, loginTotpRoute } from "../usecases/authLoginTotp";
+import { totpDisableHandler, totpDisableRoute } from "../usecases/authTotpDisable";
+import { totpEnableHandler, totpEnableRoute } from "../usecases/authTotpEnable";
+import { totpSetupHandler, totpSetupRoute } from "../usecases/authTotpSetup";
 
 const app = new OpenAPIHono();
 // 認証系の総当たり・濫用対策。IP 単位の固定ウィンドウ制限。
