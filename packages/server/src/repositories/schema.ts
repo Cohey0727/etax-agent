@@ -356,12 +356,20 @@ export const usersTable = pgTable("users", {
    */
   isAnonymous: boolean("is_anonymous").notNull().default(false),
   /**
-   * 初回 API キー（サインアップ時の自動発行分）の平文を提示済みの日時。
-   * 平文は提示の瞬間にしか存在しないため、この日時が入ったあとは
-   * 自動発行・再提示をしない（再発行は設定画面での手動発行が正規経路）。
-   * 列の無い行は null（未提示）として扱う。
+   * 初回 API キー（サインアップ時の自動発行分）の提示を終えた日時。
+   * 提示を終えるのは、利用者がセットアップ画面を閉じたときだけであり、
+   * 画面を開いた（提示を受けた）だけでは記録しない。この日時が入った
+   * あとは自動発行・再提示をしない（再発行は設定画面での手動発行が
+   * 正規経路）。列の無い行は null（未記録）として扱う。
    */
   initialApiKeyPresentedAt: timestampColumn("initial_api_key_presented_at"),
+  /**
+   * 初回 API キーの平文（暗号化して保持）。提示を終える（上の日時が
+   * 入る）までだけ保持し、終えた時点で消す。平文キーはハッシュしか
+   * 保存しない原則の例外で、閉じる前に画面を離れても再提示できる
+   * ようにするための一時保持である。
+   */
+  initialApiKeyCiphertext: text("initial_api_key_ciphertext"),
   createdAt: timestampColumn("created_at")
     .notNull()
     .$defaultFn(() => new Date()),

@@ -312,6 +312,18 @@ export async function claimInitialApiKey(): Promise<CreatedApiKey | null> {
   return data.api_key;
 }
 
+/**
+ * 初回 API キーの提示を終える（セットアップ画面を閉じたときに呼ぶ）。
+ * サーバー側に提示済みが記録され、平文の保持が消える。以後は claim
+ * してもキーは返らない。
+ */
+export async function dismissInitialApiKey(): Promise<void> {
+  await requestJson<{ dismissed: boolean }>(
+    "/api/auth/api-keys/initial/dismiss",
+    jsonBody("POST", {}),
+  );
+}
+
 /** 外部接続（AI）への接続テスト。入力中の値（未保存）でも試せる。 */
 export async function testAgentSettings(input: {
   baseUrl?: string;

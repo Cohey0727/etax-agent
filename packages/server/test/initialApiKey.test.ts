@@ -9,8 +9,10 @@
  *   - マジックリンクの新規登録で発行され、再ログインでは発行されない
  *   - 匿名利用の開始で発行される
  *   - 通常のパスワードログインでは発行されない
- *   - claim（初回到達時の提示）は一度きりで、有効なキー保有済みなら二重発行しない
- *   - claim は API キー認証では行えない（403）
+ *   - 発行・claim（提示）では記録せず、平文を保持して再提示できる
+ *   - dismiss（セットアップ画面を閉じた）で初めて提示済みを記録し、平文の保持を消す
+ *   - 有効なキー保有済みなら claim で二重発行せず、記録もしない
+ *   - claim / dismiss は API キー認証では行えない（403）
  */
 import { beforeAll, describe, expect, test } from "bun:test";
 import { mkdtemp } from "node:fs/promises";
@@ -91,8 +93,10 @@ describe("サインアップ完了時の自動発行（HTTP）", () => {
     const rows = await listApiKeyRows(db, user!.id);
     expect(rows).toHaveLength(1);
     expect(rows[0].name).toBe(INITIAL_API_KEY_NAME);
+    // 発行しただけでは記録しない（記録は閉じたとき）。平文は保持される。
     const after = await getUserById(db, user!.id);
-    expect(after?.initialApiKeyPresentedAt).not.toBeNull();
+    expect(after?.initialApiKeyPresentedAt).toBeNull();
+    expect(after?.initialApiKeyCiphertext).not.toBeNull();
   });
 
   test("マジックリンクの新規登録で発行され、再ログインでは発行されない", async () => {
@@ -136,8 +140,8 @@ describe("サインアップ完了時の自動発行（HTTP）", () => {
   });
 });
 
-describe("初回キーの提示 claim（HTTP）", () => {
-  test("未提示なら一度だけ発行し、2回目は null を返す", async () => {
+describe("初回キーの提示 claim / 提示終了 dismiss（HTTP）", () => {
+  test("claim は記録せず同じキーを再提示し、dismiss で初めて記録して以後は返さない", async () => {
     const db = await createTestDb();
     // OAuth などで応答に平文を載せられなかったユーザーの到達を再現する
     const user = await createUser(db, "oauth@example.com", "password-123");
@@ -152,14 +156,36 @@ describe("初回キーの提示 claim（HTTP）", () => {
     expect(first.api_key?.name).toBe(INITIAL_API_KEY_NAME);
     expect(await resolveApiKeyUserId(db, first.api_key!.key)).toBe(user.id);
 
+    // 開いた（claim した）だけでは記録されず、同じキーが再提示される
     const secondRes = await postJson("/api/auth/api-keys/initial", {}, session);
     expect(secondRes.status).toBe(200);
-    const second = (await secondRes.json()) as { api_key: unknown };
-    expect(second.api_key).toBeNull();
+    const second = (await secondRes.json()) as {
+      api_key: { key: string } | null;
+    };
+    expect(second.api_key?.key).toBe(first.api_key!.key);
+    expect(await listApiKeyRows(db, user.id)).toHaveLength(1);
+    const beforeDismiss = await getUserById(db, user.id);
+    expect(beforeDismiss?.initialApiKeyPresentedAt).toBeNull();
+
+    // 閉じた（dismiss）時点で記録され、平文の保持が消える
+    const dismissRes = await postJson(
+      "/api/auth/api-keys/initial/dismiss",
+      {},
+      session,
+    );
+    expect(dismissRes.status).toBe(200);
+    const afterDismiss = await getUserById(db, user.id);
+    expect(afterDismiss?.initialApiKeyPresentedAt).not.toBeNull();
+    expect(afterDismiss?.initialApiKeyCiphertext).toBeNull();
+
+    const thirdRes = await postJson("/api/auth/api-keys/initial", {}, session);
+    expect(thirdRes.status).toBe(200);
+    const third = (await thirdRes.json()) as { api_key: unknown };
+    expect(third.api_key).toBeNull();
     expect(await listApiKeyRows(db, user.id)).toHaveLength(1);
   });
 
-  test("有効なキーを保有済みなら二重発行せず、提示済みにだけする", async () => {
+  test("有効なキーを保有済みなら二重発行せず、記録もしない", async () => {
     const db = await createTestDb();
     const user = await createUser(db, "manual@example.com", "password-123");
     await createApiKey(db, user.id, "手動発行");
@@ -171,7 +197,7 @@ describe("初回キーの提示 claim（HTTP）", () => {
     expect(body.api_key).toBeNull();
     expect(await listApiKeyRows(db, user.id)).toHaveLength(1);
     const after = await getUserById(db, user.id);
-    expect(after?.initialApiKeyPresentedAt).not.toBeNull();
+    expect(after?.initialApiKeyPresentedAt).toBeNull();
   });
 
   test("APIキー認証では claim できない（403）", async () => {
@@ -179,6 +205,14 @@ describe("初回キーの提示 claim（HTTP）", () => {
     const user = await createUser(db, "bykey@example.com", "password-123");
     const { key } = await createApiKey(db, user.id, "mcp");
     const res = await postJson("/api/auth/api-keys/initial", {}, key);
+    expect(res.status).toBe(403);
+  });
+
+  test("APIキー認証では dismiss できない（403）", async () => {
+    const db = await createTestDb();
+    const user = await createUser(db, "bykey2@example.com", "password-123");
+    const { key } = await createApiKey(db, user.id, "mcp");
+    const res = await postJson("/api/auth/api-keys/initial/dismiss", {}, key);
     expect(res.status).toBe(403);
   });
 

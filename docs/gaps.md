@@ -198,7 +198,8 @@
     `authLoginTotp`）： セッションの確立と本人の操作のための
     入口であり、API キー認証の MCP から呼ぶ対象ではない。
   - API キー管理（`authCreateApiKey`、`authClaimInitialApiKey`、
-    `authListApiKeys`、`authRevokeApiKey`）： キーの発行・失効は
+    `authDismissInitialApiKey`、`authListApiKeys`、`authRevokeApiKey`）：
+    キーの発行・失効は
     権限昇格にあたるため、意図的に MCP ツール化しない。
   - 課金（`createBillingCheckout`、`stripeWebhook`）：
     Checkout はブラウザ遷移の開始、Webhook は Stripe からの

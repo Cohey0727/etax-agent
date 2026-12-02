@@ -60,7 +60,7 @@ export const verifyEmailHandler: RouteHandler<typeof verifyEmailRoute> = async (
   }
   const sessionToken = await issueSession(c, db, user.id);
   // メール確認の完了が SaaS 運用でのサインアップ完了点。初回 API キーを
-  // 発行し、この応答でだけ平文を返す（既に提示済みなら発行しない）。
+  // 発行し、この応答に平文を載せる（提示済みなら発行しない）。
   const initial = await issueInitialApiKey(db, user.id);
   return c.json({
     user: { id: user.id, email: user.email, totp_enabled: user.totpEnabled },

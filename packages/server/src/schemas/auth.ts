@@ -158,6 +158,15 @@ export const ApiKeyResponseSchema = z
   .openapi("ApiKeyResponse");
 
 /**
+ * 初回 API キーの提示終了（dismiss）の応答。提示済みの記録が完了したか。
+ */
+export const DismissInitialApiKeyResponseSchema = z
+  .object({
+    dismissed: z.boolean(),
+  })
+  .openapi("DismissInitialApiKeyResponse");
+
+/**
  * 初回 API キーの提示（claim）の応答。提示できる場合だけ平文つきのキーが入り、
  * 提示済み・有効なキー保有済みの場合は null（画面はオンボーディングを出さない）。
  */

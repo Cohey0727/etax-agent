@@ -11,6 +11,10 @@ import {
   claimInitialApiKeyHandler,
   claimInitialApiKeyRoute,
 } from "../usecases/authClaimInitialApiKey";
+import {
+  dismissInitialApiKeyHandler,
+  dismissInitialApiKeyRoute,
+} from "../usecases/authDismissInitialApiKey";
 import { createApiKeyHandler, createApiKeyRoute } from "../usecases/authCreateApiKey";
 import { listApiKeysHandler, listApiKeysRoute } from "../usecases/authListApiKeys";
 import { revokeApiKeyHandler, revokeApiKeyRoute } from "../usecases/authRevokeApiKey";
@@ -58,6 +62,7 @@ app.openapi(verifyEmailRoute, verifyEmailHandler);
 app.get("/api/auth/oauth/:provider/start", oauthStartHandler);
 app.get("/api/auth/oauth/:provider/callback", oauthCallbackHandler);
 app.openapi(claimInitialApiKeyRoute, claimInitialApiKeyHandler);
+app.openapi(dismissInitialApiKeyRoute, dismissInitialApiKeyHandler);
 app.openapi(createApiKeyRoute, createApiKeyHandler);
 app.openapi(listApiKeysRoute, listApiKeysHandler);
 app.openapi(revokeApiKeyRoute, revokeApiKeyHandler);

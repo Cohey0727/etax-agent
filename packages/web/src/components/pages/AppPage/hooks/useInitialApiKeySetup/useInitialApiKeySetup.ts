@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import { claimInitialApiKey, takeInitialApiKey } from "@utils";
+import { claimInitialApiKey, dismissInitialApiKey, takeInitialApiKey } from "@utils";
 
 /**
  * useInitialApiKeySetup.ts — 初回 API キーのセットアップ表示（AppPage 用フック）。
  *
  * サインアップ直後の初回到達でだけ、MCP セットアップ表示用のキーを返す。
  * サインアップ応答から預けたキーがあればそれを出し、無ければサーバーへ
- * 一度だけ提示を受けにいく（OAuth 等の応答に平文を載せられない経路の
- * 受け口）。提示済み管理はサーバー側にあるため、2回目以降は何も起きない。
+ * 提示を受けにいく（OAuth 等の応答に平文を載せられない経路の受け口）。
+ * 記録は「開いた」ではなく「閉じた」で取る: 表示しただけではサーバー側に
+ * 何も残らず、閉じる前の再読み込みではまた表示される。閉じたときに
+ * 提示終了（dismiss）を送って初めて記録され、以後は表示されない。
  */
 export function useInitialApiKeySetup(
   authChecked: boolean,
@@ -39,5 +41,14 @@ export function useInitialApiKeySetup(
     };
   }, [authChecked, loginRequired, authUserId]);
 
-  return { setupApiKey, closeSetup: () => setSetupApiKey(null) };
+  const closeSetup = () => {
+    setSetupApiKey(null);
+    // 閉じたことをサーバーへ記録する（提示済みになり、平文の保持が消える）。
+    // 失敗しても画面は閉じる。その場合は記録が残らないため、次回また表示される。
+    void dismissInitialApiKey().catch(() => {
+      // 記録に失敗した場合は次回表示に委ねる
+    });
+  };
+
+  return { setupApiKey, closeSetup };
 }

@@ -138,6 +138,7 @@ const MCP_EXCLUDED_OPERATIONS = [
   // API キー管理（権限昇格にあたるため意図的にツール化しない）
   "authCreateApiKey",
   "authClaimInitialApiKey",
+  "authDismissInitialApiKey",
   "authListApiKeys",
   "authRevokeApiKey",
   // 課金（ブラウザ遷移の開始と Stripe からの受け口）

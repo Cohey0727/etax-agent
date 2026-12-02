@@ -374,7 +374,7 @@ export async function resolveApiKeyUserId(
 
 /**
  * 初回 API キーの提示済み日時を、未提示の場合だけ打つ（打てたら true）。
- * 提示は一度きりにしたいので、同時実行でも片方だけが成功する条件付き更新にする。
+ * 同時実行でも片方だけが成功する条件付き更新にする。
  */
 export async function markInitialApiKeyPresented(
   db: Db,
@@ -387,6 +387,41 @@ export async function markInitialApiKeyPresented(
     .where(and(eq(usersTable.id, userId), isNull(usersTable.initialApiKeyPresentedAt)))
     .returning({ id: usersTable.id });
   return updated.length > 0;
+}
+
+/**
+ * 初回 API キーの平文（暗号文）を、まだ保持しておらず提示も終えていない
+ * 場合だけ記録する（記録できたら true）。同時実行で発行が競合した場合は
+ * 片方だけが成功し、敗者は自分のキーを失効させて勝者の平文を読み直す。
+ */
+export async function storeInitialApiKeyCiphertext(
+  db: Db,
+  userId: number,
+  ciphertext: string,
+): Promise<boolean> {
+  const updated = await db
+    .update(usersTable)
+    .set({ initialApiKeyCiphertext: ciphertext })
+    .where(
+      and(
+        eq(usersTable.id, userId),
+        isNull(usersTable.initialApiKeyCiphertext),
+        isNull(usersTable.initialApiKeyPresentedAt),
+      ),
+    )
+    .returning({ id: usersTable.id });
+  return updated.length > 0;
+}
+
+/** 初回 API キーの平文（暗号文）の保持を消す。 */
+export async function clearInitialApiKeyCiphertext(
+  db: Db,
+  userId: number,
+): Promise<void> {
+  await db
+    .update(usersTable)
+    .set({ initialApiKeyCiphertext: null })
+    .where(eq(usersTable.id, userId));
 }
 
 /** ユーザーの API キー一覧（平文は含まない）。 */
