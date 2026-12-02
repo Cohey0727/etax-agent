@@ -120,15 +120,15 @@ const styles = {
   onGlassSubtle: style({
     color: "rgba(255, 255, 255, 0.82)",
   }),
-  // 導入の文字は順にふわっと浮かび上がる。
+  // 導入の文字は順に、ゆっくりふわっと浮かび上がる。
   fadeItem: style({
-    animation: `${floatUp} 0.7s cubic-bezier(0.22, 1, 0.36, 1) both`,
+    animation: `${floatUp} 1.6s cubic-bezier(0.22, 1, 0.36, 1) both`,
   }),
   fadeDelay1: style({
-    animationDelay: "0.12s",
+    animationDelay: "0.35s",
   }),
   fadeDelay2: style({
-    animationDelay: "0.24s",
+    animationDelay: "0.7s",
   }),
   setupHead: style({
     textAlign: "center",
@@ -175,9 +175,6 @@ const styles = {
     cursor: "pointer",
     transition: "background 0.25s ease",
     selectors: {
-      "&:hover:not(:disabled)": {
-        background: "linear-gradient(90deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.22))",
-      },
       "&:disabled": { opacity: 0.35, cursor: "default" },
     },
   }),
@@ -199,9 +196,6 @@ const styles = {
     cursor: "pointer",
     transition: "background 0.25s ease",
     selectors: {
-      "&:hover:not(:disabled)": {
-        background: "linear-gradient(270deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.22))",
-      },
       "&:disabled": { opacity: 0.35, cursor: "default" },
     },
   }),
