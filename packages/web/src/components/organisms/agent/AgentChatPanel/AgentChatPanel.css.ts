@@ -11,9 +11,6 @@ const styles = {
   // パネル全体。枠（Card）は付けず、会話が伸びて入力欄が一番下に残る縦フレックス。
   root: style({
     position: "relative",
-    display: "flex",
-    flexDirection: "column",
-    gap: theme.space.sm,
     flex: "1 1 auto",
     minHeight: 0,
   }),
@@ -22,11 +19,6 @@ const styles = {
     position: "absolute",
     inset: 0,
     zIndex: 5,
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: theme.space.sm,
     background: theme.color.accentSoft,
     border: `2px dashed ${theme.color.accent}`,
     borderRadius: theme.borderRadius.md,

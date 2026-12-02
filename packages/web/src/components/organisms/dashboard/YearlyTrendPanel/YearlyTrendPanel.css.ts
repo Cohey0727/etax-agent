@@ -15,8 +15,6 @@ const swatchBase = {
 
 const styles = {
   chartWrap: style({
-    display: "flex",
-    justifyContent: "center",
     padding: `${theme.space.sm} 0`,
     overflowX: "auto",
   }),

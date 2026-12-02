@@ -90,12 +90,12 @@ export const AgentChatPanel = ({
     if (!inHistory) void addFiles(e.dataTransfer.files);
   };
   return (
-    <div className={styles.root} onDragOver={handleDragOver} onDragLeave={handleDragLeave} onDrop={handleDrop}>
+    <Col gap="sm" className={styles.root} onDragOver={handleDragOver} onDragLeave={handleDragLeave} onDrop={handleDrop}>
       {dragging && !inHistory ? (
-        <div className={styles.dropOverlay}>
+        <Col gap="sm" align="center" justify="center" className={styles.dropOverlay}>
           <Text variant="sectionTitle">離してファイルを添付</Text>
           <Text variant="muted">画像（JPEG/PNG/WebP/GIF）・PDF・CSV に対応しています</Text>
-        </div>
+        </Col>
       ) : null}
 
       {viewing ? (
@@ -217,6 +217,6 @@ export const AgentChatPanel = ({
           )}
         </>
       )}
-    </div>
+    </Col>
   );
 };

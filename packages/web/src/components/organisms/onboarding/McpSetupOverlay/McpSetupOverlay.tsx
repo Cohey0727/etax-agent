@@ -99,14 +99,20 @@ export const McpSetupOverlay = ({ apiKey, onClose }: McpSetupOverlayProps) => {
 
   // 祖先の transform があると position: fixed がずれるため body 直下へ描く（Modal と同じ）。
   return createPortal(
-    <div className={styles.root}>
+    <Row gap="none" align="center" justify="center" className={styles.root}>
       <div className={styles.backdrop} onClick={onClose} aria-hidden="true" />
-      <div className={styles.panel} role="dialog" aria-modal="true" aria-label="MCPセットアップ">
-        <div className={styles.header}>
+      <Col
+        gap="none"
+        className={styles.panel}
+        role="dialog"
+        aria-modal="true"
+        aria-label="MCPセットアップ"
+      >
+        <Row gap="none" align="center" justify="end" className={styles.header}>
           <Button variant="ghost" size="sm" onClick={onClose} aria-label="閉じる">
             <Icon name="close" size={16} />
           </Button>
-        </div>
+        </Row>
         <div className={styles.body}>
           <div key={slide} className={styles.slide}>
             {isSetupSlide ? (
@@ -199,7 +205,7 @@ export const McpSetupOverlay = ({ apiKey, onClose }: McpSetupOverlayProps) => {
             )}
           </div>
         </div>
-        <div className={styles.footer}>
+        <Row gap="md" align="center" justify="spaceBetween" className={styles.footer}>
           <Row gap="sm" align="center" aria-hidden="true">
             {[...introSlides, null].map((_, index) => (
               <span
@@ -224,9 +230,9 @@ export const McpSetupOverlay = ({ apiKey, onClose }: McpSetupOverlayProps) => {
               </Button>
             )}
           </Row>
-        </div>
-      </div>
-    </div>,
+        </Row>
+      </Col>
+    </Row>,
     document.body,
   );
 };

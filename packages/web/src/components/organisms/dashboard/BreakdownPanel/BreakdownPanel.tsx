@@ -56,7 +56,7 @@ const BreakdownColumn = ({ title, breakdown }: BreakdownColumnProps) => {
         <Text variant="muted">なし</Text>
       ) : (
         <>
-          <div className={styles.chartWrap}>
+          <Row gap="none" justify="center" className={styles.chartWrap}>
             <svg className={styles.donut} viewBox="0 0 120 120" role="img" aria-label={title}>
               <g transform="rotate(-90 60 60)">
                 {arcs.map((arc) => (
@@ -83,7 +83,7 @@ const BreakdownColumn = ({ title, breakdown }: BreakdownColumnProps) => {
                 {formatCompactYen(total)}
               </text>
             </svg>
-          </div>
+          </Row>
           {arcs.map((arc) => (
             <Row key={arc.key} gap="sm" align="center">
               <span

@@ -225,12 +225,12 @@ export const AiMemoryPanel = () => {
                   <Text variant="statLabel">自動生成ルール（参考・現在は未使用）</Text>
                   <div>
                     {data.rules.generatedRules.map((rule) => (
-                      <div key={rule.pattern} className={styles.recordRow}>
+                      <Row key={rule.pattern} gap="md" align="center" justify="spaceBetween" className={styles.recordRow}>
                         <Text className={`${styles.recordMain} ${styles.mono}`}>{rule.pattern}</Text>
                         <Text variant="muted" className={styles.recordSide}>
                           → {rule.category}
                         </Text>
-                      </div>
+                      </Row>
                     ))}
                   </div>
                 </Col>

@@ -98,7 +98,7 @@ export const SetupChecklistPanel = ({ transactions, year, onNavigate }: SetupChe
         </Col>
         <Col gap="md">
           {items.map((item) => (
-            <div key={item.label} className={styles.row}>
+            <Col key={item.label} gap="sm" align="start">
               <Text className={styles.itemLabel}>
                 {item.label}
                 <Badge tone={item.done ? "accent" : "muted"}>{item.done ? "設定済み" : "未設定"}</Badge>
@@ -109,7 +109,7 @@ export const SetupChecklistPanel = ({ transactions, year, onNavigate }: SetupChe
                   {item.action}
                 </Button>
               ) : null}
-            </div>
+            </Col>
           ))}
         </Col>
       </Col>

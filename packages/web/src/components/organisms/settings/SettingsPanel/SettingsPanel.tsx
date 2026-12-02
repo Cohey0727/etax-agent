@@ -139,7 +139,7 @@ export const SettingsPanel = ({
           <Text variant="sectionTitle">外観</Text>
           <Col gap="sm">
             <Text variant="statLabel">テーマ</Text>
-            <div className={styles.optionRow}>
+            <Row gap="sm" wrap>
               {themeOptions.map((option) => (
                 <Button
                   key={option.mode}
@@ -152,7 +152,7 @@ export const SettingsPanel = ({
                   {option.label}
                 </Button>
               ))}
-            </div>
+            </Row>
             {activeOption ? <Text variant="caption">{activeOption.caption}</Text> : null}
           </Col>
         </Col>
@@ -162,7 +162,7 @@ export const SettingsPanel = ({
           <Text variant="sectionTitle">チャット</Text>
           <Col gap="sm">
             <Text variant="statLabel">送信キー</Text>
-            <div className={styles.optionRow}>
+            <Row gap="sm" wrap>
               {sendKeyOptions.map((option) => (
                 <Button
                   key={option.mode}
@@ -174,7 +174,7 @@ export const SettingsPanel = ({
                   {option.label}
                 </Button>
               ))}
-            </div>
+            </Row>
             {activeSendKeyOption ? (
               <Text variant="caption">{activeSendKeyOption.caption}</Text>
             ) : null}
@@ -283,10 +283,10 @@ export const SettingsPanel = ({
           <Text variant="sectionTitle">アプリについて</Text>
           <div>
             {infoRows.map((row) => (
-              <div key={row.label} className={styles.infoRow}>
+              <Row key={row.label} gap="md" justify="spaceBetween" className={styles.infoRow}>
                 <Text variant="statLabel">{row.label}</Text>
                 <Text variant="body">{row.value}</Text>
-              </div>
+              </Row>
             ))}
           </div>
         </Col>

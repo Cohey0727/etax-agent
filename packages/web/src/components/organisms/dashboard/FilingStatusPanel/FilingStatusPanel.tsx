@@ -80,10 +80,10 @@ export const FilingStatusPanel = ({ transactions, year, onNavigate }: FilingStat
           </Col>
           <Col gap="sm" aria-hidden="true">
             {SKELETON_LABELS.map((label) => (
-              <div key={label} className={styles.statusRow}>
+              <Col key={label} gap="sm" align="start" className={styles.statusRow}>
                 <Text>{label}</Text>
                 <span className={styles.skeletonBar} />
-              </div>
+              </Col>
             ))}
           </Col>
           {onNavigate ? <div className={styles.skeletonFooter} aria-hidden="true" /> : null}
@@ -124,13 +124,13 @@ export const FilingStatusPanel = ({ transactions, year, onNavigate }: FilingStat
 
         <Col gap="sm">
           {rows.map((row) => (
-            <div key={row.label} className={styles.statusRow}>
+            <Col key={row.label} gap="sm" align="start" className={styles.statusRow}>
               <Text className={styles.itemLabel}>
                 {row.label}
                 <Badge tone={row.done ? "accent" : "muted"}>{row.done ? "確定" : "未確定"}</Badge>
               </Text>
               <Text variant="muted">{row.state}</Text>
-            </div>
+            </Col>
           ))}
         </Col>
 

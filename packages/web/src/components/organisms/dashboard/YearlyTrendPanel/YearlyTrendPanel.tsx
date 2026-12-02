@@ -60,7 +60,7 @@ export const YearlyTrendPanel = ({ transactions }: YearlyTrendPanelProps) => {
             ))}
           </Row>
         </Row>
-        <div className={styles.chartWrap}>
+        <Row gap="none" justify="center" className={styles.chartWrap}>
           <svg
             width={width}
             height={CHART_HEIGHT}
@@ -119,7 +119,7 @@ export const YearlyTrendPanel = ({ transactions }: YearlyTrendPanelProps) => {
               );
             })}
           </svg>
-        </div>
+        </Row>
         <table className={styles.table}>
           <thead>
             <tr>
