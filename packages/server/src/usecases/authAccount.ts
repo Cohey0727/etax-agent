@@ -3,7 +3,6 @@
  * セッショントークンはレスポンス JSON と httpOnly Cookie の両方で返す。
  */
 import { createRoute, RouteHandler } from "@hono/zod-openapi";
-import { eq } from "drizzle-orm";
 import { deleteCookie } from "hono/cookie";
 import { HTTPException } from "hono/http-exception";
 import { resolveCapabilities } from "../lib/accessProfile";
@@ -11,12 +10,12 @@ import { issueChallenge } from "../lib/loginChallenge";
 import { publicBaseUrl } from "../lib/publicUrl";
 import { enforceAccountRateLimit } from "../lib/rateLimit";
 import { authRequired, currentUserId } from "../lib/tenantContext";
-import { usersTable } from "../repositories/schema";
 import {
   createEmailVerificationToken,
   createUser,
   deleteSession,
   getUserByEmail,
+  getUserById,
   verifyUserPassword,
 } from "../repositories/userRepository";
 import {
@@ -196,7 +195,7 @@ export const meHandler: RouteHandler<typeof meRoute> = async (c) => {
   if (userId === undefined) {
     throw new HTTPException(401, { message: "ログインしていません" });
   }
-  const [user] = await db.select().from(usersTable).where(eq(usersTable.id, userId));
+  const user = await getUserById(db, userId);
   if (!user) throw new HTTPException(401, { message: "ログインしていません" });
   const capabilities = await resolveCapabilities(db);
   return c.json({

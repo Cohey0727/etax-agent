@@ -5,11 +5,13 @@
  * （TOTP 有効な既存ユーザーが再確認する場合はチャレンジを返す）。
  */
 import { createRoute, RouteHandler } from "@hono/zod-openapi";
-import { eq } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 import { issueChallenge } from "../lib/loginChallenge";
-import { usersTable } from "../repositories/schema";
-import { consumeEmailVerificationToken, markEmailVerified } from "../repositories/userRepository";
+import {
+  consumeEmailVerificationToken,
+  getUserById,
+  markEmailVerified,
+} from "../repositories/userRepository";
 import {
   AuthSessionResponseSchema,
   TotpChallengeResponseSchema,
@@ -44,7 +46,7 @@ export const verifyEmailHandler: RouteHandler<typeof verifyEmailRoute> = async (
   if (userId === undefined) {
     throw new HTTPException(401, { message: "確認リンクが無効か期限切れです" });
   }
-  const [user] = await db.select().from(usersTable).where(eq(usersTable.id, userId));
+  const user = await getUserById(db, userId);
   if (!user) {
     throw new HTTPException(401, { message: "確認リンクが無効か期限切れです" });
   }

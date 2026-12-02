@@ -5,12 +5,11 @@
  */
 import { createRoute, RouteHandler } from "@hono/zod-openapi";
 import { HTTPException } from "hono/http-exception";
-import { eq } from "drizzle-orm";
 import { billingEnabled, createCheckoutSession } from "../gateways/stripeGateway";
 import { getDb } from "../lib/db";
 import { currentUserId } from "../lib/tenantContext";
-import { usersTable } from "../repositories/schema";
 import { getSubscriptionRow } from "../repositories/subscriptionRepository";
+import { getUserById } from "../repositories/userRepository";
 import {
   CreateCheckoutRequestSchema,
   CreateCheckoutResponseSchema,
@@ -53,7 +52,7 @@ export const createBillingCheckoutHandler: RouteHandler<
   if (!successUrl || !cancelUrl) {
     throw new HTTPException(400, { message: "success_url と cancel_url が必要です" });
   }
-  const [user] = await db.select().from(usersTable).where(eq(usersTable.id, userId));
+  const user = await getUserById(db, userId);
   const existing = await getSubscriptionRow(db, userId);
   const session = await createCheckoutSession({
     userId,

@@ -6,7 +6,6 @@
  * 再利用できない。
  */
 import { createRoute, RouteHandler } from "@hono/zod-openapi";
-import { eq } from "drizzle-orm";
 import { Context } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { Db } from "../lib/db";
@@ -14,9 +13,9 @@ import { beginChallengeUse, burnChallenge, verifyChallenge } from "../lib/loginC
 import { enforceAccountRateLimit } from "../lib/rateLimit";
 import { currentUserId } from "../lib/tenantContext";
 import { generateTotpSecret, matchTotpCounter, totpOtpauthUrl } from "../lib/totp";
-import { usersTable } from "../repositories/schema";
 import {
   acceptTotpCounter,
+  getUserById,
   readUserTotpSecret,
   setUserTotpEnabled,
   setUserTotpSecret,
@@ -35,7 +34,7 @@ async function requireUser() {
   if (userId === undefined) {
     throw new HTTPException(401, { message: "ログインが必要です" });
   }
-  const [user] = await db.select().from(usersTable).where(eq(usersTable.id, userId));
+  const user = await getUserById(db, userId);
   if (!user) throw new HTTPException(401, { message: "ログインが必要です" });
   return { db, user };
 }
@@ -176,7 +175,7 @@ export const loginTotpHandler: RouteHandler<typeof loginTotpRoute> = async (c) =
   if (userId === undefined) {
     throw new HTTPException(401, { message: "チャレンジが無効か期限切れです。ログインし直してください" });
   }
-  const [user] = await db.select().from(usersTable).where(eq(usersTable.id, userId));
+  const user = await getUserById(db, userId);
   if (!user || !(await consumeTotpCode(db, user.id, readUserTotpSecret(user), code))) {
     throw new HTTPException(401, { message: "コードが違います" });
   }
