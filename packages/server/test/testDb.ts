@@ -49,6 +49,50 @@ const allTables = [
 
 let shared: Db | null = null;
 
+/** テスト DB のリセットを直列化する advisory lock のキー。 */
+const RESET_LOCK_KEY = 727_002;
+/** リセットの最大試行回数。 */
+const RESET_MAX_ATTEMPTS = 5;
+
+/** PostgreSQL のデッドロック（SQLSTATE 40P01）かどうかを判定する。 */
+const isDeadlock = (err: unknown): boolean => {
+  let current: unknown = err;
+  while (current instanceof Error) {
+    const code = (current as { code?: unknown }).code;
+    if (code === "40P01" || current.message.includes("deadlock detected")) {
+      return true;
+    }
+    current = (current as { cause?: unknown }).cause;
+  }
+  return false;
+};
+
+/**
+ * 全テーブルを空にする。テストファイルは別プロセスで並行に走り、同じ
+ * テスト DB を共有するため、リセット同士は advisory lock で直列化する。
+ * 実行中のテストのトランザクションと TRUNCATE のロックが循環して
+ * デッドロックになることがあるため、その場合は間隔を空けて再試行する
+ * （相手のトランザクションが終わればロックは解ける）。
+ */
+const resetTables = async (db: Db): Promise<void> => {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await db.transaction(async (tx) => {
+        await tx.execute(sql.raw(`SELECT pg_advisory_xact_lock(${RESET_LOCK_KEY})`));
+        await tx.execute(
+          sql.raw(`TRUNCATE ${allTables.join(", ")} RESTART IDENTITY CASCADE`),
+        );
+      });
+      return;
+    } catch (err) {
+      if (!isDeadlock(err) || attempt >= RESET_MAX_ATTEMPTS) {
+        throw err;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 100 * attempt));
+    }
+  }
+};
+
 /** テスト用 DB を返す。スキーマを用意し、毎回全テーブルを空にして返す。 */
 export async function createTestDb(): Promise<Db> {
   if (!shared) {
@@ -58,8 +102,6 @@ export async function createTestDb(): Promise<Db> {
   }
   // 初回も必ず空にする。前回実行がクラッシュして残ったデータが
   // 次の実行を不安定にしないため（Issue #14）。
-  await shared.execute(
-    sql.raw(`TRUNCATE ${allTables.join(", ")} RESTART IDENTITY CASCADE`),
-  );
+  await resetTables(shared);
   return shared;
 }
