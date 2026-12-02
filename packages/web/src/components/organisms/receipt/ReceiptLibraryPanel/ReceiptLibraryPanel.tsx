@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Button, Card, Col, Input, LoadingCircle, Row, Select, Text } from "@components/atoms";
 import { AlertBox } from "@components/molecules";
-import { formatHistoryDateTime } from "@components/molecules/HistoryTimeline/historyChanges";
+import { formatHistoryDateTime } from "@components/molecules/HistoryTimeline";
 import { LedgerTransaction, ReceiptHistoryEntry, ReceiptRecord } from "@types";
 import {
   fetchLedgerTransactions,

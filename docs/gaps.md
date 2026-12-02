@@ -113,8 +113,18 @@
 
 ### G8. default export 禁止が機械化されていない
 
-- 状態： 規約は prose のみ。ESLint のルール化
-  （import 系プラグインの導入判断を含む）は未実施。
+- 状態： 解消（2026-12-02）。共通規約に例外形態（routes の
+  `export default app`、サーバー入口の Bun 起動形式、ツール設定
+  ファイル）を明記し、ESLint のローカルルール
+  `local/no-default-export` で error 化した（例外形態は設定側の
+  対象外指定で表現）。import 系プラグインは導入していない：
+  検出は ExportDefaultDeclaration の有無だけで足り、依存を増やす
+  理由がないため。あわせて機械化の次段として `max-lines`
+  （コンポーネント 300 行）、フォルダ経由 import 制限
+  （`no-restricted-imports`）、年度リテラル分岐の検出
+  （`local/no-year-literal-branch`）を error で導入し、残っていた
+  フォルダ内部への直接 import 5 件をフォルダ経由に是正した。
+  機械化の状態は共通規約の「段階導入の状態」表にも記録した。
 
 ## ツールチェーンの例外（すべて Bun で統一、への例外）
 

@@ -12,6 +12,76 @@ import react from "eslint-plugin-react";
 import reactHooks from "eslint-plugin-react-hooks";
 import tseslint from "typescript-eslint";
 
+/**
+ * ローカルルール（プラグインを増やさずに機械化する規約）。
+ * - no-default-export: named export 原則（共通規約）。例外形態
+ *   （routes の `export default app`、サーバー入口、スタイル）は
+ *   下の対象外ブロックで表現する。
+ * - no-year-literal-branch: 年度パラメータは parameters[year] で引き、
+ *   年度リテラルとの比較で分岐しない（shared / server の計算まわり）。
+ */
+const localPlugin = {
+  rules: {
+    "no-default-export": {
+      meta: { type: "suggestion", schema: [] },
+      create(context: { report: (descriptor: { node: object; message: string }) => void }) {
+        return {
+          ExportDefaultDeclaration(node: object) {
+            context.report({
+              node,
+              message:
+                "default export は禁止です（named export を使用。例外は共通規約の定める 3 形態のみ）。",
+            });
+          },
+        };
+      },
+    },
+    "no-year-literal-branch": {
+      meta: { type: "problem", schema: [] },
+      create(context: { report: (descriptor: { node: object; message: string }) => void }) {
+        const isYearLiteral = (node: {
+          type?: string;
+          value?: unknown;
+        }): boolean =>
+          node?.type === "Literal" &&
+          typeof node.value === "number" &&
+          node.value >= 1900 &&
+          node.value <= 2100;
+        const isYearRef = (node: {
+          type?: string;
+          name?: string;
+          property?: { type?: string; name?: string };
+        }): boolean =>
+          (node?.type === "Identifier" && /year/i.test(node.name ?? "")) ||
+          (node?.type === "MemberExpression" &&
+            node.property?.type === "Identifier" &&
+            /year/i.test(node.property?.name ?? ""));
+        return {
+          BinaryExpression(node: {
+            operator: string;
+            left: object;
+            right: object;
+          }) {
+            if (!["===", "!==", "==", "!="].includes(node.operator)) return;
+            const left = node.left as { type?: string; value?: unknown; name?: string };
+            const right = node.right as { type?: string; value?: unknown; name?: string };
+            if (
+              (isYearLiteral(left) && isYearRef(right)) ||
+              (isYearLiteral(right) && isYearRef(left))
+            ) {
+              context.report({
+                node,
+                message:
+                  "年度リテラルとの比較で分岐しないでください（年度パラメータは parameters[year] で引く）。",
+              });
+            }
+          },
+        };
+      },
+    },
+  },
+};
+
 export default tseslint.config(
   {
     ignores: [
@@ -60,6 +130,83 @@ export default tseslint.config(
       "no-useless-assignment": "warn",
       // Props 型を interface で拡張するのがこのリポジトリの型パターン
       "@typescript-eslint/no-empty-object-type": "off",
+    },
+  },
+  {
+    // 規約: コンポーネントは 300 行以内（FE 規約）。機械化済み。
+    files: ["packages/web/src/components/**/*.tsx"],
+    rules: {
+      "max-lines": ["error", { max: 300, skipBlankLines: false, skipComments: false }],
+    },
+  },
+  {
+    // 規約: コンポーネントはフォルダ経由（index.ts）でのみ import する。
+    // パスの形で内部ファイルへの直接 import を禁止する：エイリアスは
+    // 「層／グループ／フォルダ」より深いパスと「層／フォルダ／ファイル」の
+    // 形、相対パスはコンポーネントフォルダ（PascalCase）内部への到達。
+    // グループフォルダ（小文字）経由のフォルダ import は対象外。
+    // ※ regex は caseSensitive を付けないと大小無視で照合される。
+    files: ["packages/web/src/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: "^@components/[^/]+/[^/]+/[^/]+/.+",
+              caseSensitive: true,
+              message:
+                "コンポーネント内部ファイルへの直接 import は禁止です（フォルダの index.ts 経由で import する）。",
+            },
+            {
+              regex: "^@components/[^/]+/[A-Z][^/]*/[^/]+$",
+              caseSensitive: true,
+              message:
+                "コンポーネント内部ファイルへの直接 import は禁止です（フォルダの index.ts 経由で import する）。",
+            },
+            {
+              regex: "^\\.\\.(/\\.\\.)*/[A-Z][^/]*/.+",
+              caseSensitive: true,
+              message:
+                "コンポーネント内部ファイルへの直接 import は禁止です（フォルダの index.ts 経由で import する）。",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // 規約: 年度リテラル分岐の禁止（計算まわり）
+    files: ["packages/shared/src/**/*.ts", "packages/server/src/**/*.ts"],
+    plugins: { local: localPlugin },
+    rules: {
+      "local/no-year-literal-branch": "error",
+    },
+  },
+  {
+    // 規約: default export 禁止（共通規約）。例外は次のブロックで外す。
+    files: [
+      "packages/shared/src/**/*.{ts,tsx}",
+      "packages/server/src/**/*.{ts,tsx}",
+      "packages/web/src/**/*.{ts,tsx}",
+      "packages/cli/src/**/*.{ts,tsx}",
+    ],
+    plugins: { local: localPlugin },
+    rules: {
+      "local/no-default-export": "error",
+    },
+  },
+  {
+    // default export の例外形態（共通規約）: routes の app 合成、
+    // サーバー入口の Bun 起動形式、スタイルファイル（FE 規約の定め）。
+    files: [
+      "packages/server/src/routes/**/*.ts",
+      "packages/server/src/index.ts",
+      "packages/web/src/**/*.css.ts",
+    ],
+    plugins: { local: localPlugin },
+    rules: {
+      "local/no-default-export": "off",
     },
   },
   {

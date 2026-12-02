@@ -80,6 +80,12 @@
 - `string` 型の値の比較で分岐しない。比較は enum 型の値に対して行う。
 - named export を使用する（default export は使用しない。
   スタイルファイルの export は FE 規約の定めに従う）。
+  例外は次の 3 形態のみで、いずれも受け手の仕組みが default export を
+  要求するために限る：ルートモジュールの `export default app`
+  （Hono のアプリ合成）、サーバー入口（`packages/server/src/index.ts`）
+  の Bun 起動形式、ツール設定ファイル（ESLint / Vite 等）。
+  この禁止は ESLint のローカルルールで機械化されている（例外形態は
+  設定側の対象外指定で表現する）。
 - 中身のないラッパー関数を作らない。
 
 ## テスト規約（共通）
@@ -119,6 +125,10 @@
 | `preserve-caught-error` / `no-useless-assignment`                  | warn                                  | 既存違反の解消後に error 化                 |
 | TypeScript の版                                                    | 6 系に固定                            | typescript-eslint が 7 系に対応したら再移行 |
 | ESLint の版                                                        | 9 系に固定                            | 利用プラグインが 10 系に対応したら再移行    |
+| コンポーネント 300 行制限（`max-lines`）                           | error（機械化済み、2026-12-02）       | —                                           |
+| フォルダ経由 import 制限（`no-restricted-imports`）                | error（機械化済み、2026-12-02）       | —                                           |
+| 年度リテラル分岐の禁止（ローカルルール）                           | error（機械化済み、2026-12-02）       | —                                           |
+| default export 禁止（ローカルルール）                              | error（機械化済み、2026-12-02）       | —                                           |
 
 ## 規約の変更手続き
 

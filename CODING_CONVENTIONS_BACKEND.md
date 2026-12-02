@@ -321,7 +321,16 @@ export const ThreadSchema = z.object({
 - **エンティティ**: `{Entity}Schema`（例: `ThreadSchema`）
 - **リクエスト**: `{Action}{Entity}RequestSchema`（例: `CreateThreadRequestSchema`）
 - **レスポンス型**: `{Entity}Response`（例: `ThreadResponse`）
+- **レスポンススキーマ**: `{Entity}ResponseSchema` /
+  `{Action}{Entity}ResponseSchema`（応答ボディ自体を表す Zod スキーマ。
+  例: `ApiKeyResponseSchema`）
+- **クエリパラメータ**: `{Action}{Entity}QuerySchema`
+  （例: `ListTransactionsQuerySchema`）
 - **パスパラメータ**: `{Entity}IdParamSchema`（例: `ThreadIdParamSchema`）
+- **年度パスパラメータ**: `{Entity}YearParamSchema`
+  （例: `FilingInputsYearParamSchema`）
+- **ワイヤ表現**: `{Entity}WireSchema`（XTX 等の外部形式との変換に使う
+  入出力表現。例: `ExpandedIncomeWireSchema`）
 
 ### 3. 共通スキーマの定義
 

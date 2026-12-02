@@ -5,7 +5,7 @@ import {
   historyActionLabel,
   HistoryFieldValue,
   HistoryTimelineEntry,
-} from "@components/molecules/HistoryTimeline/historyChanges";
+} from "@components/molecules/HistoryTimeline";
 import { LedgerTransactionSnapshot, TransactionHistoryEntry } from "@types";
 import { formatYen } from "@utils/format";
 
