@@ -2,7 +2,8 @@
  * McpSetupOverlay.tsx — サインアップ直後の MCP セットアップ（全画面オーバーレイ）。
  *
  * eTaxAgent は MCP での操作が前提のため、初回到達では通常画面の前に
- * 全画面でセットアップを案内する。入場とスライド切り替えはフェードのみ。
+ * 全画面でセットアップを案内する。入場はフェード、スライド切り替えは
+ * 紙がめくれるような動きで、ページ移動は右端のページングレールで行う。
  * 導入スライドのあと、使っている AI を選ぶと、その AI に即した設定
  * プロンプトか MCP 設定スニペット（発行済みキーとエンドポイントを
  * 差し込み済み）が出る。キーの平文はこの画面でだけ表示される。
@@ -45,6 +46,7 @@ const formatLabels: Record<OnboardingFormat, { heading: string; copy: string }> 
 
 export const McpSetupOverlay = ({ apiKey, onClose }: McpSetupOverlayProps) => {
   const [slide, setSlide] = useState(0);
+  const [direction, setDirection] = useState(1);
   const [clientId, setClientId] = useState<string>("claudeCode");
   const [endpointPath, setEndpointPath] = useState("/mcp");
   const [message, setMessage] = useState<StatusMessage | null>(null);
@@ -82,8 +84,17 @@ export const McpSetupOverlay = ({ apiKey, onClose }: McpSetupOverlayProps) => {
   const client = mcpClientGuides.find((guide) => guide.id === clientId) ?? mcpClientGuides[0];
   const onboardingText = buildOnboardingText(client, endpoint, apiKey);
   const formatLabel = formatLabels[client.onboardingFormat];
+  const pageCount = introSlides.length + 1;
   const isSetupSlide = slide >= introSlides.length;
   const intro = introSlides[Math.min(slide, introSlides.length - 1)];
+
+  /** ページ移動。めくる向きを覚えて、スライドの入り方を変える。 */
+  const goTo = (next: number) => {
+    const clamped = Math.min(Math.max(next, 0), pageCount - 1);
+    if (clamped === slide) return;
+    setDirection(clamped > slide ? 1 : -1);
+    setSlide(clamped);
+  };
 
   const handleCopy = async (text: string, doneText: string) => {
     try {
@@ -114,11 +125,13 @@ export const McpSetupOverlay = ({ apiKey, onClose }: McpSetupOverlayProps) => {
           </Button>
         </Row>
         <div className={styles.body}>
-          <div key={slide} className={styles.slide}>
+          <div key={slide} className={direction >= 0 ? styles.slideNext : styles.slidePrev}>
             {isSetupSlide ? (
               <Col gap="md">
-                <Col gap="sm">
-                  <Text variant="title">AIを選んで設定する</Text>
+                <Col gap="sm" align="center" className={styles.setupHead}>
+                  <Text variant="title" className={styles.introTitle}>
+                    AIを選んで設定する
+                  </Text>
                   <Text variant="caption">
                     お使いのAIを選ぶと、そのAIに合わせた設定方法が表示されます。
                   </Text>
@@ -195,42 +208,68 @@ export const McpSetupOverlay = ({ apiKey, onClose }: McpSetupOverlayProps) => {
                     {message.text}
                   </Text>
                 ) : null}
+                <Row gap="none" justify="center">
+                  <Button
+                    variant="primary"
+                    size="md"
+                    onClick={onClose}
+                    className={styles.startButton}
+                  >
+                    はじめる
+                  </Button>
+                </Row>
               </Col>
             ) : (
-              <Col gap="md">
-                <Text variant="title">{intro.title}</Text>
-                <Text variant="body">{intro.body}</Text>
+              <Col gap="lg" align="center" className={styles.intro}>
+                <Text variant="title" className={styles.introTitle}>
+                  {intro.title}
+                </Text>
+                <Text variant="body" className={styles.introBody}>
+                  {intro.body}
+                </Text>
                 {intro.note ? <Text variant="caption">{intro.note}</Text> : null}
               </Col>
             )}
           </div>
         </div>
-        <Row gap="md" align="center" justify="spaceBetween" className={styles.footer}>
-          <Row gap="sm" align="center" aria-hidden="true">
-            {[...introSlides, null].map((_, index) => (
-              <span
+        <div className={styles.rail}>
+          <button
+            type="button"
+            className={styles.railButton}
+            onClick={() => goTo(slide - 1)}
+            disabled={slide === 0}
+            aria-label="前のページ"
+          >
+            <span className={styles.chevronUp}>
+              <Icon name="chevronDown" size={18} />
+            </span>
+          </button>
+          <div className={styles.tabs}>
+            {Array.from({ length: pageCount }, (_, index) => (
+              <button
                 key={index}
-                className={index === slide ? `${styles.dot} ${styles.dotActive}` : styles.dot}
-              />
+                type="button"
+                className={
+                  index === slide ? `${styles.pageTab} ${styles.pageTabActive}` : styles.pageTab
+                }
+                onClick={() => goTo(index)}
+                aria-label={`${index + 1}ページ目`}
+                aria-current={index === slide}
+              >
+                {index + 1}
+              </button>
             ))}
-          </Row>
-          <Row gap="sm" align="center">
-            {slide > 0 ? (
-              <Button variant="ghost" onClick={() => setSlide(slide - 1)}>
-                戻る
-              </Button>
-            ) : null}
-            {isSetupSlide ? (
-              <Button variant="primary" onClick={onClose}>
-                はじめる
-              </Button>
-            ) : (
-              <Button variant="primary" onClick={() => setSlide(slide + 1)}>
-                次へ
-              </Button>
-            )}
-          </Row>
-        </Row>
+          </div>
+          <button
+            type="button"
+            className={styles.railButton}
+            onClick={() => goTo(slide + 1)}
+            disabled={isSetupSlide}
+            aria-label="次のページ"
+          >
+            <Icon name="chevronDown" size={18} />
+          </button>
+        </div>
       </Col>
     </Row>,
     document.body,
