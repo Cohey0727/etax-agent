@@ -71,7 +71,7 @@ export const McpConnectionPanel = () => {
     <Card>
       <Col gap="md">
         <Text variant="sectionTitle">MCP接続</Text>
-        <Text variant="caption">
+        <Text variant="body">
           MCP（Model Context Protocol）対応の外部エージェントから、このアカウントの帳簿・税額計算・XTX生成を使えるようにする接続情報です。接続には下のエンドポイントと、APIキー（このページの「APIキー」で発行）を使います。
         </Text>
         {loadState === "loading" ? (
@@ -81,7 +81,7 @@ export const McpConnectionPanel = () => {
             ))}
           </Col>
         ) : loadState === "anonymous" || !info ? (
-          <Text variant="caption">
+          <Text variant="body">
             接続情報の表示にはログインが必要です（認証が有効な運用でのみ使えます）。
           </Text>
         ) : (
@@ -104,18 +104,18 @@ export const McpConnectionPanel = () => {
                   <Icon name="copy" size={16} />
                 </button>
               </div>
-              <Text variant="caption">
+              <Text variant="body">
                 認証は Authorization: Bearer &lt;APIキー&gt; ヘッダーで行います。
               </Text>
             </Col>
             <Col gap="sm">
               <Text variant="statLabel">接続手順</Text>
-              <Text variant="caption">1. このページの「APIキー」でキーを発行し、控えます。</Text>
-              <Text variant="caption">
+              <Text variant="body">1. このページの「APIキー」でキーを発行し、控えます。</Text>
+              <Text variant="body">
                 2. 使うクライアントの設定に、下のスニペットを貼り付け、YOUR_API_KEY
                 を発行したキーに差し替えます。
               </Text>
-              <Text variant="caption">3. クライアントを再起動すると、ツールが使えるようになります。</Text>
+              <Text variant="body">3. クライアントを再起動すると、ツールが使えるようになります。</Text>
             </Col>
             <Col gap="sm">
               <Tabs items={mcpClientGuides} activeId={clientId} onChange={setClientId} />
@@ -131,7 +131,7 @@ export const McpConnectionPanel = () => {
                   スニペットをコピー
                 </Button>
               </Row>
-              <Text variant="caption">{client.hint}</Text>
+              <Text variant="body">{client.hint}</Text>
             </Col>
             <Col gap="sm">
               <Text variant="statLabel">利用できるツール（全{info.tool_count}件）</Text>
@@ -153,14 +153,14 @@ export const McpConnectionPanel = () => {
                   </tbody>
                 </Table>
               </div>
-              <Text variant="caption">
+              <Text variant="body">
                 e-Tax への提出はこの接続からは行いません（提出は納税者本人の操作です）。APIキーの発行・失効もこの画面でのみ行えます。
               </Text>
             </Col>
           </>
         )}
         {message ? (
-          <Text variant="caption">
+          <Text variant="body">
             {message.ok ? "✓ " : "⚠ "}
             {message.text}
           </Text>

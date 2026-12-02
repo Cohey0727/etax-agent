@@ -143,7 +143,7 @@ const styles = {
     color: "#f4f2ff",
     borderRadius: 0,
     fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
-    fontSize: theme.fontSizes.sm,
+    fontSize: theme.fontSizes.base,
     lineHeight: theme.lineHeight.normal,
     overflowX: "auto",
     whiteSpace: "pre",

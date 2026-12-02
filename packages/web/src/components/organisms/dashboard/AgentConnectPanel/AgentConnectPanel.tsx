@@ -71,7 +71,7 @@ export const AgentConnectPanel = ({ onNavigate }: AgentConnectPanelProps) => {
       <Col gap="md">
         <Col gap="sm">
           <Text variant="sectionTitle">AIエージェントと接続する</Text>
-          <Text variant="caption">
+          <Text variant="body">
             eTaxAgent は、Claude Code などの外部 AI
             クライアントから MCP（Model Context
             Protocol）で操作できます。接続すると、帳簿の操作・集計・申告データの生成を、お使いの
@@ -80,12 +80,12 @@ export const AgentConnectPanel = ({ onNavigate }: AgentConnectPanelProps) => {
         </Col>
         <Col gap="sm">
           <Text variant="statLabel">接続手順</Text>
-          <Text variant="caption">1. MCP設定画面で APIキーを発行し、控えます。</Text>
-          <Text variant="caption">
+          <Text variant="body">1. MCP設定画面で APIキーを発行し、控えます。</Text>
+          <Text variant="body">
             2. 使うクライアントの設定に、下のスニペットを貼り付け、YOUR_API_KEY
             を発行したキーに差し替えます。
           </Text>
-          <Text variant="caption">3. クライアントを再起動すると、ツールが使えるようになります。</Text>
+          <Text variant="body">3. クライアントを再起動すると、ツールが使えるようになります。</Text>
           {onNavigate ? (
             <Row>
               <Button size="sm" onClick={() => onNavigate(AppView.McpSettings)}>
@@ -112,7 +112,7 @@ export const AgentConnectPanel = ({ onNavigate }: AgentConnectPanelProps) => {
               <Icon name="copy" size={16} />
             </button>
           </div>
-          <Text variant="caption">
+          <Text variant="body">
             認証は Authorization: Bearer &lt;APIキー&gt; ヘッダーで行います。
           </Text>
         </Col>
@@ -129,9 +129,9 @@ export const AgentConnectPanel = ({ onNavigate }: AgentConnectPanelProps) => {
               スニペットをコピー
             </Button>
           </Row>
-          <Text variant="caption">{client.hint}</Text>
+          <Text variant="body">{client.hint}</Text>
         </Col>
-        <Text variant="caption">
+        <Text variant="body">
           ※
           無料プランでは、eTaxAgent の画面内での画像の自動判定はできません。お手元の Claude
           Code などの AI
@@ -139,7 +139,7 @@ export const AgentConnectPanel = ({ onNavigate }: AgentConnectPanelProps) => {
           に登録することはできます（画像ファイルのアップロード自体は全プランで可能です）。
         </Text>
         {message ? (
-          <Text variant="caption">
+          <Text variant="body">
             {message.ok ? "✓ " : "⚠ "}
             {message.text}
           </Text>

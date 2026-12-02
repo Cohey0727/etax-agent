@@ -127,7 +127,7 @@ export const McpSetupOverlay = ({ apiKey, onClose }: McpSetupOverlayProps) => {
                   <Text variant="title" className={styles.introTitle}>
                     AIを選んで設定する
                   </Text>
-                  <Text variant="caption" className={styles.onGlassSubtle}>
+                  <Text variant="body" className={styles.onGlassSubtle}>
                     お使いのAIを選ぶと、そのAIに合わせた設定方法が表示されます。
                   </Text>
                 </Col>
@@ -162,7 +162,7 @@ export const McpSetupOverlay = ({ apiKey, onClose }: McpSetupOverlayProps) => {
                       <Icon name="copy" size={16} />
                     </button>
                   </div>
-                  <Text variant="caption" className={styles.onGlassSubtle}>
+                  <Text variant="body" className={styles.onGlassSubtle}>
                     {client.hint}
                   </Text>
                 </Col>
@@ -205,13 +205,13 @@ export const McpSetupOverlay = ({ apiKey, onClose }: McpSetupOverlayProps) => {
                       <Icon name="copy" size={16} />
                     </button>
                   </div>
-                  <Text variant="caption" className={styles.onGlassSubtle}>
+                  <Text variant="body" className={styles.onGlassSubtle}>
                     このAPIキーの平文は、この画面でだけ表示されます。キーの追加・失効は、あとから
                     MCP設定画面で行えます。
                   </Text>
                 </Col>
                 {message ? (
-                  <Text variant="caption" className={styles.onGlassSubtle}>
+                  <Text variant="body" className={styles.onGlassSubtle}>
                     {message.ok ? "✓ " : "⚠ "}
                     {message.text}
                   </Text>
@@ -235,7 +235,7 @@ export const McpSetupOverlay = ({ apiKey, onClose }: McpSetupOverlayProps) => {
                 </Text>
                 {intro.note ? (
                   <Text
-                    variant="caption"
+                    variant="body"
                     className={`${styles.onGlassSubtle} ${styles.fadeItem} ${styles.fadeDelay2}`}
                   >
                     {intro.note}
