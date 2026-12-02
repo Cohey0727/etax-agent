@@ -7,78 +7,28 @@ import {
   fetchLedgerTransactions,
   fetchReceiptHistory,
   fetchReceipts,
-  formatYen,
   linkReceipt,
   ReceiptSearchFilter,
   receiptContentUrl,
   unlinkReceipt,
 } from "@utils";
 import styles from "./ReceiptLibraryPanel.css";
+import {
+  FilterDraft,
+  draftToFilter,
+  emptyFilterDraft,
+  formatAmount,
+  hasFilter,
+  historyActionLabels,
+  historySummary,
+  parseAmountInput,
+  transactionLabel,
+} from "./receiptLibraryHelpers";
 
 export interface ReceiptLibraryPanelProps {
   /** 紐付け先の候補を出す対象年 */
   year: number;
 }
-
-const formatAmount = (value: number | null | undefined): string =>
-  value === null || value === undefined ? "—" : formatYen(Math.abs(value));
-
-const transactionLabel = (tx: LedgerTransaction): string =>
-  `${tx.date} ${tx.description || "（摘要なし）"} ${formatAmount(tx.amount)}`;
-
-/** 履歴の操作種別の表示名。 */
-const historyActionLabels: Record<string, string> = {
-  created: "登録",
-  updated: "解析結果の更新",
-  linked: "紐付け",
-  unlinked: "紐付け解除",
-};
-
-/** 履歴1件の要約（変更後、無ければ変更前スナップショットから作る）。 */
-const historySummary = (entry: ReceiptHistoryEntry): string => {
-  const snapshot = entry.after ?? entry.before;
-  if (!snapshot) return "";
-  const parts = snapshot.extracted
-    ? `${snapshot.extracted.date ?? "日付なし"} ${snapshot.extracted.payee} ${formatAmount(snapshot.extracted.amount)}`
-    : "未解析の証憑";
-  return snapshot.transaction_id !== null ? `${parts}（取引ID ${snapshot.transaction_id}）` : parts;
-};
-
-/** 検索欄の入力値。金額は入力途中の文字列のまま持つ。 */
-interface FilterDraft {
-  dateFrom: string;
-  dateTo: string;
-  amountMin: string;
-  amountMax: string;
-  payee: string;
-}
-
-const emptyFilterDraft: FilterDraft = {
-  dateFrom: "",
-  dateTo: "",
-  amountMin: "",
-  amountMax: "",
-  payee: "",
-};
-
-const draftToFilter = (draft: FilterDraft): ReceiptSearchFilter => {
-  const amountMin = draft.amountMin.trim() === "" ? undefined : Number(draft.amountMin);
-  const amountMax = draft.amountMax.trim() === "" ? undefined : Number(draft.amountMax);
-  return {
-    dateFrom: draft.dateFrom || undefined,
-    dateTo: draft.dateTo || undefined,
-    amountMin: amountMin !== undefined && Number.isFinite(amountMin) ? amountMin : undefined,
-    amountMax: amountMax !== undefined && Number.isFinite(amountMax) ? amountMax : undefined,
-    payee: draft.payee.trim() || undefined,
-  };
-};
-
-const hasFilter = (filter: ReceiptSearchFilter): boolean =>
-  filter.dateFrom !== undefined ||
-  filter.dateTo !== undefined ||
-  filter.amountMin !== undefined ||
-  filter.amountMax !== undefined ||
-  filter.payee !== undefined;
 
 export const ReceiptLibraryPanel = ({ year }: ReceiptLibraryPanelProps) => {
   const [loaded, setLoaded] = useState(false);
@@ -194,16 +144,20 @@ export const ReceiptLibraryPanel = ({ year }: ReceiptLibraryPanelProps) => {
             <Text variant="statLabel">金額（以上）</Text>
             <Input
               type="number"
-              value={filterDraft.amountMin}
-              onChange={(e) => setFilterDraft({ ...filterDraft, amountMin: e.target.value })}
+              value={filterDraft.amountMin ?? ""}
+              onChange={(e) =>
+                setFilterDraft({ ...filterDraft, amountMin: parseAmountInput(e.target.value) })
+              }
             />
           </Col>
           <Col gap="sm">
             <Text variant="statLabel">金額（以下）</Text>
             <Input
               type="number"
-              value={filterDraft.amountMax}
-              onChange={(e) => setFilterDraft({ ...filterDraft, amountMax: e.target.value })}
+              value={filterDraft.amountMax ?? ""}
+              onChange={(e) =>
+                setFilterDraft({ ...filterDraft, amountMax: parseAmountInput(e.target.value) })
+              }
             />
           </Col>
           <Col gap="sm">
