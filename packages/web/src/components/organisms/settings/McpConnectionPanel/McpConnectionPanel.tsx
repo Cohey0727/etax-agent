@@ -12,6 +12,7 @@ import {
   Button,
   Card,
   Col,
+  Icon,
   Input,
   Row,
   SkeletonBar,
@@ -87,21 +88,22 @@ export const McpConnectionPanel = () => {
           <>
             <Col gap="sm">
               <Text variant="statLabel">エンドポイント</Text>
-              <Row gap="sm" align="center">
+              <div className={styles.fieldWrap}>
                 <Input
                   value={endpoint}
                   readOnly
                   aria-label="MCPエンドポイント"
                   className={styles.endpointInput}
                 />
-                <Button
-                  appearance="outline" tone="neutral"
-                  size="sm"
+                <button
+                  type="button"
+                  className={styles.fieldCopyButton}
                   onClick={() => void handleCopy(endpoint, "エンドポイントをコピーしました")}
+                  aria-label="エンドポイントをコピー"
                 >
-                  コピー
-                </Button>
-              </Row>
+                  <Icon name="copy" size={16} />
+                </button>
+              </div>
               <Text variant="caption">
                 認証は Authorization: Bearer &lt;APIキー&gt; ヘッダーで行います。
               </Text>

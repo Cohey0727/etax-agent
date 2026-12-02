@@ -15,10 +15,30 @@ const styles = {
     overflowX: "auto",
     whiteSpace: "pre",
   }),
-  // エンドポイント表示欄。URL が見切れないよう、コピーボタンを除いた残り幅いっぱいに広げる。
+  // エンドポイント表示欄。コピーアイコンは枠内の右端に置く。
+  fieldWrap: style({
+    position: "relative",
+  }),
   endpointInput: style({
-    flex: 1,
-    minWidth: 0,
+    width: "100%",
+    paddingRight: "44px",
+  }),
+  fieldCopyButton: style({
+    position: "absolute",
+    top: "50%",
+    right: "6px",
+    transform: "translateY(-50%)",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: "6px",
+    background: "transparent",
+    border: "none",
+    color: theme.color.muted,
+    cursor: "pointer",
+    selectors: {
+      "&:hover": { color: theme.color.text },
+    },
   }),
 };
 

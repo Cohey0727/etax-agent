@@ -146,17 +146,22 @@ export const ApiKeysPanel = () => {
         {createdKey ? (
           <Col gap="sm">
             <Text variant="statLabel">発行したキー（この画面を離れると二度と表示されません）</Text>
-            <Row gap="sm" align="center">
+            <div className={styles.fieldWrap}>
               <Input
                 value={createdKey.key}
                 readOnly
                 aria-label="発行したAPIキー"
                 className={styles.keyInput}
               />
-              <Button appearance="outline" tone="neutral" size="sm" onClick={handleCopyCreated}>
-                コピー
-              </Button>
-            </Row>
+              <button
+                type="button"
+                className={styles.fieldCopyButton}
+                onClick={handleCopyCreated}
+                aria-label="発行したAPIキーをコピー"
+              >
+                <Icon name="copy" size={16} />
+              </button>
+            </div>
           </Col>
         ) : null}
         {loadState === "ready" ? (

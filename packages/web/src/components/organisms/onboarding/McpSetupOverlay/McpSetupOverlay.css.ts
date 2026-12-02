@@ -152,14 +152,44 @@ const styles = {
   promptWrap: style({
     position: "relative",
   }),
+  // アイコンだけのコピーボタン（素の button に当てる見た目）。
   copyIconButton: style({
     position: "absolute",
     top: theme.space.sm,
     right: theme.space.sm,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: "6px",
+    background: "transparent",
+    border: "none",
+    color: "#f4f2ff",
+    cursor: "pointer",
+  }),
+  // キー／エンドポイントの入力枠。コピーアイコンは枠内の右端に置く。
+  fieldWrap: style({
+    position: "relative",
   }),
   keyInput: style({
-    flex: 1,
-    minWidth: 0,
+    width: "100%",
+    paddingRight: "44px",
+  }),
+  fieldCopyButton: style({
+    position: "absolute",
+    top: "50%",
+    right: "6px",
+    transform: "translateY(-50%)",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: "6px",
+    background: "transparent",
+    border: "none",
+    color: theme.color.muted,
+    cursor: "pointer",
+    selectors: {
+      "&:hover": { color: theme.color.text },
+    },
   }),
   // 左右両端いっぱいのページング。本の小口のように、左端が前のページ、
   // 右端が次のページで、帯全体がめくる操作を受け持つ。

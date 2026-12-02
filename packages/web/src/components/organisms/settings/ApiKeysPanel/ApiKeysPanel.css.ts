@@ -1,10 +1,31 @@
 import { style } from "@vanilla-extract/css";
+import { theme } from "@configs";
 
 const styles = {
-  // 発行直後のキー表示欄。長いキーが見切れないよう、行の残り幅いっぱいに広げる。
+  // 発行直後のキー表示欄。コピーアイコンは枠内の右端に置く。
+  fieldWrap: style({
+    position: "relative",
+  }),
   keyInput: style({
-    flex: 1,
-    minWidth: 0,
+    width: "100%",
+    paddingRight: "44px",
+  }),
+  fieldCopyButton: style({
+    position: "absolute",
+    top: "50%",
+    right: "6px",
+    transform: "translateY(-50%)",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: "6px",
+    background: "transparent",
+    border: "none",
+    color: theme.color.muted,
+    cursor: "pointer",
+    selectors: {
+      "&:hover": { color: theme.color.text },
+    },
   }),
 };
 
