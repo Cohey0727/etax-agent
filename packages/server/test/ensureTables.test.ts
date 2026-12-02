@@ -7,7 +7,7 @@
  * モジュールを別インスタンスとして読み込む。
  */
 import { afterAll, describe, expect, spyOn, test } from "bun:test";
-import { Pool } from "pg";
+import { Client, Pool } from "pg";
 
 const previousDatabaseUrl = process.env.DATABASE_URL;
 
@@ -23,15 +23,19 @@ describe("ensureTables", () => {
     const fresh = (await import(`../src/lib/db.ts?instance=${Date.now()}`)) as typeof import(
       "../src/lib/db"
     );
-    const query = spyOn(Pool.prototype, "query");
+    // DDL はトランザクション内（専用コネクション）でもプール経由でも流れうるため、
+    // 両方のクエリ経路を数える。
+    const poolQuery = spyOn(Pool.prototype, "query");
+    const clientQuery = spyOn(Client.prototype, "query");
     try {
       await Promise.all([fresh.ensureTables(), fresh.ensureTables(), fresh.tablesReady()]);
-      const extensionStatements = query.mock.calls.filter((call) =>
-        JSON.stringify(call[0]).includes("CREATE EXTENSION IF NOT EXISTS pg_trgm"),
+      const extensionStatements = [...poolQuery.mock.calls, ...clientQuery.mock.calls].filter(
+        (call) => JSON.stringify(call[0]).includes("CREATE EXTENSION IF NOT EXISTS pg_trgm"),
       );
       expect(extensionStatements).toHaveLength(1);
     } finally {
-      query.mockRestore();
+      poolQuery.mockRestore();
+      clientQuery.mockRestore();
     }
   });
 });

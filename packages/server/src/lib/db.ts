@@ -383,11 +383,24 @@ const schemaDdl: string[] = [
    WHERE fiscal_year = 0 AND date ~ '^[0-9]{4}'`,
 ];
 
-/** 指定した DB にスキーマ DDL を適用する（冪等）。 */
+/** スキーマ適用を直列化する advisory lock のキー（全プロセス共通）。 */
+const SCHEMA_LOCK_KEY = 727_001;
+
+/**
+ * 指定した DB にスキーマ DDL を適用する（冪等）。
+ * 起動時初期化（ensureTables）とテスト側の createTestDb など、複数の
+ * 呼び出し元が別々のコネクションから同時に流すと、CREATE EXTENSION /
+ * CREATE TABLE の IF NOT EXISTS 同士が競合して一意制約違反になりうる
+ * （空の DB で特に起きる）。トランザクションに閉じて advisory lock で
+ * 直列化し、DDL 全体を原子的に適用する。
+ */
 export async function applySchema(db: Db): Promise<void> {
-  for (const statement of schemaDdl) {
-    await db.execute(sql.raw(statement));
-  }
+  await db.transaction(async (tx) => {
+    await tx.execute(sql.raw(`SELECT pg_advisory_xact_lock(${SCHEMA_LOCK_KEY})`));
+    for (const statement of schemaDdl) {
+      await tx.execute(sql.raw(statement));
+    }
+  });
 }
 
 let tablesEnsured = false;
