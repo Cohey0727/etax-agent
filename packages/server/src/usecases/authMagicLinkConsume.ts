@@ -1,21 +1,14 @@
 /**
- * authMagicLink.ts — メールリンクによるログイン（usecases）。
- * リクエストでは登録の有無を明かさず常に同じ応答を返す。リンクの有効期限は
- * 15分・1回限り。未登録のメールアドレスなら、消費時にパスワードなしの
- * ユーザーを作る（パスワードレス登録）。送信は Resend（gateways/mailGateway）。
- * リンクの宛先は設定済みの公開オリジン（ETAX_PUBLIC_URL）だけで組み立てる。
- * Host / Origin ヘッダは汚染され得るため使わない。未設定なら
- * 安全なリンクを作れないので送信自体をしない。
+ * authMagicLinkConsume.ts — ログインリンクの消費（usecases）。
+ * 未登録のメールアドレスなら、パスワードなしのユーザーを作る
+ * （パスワードレス登録）。TOTP 有効なユーザーは2段階目を必須にする。
  */
 import { createRoute, RouteHandler } from "@hono/zod-openapi";
 import { HTTPException } from "hono/http-exception";
-import { publicBaseUrl } from "../lib/publicUrl";
 import { issueChallenge } from "../lib/loginChallenge";
-import { enforceAccountRateLimit } from "../lib/rateLimit";
 import {
   clearUserPassword,
   consumeMagicLinkToken,
-  createMagicLinkToken,
   createPasswordlessUser,
   getUserByEmail,
   markEmailVerified,
@@ -23,54 +16,10 @@ import {
 import {
   AuthSessionResponseSchema,
   MagicLinkConsumeRequestSchema,
-  MagicLinkRequestSchema,
   TotpChallengeResponseSchema,
 } from "../schemas/auth";
-import { sendMail } from "../gateways/mailGateway";
 import { issueInitialApiKey } from "../services/auth/initialApiKey";
 import { issueSession, requireAuthDb } from "./authSession";
-
-/** 同じメールアドレスへのリンク送信の上限（宛先へのメール爆撃を止める）。 */
-const ACCOUNT_MAGIC_LINK_LIMIT = 5;
-const ACCOUNT_MAGIC_LINK_WINDOW_MS = 10 * 60 * 1000;
-
-export const magicLinkRequestRoute = createRoute({
-  method: "post",
-  path: "/api/auth/magic-link",
-  request: {
-    body: { content: { "application/json": { schema: MagicLinkRequestSchema } }, required: true },
-  },
-  responses: {
-    200: {
-      content: { "application/json": { schema: AuthSessionResponseSchema.partial() } },
-      description: "リンクを送信した（登録の有無は明かさない）",
-    },
-  },
-});
-
-export const magicLinkRequestHandler: RouteHandler<typeof magicLinkRequestRoute> = async (c) => {
-  const db = requireAuthDb();
-  const body = (await c.req.json().catch(() => null)) as { email?: unknown } | null;
-  const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
-  if (email.includes("@")) {
-    enforceAccountRateLimit(
-      `magic-link-account:${email}`,
-      ACCOUNT_MAGIC_LINK_LIMIT,
-      ACCOUNT_MAGIC_LINK_WINDOW_MS,
-    );
-  }
-  const base = publicBaseUrl();
-  if (email.includes("@") && base) {
-    const token = await createMagicLinkToken(db, email);
-    const link = `${base}/?magic=${encodeURIComponent(token)}`;
-    await sendMail({
-      to: email,
-      subject: "eTaxAgent ログインリンク",
-      text: `eTaxAgent へのログインリンクです（15分間有効・1回限り）。\n\n${link}\n\n心当たりがない場合は、このメールを無視してください。`,
-    });
-  }
-  return c.json({});
-};
 
 export const magicLinkConsumeRoute = createRoute({
   method: "post",

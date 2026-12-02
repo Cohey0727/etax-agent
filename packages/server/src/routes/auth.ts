@@ -20,9 +20,11 @@ import { authConfigHandler, authConfigRoute } from "../usecases/authConfig";
 import {
   magicLinkConsumeHandler,
   magicLinkConsumeRoute,
+} from "../usecases/authMagicLinkConsume";
+import {
   magicLinkRequestHandler,
   magicLinkRequestRoute,
-} from "../usecases/authMagicLink";
+} from "../usecases/authMagicLinkRequest";
 import { oauthCallbackHandler, oauthStartHandler } from "../usecases/authOAuth";
 import { verifyEmailHandler, verifyEmailRoute } from "../usecases/authVerifyEmail";
 import { loginTotpHandler, loginTotpRoute } from "../usecases/authLoginTotp";
