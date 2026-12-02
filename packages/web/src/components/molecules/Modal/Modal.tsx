@@ -1,6 +1,6 @@
 import { ReactNode, useEffect } from "react";
 import { createPortal } from "react-dom";
-import { Button, Icon, Text } from "@components/atoms";
+import { Button, Col, Icon, Row, Text } from "@components/atoms";
 import styles from "./Modal.css";
 
 export interface ModalProps {
@@ -32,20 +32,20 @@ export const Modal = ({ title, onClose, children }: ModalProps) => {
 
   // 祖先の transform があると position: fixed がずれるため body 直下へ描く（Drawer と同じ）。
   return createPortal(
-    <div className={styles.root}>
+    <Row gap="none" align="center" justify="center" className={styles.root}>
       <div className={styles.overlay} onClick={onClose} aria-hidden="true" />
-      <div className={styles.panel} role="dialog" aria-modal="true">
-        <div className={styles.header}>
+      <Col gap="none" className={styles.panel} role="dialog" aria-modal="true">
+        <Row gap="md" align="center" justify="spaceBetween" className={styles.header}>
           <div className={styles.title}>
             {typeof title === "string" ? <Text variant="sectionTitle">{title}</Text> : title}
           </div>
           <Button variant="ghost" size="sm" onClick={onClose} aria-label="閉じる">
             <Icon name="close" size={16} />
           </Button>
-        </div>
+        </Row>
         <div className={styles.body}>{children}</div>
-      </div>
-    </div>,
+      </Col>
+    </Row>,
     document.body,
   );
 };

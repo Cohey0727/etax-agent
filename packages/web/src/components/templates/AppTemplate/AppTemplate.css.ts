@@ -28,8 +28,6 @@ const styles = {
   // サイドバー/パネルは sticky に頼らず、シェルの高さいっぱいに伸びて自前で
   // スクロールする（overflow: hidden な祖先があると sticky は効かないため）。
   root: style({
-    display: "flex",
-    flexDirection: "column",
     height: "100dvh",
     overflow: "hidden",
   }),
@@ -84,10 +82,6 @@ const styles = {
   // レール内側。ブランドマークとナビのアイコンボタンだけを縦に並べる。
   // サイドバーは LP のヒーローと同じ濃紺グラデーションを地にする。
   railInner: style({
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
-    gap: theme.space.lg,
     width: theme.component.sidebarRailWidth,
     height: "100%",
     overflowY: "auto",
@@ -95,16 +89,7 @@ const styles = {
     background: `linear-gradient(180deg, ${theme.color.navy} 0%, ${theme.color.navyDeep} 100%)`,
     boxSizing: "border-box",
   }),
-  railNav: style({
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
-    gap: theme.space.sm,
-  }),
   sidebarInner: style({
-    display: "flex",
-    flexDirection: "column",
-    gap: theme.space.lg,
     width: theme.component.sidebarWidth,
     height: "100%",
     overflowY: "auto",
@@ -122,9 +107,6 @@ const styles = {
   }),
   // ロゴ（Logo atom）の受け皿。地と角丸はロゴ側が持つので、ここは登場・浮遊の動きだけ。
   brandMark: style({
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
     flexShrink: 0,
     animation: `${popIn} 0.5s ${theme.animation.spring} both, ${bob} 3.2s ease-in-out 0.7s infinite`,
   }),
@@ -203,9 +185,6 @@ const styles = {
     },
   }),
   panelInner: style({
-    display: "flex",
-    flexDirection: "column",
-    gap: theme.space.sm,
     width: theme.component.agentPanelWidth,
     height: "100%",
     padding: theme.space.md,
@@ -224,8 +203,6 @@ const styles = {
   panelBody: style({
     flex: 1,
     minHeight: 0,
-    display: "flex",
-    flexDirection: "column",
   }),
   // 画面下部の細いアクションバー（VS Code のステータスバー相当）。
   // fixed ではなくシェルの一部として置く（root が 100dvh のため最下部に残る）。
@@ -238,13 +215,11 @@ const styles = {
     boxSizing: "border-box",
     background: theme.color.surface,
     borderTop: `1px solid ${theme.color.border}`,
-    display: "flex",
-    alignItems: "center",
     padding: `0 ${theme.space.md}`,
     paddingBottom: "env(safe-area-inset-bottom)",
   }),
   barInner: style({
-    flex: 1,
+    height: "100%",
   }),
 };
 

@@ -1,6 +1,6 @@
 import { ReactNode, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { Button, Icon, Text } from "@components/atoms";
+import { Button, Col, Icon, Row, Text } from "@components/atoms";
 import styles from "./Drawer.css";
 
 export interface DrawerProps {
@@ -64,15 +64,21 @@ export const Drawer = ({ open, title, onClose, layer = 0, width, children }: Dra
   // 祖先の transform（画面遷移のバウンスアニメーション等）があると position: fixed が
   // その祖先基準になって位置がずれるため、body 直下へポータルで描く。
   return createPortal(
-    <div className={styles.root} style={{ zIndex: BASE_Z_INDEX + layer * LAYER_Z_INDEX_STEP }}>
+    <Row
+      gap="none"
+      justify="end"
+      className={styles.root}
+      style={{ zIndex: BASE_Z_INDEX + layer * LAYER_Z_INDEX_STEP }}
+    >
       <div className={styles.overlay} onClick={onClose} aria-hidden="true" />
-      <aside
+      <Col
+        gap="none"
         className={styles.panel}
         style={width ? { width } : undefined}
         role="dialog"
         aria-modal="true"
       >
-        <div className={styles.header}>
+        <Row gap="md" align="center" justify="spaceBetween" className={styles.header}>
           <div className={styles.title}>
             {typeof title === "string" ? (
               <Text variant="sectionTitle">{title}</Text>
@@ -83,10 +89,10 @@ export const Drawer = ({ open, title, onClose, layer = 0, width, children }: Dra
           <Button variant="ghost" size="sm" onClick={onClose} aria-label="閉じる">
             <Icon name="close" size={16} />
           </Button>
-        </div>
+        </Row>
         <div className={styles.body}>{children}</div>
-      </aside>
-    </div>,
+      </Col>
+    </Row>,
     document.body,
   );
 };

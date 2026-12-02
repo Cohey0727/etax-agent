@@ -19,8 +19,6 @@ const styles = {
     position: "fixed",
     inset: 0,
     zIndex: 70,
-    display: "flex",
-    justifyContent: "flex-end",
   }),
   overlay: style({
     position: "absolute",
@@ -30,8 +28,6 @@ const styles = {
   }),
   panel: style({
     position: "relative",
-    display: "flex",
-    flexDirection: "column",
     width: "min(480px, 94vw)",
     height: "100%",
     background: theme.color.surface,
@@ -39,10 +35,6 @@ const styles = {
     animation: `${slideIn} 0.45s ${theme.animation.spring} both`,
   }),
   header: style({
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: theme.space.md,
     padding: `${theme.space.md} ${theme.space.lg}`,
     borderBottom: `1px solid ${theme.color.lineSoft}`,
     flexShrink: 0,

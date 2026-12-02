@@ -82,18 +82,18 @@ export const AppTemplate = <NavChildKey extends string>({
     if (isNarrow) setSidebarOpen(false);
   };
   return (
-    <div className={styles.root}>
+    <Col gap="none" className={styles.root}>
       <Row gap="none" align="start" className={styles.shell}>
         {isNarrow && sidebarOpen ? (
           <div className={styles.backdrop} onClick={toggleSidebar} aria-hidden="true" />
         ) : null}
         <aside className={clsx(styles.sidebar, !sidebarOpen && styles.sidebarClosed)}>
           {sidebarOpen || isNarrow ? (
-            <div className={styles.sidebarInner}>
+            <Col gap="lg" className={styles.sidebarInner}>
               <Row gap="sm" align="center">
-                <div className={styles.brandMark}>
+                <Row gap="none" align="center" justify="center" className={styles.brandMark}>
                   <Logo variant="icon" size={40} />
-                </div>
+                </Row>
                 <Col gap="none">
                   <Text variant="sectionTitle" className={styles.brandTitle}>
                     eTaxAgent
@@ -182,13 +182,13 @@ export const AppTemplate = <NavChildKey extends string>({
                   </Text>
                 </Col>
               </div>
-            </div>
+            </Col>
           ) : (
-            <div className={styles.railInner}>
-              <div className={styles.brandMark}>
+            <Col gap="lg" align="center" className={styles.railInner}>
+              <Row gap="none" align="center" justify="center" className={styles.brandMark}>
                 <Logo variant="icon" size={40} />
-              </div>
-              <div className={styles.railNav}>
+              </Row>
+              <Col gap="sm" align="center">
                 {navViews.map((view) => (
                   <Button
                     key={view.id}
@@ -202,8 +202,8 @@ export const AppTemplate = <NavChildKey extends string>({
                     <Icon name={view.icon} size={19} />
                   </Button>
                 ))}
-              </div>
-            </div>
+              </Col>
+            </Col>
           )}
         </aside>
         <main className={styles.main}>
@@ -225,7 +225,7 @@ export const AppTemplate = <NavChildKey extends string>({
           className={clsx(styles.agentPanel, agentPanelOpen && styles.agentPanelOpen)}
           aria-hidden={!agentPanelOpen}
         >
-          <div className={styles.panelInner}>
+          <Col gap="sm" className={styles.panelInner}>
             <Row gap="md" align="center" justify="spaceBetween">
               <Row gap="sm" align="center">
                 <Text variant="sectionTitle">エージェント</Text>
@@ -240,8 +240,10 @@ export const AppTemplate = <NavChildKey extends string>({
                 <Icon name="close" size={16} />
               </Button>
             </Row>
-            <div className={styles.panelBody}>{agentPanel}</div>
-          </div>
+            <Col gap="none" className={styles.panelBody}>
+              {agentPanel}
+            </Col>
+          </Col>
         </aside>
       </Row>
       <footer className={styles.actionBar}>
@@ -268,6 +270,6 @@ export const AppTemplate = <NavChildKey extends string>({
           </Button>
         </Row>
       </footer>
-    </div>
+    </Col>
   );
 };
