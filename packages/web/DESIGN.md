@@ -16,7 +16,7 @@
 | `color` | 意味で命名した色（地 `bg`、面 `surface`、文字 `text`/`textSubtle`/`muted`、アクセント `accent` 系、増減 `positive`/`negative`、警告・エラー、バー3色） | 色リテラルを直書きしない。彩色は意味のある場所だけ |
 | `space` | 余白の段階（xs 4 / sm 8 / md 16 / lg 24 / xl 32 / xxl 48） | コンポーネント間・内部の間隔はこの段階から選ぶ |
 | `borderRadius` | sm 10 / md 14 / lg 20 / pill | 角丸はこの4種だけ |
-| `fontSizes` | xs 12 〜 xxl 26 | 文字サイズは `Text` のバリアント経由を基本にする |
+| `fontSizes` | xs 13 〜 xxl 30 | 文字サイズは `Text` のバリアント経由を基本にする |
 | `fontWeight` | regular / medium / semibold / bold | 数値を直書きしない |
 | `lineHeight` / `letterSpacing` | tight / snug / normal、tight / snug / wide | `Text` のバリアントに集約 |
 | `shadow` | card / cardHover / button | 影はこの3種だけ。新規の影は作らない |

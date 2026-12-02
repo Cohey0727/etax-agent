@@ -164,7 +164,7 @@ const styles = {
   }),
   fieldLabel: style({
     display: "block",
-    fontSize: "12px",
+    fontSize: "13px",
     color: theme.color.muted,
     marginBottom: "4px",
   }),
@@ -178,7 +178,7 @@ const styles = {
     display: "flex",
     alignItems: "center",
     gap: "6px",
-    fontSize: "12px",
+    fontSize: "13px",
     color: theme.color.muted,
     whiteSpace: "nowrap",
     cursor: "pointer",

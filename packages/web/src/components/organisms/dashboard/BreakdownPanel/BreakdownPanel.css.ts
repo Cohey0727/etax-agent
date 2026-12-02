@@ -45,12 +45,12 @@ const styles = {
   sliceOther: style({ ...sliceBase, stroke: OTHER_COLOR }),
   centerLabel: style({
     fill: theme.color.muted,
-    fontSize: "10px",
+    fontSize: "11px",
     textAnchor: "middle",
   }),
   centerValue: style({
     fill: theme.color.text,
-    fontSize: "13px",
+    fontSize: "14px",
     fontWeight: theme.fontWeight.semibold,
     textAnchor: "middle",
   }),

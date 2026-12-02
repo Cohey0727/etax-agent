@@ -28,12 +28,12 @@ const styles = {
   }),
   valueLabel: style({
     fill: theme.color.muted,
-    fontSize: "10px",
+    fontSize: "12px",
     textAnchor: "middle",
   }),
   yearLabel: style({
     fill: theme.color.text,
-    fontSize: "11px",
+    fontSize: "12px",
     fontWeight: theme.fontWeight.semibold,
     textAnchor: "middle",
   }),

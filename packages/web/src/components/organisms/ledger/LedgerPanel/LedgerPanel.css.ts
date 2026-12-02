@@ -207,7 +207,7 @@ const styles = {
     background: "transparent",
     color: "inherit",
     fontFamily: "inherit",
-    fontSize: "14px",
+    fontSize: theme.fontSizes.base,
     textAlign: "left",
     cursor: "pointer",
     selectors: {

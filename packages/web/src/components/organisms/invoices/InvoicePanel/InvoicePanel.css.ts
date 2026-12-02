@@ -47,7 +47,7 @@ const styles = {
   }),
   fieldLabel: style({
     display: "block",
-    fontSize: "12px",
+    fontSize: "14px",
     color: theme.color.muted,
     marginBottom: "4px",
   }),
@@ -55,7 +55,7 @@ const styles = {
     display: "flex",
     alignItems: "center",
     gap: "6px",
-    fontSize: "13px",
+    fontSize: "14px",
     whiteSpace: "nowrap",
     cursor: "pointer",
   }),
@@ -68,7 +68,7 @@ const styles = {
   }),
   lineAmount: style({
     textAlign: "right",
-    fontSize: "13px",
+    fontSize: "14px",
     paddingBottom: "8px",
     whiteSpace: "nowrap",
   }),
