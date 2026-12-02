@@ -40,17 +40,15 @@ const styles = {
     gap: theme.space.xs,
     flexShrink: 0,
   }),
+  // 色・文字は共通 Badge が持ち、ここはアイコン・名前・外すボタンと並べる配置と
+  // チャット用の角丸（sm）だけを持つ。
   attachmentChip: style({
     display: "inline-flex",
     alignItems: "center",
     gap: theme.space.xs,
-    background: theme.color.accentSoft,
-    color: theme.color.accentText,
     borderRadius: theme.borderRadius.sm,
     padding: "2px 4px 2px 8px",
-    fontSize: theme.fontSizes.xs,
     lineHeight: 1.6,
-    whiteSpace: "nowrap",
     maxWidth: "100%",
   }),
   attachmentName: style({

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Icon, Text } from "@components/atoms";
+import { Badge, Icon, Text } from "@components/atoms";
 import styles from "./MultiSelectFilter.css";
 
 export interface MultiSelectOption {
@@ -40,7 +40,7 @@ export const MultiSelectFilter = ({
     <div className={styles.wrap}>
       <div className={styles.selectedRow}>
         {values.map((value) => (
-          <span key={value} className={styles.valueChip}>
+          <Badge key={value} className={styles.valueChip}>
             {labelOf(value)}
             <button
               type="button"
@@ -50,7 +50,7 @@ export const MultiSelectFilter = ({
             >
               <Icon name="close" size={10} />
             </button>
-          </span>
+          </Badge>
         ))}
         <button
           type="button"

@@ -12,17 +12,12 @@ const styles = {
     flexWrap: "wrap",
     gap: theme.space.xs,
   }),
+  // 色・角丸・文字は共通 Badge が持ち、ここは外すボタンと並べる配置だけを持つ。
   valueChip: style({
     display: "inline-flex",
     alignItems: "center",
     gap: "2px",
-    whiteSpace: "nowrap",
-    flexShrink: 0,
-    background: theme.color.accentSoft,
-    color: theme.color.accentText,
-    borderRadius: theme.borderRadius.pill,
     padding: "2px 4px 2px 10px",
-    fontSize: theme.fontSizes.xs,
     fontWeight: theme.fontWeight.medium,
     lineHeight: 1.6,
   }),
