@@ -87,7 +87,7 @@ export const McpConnectionPanel = () => {
         ) : (
           <>
             <Col gap="sm">
-              <Text variant="statLabel">エンドポイント</Text>
+              <Text variant="body" className={styles.fieldLabel}>エンドポイント</Text>
               <div className={styles.fieldWrap}>
                 <Input
                   value={endpoint}
@@ -109,7 +109,7 @@ export const McpConnectionPanel = () => {
               </Text>
             </Col>
             <Col gap="sm">
-              <Text variant="statLabel">接続手順</Text>
+              <Text variant="body" className={styles.fieldLabel}>接続手順</Text>
               <Text variant="body">1. このページの「APIキー」でキーを発行し、控えます。</Text>
               <Text variant="body">
                 2. 使うクライアントの設定に、下のスニペットを貼り付け、YOUR_API_KEY
@@ -134,7 +134,7 @@ export const McpConnectionPanel = () => {
               <Text variant="body">{client.hint}</Text>
             </Col>
             <Col gap="sm">
-              <Text variant="statLabel">利用できるツール（全{info.tool_count}件）</Text>
+              <Text variant="body" className={styles.fieldLabel}>利用できるツール（全{info.tool_count}件）</Text>
               <div className={styles.toolList}>
                 <Table>
                   <thead>

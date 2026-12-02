@@ -145,7 +145,7 @@ export const ApiKeysPanel = () => {
         {/* 発行した平文キーは二度と取得できないので、一覧の読み直しに失敗しても出し続ける。 */}
         {createdKey ? (
           <Col gap="sm">
-            <Text variant="statLabel">発行したキー（この画面を離れると二度と表示されません）</Text>
+            <Text variant="body" className={styles.fieldLabel}>発行したキー（この画面を離れると二度と表示されません）</Text>
             <div className={styles.fieldWrap}>
               <Input
                 value={createdKey.key}

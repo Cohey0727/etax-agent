@@ -79,7 +79,7 @@ export const AgentConnectPanel = ({ onNavigate }: AgentConnectPanelProps) => {
           </Text>
         </Col>
         <Col gap="sm">
-          <Text variant="statLabel">接続手順</Text>
+          <Text variant="body" className={styles.fieldLabel}>接続手順</Text>
           <Text variant="body">1. MCP設定画面で APIキーを発行し、控えます。</Text>
           <Text variant="body">
             2. 使うクライアントの設定に、下のスニペットを貼り付け、YOUR_API_KEY
@@ -95,7 +95,7 @@ export const AgentConnectPanel = ({ onNavigate }: AgentConnectPanelProps) => {
           ) : null}
         </Col>
         <Col gap="sm">
-          <Text variant="statLabel">エンドポイント</Text>
+          <Text variant="body" className={styles.fieldLabel}>エンドポイント</Text>
           <div className={styles.fieldWrap}>
             <Input
               value={endpoint}
@@ -117,7 +117,7 @@ export const AgentConnectPanel = ({ onNavigate }: AgentConnectPanelProps) => {
           </Text>
         </Col>
         <Col gap="sm">
-          <Text variant="statLabel">クライアント別の設定</Text>
+          <Text variant="body" className={styles.fieldLabel}>クライアント別の設定</Text>
           <Tabs items={mcpClientGuides} activeId={clientId} onChange={setClientId} />
           <pre className={styles.codeBlock}>{snippet}</pre>
           <Row gap="sm" align="center">

@@ -22,6 +22,7 @@ const styles = {
   endpointInput: style({
     width: "100%",
     paddingRight: "44px",
+    fontSize: theme.fontSizes.base,
   }),
   fieldCopyButton: style({
     position: "absolute",
@@ -39,6 +40,11 @@ const styles = {
     selectors: {
       "&:hover": { color: theme.color.text },
     },
+  }),
+
+  // 項目ラベル。本文サイズで太字にし、小さな補助ラベルにはしない。
+  fieldLabel: style({
+    fontWeight: theme.fontWeight.semibold,
   }),
 };
 
