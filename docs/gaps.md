@@ -213,13 +213,14 @@
 
 ### G15. 300 行を超えるコンポーネントが 3 件ある
 
-- 状態： `pages/AppPage/AppPage.tsx`（328 行）、
-  `organisms/receipt/ReceiptLibraryPanel/ReceiptLibraryPanel.tsx`
-  （321 行）、`organisms/filing/TaxpayerPanel/TaxpayerPanel.tsx`
-  （305 行）。FE 規約の「300 行を超えるコンポーネントは禁止」
-  への未達で、機械化（max-lines）も未導入。
-- 解消条件： 各コンポーネントを分割して 300 行以下にし、
-  max-lines の機械化とあわせて再発を防ぐ。
+- 状態： 解消（2026-12-02）。AppPage はフック 3 件
+  （useInitialApiKeySetup / useDeductionsSnapshot / useUrlRouting）を
+  分離して 294 行、ReceiptLibraryPanel はヘルパー分離と
+  FilterDraft の数値化（amountMin / amountMax を number | null へ、
+  FE 規約 §2-4 の「数値は常に number」にも適合）で 275 行、
+  TaxpayerPanel は貸借チェックの分離で 291 行。いずれも 300 行以内。
+  機械化（max-lines）は G18 とは別に ESLint 導入で担保する
+  （機械化の記録を参照）。
 
 ### G16. Dockerfile の Bun バージョンが 1.4.4 のまま（解消済み）
 
@@ -251,3 +252,38 @@
   - 実行環境は Bun のみで、Node 向け SDK は決済経路に
     未検証の依存面を増やす。
   この項目は閉じる。将来、利用 API が増えたら再判断する。
+
+### G18. FE の flex 直書きの残件（段階導入中）
+
+- 状態： 段階導入中（2026-12-02 時点で 80 件 → 51 件、Row / Col
+  自身を除く）。共通部品（AppTemplate / Modal / Drawer /
+  McpSetupOverlay）と主要パネル（設定・ダッシュボード・チャット・
+  台帳の一部）は Row / Col 化済み。手書きチップは Badge 化済み
+  （MultiSelectFilter の選択中チップ、AgentChatPanel の添付チップ。
+  LedgerPanel の FilterChip は入力コントロールを含む複合部品で
+  Badge（span）化すると固定高レイアウトが崩れるため対象外）。
+- 残件の内訳と理由：
+  - fieldLabel 型 10 件（申告系パネル各 1 件）： flex アイテム
+    （flex: 0 0 210px）自身の内部中央寄せで、兄弟レイアウトではない。
+    使用箇所 31 箇所の div を Row に置換する一括変更として残す。
+  - itemLabel 型 3 件（FilingStatusToggle / FilingStatusPanel /
+    SetupChecklistPanel）： Text（span）内のアイコン＋ラベルの
+    微小レイアウトで、span の中に div を入れられない。
+  - アイコン中央寄せ・ボタン内部 12 件（Button 2、
+    PasswordField / FormField のアイコンホルダー、AuthSentNotice、
+    WorkflowSteps、LoginBrandPanel、FixedAssetPanel、
+    LedgerPanel の chipRemove 等）： 単一アイコンの中央寄せか
+    button 要素内部で、Row / Col の div を子にできない箇所を含む。
+  - gap が xs（4px）の折返しリスト 3 件（AgentChatPanel の
+    attachmentList / bubbleAttachments、LedgerPanel の
+    filterBare）： Row / Col の gap トークンに xs が無く、
+    変換すると間隔が 8px に変わる。トークン拡張の判断待ち。
+  - DashboardSkeleton 7 件： 実レイアウトのピクセル再現が目的の
+    スケルトンで、Row / Col の 640px 折返し等の振る舞いが混入
+    すると再現が崩れるため保留。
+  - その他： CashFlowPanel のグラフ内部 2 件（flex-end の棒
+    グラフ）、LoginPage の root 1 件（900px で方向切替）、
+    LoginFormPanel の root 1 件（section 要素）、InvoicePanel の
+    checkLabel・MultiSelectFilter の optionRow（label 要素）、
+    LedgerPanel の検索アイコン配置・menuItem、AgentChatPanel の
+    残り（chatLog 等のスクロール領域）。
