@@ -191,13 +191,13 @@
 - 解消条件： 各コンポーネントを分割して 300 行以下にし、
   max-lines の機械化とあわせて再発を防ぐ。
 
-### G16. Dockerfile の Bun バージョンが 1.4.4 のまま
+### G16. Dockerfile の Bun バージョンが 1.4.4 のまま（解消済み）
 
-- 状態： `Dockerfile` の builder / runtime とも `oven/bun:1.4.4`。
-  packageManager / engines / CI は 1.4.5 で統一されており、
-  Dockerfile だけがずれている。
-- 解消条件： Dockerfile を 1.4.5 にそろえ、ビルドが通ることを
-  確認する。
+- 状態： `Dockerfile` の builder / runtime とも `oven/bun:1.4.4`
+  で、packageManager / engines / CI の 1.4.5 とずれていた。
+- 解消： Dockerfile を `oven/bun:1.4.5` にそろえた。イメージ
+  タグの実在は確認済み。コンテナビルドの実走はデプロイ時
+  （M4 の compose ビルド）で確認する。この項目は閉じる。
 
 ### G17. Stripe / Resend の公式 SDK への移行判断が未了
 

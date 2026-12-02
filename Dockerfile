@@ -3,7 +3,7 @@
 # ランタイムは Bun が本体。XTX 生成時の公式XSD常時検証もプロセス内の
 # WebAssembly エンジンで行うため、追加のランタイムは入れない。
 # ベースイメージはバージョン固定（mutable な latest は使わない）。
-FROM oven/bun:1.4.4 AS builder
+FROM oven/bun:1.4.5 AS builder
 
 WORKDIR /app
 
@@ -21,7 +21,7 @@ RUN cd packages/web && bun run build
 
 # 実行ステージ。ビルド成果物と実行に要るものだけを持ち込み、
 # 画面ソース・devDependencies 等はイメージに含めない。root では動かさない。
-FROM oven/bun:1.4.4 AS runtime
+FROM oven/bun:1.4.5 AS runtime
 
 WORKDIR /app
 # 実行用依存だけを入れ直す（devDependencies は持ち込まない）。
