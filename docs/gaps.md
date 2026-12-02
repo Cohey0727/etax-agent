@@ -14,8 +14,20 @@
   スキーマが REST の `createRoute` / Zod スキーマと独立に管理され、
   ツール名の体系も `operationId` と異なる。
 - 現在の担保： 契約テスト（`packages/server/test/mcpCoverage.test.ts`
-  等）が OpenAPI の全オペレーションと MCP ツール一覧の対応を
-  検証し、手作業の 1:1 維持を確認している。
+  等）は OpenAPI のオペレーション総数の固定と、一部ツールの
+  含有・振る舞いを検証している。全 operationId とツール名の
+  集合比較や入力スキーマの同一性までは検証していない
+  （2026-12-02 の規約レビューで担保範囲の記述を実態に訂正）。
+- 対応は厳密な 1:1 ではない。内訳（2026-12-02 実測）：
+  - MCP のみ（対応する operationId がない）： `get_transaction`、
+    `list_account_master`、`monthly_breakdown`、
+    `search_tax_knowledge`、`get_billing_plan` の 5 件。
+  - 統合： classify 設定の 4 オペレーションを 2 ツールに統合
+    （`services/mcp/mcpMetaTools.ts`）。
+  - 非等価対応： `presignUploadFile` ↔ `upload_receipt` は
+    署名付き URL 発行と実体アップロードでフローが異なる。
+  - MCP なしの operationId： `getMcpInfo`（MCP 自体の案内であり
+    除外が妥当）。
 - 解消条件： OpenAPI 定義から MCP ツールを自動生成する仕組みを
   導入し、手書き定義を置き換える（専用の変更で行う）。
 
@@ -36,6 +48,8 @@
     アップロードであり、署名付き URL の受け口。
   - `/mcp`（`routes/mcp.ts`）：JSON-RPC プロトコル自体の受け口
     （ツール定義の正は G1 の解消後は OpenAPI になる）。
+  - `GET /openapi.json`（`src/index.ts`）：OpenAPI 定義そのものの
+    公開であり、JSON の契約としては表現しない。
 - 扱い： 上記は明示的な除外として記録する。新規の素ルートは
   原則追加しない。
 
@@ -57,7 +71,12 @@
 ### G6. bun fmt の全量整形が未実施
 
 - 状態： format check は gate で警告扱い。`bun fmt --check` の
-  対象は 348 ファイル（2026-12-02 実測）。
+  対象は 913 ファイル（2026-12-02 再実測。数え方の定義：
+  リポジトリ内の `.ts` / `.tsx` / `.js` ファイルから
+  `node_modules`・`dist`・`.prettierignore` で除外される
+  `packages/native` と `bun.lock` を除いたもの。`.json` を
+  含めると 928 ファイル）。従前の「348 ファイル」は
+  実測と乖離していたため訂正した。
 - 補足： フォーマッタは `bun fmt` に移行済み。Prettier 本体の
   依存は外し、整形設定（`package.json` の `prettier` キーと
   `.prettierignore`）は `bun fmt` が読む形で残している。
@@ -95,6 +114,8 @@
 | `scripts/provision-garage.sh`                 | 既存のシェルスクリプト。TypeScript 化は今後の変更で行う                                                                                                                                                                             |
 | `packages/web/public/sw.js`                   | Service Worker の静的アセット（素の JavaScript）。配信形態上そのまま置いている                                                                                                                                                      |
 | `packages/native` / `packages/native-android` | 別ツールチェーン（React Native / Kotlin・Gradle）。native は撤去予定                                                                                                                                                                |
+| Stripe は公式 SDK でなく生 fetch（`gateways/stripeGateway.ts`） | 決済まわりの利用範囲が Checkout セッション作成・署名検証などに限られ、fetch で完結しているための意図的な逸脱。公式 SDK への移行可否は G17 で判断する |
+| Resend は公式 SDK でなく生 fetch（`gateways/mailGateway.ts`） | メール送信 1 エンドポイントのみの利用で、fetch で完結しているための意図的な逸脱。公式 SDK への移行可否は G17 で判断する |
 
 ## テスト・CI
 
@@ -125,3 +146,63 @@
 - 状態： 製品側のテスト（契約テスト・計算テスト）はあるが、
   「エージェントがタスクを正しく完了したか」を採点する
   ゴールデンタスク集は未整備。
+
+## 2026-12-02 規約レビューで新規起票した項目
+
+### G12. Python ランタイム依存（解消済み）
+
+- 状態： XTX の XSD 検証が `packages/shared/assets/validate-xtx-xsd.py`
+  （python3 + lxml）を本番経路で常時 spawn しており、ツールチェーン
+  統一（Bun + TypeScript のみ）への台帳外の例外になっていた。
+- 解消： 検証エンジンを libxml2-wasm（プロセス内・同期的）へ置換し、
+  スクリプトと Dockerfile の python 導入を削除した。削除前に
+  成功・失敗のコーパスで Python 版と判定が全件一致することを
+  実証済み。この項目は閉じる。
+
+### G13. operationId のない createRoute がある
+
+- 状態： createRoute 104 件のうち 20 件に operationId がない
+  （認証 17 件： authAccount 4・authApiKeys 4・authTotp 4・
+  authMagicLink 2・authAnonymous 1・authConfig 1・authVerifyEmail 1、
+  課金 3 件： getBillingPlan・createBillingCheckout・stripeWebhook）。
+  これらは MCP ツール名の機械的導出の対象外になる。
+- 解消条件： 全 createRoute に operationId を付け、MCP で提供
+  しないものは本台帳に除外リストとして明記する。
+
+### G14. 敵対的 sweep の未被覆の計算エントリがある
+
+- 状態： 本則消費税 `computeConsumptionReturn`、簡易課税
+  `computeSimplifiedConsumptionReturn` / `deemedRate`、所得税申告
+  `computeIncomeTaxFiling`、請求書計算 `computeInvoiceTotals`、
+  taxcalc 中核群などに敵対的入力の sweep がない。簡易課税は
+  型外の課税区分で `deemedRate` が `undefined` になり NaN 化
+  しうる構造を含む。
+- 解消条件： 計算エントリごとに sweep を追加し、黙って誤った
+  結果を返さず説明可能なエラーになることを検証する。不正入力で
+  NaN 化する箇所は実装側の防御（例外化）とセットで直す。
+
+### G15. 300 行を超えるコンポーネントが 3 件ある
+
+- 状態： `pages/AppPage/AppPage.tsx`（328 行）、
+  `organisms/receipt/ReceiptLibraryPanel/ReceiptLibraryPanel.tsx`
+  （321 行）、`organisms/filing/TaxpayerPanel/TaxpayerPanel.tsx`
+  （305 行）。FE 規約の「300 行を超えるコンポーネントは禁止」
+  への未達で、機械化（max-lines）も未導入。
+- 解消条件： 各コンポーネントを分割して 300 行以下にし、
+  max-lines の機械化とあわせて再発を防ぐ。
+
+### G16. Dockerfile の Bun バージョンが 1.4.4 のまま
+
+- 状態： `Dockerfile` の builder / runtime とも `oven/bun:1.4.4`。
+  packageManager / engines / CI は 1.4.5 で統一されており、
+  Dockerfile だけがずれている。
+- 解消条件： Dockerfile を 1.4.5 にそろえ、ビルドが通ることを
+  確認する。
+
+### G17. Stripe / Resend の公式 SDK への移行判断が未了
+
+- 状態： 両 gateway とも公式 SDK を使わず生 fetch で実装して
+  いる（例外表に記録済み）。移行するか、理由を付して現行を
+  正とするかの判断が未了。
+- 解消条件： 既存テストで安全に検証できる範囲を見極めて移行
+  するか、移行しない理由を本項目に明記して閉じる。
