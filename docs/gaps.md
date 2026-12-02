@@ -63,13 +63,21 @@
 - 状態： 公開は `GET /openapi.json` のみ。Swagger UI 等の
   閲覧 UI は未搭載。
 
-### G5. MCP の権限境界が「起動時スコープ必須」になっていない
+### G5. MCP の権限境界（読み書き分離は実装済み、残りは年度の固定と画面の選択 UI）
 
-- 状態： MCP は API キー認証とテナント分離を API と共有して
-  いるが、接続開始時に操作範囲（対象・読み書き）を必須指定
-  させる設計にはなっていない。読み取り専用スコープの分離もない。
-- 解消条件： `docs/architecture.md` の「MCP の権限境界」に
-  沿ったスコープ指定を必須化する。
+- 実装済み（2026-12-02）： API キーが MCP スコープ（read /
+  write）を持つ。発行時に必ず指定し（未指定は write）、read の
+  キーでは書き込みツールを一覧にも出さず実行も拒否する。
+  スコープ導入前のキー（scope が null）は範囲未指定として
+  一切の操作を許可しない。ツールの読み書き分類は
+  `services/mcp/mcpAccess.ts` に全件明示し、契約テスト
+  （`test/mcpScope.test.ts`）で漏れを検出する。テナント分離は
+  従来どおり API と共有（対象の事業者＝キーの所有者）。
+- 残り： 対象年度をキーに固定する指定は未実装（年度はツール
+  引数ごとに指定する現行方式）。設定画面でスコープを選ぶ UI も
+  未実装（発行 API では指定可能）。
+- 解消条件： 年度の固定が要るかを含め、残りの扱いを判断して
+  本項目を閉じる。
 
 ## 機械化の段階導入
 
@@ -119,8 +127,8 @@
 | `scripts/provision-garage.sh`                 | 既存のシェルスクリプト。TypeScript 化は今後の変更で行う                                                                                                                                                                             |
 | `packages/web/public/sw.js`                   | Service Worker の静的アセット（素の JavaScript）。配信形態上そのまま置いている                                                                                                                                                      |
 | `packages/native` / `packages/native-android` | 別ツールチェーン（React Native / Kotlin・Gradle）。native は撤去予定                                                                                                                                                                |
-| Stripe は公式 SDK でなく生 fetch（`gateways/stripeGateway.ts`） | 決済まわりの利用範囲が Checkout セッション作成・署名検証などに限られ、fetch で完結しているための意図的な逸脱。公式 SDK への移行可否は G17 で判断する |
-| Resend は公式 SDK でなく生 fetch（`gateways/mailGateway.ts`） | メール送信 1 エンドポイントのみの利用で、fetch で完結しているための意図的な逸脱。公式 SDK への移行可否は G17 で判断する |
+| Stripe は公式 SDK でなく生 fetch（`gateways/stripeGateway.ts`） | 決済まわりの利用範囲が Checkout セッション作成・署名検証などに限られ、fetch で完結しているための意図的な逸脱。G17 で移行しない判断を確定した |
+| Resend は公式 SDK でなく生 fetch（`gateways/mailGateway.ts`） | メール送信 1 エンドポイントのみの利用で、fetch で完結しているための意図的な逸脱。G17 で移行しない判断を確定した |
 
 ## テスト・CI
 
