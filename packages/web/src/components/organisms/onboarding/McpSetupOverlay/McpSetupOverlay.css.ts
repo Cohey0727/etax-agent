@@ -8,26 +8,28 @@ const fadeIn = keyframes({
 });
 
 const styles = {
-  // 画面全体を覆う固定レイヤー。パネルを中央に置く。
+  // 画面全体を覆う固定レイヤー。フルモーダルとして全面に広げる。
   root: style({
     position: "fixed",
     inset: 0,
     zIndex: 90,
-    padding: theme.space.md,
     animation: `${fadeIn} 0.3s ease both`,
   }),
+  // スモーキーな背面。濃紺の煙幕にブラーを重ね、背後の画面を沈ませる。
   backdrop: style({
     position: "absolute",
     inset: 0,
-    background: "rgba(15, 13, 40, 0.45)",
+    background: "linear-gradient(160deg, rgba(34, 26, 99, 0.62), rgba(13, 12, 26, 0.78))",
+    backdropFilter: "blur(10px) saturate(130%)",
   }),
+  // グラスモーフィズムのパネル。半透明の面に強いブラーをかけ、
+  // スモーキーな背面を透かして奥行きを出す。本文は中央のカラムに寄せる。
   panel: style({
     position: "relative",
-    width: "min(720px, 94vw)",
-    maxHeight: "92vh",
-    background: theme.color.surface,
-    borderRadius: theme.borderRadius.lg,
-    boxShadow: theme.shadow.cardHover,
+    width: "100%",
+    height: "100dvh",
+    background: `linear-gradient(155deg, color-mix(in srgb, ${theme.color.surface} 76%, transparent), color-mix(in srgb, ${theme.color.surface} 54%, transparent))`,
+    backdropFilter: "blur(26px) saturate(160%)",
   }),
   header: style({
     padding: `${theme.space.sm} ${theme.space.md}`,
@@ -35,6 +37,10 @@ const styles = {
   }),
   body: style({
     overflowY: "auto",
+    flex: "1 1 auto",
+    minHeight: 0,
+    width: "min(720px, 100%)",
+    margin: "0 auto",
     padding: `0 ${theme.space.lg} ${theme.space.lg}`,
   }),
   // スライドの切り替えは控えめなフェードで表す。
@@ -44,7 +50,8 @@ const styles = {
   codeBlock: style({
     margin: 0,
     padding: theme.space.md,
-    background: theme.color.bg,
+    background: `color-mix(in srgb, ${theme.color.bg} 62%, transparent)`,
+    border: `1px solid color-mix(in srgb, ${theme.color.border} 70%, transparent)`,
     borderRadius: 0,
     fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
     fontSize: theme.fontSizes.sm,
@@ -58,7 +65,7 @@ const styles = {
   }),
   footer: style({
     padding: `${theme.space.md} ${theme.space.lg}`,
-    borderTop: `1px solid ${theme.color.lineSoft}`,
+    borderTop: `1px solid color-mix(in srgb, ${theme.color.lineSoft} 70%, transparent)`,
     flexShrink: 0,
   }),
   dot: style({
