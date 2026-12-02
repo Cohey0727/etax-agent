@@ -13,15 +13,20 @@
   （13 ファイル）で手書き定義されている。ツール名・説明・入力
   スキーマが REST の `createRoute` / Zod スキーマと独立に管理され、
   ツール名の体系も `operationId` と異なる。
-- 現在の担保： 契約テスト（`packages/server/test/mcpCoverage.test.ts`
-  等）は OpenAPI のオペレーション総数の固定と、一部ツールの
-  含有・振る舞いを検証している。全 operationId とツール名の
-  集合比較や入力スキーマの同一性までは検証していない
-  （2026-12-02 の規約レビューで担保範囲の記述を実態に訂正）。
+- 現在の担保： 契約テスト（`packages/server/test/mcpContract.test.ts`）
+  が、全 operationId とツール名の集合対応（対応表・除外リスト・
+  MCP のみリストをテスト内に明示）と、対応ペアの入力項目の
+  対応（名前変換と明示した別名・例外リストの範囲での一致、
+  REST 側の必須入力の存在）を検証している。加えて
+  `mcpCoverage.test.ts` 等が一部ツールの振る舞いを検証する。
+  入力スキーマの同一性は、OpenAPI が宣言する範囲（パス・
+  クエリ・ボディのプロパティ名）までの検証であり、ボディを
+  createRoute に宣言していないルートの引数はツール側の
+  例外リストとして固定している。
 - 対応は厳密な 1:1 ではない。内訳（2026-12-02 実測）：
   - MCP のみ（対応する operationId がない）： `get_transaction`、
     `list_account_master`、`monthly_breakdown`、
-    `search_tax_knowledge`、`get_billing_plan` の 5 件。
+    `search_tax_knowledge` の 4 件。
   - 統合： classify 設定の 4 オペレーションを 2 ツールに統合
     （`services/mcp/mcpMetaTools.ts`）。
   - 非等価対応： `presignUploadFile` ↔ `upload_receipt` は
