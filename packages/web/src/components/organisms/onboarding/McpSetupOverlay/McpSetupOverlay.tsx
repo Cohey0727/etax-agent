@@ -119,11 +119,6 @@ export const McpSetupOverlay = ({ apiKey, onClose }: McpSetupOverlayProps) => {
         aria-modal="true"
         aria-label="MCPセットアップ"
       >
-        <Row gap="none" align="center" justify="end" className={styles.header}>
-          <Button variant="ghost" size="sm" onClick={onClose} aria-label="閉じる">
-            <Icon name="close" size={16} />
-          </Button>
-        </Row>
         <div className={styles.body}>
           <div key={slide} className={direction >= 0 ? styles.slideNext : styles.slidePrev}>
             {isSetupSlide ? (
@@ -156,16 +151,18 @@ export const McpSetupOverlay = ({ apiKey, onClose }: McpSetupOverlayProps) => {
                   <Text variant="statLabel" className={styles.onGlassSubtle}>
                     {formatLabel.heading}
                   </Text>
-                  <pre className={styles.codeBlock}>{onboardingText}</pre>
-                  <Row gap="sm" align="center">
+                  <div className={styles.promptWrap}>
+                    <pre className={styles.codeBlock}>{onboardingText}</pre>
                     <Button
                       variant="ghost"
                       size="sm"
+                      className={styles.copyIconButton}
                       onClick={() => void handleCopy(onboardingText, "設定内容をコピーしました")}
+                      aria-label={formatLabel.copy}
                     >
-                      {formatLabel.copy}
+                      <Icon name="copy" size={16} />
                     </Button>
-                  </Row>
+                  </div>
                   <Text variant="caption" className={styles.onGlassSubtle}>
                     {client.hint}
                   </Text>
@@ -252,29 +249,29 @@ export const McpSetupOverlay = ({ apiKey, onClose }: McpSetupOverlayProps) => {
             )}
           </div>
         </div>
-        <button
-          type="button"
-          className={styles.railPrev}
-          onClick={() => goTo(slide - 1)}
-          disabled={slide === 0}
-          aria-label="前のページ"
-        >
-          <span className={styles.chevronPrev}>
-            <Icon name="chevronDown" size={22} />
-          </span>
-        </button>
-        <button
-          type="button"
-          className={styles.railNext}
-          onClick={() => goTo(slide + 1)}
-          disabled={isSetupSlide}
-          aria-label="次のページ"
-        >
-          <span className={styles.chevronNext}>
-            <Icon name="chevronDown" size={22} />
-          </span>
-        </button>
       </Col>
+      <button
+        type="button"
+        className={styles.railPrev}
+        onClick={() => goTo(slide - 1)}
+        disabled={slide === 0}
+        aria-label="前のページ"
+      >
+        <span className={styles.chevronPrev}>
+          <Icon name="chevronDown" size={22} />
+        </span>
+      </button>
+      <button
+        type="button"
+        className={styles.railNext}
+        onClick={() => goTo(slide + 1)}
+        disabled={isSetupSlide}
+        aria-label="次のページ"
+      >
+        <span className={styles.chevronNext}>
+          <Icon name="chevronDown" size={22} />
+        </span>
+      </button>
     </Row>,
     document.body,
   );
