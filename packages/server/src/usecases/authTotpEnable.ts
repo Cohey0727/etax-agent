@@ -12,6 +12,7 @@ import { readTotpCode, requireTotpUser } from "./authTotpSupport";
 export const totpEnableRoute = createRoute({
   method: "post",
   path: "/api/auth/totp/enable",
+  operationId: "authTotpEnable",
   request: {
     body: { content: { "application/json": { schema: TotpCodeRequestSchema } }, required: true },
   },

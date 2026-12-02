@@ -26,6 +26,7 @@ function parseExpiresAt(input: string | null | undefined): Date | null {
 export const createApiKeyRoute = createRoute({
   method: "post",
   path: "/api/auth/api-keys",
+  operationId: "authCreateApiKey",
   request: {
     body: {
       content: { "application/json": { schema: CreateApiKeyRequestSchema } },

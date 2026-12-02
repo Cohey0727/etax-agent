@@ -18,6 +18,7 @@ import {
 export const createBillingCheckoutRoute = createRoute({
   method: "post",
   path: "/api/billing/checkout",
+  operationId: "createBillingCheckout",
   request: {
     body: {
       content: { "application/json": { schema: CreateCheckoutRequestSchema } },

@@ -18,6 +18,7 @@ import {
 export const stripeWebhookRoute = createRoute({
   method: "post",
   path: "/api/billing/webhook",
+  operationId: "stripeWebhook",
   responses: {
     200: {
       content: { "application/json": { schema: z.object({ received: z.boolean() }) } },

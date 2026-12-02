@@ -25,6 +25,7 @@ import { issueSession, requireAuthDb } from "./authSession";
 export const registerRoute = createRoute({
   method: "post",
   path: "/api/auth/register",
+  operationId: "authRegister",
   request: {
     body: { content: { "application/json": { schema: RegisterRequestSchema } }, required: true },
   },

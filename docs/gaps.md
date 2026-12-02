@@ -159,15 +159,27 @@
   成功・失敗のコーパスで Python 版と判定が全件一致することを
   実証済み。この項目は閉じる。
 
-### G13. operationId のない createRoute がある
+### G13. operationId のない createRoute がある（解消済み）
 
-- 状態： createRoute 104 件のうち 20 件に operationId がない
-  （認証 17 件： authAccount 4・authApiKeys 4・authTotp 4・
-  authMagicLink 2・authAnonymous 1・authConfig 1・authVerifyEmail 1、
-  課金 3 件： getBillingPlan・createBillingCheckout・stripeWebhook）。
-  これらは MCP ツール名の機械的導出の対象外になる。
-- 解消条件： 全 createRoute に operationId を付け、MCP で提供
-  しないものは本台帳に除外リストとして明記する。
+- 状態： createRoute 104 件のうち 20 件に operationId が
+  なかった（認証 17 件・課金 3 件）。
+- 解消： 全 createRoute に operationId を付けた（重複なし）。
+  MCP で提供しない operationId の除外リストは次のとおりで、
+  これ以外は全て MCP ツールとして提供する。
+  - 認証の入口系（`authRegister`、`authLogin`、`authLogout`、
+    `authMe`、`authAnonymous`、`authConfig`、`authVerifyEmail`、
+    `authMagicLinkRequest`、`authMagicLinkConsume`、
+    `authTotpSetup`、`authTotpEnable`、`authTotpDisable`、
+    `authLoginTotp`）： セッションの確立と本人の操作のための
+    入口であり、API キー認証の MCP から呼ぶ対象ではない。
+  - API キー管理（`authCreateApiKey`、`authClaimInitialApiKey`、
+    `authListApiKeys`、`authRevokeApiKey`）： キーの発行・失効は
+    権限昇格にあたるため、意図的に MCP ツール化しない。
+  - 課金（`createBillingCheckout`、`stripeWebhook`）：
+    Checkout はブラウザ遷移の開始、Webhook は Stripe からの
+    受け口であり、どちらも MCP の対象ではない。
+  - `getMcpInfo`： MCP 自体の案内であり、ツール化しない。
+  この項目は閉じる。
 
 ### G14. 敵対的 sweep の未被覆の計算エントリがある
 

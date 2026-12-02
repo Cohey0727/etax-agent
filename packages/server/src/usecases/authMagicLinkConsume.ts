@@ -24,6 +24,7 @@ import { issueSession, requireAuthDb } from "./authSession";
 export const magicLinkConsumeRoute = createRoute({
   method: "post",
   path: "/api/auth/magic-link/consume",
+  operationId: "authMagicLinkConsume",
   request: {
     body: {
       content: { "application/json": { schema: MagicLinkConsumeRequestSchema } },

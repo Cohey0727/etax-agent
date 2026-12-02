@@ -10,6 +10,7 @@ import { apiKeyToApi, requireApiKeyUser } from "./authApiKeySupport";
 export const listApiKeysRoute = createRoute({
   method: "get",
   path: "/api/auth/api-keys",
+  operationId: "authListApiKeys",
   responses: {
     200: {
       content: { "application/json": { schema: z.array(ApiKeyResponseSchema) } },

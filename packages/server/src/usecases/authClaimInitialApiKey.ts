@@ -13,6 +13,7 @@ import { apiKeyToApi, requireApiKeyUser } from "./authApiKeySupport";
 export const claimInitialApiKeyRoute = createRoute({
   method: "post",
   path: "/api/auth/api-keys/initial",
+  operationId: "authClaimInitialApiKey",
   responses: {
     200: {
       content: { "application/json": { schema: ClaimInitialApiKeyResponseSchema } },

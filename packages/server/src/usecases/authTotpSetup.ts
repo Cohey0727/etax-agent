@@ -13,6 +13,7 @@ import { requireTotpUser } from "./authTotpSupport";
 export const totpSetupRoute = createRoute({
   method: "post",
   path: "/api/auth/totp/setup",
+  operationId: "authTotpSetup",
   responses: {
     200: {
       content: { "application/json": { schema: TotpSetupResponseSchema } },

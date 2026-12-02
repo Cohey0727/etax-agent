@@ -19,6 +19,7 @@ const ACCOUNT_TOTP_WINDOW_MS = 5 * 60 * 1000;
 export const loginTotpRoute = createRoute({
   method: "post",
   path: "/api/auth/login/totp",
+  operationId: "authLoginTotp",
   request: {
     body: { content: { "application/json": { schema: LoginTotpRequestSchema } }, required: true },
   },

@@ -11,6 +11,7 @@ import { BillingPlanResponseSchema } from "../schemas/billing";
 export const getBillingPlanRoute = createRoute({
   method: "get",
   path: "/api/billing/plan",
+  operationId: "getBillingPlan",
   responses: {
     200: {
       content: { "application/json": { schema: BillingPlanResponseSchema } },

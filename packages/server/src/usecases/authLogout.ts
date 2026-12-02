@@ -11,6 +11,7 @@ import { requestSessionToken, requireAuthDb, SESSION_COOKIE } from "./authSessio
 export const logoutRoute = createRoute({
   method: "post",
   path: "/api/auth/logout",
+  operationId: "authLogout",
   responses: {
     200: {
       content: { "application/json": { schema: AuthSessionResponseSchema.partial() } },

@@ -21,6 +21,7 @@ const ACCOUNT_MAGIC_LINK_WINDOW_MS = 10 * 60 * 1000;
 export const magicLinkRequestRoute = createRoute({
   method: "post",
   path: "/api/auth/magic-link",
+  operationId: "authMagicLinkRequest",
   request: {
     body: { content: { "application/json": { schema: MagicLinkRequestSchema } }, required: true },
   },

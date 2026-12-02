@@ -13,6 +13,7 @@ import { requireAuthDb } from "./authSession";
 export const meRoute = createRoute({
   method: "get",
   path: "/api/auth/me",
+  operationId: "authMe",
   responses: {
     200: {
       content: { "application/json": { schema: AuthSessionResponseSchema.partial() } },

@@ -14,6 +14,7 @@ import { oauthConfigured } from "./authOAuth";
 export const authConfigRoute = createRoute({
   method: "get",
   path: "/api/auth/config",
+  operationId: "authConfig",
   responses: {
     200: {
       content: { "application/json": { schema: AuthConfigResponseSchema } },

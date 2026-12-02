@@ -11,6 +11,7 @@ import { requireApiKeyUser } from "./authApiKeySupport";
 export const revokeApiKeyRoute = createRoute({
   method: "delete",
   path: "/api/auth/api-keys/{id}",
+  operationId: "authRevokeApiKey",
   request: { params: z.object({ id: z.string() }) },
   responses: {
     200: {

@@ -23,6 +23,7 @@ import { issueSession, requireAuthDb } from "./authSession";
 export const verifyEmailRoute = createRoute({
   method: "post",
   path: "/api/auth/verify-email",
+  operationId: "authVerifyEmail",
   request: {
     body: { content: { "application/json": { schema: VerifyEmailRequestSchema } }, required: true },
   },
