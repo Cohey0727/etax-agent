@@ -2,12 +2,41 @@ import { clsx } from "clsx";
 import { ButtonHTMLAttributes } from "react";
 import styles from "./Button.css";
 
+/**
+ * ボタンの構造。色は持たず、tone の基調色から見た目を導く。
+ * - filled: 基調色で塗り、縁も同じ色
+ * - outline: 透明地に、基調色から導いた縁と文字
+ * - plain: 縁なし、基調色の文字だけ
+ */
+export type ButtonAppearance = "filled" | "outline" | "plain";
+
+/**
+ * ボタンの基調色（テーマの色トークン）。塗り・縁・ホバーの色は
+ * すべてこの1色から導かれるため、部位ごとに色がずれることはない。
+ */
+export type ButtonTone = "accent" | "neutral" | "muted" | "white" | "whiteSubtle" | "danger";
+
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   /**
-   * ボタンの見た目のバリエーション
-   * @default "primary"
+   * ボタンの構造
+   * @default "filled"
    */
-  variant?: "primary" | "ghost" | "tab" | "tabActive" | "nav" | "navActive" | "danger";
+  appearance?: ButtonAppearance;
+  /**
+   * 基調色
+   * @default "accent"
+   */
+  tone?: ButtonTone;
+  /**
+   * 形
+   * @default "rect"
+   */
+  shape?: "rect" | "pill";
+  /**
+   * 幅いっぱいに広げ、左寄せで並べる（サイドバーのナビ用）
+   * @default false
+   */
+  block?: boolean;
   /**
    * ボタンのサイズ
    * @default "sm"
@@ -21,7 +50,10 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 export const Button = ({
-  variant = "primary",
+  appearance = "filled",
+  tone = "accent",
+  shape = "rect",
+  block = false,
   size = "sm",
   className,
   disabled,
@@ -31,7 +63,15 @@ export const Button = ({
 }: ButtonProps) => {
   const button = (
     <button
-      className={clsx(styles.base, styles.variant[variant], styles.size[size], className)}
+      className={clsx(
+        styles.base,
+        styles.tone[tone][appearance],
+        styles.size[size],
+        shape === "pill" && styles.pill,
+        block && styles.block,
+        appearance === "filled" && (shape === "pill" || block) && styles.pop,
+        className,
+      )}
       disabled={disabled}
       {...props}
     >

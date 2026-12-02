@@ -155,19 +155,19 @@ export const SystemOneSettingsPanel = () => {
           {clearKey ? <Text variant="caption">保存するとAPIキーが削除されます</Text> : null}
         </Col>
         <Row gap="sm">
-          <Button variant="primary" size="sm" onClick={handleSave} disabled={busy !== null} disabledReason="処理中です">
+          <Button size="sm" onClick={handleSave} disabled={busy !== null} disabledReason="処理中です">
             {busy === "save" ? "保存中…" : "保存"}
           </Button>
-          <Button variant="ghost" size="sm" onClick={handleTest} disabled={busy !== null} disabledReason="処理中です">
+          <Button appearance="outline" tone="neutral" size="sm" onClick={handleTest} disabled={busy !== null} disabledReason="処理中です">
             {busy === "test" ? "接続テスト中…" : "接続テスト"}
           </Button>
           {settings?.apiKeySet && !clearKey ? (
-            <Button variant="ghost" size="sm" onClick={() => setClearKey(true)}>
+            <Button appearance="outline" tone="neutral" size="sm" onClick={() => setClearKey(true)}>
               APIキーを削除
             </Button>
           ) : null}
           {clearKey ? (
-            <Button variant="ghost" size="sm" onClick={() => setClearKey(false)}>
+            <Button appearance="outline" tone="neutral" size="sm" onClick={() => setClearKey(false)}>
               削除を取り消し
             </Button>
           ) : null}

@@ -43,7 +43,6 @@ export const TotpAuthForm = ({
         />
         <Button
           type="submit"
-          variant="primary"
           size="md"
           className={styles.submit}
           disabled={busy || code.length < 6}
@@ -60,7 +59,7 @@ export const TotpAuthForm = ({
             "確認してログイン"
           )}
         </Button>
-        <Button type="button" variant="ghost" size="sm" onClick={onRestart}>
+        <Button type="button" appearance="outline" tone="neutral" size="sm" onClick={onRestart}>
           最初からやり直す
         </Button>
       </Col>

@@ -33,7 +33,7 @@ export const AuthSentNotice = ({ variant, onBack }: AuthSentNoticeProps) => {
         <Icon name={copy.icon} size={26} />
       </span>
       <Text className={styles.message}>{copy.message}</Text>
-      <Button variant="ghost" size="sm" onClick={onBack}>
+      <Button appearance="outline" tone="neutral" size="sm" onClick={onBack}>
         ログイン画面に戻る
       </Button>
     </Col>

@@ -133,20 +133,20 @@ export const InvoiceDetail = ({
             <Button onClick={onDownloadPdf} disabled={busy}>
               PDFをダウンロード
             </Button>
-            <Button variant="tab" onClick={onCorrect} disabled={busy}>
+            <Button appearance="plain" tone="muted" shape="pill" onClick={onCorrect} disabled={busy}>
               修正した適格請求書を作成
             </Button>
           </>
         ) : (
           <>
             <Button
-              variant="ghost"
+              appearance="outline" tone="neutral"
               onClick={onDelete}
               disabled={busy}
             >
               {deleteArmed ? "本当に削除する" : "削除"}
             </Button>
-            <Button variant="tab" onClick={onEdit} disabled={busy}>
+            <Button appearance="plain" tone="muted" shape="pill" onClick={onEdit} disabled={busy}>
               編集
             </Button>
             <Button onClick={onIssue} disabled={busy} disabledReason="処理中です">

@@ -149,7 +149,7 @@ export const AiMemoryPanel = () => {
                       ))}
                     </Select>
                     <Button
-                      variant="ghost"
+                      appearance="outline" tone="neutral"
                       size="sm"
                       disabled={busy}
                       disabledReason="処理中です"
@@ -177,7 +177,7 @@ export const AiMemoryPanel = () => {
                 )}
                 <Row gap="sm" align="center">
                   <Button
-                    variant="ghost"
+                    appearance="outline" tone="neutral"
                     size="sm"
                     disabled={busy}
                     disabledReason="処理中です"
@@ -189,7 +189,7 @@ export const AiMemoryPanel = () => {
                   </Button>
                   {data.rules.usingCustom ? (
                     <Button
-                      variant="ghost"
+                      appearance="outline" tone="neutral"
                       size="sm"
                       disabled={busy}
                       disabledReason="処理中です"
@@ -199,7 +199,6 @@ export const AiMemoryPanel = () => {
                     </Button>
                   ) : null}
                   <Button
-                    variant="primary"
                     size="sm"
                     disabled={busy || !rulesDirty || invalidRuleIndex >= 0}
                     disabledReason={
@@ -262,7 +261,7 @@ export const AiMemoryPanel = () => {
                 <Row gap="sm" align="center">
                   {data.prompt.customPrompt ? (
                     <Button
-                      variant="ghost"
+                      appearance="outline" tone="neutral"
                       size="sm"
                       disabled={busy}
                       disabledReason="処理中です"
@@ -272,7 +271,6 @@ export const AiMemoryPanel = () => {
                     </Button>
                   ) : null}
                   <Button
-                    variant="primary"
                     size="sm"
                     disabled={busy || !dirty}
                     disabledReason={busy ? "処理中です" : "変更がありません"}

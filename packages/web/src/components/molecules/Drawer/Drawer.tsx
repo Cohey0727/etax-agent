@@ -86,7 +86,7 @@ export const Drawer = ({ open, title, onClose, layer = 0, width, children }: Dra
               title
             )}
           </div>
-          <Button variant="ghost" size="sm" onClick={onClose} aria-label="閉じる">
+          <Button appearance="outline" tone="neutral" size="sm" onClick={onClose} aria-label="閉じる">
             <Icon name="close" size={16} />
           </Button>
         </Row>

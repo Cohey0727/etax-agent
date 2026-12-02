@@ -116,7 +116,7 @@ export const FixedAssetPanel = ({ year, imageUploadDisabled = false }: FixedAsse
           {pastCount > 0 ? (
             <Row justify="end">
               <Button
-                variant={showPastAssets ? "tabActive" : "tab"}
+                appearance={showPastAssets ? "filled" : "plain"} tone={showPastAssets ? "accent" : "muted"} shape="pill"
                 size="sm"
                 onClick={() => setShowPastAssets((prev) => !prev)}
               >

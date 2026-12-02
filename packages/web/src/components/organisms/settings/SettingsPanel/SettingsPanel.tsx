@@ -143,7 +143,7 @@ export const SettingsPanel = ({
               {themeOptions.map((option) => (
                 <Button
                   key={option.mode}
-                  variant={option.mode === themeMode ? "primary" : "ghost"}
+                  appearance={option.mode === themeMode ? "filled" : "outline"} tone={option.mode === themeMode ? "accent" : "neutral"}
                   size="sm"
                   onClick={() => onThemeModeChange(option.mode)}
                   aria-pressed={option.mode === themeMode}
@@ -166,7 +166,7 @@ export const SettingsPanel = ({
               {sendKeyOptions.map((option) => (
                 <Button
                   key={option.mode}
-                  variant={option.mode === sendKeyMode ? "primary" : "ghost"}
+                  appearance={option.mode === sendKeyMode ? "filled" : "outline"} tone={option.mode === sendKeyMode ? "accent" : "neutral"}
                   size="sm"
                   onClick={() => onSendKeyModeChange(option.mode)}
                   aria-pressed={option.mode === sendKeyMode}
@@ -223,7 +223,7 @@ export const SettingsPanel = ({
           </Col>
           <Row gap="sm">
             <Button
-              variant="ghost"
+              appearance="outline" tone="neutral"
               size="sm"
               onClick={() => void handleAgentTest()}
               disabled={agentTestBusy}
@@ -232,7 +232,7 @@ export const SettingsPanel = ({
               {agentTestBusy ? "接続テスト中…" : "接続テスト"}
             </Button>
             <Button
-              variant="ghost"
+              appearance="outline" tone="neutral"
               size="sm"
               onClick={() => void handleServerSave()}
               disabled={serverSaveBusy}
@@ -242,7 +242,7 @@ export const SettingsPanel = ({
             </Button>
             {serverSettings?.apiKeySet ? (
               <Button
-                variant="ghost"
+                appearance="outline" tone="neutral"
                 size="sm"
                 onClick={() => void handleServerSave(true)}
                 disabled={serverSaveBusy}

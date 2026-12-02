@@ -43,7 +43,7 @@ export const ConsumptionLedgerSummary = ({ summary, onOpenLedger }: ConsumptionL
             ）あります。集計に含まれていません。
           </Text>
           {onOpenLedger ? (
-            <Button variant="ghost" size="sm" onClick={() => onOpenLedger("taxUnset")}>
+            <Button appearance="outline" tone="neutral" size="sm" onClick={() => onOpenLedger("taxUnset")}>
               帳簿で確認する →
             </Button>
           ) : null}

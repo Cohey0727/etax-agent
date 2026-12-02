@@ -204,7 +204,7 @@ export const InvoiceForm = ({
               )}
             </div>
             <Button
-              variant="ghost"
+              appearance="outline" tone="neutral"
               size="sm"
               onClick={() => patch({ lines: value.lines.filter((_, i) => i !== index) })}
               disabled={busy}
@@ -215,7 +215,7 @@ export const InvoiceForm = ({
         ))}
         <Row>
           <Button
-            variant="tab"
+            appearance="plain" tone="muted" shape="pill"
             size="sm"
             onClick={() => patch({ lines: [...value.lines, emptyInvoiceLine()] })}
             disabled={busy}
@@ -250,7 +250,7 @@ export const InvoiceForm = ({
       </Col>
 
       <Row gap="sm" justify="end">
-        <Button variant="ghost" onClick={onCancel} disabled={busy}>
+        <Button appearance="outline" tone="neutral" onClick={onCancel} disabled={busy}>
           キャンセル
         </Button>
         <Button onClick={onSubmit} disabled={busy} disabledReason="保存中です">

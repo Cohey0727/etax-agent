@@ -95,7 +95,7 @@ export const McpConnectionPanel = () => {
                   className={styles.endpointInput}
                 />
                 <Button
-                  variant="ghost"
+                  appearance="outline" tone="neutral"
                   size="sm"
                   onClick={() => void handleCopy(endpoint, "エンドポイントをコピーしました")}
                 >
@@ -120,7 +120,7 @@ export const McpConnectionPanel = () => {
               <pre className={styles.codeBlock}>{snippet}</pre>
               <Row gap="sm" align="center">
                 <Button
-                  variant="ghost"
+                  appearance="outline" tone="neutral"
                   size="sm"
                   onClick={() =>
                     void handleCopy(snippet, "設定スニペットをコピーしました")

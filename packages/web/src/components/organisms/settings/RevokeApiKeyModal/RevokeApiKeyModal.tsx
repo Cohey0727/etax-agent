@@ -27,7 +27,7 @@ export const RevokeApiKeyModal = ({ target, busy, onClose, onConfirm }: RevokeAp
         </Text>
         <Row gap="sm" align="center">
           <Button
-            variant="ghost"
+            appearance="outline" tone="neutral"
             size="sm"
             onClick={onClose}
             disabled={busy}
@@ -36,7 +36,7 @@ export const RevokeApiKeyModal = ({ target, busy, onClose, onConfirm }: RevokeAp
             キャンセル
           </Button>
           <Button
-            variant="danger"
+            tone="danger"
             size="sm"
             onClick={onConfirm}
             disabled={busy}

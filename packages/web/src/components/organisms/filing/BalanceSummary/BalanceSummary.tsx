@@ -124,7 +124,7 @@ export const BalanceSummary = ({ transactions, figures, filingType, onOpenUnclas
               未分類の取引が {unclassifiedCount} 件あります。帳簿で勘定科目を付けてから確認済みにしてください。
             </Text>
             {onOpenUnclassified ? (
-              <Button variant="ghost" size="sm" onClick={onOpenUnclassified}>
+              <Button appearance="outline" tone="neutral" size="sm" onClick={onOpenUnclassified}>
                 帳簿で確認する →
               </Button>
             ) : null}

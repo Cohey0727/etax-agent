@@ -12,7 +12,7 @@ export const Tabs = <ViewId extends string>({ items, activeId, onChange }: TabsP
       {items.map((item) => (
         <Button
           key={item.id}
-          variant={item.id === activeId ? "tabActive" : "tab"}
+          appearance={item.id === activeId ? "filled" : "plain"} tone={item.id === activeId ? "accent" : "muted"} shape="pill"
           size="md"
           onClick={() => onChange(item.id)}
         >

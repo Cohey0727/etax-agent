@@ -88,7 +88,7 @@ export const StockTransferFields = ({ stocks, breakdown, taxResult, onChange }: 
           <Col key={account.id ?? `account-${index}`} gap="sm">
             <Row gap="sm" align="center">
               <Text variant="muted">{`口座 ${index + 1}`}</Text>
-              <Button variant="ghost" size="sm" onClick={() => removeAccount(index)}>
+              <Button appearance="outline" tone="neutral" size="sm" onClick={() => removeAccount(index)}>
                 削除
               </Button>
             </Row>
@@ -120,7 +120,7 @@ export const StockTransferFields = ({ stocks, breakdown, taxResult, onChange }: 
           </Col>
         ))}
         <Row gap="sm">
-          <Button variant="ghost" size="sm" onClick={addAccount}>
+          <Button appearance="outline" tone="neutral" size="sm" onClick={addAccount}>
             口座を追加
           </Button>
         </Row>

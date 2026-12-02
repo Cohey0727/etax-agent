@@ -140,7 +140,7 @@ export const AppTemplate = <NavChildKey extends string>({
                         </Col>
                       ) : null}
                       <Button
-                        variant={view.id === activeView ? "navActive" : "nav"}
+                        appearance={view.id === activeView ? "filled" : "plain"} tone={view.id === activeView ? "accent" : "whiteSubtle"} block
                         size="md"
                         onClick={() => handleViewChange(view.id)}
                       >
@@ -153,11 +153,17 @@ export const AppTemplate = <NavChildKey extends string>({
                             {children.map((child) => (
                               <Button
                                 key={child.key}
-                                variant={
+                                appearance={
                                   view.id === activeView && child.key === activeNavChildKey
-                                    ? "navActive"
-                                    : "nav"
+                                    ? "filled"
+                                    : "plain"
                                 }
+                                tone={
+                                  view.id === activeView && child.key === activeNavChildKey
+                                    ? "accent"
+                                    : "whiteSubtle"
+                                }
+                                block
                                 size="sm"
                                 onClick={() => handleNavChildSelect(view.id, child.key)}
                               >
@@ -192,7 +198,7 @@ export const AppTemplate = <NavChildKey extends string>({
                 {navViews.map((view) => (
                   <Button
                     key={view.id}
-                    variant={view.id === activeView ? "navActive" : "nav"}
+                    appearance={view.id === activeView ? "filled" : "plain"} tone={view.id === activeView ? "accent" : "whiteSubtle"} block
                     size="sm"
                     onClick={() => onViewChange(view.id)}
                     title={view.label}
@@ -232,7 +238,7 @@ export const AppTemplate = <NavChildKey extends string>({
                 {agentHeaderExtra}
               </Row>
               <Button
-                variant="ghost"
+                appearance="outline" tone="neutral"
                 size="sm"
                 onClick={toggleAgentPanel}
                 aria-label="エージェントパネルを閉じる"
@@ -250,7 +256,7 @@ export const AppTemplate = <NavChildKey extends string>({
         <Row gap="sm" align="center" justify="spaceBetween" className={styles.barInner}>
           <Row gap="sm" align="center">
             <Button
-              variant={sidebarOpen ? "tabActive" : "tab"}
+              appearance={sidebarOpen ? "filled" : "plain"} tone={sidebarOpen ? "accent" : "muted"} shape="pill"
               size="sm"
               onClick={toggleSidebar}
               aria-pressed={sidebarOpen}
@@ -260,7 +266,7 @@ export const AppTemplate = <NavChildKey extends string>({
             </Button>
           </Row>
           <Button
-            variant={agentPanelOpen ? "tabActive" : "tab"}
+            appearance={agentPanelOpen ? "filled" : "plain"} tone={agentPanelOpen ? "accent" : "muted"} shape="pill"
             size="sm"
             onClick={toggleAgentPanel}
             aria-pressed={agentPanelOpen}

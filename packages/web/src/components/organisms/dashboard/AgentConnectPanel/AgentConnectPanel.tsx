@@ -88,7 +88,7 @@ export const AgentConnectPanel = ({ onNavigate }: AgentConnectPanelProps) => {
           <Text variant="caption">3. クライアントを再起動すると、ツールが使えるようになります。</Text>
           {onNavigate ? (
             <Row>
-              <Button variant="primary" size="sm" onClick={() => onNavigate(AppView.McpSettings)}>
+              <Button size="sm" onClick={() => onNavigate(AppView.McpSettings)}>
                 MCP設定でAPIキーを発行する →
               </Button>
             </Row>
@@ -104,7 +104,7 @@ export const AgentConnectPanel = ({ onNavigate }: AgentConnectPanelProps) => {
               className={styles.endpointInput}
             />
             <Button
-              variant="ghost"
+              appearance="outline" tone="neutral"
               size="sm"
               onClick={() => void handleCopy(endpoint, "エンドポイントをコピーしました")}
             >
@@ -121,7 +121,7 @@ export const AgentConnectPanel = ({ onNavigate }: AgentConnectPanelProps) => {
           <pre className={styles.codeBlock}>{snippet}</pre>
           <Row gap="sm" align="center">
             <Button
-              variant="ghost"
+              appearance="outline" tone="neutral"
               size="sm"
               onClick={() => void handleCopy(snippet, "設定スニペットをコピーしました")}
             >

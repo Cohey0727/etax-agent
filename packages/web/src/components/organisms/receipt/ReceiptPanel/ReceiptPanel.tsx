@@ -165,7 +165,7 @@ export const ReceiptPanel = ({ onAnalyzed, onRegistered, analyzeDisabled = false
               {loading ? (analyzeDisabled ? "保存中…" : "読み取り中…") : "撮影する"}
             </Button>
             <Button
-              variant="ghost"
+              appearance="outline" tone="neutral"
               size="md"
               disabled={loading}
               disabledReason={"処理中です"}

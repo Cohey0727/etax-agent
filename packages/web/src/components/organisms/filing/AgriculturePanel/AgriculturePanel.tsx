@@ -125,7 +125,7 @@ export const AgriculturePanel = ({ agriculture, filingType, onChange }: Agricult
               onChange={(e) => setExpense(category, toAmount(e.target.value))}
               aria-label={category}
             />
-            <Button variant="ghost" size="sm" onClick={() => removeExpense(category)}>
+            <Button appearance="outline" tone="neutral" size="sm" onClick={() => removeExpense(category)}>
               削除
             </Button>
           </Row>
@@ -149,7 +149,7 @@ export const AgriculturePanel = ({ agriculture, filingType, onChange }: Agricult
             onChange={(e) => setExtraAmount(toAmount(e.target.value))}
             aria-label="追加する科目の金額"
           />
-          <Button variant="ghost" size="sm" onClick={addExtra}>
+          <Button appearance="outline" tone="neutral" size="sm" onClick={addExtra}>
             追加
           </Button>
         </Row>

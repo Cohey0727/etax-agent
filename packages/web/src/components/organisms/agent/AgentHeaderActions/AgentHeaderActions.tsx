@@ -22,7 +22,7 @@ export const AgentHeaderActions = ({
 }: AgentHeaderActionsProps) => {
   if (inHistory) {
     return (
-      <Button variant="ghost" size="sm" onClick={onBackToChat}>
+      <Button appearance="outline" tone="neutral" size="sm" onClick={onBackToChat}>
         ← チャットに戻る
       </Button>
     );
@@ -30,7 +30,7 @@ export const AgentHeaderActions = ({
   return (
     <>
       <Button
-        variant="ghost"
+        appearance="outline" tone="neutral"
         size="sm"
         disabled={sessionCount === 0}
         disabledReason="履歴がありません"
@@ -39,7 +39,7 @@ export const AgentHeaderActions = ({
         履歴{sessionCount > 0 ? `（${sessionCount}）` : ""}
       </Button>
       <Button
-        variant="ghost"
+        appearance="outline" tone="neutral"
         size="sm"
         disabled={!canClear}
         disabledReason="クリアできる会話がありません"

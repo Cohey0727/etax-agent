@@ -170,7 +170,7 @@ export const ReceiptLibraryPanel = ({ year }: ReceiptLibraryPanelProps) => {
           </Col>
           <Button onClick={() => setAppliedFilter(draftToFilter(filterDraft))}>検索</Button>
           <Button
-            variant="ghost"
+            appearance="outline" tone="neutral"
             onClick={() => {
               setFilterDraft(emptyFilterDraft);
               setAppliedFilter({});
@@ -243,7 +243,7 @@ export const ReceiptLibraryPanel = ({ year }: ReceiptLibraryPanelProps) => {
                 )}
                 <Row gap="sm" align="center" wrap>
                   <Button
-                    variant="ghost"
+                    appearance="outline" tone="neutral"
                     size="sm"
                     onClick={() => handleToggleHistory(receipt)}
                   >

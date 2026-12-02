@@ -114,7 +114,7 @@ export const AgentChatPanel = ({
             {sessions.map((session) => (
               <Button
                 key={session.id}
-                variant="ghost"
+                appearance="outline" tone="neutral"
                 size="sm"
                 className={styles.sessionItem}
                 onClick={() => onSelectSession(session)}
@@ -174,7 +174,7 @@ export const AgentChatPanel = ({
               }}
             />
             <Button
-              variant="ghost"
+              appearance="outline" tone="neutral"
               onClick={() => fileInputRef.current?.click()}
               disabled={loading}
               disabledReason="応答中です"
@@ -207,7 +207,7 @@ export const AgentChatPanel = ({
               disabled={loading}
             />
             {loading ? (
-              <Button variant="ghost" onClick={onStop}>
+              <Button appearance="outline" tone="neutral" onClick={onStop}>
                 中断
               </Button>
             ) : (

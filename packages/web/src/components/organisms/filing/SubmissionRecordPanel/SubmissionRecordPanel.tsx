@@ -184,12 +184,12 @@ export const SubmissionRecordPanel = ({ year, kind }: SubmissionRecordPanelProps
               />
             </Row>
             <Row gap="sm">
-              <Button variant="primary" onClick={() => void handleSave()} disabled={busy} disabledReason="保存中です">
+              <Button onClick={() => void handleSave()} disabled={busy} disabledReason="保存中です">
                 {busy ? "処理中…" : "提出の記録を保存"}
               </Button>
               {submission ? (
                 <Button
-                  variant="ghost"
+                  appearance="outline" tone="neutral"
                   onClick={() => void handleDelete()}
                   disabled={busy}
                   disabledReason="処理中です"
@@ -197,7 +197,7 @@ export const SubmissionRecordPanel = ({ year, kind }: SubmissionRecordPanelProps
                   {deleteArmed ? "もう一度押すと削除します" : "記録を削除"}
                 </Button>
               ) : null}
-              <Button variant="ghost" onClick={() => setHistoryOpen(true)}>
+              <Button appearance="outline" tone="neutral" onClick={() => setHistoryOpen(true)}>
                 変更履歴
               </Button>
             </Row>
@@ -217,7 +217,7 @@ export const SubmissionRecordPanel = ({ year, kind }: SubmissionRecordPanelProps
                     受信通知PDFを開く
                   </a>
                   <Button
-                    variant="ghost"
+                    appearance="outline" tone="neutral"
                     size="sm"
                     onClick={() => fileInputRef.current?.click()}
                     disabled={busy}
@@ -228,7 +228,7 @@ export const SubmissionRecordPanel = ({ year, kind }: SubmissionRecordPanelProps
                 </Row>
               ) : (
                 <Button
-                  variant="ghost"
+                  appearance="outline" tone="neutral"
                   size="sm"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={busy}

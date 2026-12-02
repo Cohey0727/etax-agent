@@ -136,7 +136,7 @@ export const FilingStatusPanel = ({ transactions, year, onNavigate }: FilingStat
 
         {onNavigate ? (
           <Row gap="sm">
-            <Button variant="ghost" size="sm" onClick={() => onNavigate(AppView.Filing)}>
+            <Button appearance="outline" tone="neutral" size="sm" onClick={() => onNavigate(AppView.Filing)}>
               確定申告画面を開く →
             </Button>
           </Row>

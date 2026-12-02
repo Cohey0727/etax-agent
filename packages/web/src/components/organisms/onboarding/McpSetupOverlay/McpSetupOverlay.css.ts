@@ -138,8 +138,9 @@ const styles = {
   codeBlock: style({
     margin: 0,
     padding: `${theme.space.md} 48px ${theme.space.md} ${theme.space.md}`,
-    background: `color-mix(in srgb, ${theme.color.surface} 55%, transparent)`,
-    border: `1px solid color-mix(in srgb, ${theme.color.border} 70%, transparent)`,
+    background: "rgba(24, 18, 77, 0.55)",
+    border: "1px solid rgba(255, 255, 255, 0.28)",
+    color: "#f4f2ff",
     borderRadius: 0,
     fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
     fontSize: theme.fontSizes.sm,

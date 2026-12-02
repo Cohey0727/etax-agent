@@ -91,7 +91,7 @@ export const BalanceSheetPanel = ({
           <>
             <Text variant="muted">まだ入力がありません。</Text>
             <Row gap="sm">
-              <Button variant="primary" onClick={() => onChange(emptyBalanceSheetInput())}>
+              <Button onClick={() => onChange(emptyBalanceSheetInput())}>
                 入力をはじめる
               </Button>
               {previous ? (
@@ -241,7 +241,7 @@ const BalanceSheetEditor = ({
         {hasPrevious ? (
           <Button onClick={onCarryOver}>{year - 1}年の期末残高を期首に取り込む</Button>
         ) : null}
-        <Button variant="ghost" onClick={() => onChange(null)}>
+        <Button appearance="outline" tone="neutral" onClick={() => onChange(null)}>
           入力をクリア
         </Button>
       </Row>

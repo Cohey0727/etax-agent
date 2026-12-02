@@ -70,10 +70,10 @@ export const FixedAssetDetail = ({
       />
 
       <Row justify="end" gap="sm">
-        <Button variant="ghost" onClick={onEdit} disabled={busy}>
+        <Button appearance="outline" tone="neutral" onClick={onEdit} disabled={busy}>
           編集
         </Button>
-        <Button variant="danger" onClick={onDelete} disabled={busy}>
+        <Button tone="danger" onClick={onDelete} disabled={busy}>
           {deleteArmed ? "本当に削除しますか" : "削除"}
         </Button>
       </Row>

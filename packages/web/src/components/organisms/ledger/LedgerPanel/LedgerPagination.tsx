@@ -28,7 +28,7 @@ export const LedgerPagination = ({
     </Row>
     <Row gap="sm" align="center" justify="center">
       <Button
-        variant="ghost"
+        appearance="outline" tone="neutral"
         size="sm"
         disabled={currentPage <= 1}
         disabledReason="最初のページです"
@@ -44,7 +44,7 @@ export const LedgerPagination = ({
         ) : (
           <Button
             key={item}
-            variant={item === currentPage ? "primary" : "ghost"}
+            appearance={item === currentPage ? "filled" : "outline"} tone={item === currentPage ? "accent" : "neutral"}
             size="sm"
             onClick={() => onPageChange(item)}
           >
@@ -53,7 +53,7 @@ export const LedgerPagination = ({
         ),
       )}
       <Button
-        variant="ghost"
+        appearance="outline" tone="neutral"
         size="sm"
         disabled={currentPage >= totalPages}
         disabledReason="最後のページです"

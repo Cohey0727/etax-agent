@@ -1,7 +1,7 @@
 import { keyframes, style, styleVariants } from "@vanilla-extract/css";
 import { theme } from "@configs";
 
-// 出現時の小さなポップ。選択中ナビなど、状態が切り替わった要素に使う。
+// 出現時の小さなポップ。選択中タブなど、状態が切り替わった要素に使う。
 const popIn = keyframes({
   "0%": { transform: "scale(0.92)" },
   "60%": { transform: "scale(1.04)" },
@@ -47,6 +47,78 @@ const tooltip = style({
   },
 });
 
+// 色は tone の1引数だけが決める。各 tone は「基調色＋その上に置く文字色」の
+// 組で定義し、塗り・縁・ホバーの色はすべて基調色から導く。部位ごとに色を
+// 独立指定しないので、縁と文字で色がずれることは構造的に起こらない。
+interface ToneDef {
+  color: string;
+  onColor: string;
+  hoverColor?: string;
+}
+
+const toneDefs = {
+  accent: { color: theme.color.accent, onColor: theme.color.onAccent },
+  neutral: { color: theme.color.text, onColor: theme.color.surface },
+  muted: { color: theme.color.muted, onColor: theme.color.surface },
+  white: { color: theme.color.onNavy, onColor: theme.color.text },
+  whiteSubtle: {
+    color: theme.color.onNavySubtle,
+    onColor: theme.color.text,
+    hoverColor: theme.color.onNavy,
+  },
+  danger: { color: theme.color.negative, onColor: theme.color.onAccent },
+} satisfies Record<string, ToneDef>;
+
+const filledStyle = ({ color, onColor }: ToneDef) =>
+  style({
+    background: color,
+    borderColor: color,
+    color: onColor,
+    fontWeight: theme.fontWeight.semibold,
+    selectors: {
+      "&:hover": {
+        background: `color-mix(in srgb, ${color} 86%, #000000)`,
+        borderColor: `color-mix(in srgb, ${color} 86%, #000000)`,
+        boxShadow: theme.shadow.button,
+        transform: "translateY(-1px) scale(1.03)",
+      },
+    },
+  });
+
+const outlineStyle = ({ color }: ToneDef) =>
+  style({
+    background: "transparent",
+    borderColor: `color-mix(in srgb, ${color} 32%, transparent)`,
+    color,
+    selectors: {
+      "&:hover": {
+        borderColor: `color-mix(in srgb, ${color} 55%, transparent)`,
+        background: `color-mix(in srgb, ${color} 7%, transparent)`,
+        transform: "scale(1.03)",
+      },
+    },
+  });
+
+const plainStyle = ({ color, hoverColor }: ToneDef) =>
+  style({
+    background: "transparent",
+    borderColor: "transparent",
+    color,
+    selectors: {
+      "&:hover": {
+        background: `color-mix(in srgb, ${color} 10%, transparent)`,
+        color: hoverColor ?? color,
+        transform: "scale(1.03)",
+      },
+    },
+  });
+
+const buildTone = (def: ToneDef) => ({
+  filled: filledStyle(def),
+  outline: outlineStyle(def),
+  plain: plainStyle(def),
+});
+
 const styles = {
   tooltipWrap,
   tooltip,
@@ -70,118 +142,39 @@ const styles = {
       "&:disabled": { opacity: 0.5, cursor: "default", transform: "none" },
     },
   }),
-  variant: styleVariants({
-    danger: {
-      background: theme.color.negative,
-      borderColor: theme.color.negative,
-      color: theme.color.onAccent,
-      fontWeight: theme.fontWeight.semibold,
-      selectors: {
-        "&:hover": { opacity: 0.88 },
-      },
-    },
-    primary: {
-      background: theme.color.accent,
-      borderColor: theme.color.accent,
-      color: theme.color.onAccent,
-      fontWeight: theme.fontWeight.semibold,
-      selectors: {
-        "&:hover": {
-          background: theme.color.accentHover,
-          borderColor: theme.color.accentHover,
-          boxShadow: theme.shadow.button,
-          transform: "translateY(-1px) scale(1.03)",
-        },
-      },
-    },
-    ghost: {
-      background: "transparent",
-      borderColor: theme.color.border,
-      color: theme.color.text,
-      selectors: {
-        "&:hover": {
-          borderColor: theme.color.borderStrong,
-          background: theme.color.hover,
-          transform: "scale(1.03)",
-        },
-      },
-    },
-    // タブはピル型。選択中はアクセント色で満たす。
-    tab: {
-      background: "transparent",
-      borderColor: "transparent",
-      borderRadius: theme.borderRadius.pill,
-      color: theme.color.muted,
-      selectors: {
-        "&:hover": {
-          background: theme.color.hover,
-          color: theme.color.text,
-          transform: "scale(1.05)",
-        },
-      },
-    },
-    tabActive: {
-      background: theme.color.accent,
-      borderColor: theme.color.accent,
-      borderRadius: theme.borderRadius.pill,
-      color: theme.color.onAccent,
-      fontWeight: theme.fontWeight.semibold,
-      boxShadow: theme.shadow.button,
-      animation: `${popIn} 0.35s ${theme.animation.spring} both`,
-      selectors: {
-        "&:hover": { background: theme.color.accentHover },
-      },
-    },
-    // サイドバーのナビ（濃紺地の上）。アイコン+ラベルを左寄せで並べ、
-    // 選択中はアクセントで満たしたピルにする（LP のヒーローの白ピルと同じ考え方）。
-    // base の justifyContent: center が残ると中央寄せになるため、明示的に上書きする。
-    nav: {
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "flex-start",
-      gap: "10px",
-      width: "100%",
-      background: "transparent",
-      borderColor: "transparent",
-      borderRadius: theme.borderRadius.sm,
-      color: theme.color.onNavySubtle,
-      fontWeight: theme.fontWeight.medium,
-      textAlign: "left",
-      selectors: {
-        "&:hover": {
-          background: theme.color.navySoft,
-          color: theme.color.onNavy,
-          transform: "translateX(3px)",
-        },
-        "&:active": { transform: "translateX(3px) scale(0.97)" },
-      },
-    },
-    navActive: {
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "flex-start",
-      gap: "10px",
-      width: "100%",
-      background: theme.color.accent,
-      borderColor: "transparent",
-      borderRadius: theme.borderRadius.sm,
-      color: theme.color.onAccent,
-      fontWeight: theme.fontWeight.semibold,
-      textAlign: "left",
-      boxShadow: theme.shadow.button,
-      animation: `${popIn} 0.35s ${theme.animation.spring} both`,
-      selectors: {
-        "&:hover": { background: theme.color.accentHover },
-        "&:active": { transform: "scale(0.97)" },
-      },
-    },
-  }),
+  tone: {
+    accent: buildTone(toneDefs.accent),
+    neutral: buildTone(toneDefs.neutral),
+    muted: buildTone(toneDefs.muted),
+    white: buildTone(toneDefs.white),
+    whiteSubtle: buildTone(toneDefs.whiteSubtle),
+    danger: buildTone(toneDefs.danger),
+  },
   size: styleVariants({
     sm: { padding: "0 14px", fontSize: theme.fontSizes.sm },
     md: {
       padding: `0 ${theme.component.controlPaddingX}`,
       fontSize: theme.fontSizes.base,
     },
+  }),
+  pill: style({
+    borderRadius: theme.borderRadius.pill,
+  }),
+  // 幅いっぱいに広げ、アイコンとラベルを左寄せで並べる（サイドバーのナビ用）。
+  block: style({
+    display: "flex",
+    width: "100%",
+    justifyContent: "flex-start",
+    gap: "10px",
+    textAlign: "left",
+    selectors: {
+      "&:hover": { transform: "translateX(3px)" },
+      "&:active": { transform: "translateX(3px) scale(0.97)" },
+    },
+  }),
+  // 選択中になった瞬間のポップ（タブとナビの選択中表示に使う）。
+  pop: style({
+    animation: `${popIn} 0.35s ${theme.animation.spring} both`,
   }),
 };
 

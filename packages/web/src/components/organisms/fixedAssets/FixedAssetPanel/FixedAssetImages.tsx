@@ -42,7 +42,7 @@ export const FixedAssetImages = ({ images, busy, onUpload, onDelete, uploadDisab
       <Row justify="spaceBetween" align="center">
         <Text variant="sectionTitle">画像</Text>
         <Button
-          variant="ghost"
+          appearance="outline" tone="neutral"
           onClick={() => fileInputRef.current?.click()}
           disabled={busy || uploadDisabled}
           disabledReason={uploadDisabled ? "画像アップロードは現在のご利用形態では使えません" : "アップロード中です"}

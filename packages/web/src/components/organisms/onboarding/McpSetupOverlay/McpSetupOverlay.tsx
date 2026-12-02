@@ -154,7 +154,7 @@ export const McpSetupOverlay = ({ apiKey, onClose }: McpSetupOverlayProps) => {
                   <div className={styles.promptWrap}>
                     <pre className={styles.codeBlock}>{onboardingText}</pre>
                     <Button
-                      variant="ghost"
+                      appearance="outline" tone="neutral"
                       size="sm"
                       className={styles.copyIconButton}
                       onClick={() => void handleCopy(onboardingText, "設定内容をコピーしました")}
@@ -179,7 +179,7 @@ export const McpSetupOverlay = ({ apiKey, onClose }: McpSetupOverlayProps) => {
                       className={styles.keyInput}
                     />
                     <Button
-                      variant="ghost"
+                      appearance="outline" tone="neutral"
                       size="sm"
                       onClick={() => void handleCopy(apiKey, "APIキーをコピーしました")}
                     >
@@ -197,7 +197,7 @@ export const McpSetupOverlay = ({ apiKey, onClose }: McpSetupOverlayProps) => {
                       className={styles.keyInput}
                     />
                     <Button
-                      variant="ghost"
+                      appearance="outline" tone="neutral"
                       size="sm"
                       onClick={() => void handleCopy(endpoint, "エンドポイントをコピーしました")}
                     >
@@ -216,12 +216,7 @@ export const McpSetupOverlay = ({ apiKey, onClose }: McpSetupOverlayProps) => {
                   </Text>
                 ) : null}
                 <Row gap="none" justify="center">
-                  <Button
-                    variant="primary"
-                    size="md"
-                    onClick={onClose}
-                    className={styles.startButton}
-                  >
+                  <Button size="md" onClick={onClose} className={styles.startButton} >
                     はじめる
                   </Button>
                 </Row>

@@ -139,7 +139,7 @@ export const InvoiceReconciliation = ({ invoice, onChanged }: InvoiceReconciliat
                   <TableCell>
                     {payment.kind === "payment" ? (
                       <Button
-                        variant="ghost"
+                        appearance="outline" tone="neutral"
                         onClick={() => void releasePayment(payment.id)}
                         disabled={busy}
                       >
@@ -174,7 +174,7 @@ export const InvoiceReconciliation = ({ invoice, onChanged }: InvoiceReconciliat
                 <Badge key={reason}>{RECONCILIATION_REASON_LABELS[reason]}</Badge>
               ))}
               <Button
-                variant="tab"
+                appearance="plain" tone="muted" shape="pill"
                 onClick={() =>
                   void applyPayment({
                     transaction_id: candidate.transaction.id,

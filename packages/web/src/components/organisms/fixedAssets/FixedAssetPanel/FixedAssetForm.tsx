@@ -195,7 +195,7 @@ export const FixedAssetForm = ({
         </div>
       </div>
       <Row gap="sm" justify="end">
-        <Button variant="ghost" onClick={onCancel} disabled={busy}>
+        <Button appearance="outline" tone="neutral" onClick={onCancel} disabled={busy}>
           キャンセル
         </Button>
         <Button onClick={onSubmit} disabled={busy} disabledReason="保存中です">

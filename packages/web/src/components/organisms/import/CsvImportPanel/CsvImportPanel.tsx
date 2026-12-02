@@ -64,7 +64,7 @@ export const CsvImportPanel = ({ onUseTransactions, onUseImportedCsv, onLoadSamp
             <Button disabled={loading} disabledReason="取込中です" onClick={() => fileRef.current?.click()}>
               {loading ? "取込中…" : "CSVファイルを選ぶ"}
             </Button>
-            <Button variant="ghost" onClick={onLoadSample}>
+            <Button appearance="outline" tone="neutral" onClick={onLoadSample}>
               サンプルデータを読み込む
             </Button>
           </Row>

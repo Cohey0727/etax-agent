@@ -196,7 +196,6 @@ export const LedgerTableRow = ({
     <TableCell className={styles.actionsCell}>
       <Row gap="sm" align="center" className={styles.actionsRow}>
         <Button
-          variant="primary"
           size="sm"
           className={styles.iconButton}
           disabled={!dirty || busy}
@@ -208,7 +207,7 @@ export const LedgerTableRow = ({
           <Icon name="save" size={16} />
         </Button>
         <Button
-          variant={deleteArmed ? "danger" : "ghost"}
+          appearance={deleteArmed ? "filled" : "outline"} tone={deleteArmed ? "danger" : "neutral"}
           size="sm"
           className={
             deleteArmed
@@ -225,7 +224,7 @@ export const LedgerTableRow = ({
           <Icon name="trash" size={16} />
         </Button>
         <Button
-          variant="ghost"
+          appearance="outline" tone="neutral"
           size="sm"
           className={styles.iconButton}
           onClick={() => onHistory(row)}

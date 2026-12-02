@@ -41,7 +41,6 @@ export const MagicLinkForm = ({
         />
         <Button
           type="submit"
-          variant="primary"
           size="md"
           className={styles.submit}
           disabled={busy || !email}
@@ -59,7 +58,7 @@ export const MagicLinkForm = ({
             </>
           )}
         </Button>
-        <Button type="button" variant="ghost" size="sm" onClick={onBack}>
+        <Button type="button" appearance="outline" tone="neutral" size="sm" onClick={onBack}>
           パスワードでログイン
         </Button>
       </Col>

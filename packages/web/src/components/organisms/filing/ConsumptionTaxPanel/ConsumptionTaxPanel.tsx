@@ -255,12 +255,7 @@ export const ConsumptionTaxPanel = ({
         ) : null}
 
         <Row gap="sm">
-          <Button
-            variant="primary"
-            onClick={handleExport}
-            disabled={exporting}
-            disabledReason={"出力中です"}
-          >
+          <Button onClick={handleExport} disabled={exporting} disabledReason={"出力中です"}>
             {exporting ? "出力中…" : "消費税のe-Tax用データを出力（XTX）"}
           </Button>
         </Row>

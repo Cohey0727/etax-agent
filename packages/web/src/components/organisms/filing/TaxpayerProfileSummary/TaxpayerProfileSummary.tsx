@@ -21,7 +21,7 @@ export const TaxpayerProfileSummary = ({ taxpayer, onOpenProfile }: TaxpayerProf
       </Row>
     ))}
     <Row gap="sm">
-      <Button variant="ghost" size="sm" onClick={onOpenProfile}>
+      <Button appearance="outline" tone="neutral" size="sm" onClick={onOpenProfile}>
         納税者情報タブを開く
       </Button>
     </Row>

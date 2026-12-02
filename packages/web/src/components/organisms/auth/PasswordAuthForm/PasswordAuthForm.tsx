@@ -83,7 +83,6 @@ export const PasswordAuthForm = ({
         />
         <Button
           type="submit"
-          variant="primary"
           size="md"
           className={styles.submit}
           disabled={busy || !email || !secret}

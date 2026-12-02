@@ -12,7 +12,7 @@ export const RetryNotice = ({ message, onRetry }: RetryNoticeProps) => (
   <AlertBox variant="notice">
     <Row gap="sm" align="center" justify="spaceBetween" wrap>
       <Text>{message}</Text>
-      <Button variant="ghost" size="sm" onClick={onRetry}>
+      <Button appearance="outline" tone="neutral" size="sm" onClick={onRetry}>
         再読み込み
       </Button>
     </Row>

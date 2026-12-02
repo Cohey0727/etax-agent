@@ -140,7 +140,7 @@ export const AccountClassificationPanel = ({
             ))}
             <Row gap="sm" align="center">
               <Button onClick={handleConfirm}>この内容で確定（学習に記録）</Button>
-              <Button variant="ghost" onClick={() => setSuggestions(null)}>
+              <Button appearance="outline" tone="neutral" onClick={() => setSuggestions(null)}>
                 やめる
               </Button>
             </Row>

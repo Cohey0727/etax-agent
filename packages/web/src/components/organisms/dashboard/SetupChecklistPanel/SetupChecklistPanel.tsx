@@ -105,7 +105,7 @@ export const SetupChecklistPanel = ({ transactions, year, onNavigate }: SetupChe
               </Text>
               <Text variant="muted" className={styles.detail}>{item.detail}</Text>
               {!item.done && onNavigate ? (
-                <Button variant="ghost" size="sm" onClick={() => onNavigate(item.view)}>
+                <Button appearance="outline" tone="neutral" size="sm" onClick={() => onNavigate(item.view)}>
                   {item.action}
                 </Button>
               ) : null}

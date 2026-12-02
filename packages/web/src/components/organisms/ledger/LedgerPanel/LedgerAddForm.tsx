@@ -41,7 +41,7 @@ export const LedgerAddForm = ({
         <Col gap="md">
           <Row gap="md" align="center" justify="spaceBetween">
             <Text variant="sectionTitle">取引を追加（手動）</Text>
-            <Button variant="ghost" size="sm" onClick={onClose}>
+            <Button appearance="outline" tone="neutral" size="sm" onClick={onClose}>
               閉じる
             </Button>
           </Row>
@@ -179,13 +179,7 @@ export const LedgerAddForm = ({
             </Col>
           </div>
           <Row gap="sm" align="center">
-            <Button
-              variant="primary"
-              size="sm"
-              disabled={busy}
-              disabledReason="処理中です"
-              onClick={onAdd}
-            >
+            <Button size="sm" disabled={busy} disabledReason="処理中です" onClick={onAdd} >
               帳簿に追加
             </Button>
             <Text variant="caption">追加・保存・削除はそのまま帳簿データベースに記録されます。</Text>

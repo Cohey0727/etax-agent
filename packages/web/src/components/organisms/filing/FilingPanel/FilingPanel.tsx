@@ -125,7 +125,7 @@ export const FilingPanel = ({
                 filingStatus={filingStatus}
                 onToggle={onToggleStatus}
               >
-                <Button variant="ghost" size="sm" onClick={() => onOpenSection(section)}>
+                <Button appearance="outline" tone="neutral" size="sm" onClick={() => onOpenSection(section)}>
                   {SECTION_OPEN_LABELS[section]}
                 </Button>
               </FilingStatusToggle>
@@ -143,7 +143,7 @@ export const FilingPanel = ({
                 消費税タブで用意します。
               </Text>
             </Col>
-            <Button variant="ghost" size="sm" onClick={() => onOpenSection("consumption")}>
+            <Button appearance="outline" tone="neutral" size="sm" onClick={() => onOpenSection("consumption")}>
               {SECTION_OPEN_LABELS.consumption}
             </Button>
           </Row>

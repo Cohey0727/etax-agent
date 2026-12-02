@@ -83,7 +83,7 @@ export const CashFlowPanel = () => {
                 )
               }
             />
-            <Button variant="tab" onClick={handleApplyOpeningBalance}>
+            <Button appearance="plain" tone="muted" shape="pill" onClick={handleApplyOpeningBalance}>
               反映
             </Button>
           </Row>

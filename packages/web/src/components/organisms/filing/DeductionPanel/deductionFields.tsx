@@ -57,7 +57,7 @@ interface ToggleButtonProps {
 }
 
 export const ToggleButton = ({ label, active, onClick }: ToggleButtonProps) => (
-  <Button variant={active ? "tabActive" : "tab"} size="sm" onClick={onClick}>
+  <Button appearance={active ? "filled" : "plain"} tone={active ? "accent" : "muted"} shape="pill" size="sm" onClick={onClick}>
     {label}
     {active ? " ✓" : ""}
   </Button>

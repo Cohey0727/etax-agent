@@ -23,7 +23,7 @@ export const AuthModeTabs = ({ mode, onChange }: AuthModeTabsProps) => {
         <Button
           key={tab.key}
           type="button"
-          variant={mode === tab.key ? "tabActive" : "tab"}
+          appearance={mode === tab.key ? "filled" : "plain"} tone={mode === tab.key ? "accent" : "muted"} shape="pill"
           size="md"
           className={styles.tab}
           onClick={() => onChange(tab.key)}

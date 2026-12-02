@@ -180,7 +180,7 @@ export const AccountPanel = () => {
                   onChange={(e) => setTotpDisableCode(e.target.value)}
                 />
                 <Button
-                  variant="ghost"
+                  appearance="outline" tone="neutral"
                   size="sm"
                   onClick={handleTotpDisable}
                   disabled={busy || totpDisableCode.length < 6}
@@ -205,7 +205,6 @@ export const AccountPanel = () => {
                     onChange={(e) => setTotpCode(e.target.value)}
                   />
                   <Button
-                    variant="primary"
                     size="sm"
                     onClick={handleTotpEnable}
                     disabled={busy || totpCode.length < 6}
@@ -219,7 +218,7 @@ export const AccountPanel = () => {
               <Row gap="sm">
                 <Text variant="caption">未設定</Text>
                 <Button
-                  variant="ghost"
+                  appearance="outline" tone="neutral"
                   size="sm"
                   onClick={handleTotpSetup}
                   disabled={busy}
@@ -232,7 +231,7 @@ export const AccountPanel = () => {
           </Col>
 
           <Row gap="sm">
-            <Button variant="ghost" size="sm" onClick={handleLogout}>
+            <Button appearance="outline" tone="neutral" size="sm" onClick={handleLogout}>
               ログアウト
             </Button>
           </Row>
@@ -261,13 +260,7 @@ export const AccountPanel = () => {
               ) : null}
               {!subscribed ? (
                 <Row gap="sm">
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    onClick={handleCheckout}
-                    disabled={busy}
-                    disabledReason="処理中です"
-                  >
+                  <Button size="sm" onClick={handleCheckout} disabled={busy} disabledReason="処理中です" >
                     月額490円で始める
                   </Button>
                 </Row>

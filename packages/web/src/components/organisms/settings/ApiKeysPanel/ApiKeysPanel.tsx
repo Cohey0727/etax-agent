@@ -120,7 +120,7 @@ export const ApiKeysPanel = () => {
         <Row gap="sm" align="center">
           <Text variant="sectionTitle">APIキー</Text>
           {loadState === "ready" ? (
-            <Button variant="primary" size="sm" onClick={() => setCreateOpen(true)}>
+            <Button size="sm" onClick={() => setCreateOpen(true)}>
               <Icon name="plus" size={14} />
               キーを発行
             </Button>
@@ -153,7 +153,7 @@ export const ApiKeysPanel = () => {
                 aria-label="発行したAPIキー"
                 className={styles.keyInput}
               />
-              <Button variant="ghost" size="sm" onClick={handleCopyCreated}>
+              <Button appearance="outline" tone="neutral" size="sm" onClick={handleCopyCreated}>
                 コピー
               </Button>
             </Row>
@@ -196,7 +196,7 @@ export const ApiKeysPanel = () => {
                       <TableCell>
                         {key.status === "active" ? (
                           <Button
-                            variant="ghost"
+                            appearance="outline" tone="neutral"
                             size="sm"
                             onClick={() => setRevokeTarget(key)}
                             disabled={busy}

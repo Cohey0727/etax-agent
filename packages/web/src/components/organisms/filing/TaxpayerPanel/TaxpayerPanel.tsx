@@ -248,14 +248,9 @@ export const TaxpayerPanel = ({
 
         <Row gap="sm">
           <Button
-            variant="primary"
             onClick={handleExport}
             disabled={!supported || exporting}
-            disabledReason={
-              exporting
-                ? "出力中です"
-                : "この年度はXTX出力に未対応です"
-            }
+            disabledReason={exporting ? "出力中です" : "この年度はXTX出力に未対応です"}
           >
             {exporting ? "出力中…" : "e-Tax用データを出力（XTX）"}
           </Button>

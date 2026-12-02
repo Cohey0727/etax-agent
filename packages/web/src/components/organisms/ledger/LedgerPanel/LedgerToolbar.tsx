@@ -67,12 +67,12 @@ export const LedgerToolbar = ({
       <Row gap="md" align="center" justify="spaceBetween">
         <Text variant="sectionTitle">帳簿</Text>
         <Row gap="md" align="center">
-          <Button variant="ghost" size="sm" onClick={onOpenHistory}>
+          <Button appearance="outline" tone="neutral" size="sm" onClick={onOpenHistory}>
             訂正・削除履歴
           </Button>
           <div className={styles.addMenuWrap}>
             <Button
-              variant="ghost"
+              appearance="outline" tone="neutral"
               size="sm"
               disabled={downloading}
               disabledReason="ダウンロード中です"
@@ -115,14 +115,7 @@ export const LedgerToolbar = ({
             ) : null}
           </div>
           <div className={styles.addMenuWrap}>
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => {
-                setDownloadMenuOpen(false);
-                setMenuOpen((open) => !open);
-              }}
-            >
+            <Button size="sm" onClick={() => { setDownloadMenuOpen(false); setMenuOpen((open) => !open); }} >
               <Icon name="plus" size={15} />
               追加
               <Icon name="chevronDown" size={15} />
@@ -202,7 +195,7 @@ export const LedgerToolbar = ({
           </div>
         </Row>
         {/* クリアは常時表示。条件が無ければ押しても何も起きない。 */}
-        <Button variant="ghost" size="sm" onClick={onClearFilters}>
+        <Button appearance="outline" tone="neutral" size="sm" onClick={onClearFilters}>
           クリア
         </Button>
       </Row>
@@ -219,7 +212,7 @@ export const LedgerToolbar = ({
         ))}
         <div className={styles.addMenuWrap}>
           <Button
-            variant="ghost"
+            appearance="outline" tone="neutral"
             size="sm"
             className={styles.rowButton}
             onClick={() => setFilterMenuOpen((open) => !open)}
