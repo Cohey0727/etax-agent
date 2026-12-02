@@ -12,6 +12,7 @@ import {
   computeManualIncomes,
   depreciationDetailRow,
   statementCategoryTotals,
+  taxParametersFor,
   toEraDate,
   xtxSupportedYears,
 } from "../src";
@@ -772,6 +773,22 @@ describe("第一表の区分・欠落タグ・税額チェーン", () => {
     expect(xtx).toContain("<ABB00686>2</ABB00686>"); // 60,000 ÷ 30,000 = 2人
     expect(xtx).toContain("<ABB00688>60000</ABB00688>");
     expect(tagValue(xtx, "ABB01010")).toBe(tax.standardIncomeTax);
+  });
+
+  test("定額減税チェーンの有無は年度パラメータ flatReductionApplies で決まる", () => {
+    // 対応年分の全てについて、ABB00682（再差引所得税額）の有無が
+    // 年度パラメータ側の定義と一致することを確認する（年リテラルで
+    // 分岐していないことの担保）。
+    for (const year of xtxSupportedYears()) {
+      const { xtx } = buildCustom({ year, taxCredits: { flatReduction: 60_000 } });
+      if (taxParametersFor(year).flatReductionApplies) {
+        expect(xtx).toContain("<ABB00682>");
+        expect(xtx).toContain("<ABB00688>60000</ABB00688>");
+      } else {
+        expect(xtx).not.toContain("<ABB00682>");
+        expect(xtx).not.toContain("<ABB00684>");
+      }
+    }
   });
 
   test("特定親族特別控除は ABB00542 グループに出し、扶養控除 ABB00540 と分ける", () => {

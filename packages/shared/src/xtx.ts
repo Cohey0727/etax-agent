@@ -53,6 +53,7 @@ import {
 } from "./agriculture";
 import { DepreciationDetailRow } from "./depreciation";
 import { normalizeXtxTaxpayer } from "./taxpayerNormalize";
+import { taxParametersFor } from "./taxParameters";
 
 /**
  * 納税者情報（XTXのIT部と申告書見出し部に入る）。
@@ -759,7 +760,7 @@ function buildKoa020Face1(data: XtxFilingData): string {
   taxCalc.push(amount("ABB00660", c.politicalDonations + c.certifiedNpoDonations));
   taxCalc.push(amount("ABB00663", c.seismicRetrofit));
   taxCalc.push(amountAlways("ABB00670", differential));
-  if (data.year === 2024) {
+  if (taxParametersFor(data.year).flatReductionApplies) {
     taxCalc.push(amountAlways("ABB00682", differential));
     if (c.flatReduction > 0) {
       taxCalc.push(
