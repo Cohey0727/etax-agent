@@ -150,7 +150,9 @@
   `mcpCoverage.test.ts` の様式・請求書 PDF を含む 2 件）：
   様式 PDF と日本語フォントが `packages/server/data` に無い
   開発環境では生成に失敗する。実運用の data が揃う環境では
-  通る前提のテスト。
+  通る前提のテスト。CI では 2026-12-02 から IPAexゴシックを
+  公式配布から取得して `ETAX_FONT_PATH` で指すため、この 4 件は
+  CI では通過する（ローカルの未配置環境では引き続き失敗する）。
 - `outboundSafety.test.ts` 1 件：外部ホスト名の DNS 解決結果に
   依存し、ネットワークが仲介される環境では想定どおりにならない。
 - `authRateLimit.test.ts` 1 件：多数の HTTP 試行を行うため
