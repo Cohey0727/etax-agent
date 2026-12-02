@@ -9,6 +9,7 @@
 import { Context } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { HTTPException } from "hono/http-exception";
+import { OAuthProviderName, exchangeOAuthCode, fetchOAuthProfile } from "../gateways/oauthGateway";
 import { getDb } from "../lib/db";
 import { beginChallengeUse, burnChallenge, issueChallenge } from "../lib/loginChallenge";
 import { isSecureDeployment, publicBaseUrl } from "../lib/publicUrl";
@@ -31,13 +32,12 @@ const OAUTH_STATE_COOKIE = "etax_oauth_state";
 const NATIVE_APP_RETURN_URL = "etaxagent://auth-callback";
 const OAUTH_APP_RETURN_COOKIE = "etax_oauth_app_return";
 
-export type OAuthProvider = "google" | "github";
+export type OAuthProvider = OAuthProviderName;
 
 interface ProviderConfig {
   clientIdEnv: string;
   clientSecretEnv: string;
   authorizeUrl: string;
-  tokenUrl: string;
   scope: string;
 }
 
@@ -46,14 +46,12 @@ const PROVIDERS: Record<OAuthProvider, ProviderConfig> = {
     clientIdEnv: "GOOGLE_CLIENT_ID",
     clientSecretEnv: "GOOGLE_CLIENT_SECRET",
     authorizeUrl: "https://accounts.google.com/o/oauth2/v2/auth",
-    tokenUrl: "https://oauth2.googleapis.com/token",
     scope: "openid email profile",
   },
   github: {
     clientIdEnv: "GITHUB_CLIENT_ID",
     clientSecretEnv: "GITHUB_CLIENT_SECRET",
     authorizeUrl: "https://github.com/login/oauth/authorize",
-    tokenUrl: "https://github.com/login/oauth/access_token",
     scope: "read:user user:email",
   },
 };
@@ -122,52 +120,12 @@ async function exchangeCode(provider: OAuthProvider, code: string): Promise<stri
   const config = PROVIDERS[provider];
   const uri = redirectUri(provider);
   if (!uri) throw new Error("公開オリジンが設定されていません");
-  const res = await fetch(config.tokenUrl, {
-    method: "POST",
-    signal: AbortSignal.timeout(15_000),
-    headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
-    body: new URLSearchParams({
-      client_id: process.env[config.clientIdEnv] as string,
-      client_secret: process.env[config.clientSecretEnv] as string,
-      code,
-      redirect_uri: uri,
-      grant_type: "authorization_code",
-    }),
+  return exchangeOAuthCode(provider, {
+    clientId: process.env[config.clientIdEnv] as string,
+    clientSecret: process.env[config.clientSecretEnv] as string,
+    code,
+    redirectUri: uri,
   });
-  if (!res.ok) throw new Error(`token exchange failed: ${res.status}`);
-  const data = (await res.json()) as { access_token?: string };
-  if (!data.access_token) throw new Error("access_token が返りませんでした");
-  return data.access_token;
-}
-
-async function fetchProfile(
-  provider: OAuthProvider,
-  accessToken: string,
-): Promise<{ providerUserId: string; email: string }> {
-  const headers = { Authorization: `Bearer ${accessToken}`, Accept: "application/json" };
-  if (provider === "google") {
-    const res = await fetch("https://openidconnect.googleapis.com/v1/userinfo", { headers, signal: AbortSignal.timeout(15_000) });
-    if (!res.ok) throw new Error(`userinfo failed: ${res.status}`);
-    const data = (await res.json()) as { sub?: string; email?: string; email_verified?: boolean };
-    if (!data.sub || !data.email || data.email_verified !== true) {
-      throw new Error("検証済みのメールアドレスが取得できませんでした");
-    }
-    return { providerUserId: data.sub, email: data.email.toLowerCase() };
-  }
-  const userRes = await fetch("https://api.github.com/user", { headers, signal: AbortSignal.timeout(15_000) });
-  if (!userRes.ok) throw new Error(`github user failed: ${userRes.status}`);
-  const user = (await userRes.json()) as { id?: number };
-  if (!user.id) throw new Error("GitHub のユーザーIDが取得できませんでした");
-  const emailsRes = await fetch("https://api.github.com/user/emails", { headers, signal: AbortSignal.timeout(15_000) });
-  if (!emailsRes.ok) throw new Error(`github emails failed: ${emailsRes.status}`);
-  const emails = (await emailsRes.json()) as {
-    email: string;
-    primary: boolean;
-    verified: boolean;
-  }[];
-  const primary = emails.find((e) => e.primary && e.verified) ?? emails.find((e) => e.verified);
-  if (!primary) throw new Error("検証済みのメールアドレスが取得できませんでした");
-  return { providerUserId: String(user.id), email: primary.email.toLowerCase() };
 }
 
 /** GET /api/auth/oauth/:provider/callback — コード交換とセッション発行。 */
@@ -200,7 +158,7 @@ export async function oauthCallbackHandler(c: Context): Promise<Response> {
   burnChallenge(state, `oauth:${provider}`);
   try {
     const accessToken = await exchangeCode(provider, code);
-    const profile = await fetchProfile(provider, accessToken);
+    const profile = await fetchOAuthProfile(provider, accessToken);
     const user = await findOrCreateOAuthUser(db, provider, profile.providerUserId, profile.email);
     // TOTP 有効なユーザーは OAuth でも2段階目を必須にする（2FA 迂回防止）。
     // セッションは発行せず、チャレンジを画面へ渡してコード入力を求める。
