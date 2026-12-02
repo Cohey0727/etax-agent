@@ -186,17 +186,22 @@
   - `getMcpInfo`： MCP 自体の案内であり、ツール化しない。
   この項目は閉じる。
 
-### G14. 敵対的 sweep の未被覆の計算エントリがある
+### G14. 敵対的 sweep の未被覆の計算エントリがある（解消済み）
 
 - 状態： 本則消費税 `computeConsumptionReturn`、簡易課税
   `computeSimplifiedConsumptionReturn` / `deemedRate`、所得税申告
   `computeIncomeTaxFiling`、請求書計算 `computeInvoiceTotals`、
-  taxcalc 中核群などに敵対的入力の sweep がない。簡易課税は
+  taxcalc 中核群などに敵対的入力の sweep がなかった。簡易課税は
   型外の課税区分で `deemedRate` が `undefined` になり NaN 化
-  しうる構造を含む。
-- 解消条件： 計算エントリごとに sweep を追加し、黙って誤った
-  結果を返さず説明可能なエラーになることを検証する。不正入力で
-  NaN 化する箇所は実装側の防御（例外化）とセットで直す。
+  しうる構造を含んでいた。
+- 解消： `packages/shared/test/adversarialSweep.test.ts` に
+  計算エントリごとの sweep を追加した。あわせて実装側の防御を
+  入れた： `deemedRate` と簡易課税の定義外区分キーは例外、
+  消費税3方式と taxcalc の `consumptionTax`・請求書計算は
+  非有限の金額を例外（`assertFiniteAmount`）、未知の事業区分・
+  特例率の範囲外・未知の端数処理も例外。未定義年度の例外は
+  既存の `taxParametersFor` の振る舞いを sweep で固定した。
+  この項目は閉じる。
 
 ### G15. 300 行を超えるコンポーネントが 3 件ある
 
