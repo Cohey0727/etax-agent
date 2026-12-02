@@ -8,10 +8,18 @@
  */
 import { AsyncLocalStorage } from "node:async_hooks";
 
+/**
+ * MCP の操作範囲。write = 読み書き、read = 読み取り専用、
+ * none = 範囲未指定（操作を許可しない）。
+ */
+export type McpScope = "read" | "write" | "none";
+
 export interface TenantContext {
   userId: number;
   /** 匿名ユーザー（登録なし利用）か。無料プランの制約判定に使う。 */
   anonymous: boolean;
+  /** API キーで認証された接続の MCP スコープ。セッション認証は write。 */
+  mcpScope?: McpScope;
 }
 
 const storage = new AsyncLocalStorage<TenantContext>();
@@ -23,9 +31,20 @@ export const DEFAULT_OWNER_ID = 1;
 export function runWithTenant<T>(
   userId: number,
   fn: () => T,
-  options?: { anonymous?: boolean },
+  options?: { anonymous?: boolean; mcpScope?: McpScope },
 ): T {
-  return storage.run({ userId, anonymous: options?.anonymous ?? false }, fn);
+  return storage.run(
+    { userId, anonymous: options?.anonymous ?? false, mcpScope: options?.mcpScope },
+    fn,
+  );
+}
+
+/**
+ * 現在の接続の MCP スコープ。文脈が無い場合（認証オフのローカル運用・
+ * テストからの直接実行）は undefined で、制限なしとして扱う。
+ */
+export function currentMcpScope(): McpScope | undefined {
+  return storage.getStore()?.mcpScope;
 }
 
 /** 現在のテナントのユーザーID。文脈が無ければ undefined（認証オフ）。 */

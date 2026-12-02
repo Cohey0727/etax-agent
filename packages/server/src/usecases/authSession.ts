@@ -13,9 +13,10 @@ import { isSecureDeployment } from "../lib/publicUrl";
 import {
   createSession,
   getUserById,
-  resolveApiKeyUserId,
+  resolveApiKeyRow,
   resolveSessionUserId,
 } from "../repositories/userRepository";
+import { ApiKeyScope } from "../repositories/schema";
 
 export const SESSION_COOKIE = "etax_session";
 
@@ -48,6 +49,8 @@ export interface RequestCredential {
   kind: CredentialKind;
   /** 匿名ユーザーか（無料プランの制約判定に使う）。 */
   anonymous: boolean;
+  /** API キーの MCP スコープ（read / write）。未指定のキーは null、セッションは undefined。 */
+  apiKeyScope?: ApiKeyScope | null;
 }
 
 /** リクエストの資格情報からユーザーIDと資格情報の種類を解決する。無ければ undefined。 */
@@ -62,11 +65,18 @@ export async function resolveRequestCredential(
   const token = bearer ?? getCookie(c, SESSION_COOKIE);
   if (!token) return undefined;
   const kind: CredentialKind = token.startsWith("etax_") ? "apiKey" : "session";
-  const userId =
-    kind === "apiKey" ? await resolveApiKeyUserId(db, token) : await resolveSessionUserId(db, token);
+  let userId: number | undefined;
+  let apiKeyScope: ApiKeyScope | null | undefined;
+  if (kind === "apiKey") {
+    const row = await resolveApiKeyRow(db, token);
+    userId = row?.userId;
+    apiKeyScope = row?.scope ?? null;
+  } else {
+    userId = await resolveSessionUserId(db, token);
+  }
   if (userId === undefined) return undefined;
   const user = await getUserById(db, userId);
-  return { userId, kind, anonymous: user?.isAnonymous ?? false };
+  return { userId, kind, anonymous: user?.isAnonymous ?? false, apiKeyScope };
 }
 
 /**

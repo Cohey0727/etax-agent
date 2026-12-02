@@ -8,6 +8,7 @@ import { Db } from "../lib/db";
 import { decryptField, encryptField } from "../lib/encryption";
 import {
   ApiKeyRow,
+  ApiKeyScope,
   UserRow,
   apiKeysTable,
   emailVerificationTokensTable,
@@ -321,20 +322,41 @@ export function apiKeyStatus(row: ApiKeyRow, now: Date = new Date()): ApiKeyStat
 
 /**
  * API キーを発行し、平文キーを返す（DBにはハッシュと接頭辞だけを保存）。
- * expiresAt が null なら無期限。
+ * expiresAt が null なら無期限。scope は MCP の操作範囲で、発行時に
+ * 必ず指定する（既定は write = 読み書き）。
  */
 export async function createApiKey(
   db: Db,
   userId: number,
   name: string,
   expiresAt: Date | null = null,
+  scope: ApiKeyScope = "write",
 ): Promise<{ row: ApiKeyRow; key: string }> {
   const key = `etax_${randomBytes(24).toString("base64url")}`;
   const [row] = await db
     .insert(apiKeysTable)
-    .values({ userId, name, keyHash: hashToken(key), keyPrefix: key.slice(0, 10), expiresAt })
+    .values({ userId, name, keyHash: hashToken(key), keyPrefix: key.slice(0, 10), expiresAt, scope })
     .returning();
   return { row, key };
+}
+
+/**
+ * API キーからキー行を解決する。失効済み・期限切れは undefined
+ * （最終利用日時も更新しない）。有効な場合だけ最終利用日時を更新する。
+ */
+export async function resolveApiKeyRow(
+  db: Db,
+  key: string,
+  now: Date = new Date(),
+): Promise<ApiKeyRow | undefined> {
+  const [row] = await db
+    .select()
+    .from(apiKeysTable)
+    .where(eq(apiKeysTable.keyHash, hashToken(key)));
+  if (!row) return undefined;
+  if (apiKeyStatus(row, now) !== "active") return undefined;
+  await db.update(apiKeysTable).set({ lastUsedAt: now }).where(eq(apiKeysTable.id, row.id));
+  return row;
 }
 
 /**
@@ -346,14 +368,8 @@ export async function resolveApiKeyUserId(
   key: string,
   now: Date = new Date(),
 ): Promise<number | undefined> {
-  const [row] = await db
-    .select()
-    .from(apiKeysTable)
-    .where(eq(apiKeysTable.keyHash, hashToken(key)));
-  if (!row) return undefined;
-  if (apiKeyStatus(row, now) !== "active") return undefined;
-  await db.update(apiKeysTable).set({ lastUsedAt: now }).where(eq(apiKeysTable.id, row.id));
-  return row.userId;
+  const row = await resolveApiKeyRow(db, key, now);
+  return row?.userId;
 }
 
 /**

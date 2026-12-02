@@ -424,6 +424,9 @@ export const sessionsTable = pgTable("sessions", {
     .$defaultFn(() => new Date()),
 });
 
+/** API キーの MCP スコープ。read は読み取り専用、write は読み書き。 */
+export type ApiKeyScope = "read" | "write";
+
 /** 外部エージェント（MCP）接続用の API キー。キー自体は保存せずハッシュで持つ。 */
 export const apiKeysTable = pgTable("api_keys", {
   id: integer("id").primaryKey().generatedByDefaultAsIdentity(),
@@ -434,6 +437,11 @@ export const apiKeysTable = pgTable("api_keys", {
   keyHash: text("key_hash").notNull().unique(),
   /** 表示用の接頭辞（例: etax_ Ab3dEf5） */
   keyPrefix: text("key_prefix").notNull().default(""),
+  /**
+   * MCP の操作範囲（read / write）。null は範囲未指定で、そのキーでは
+   * MCP の操作を許可しない（スコープ導入前に作られたキーが該当する）。
+   */
+  scope: text("scope").$type<ApiKeyScope>(),
   lastUsedAt: timestampColumn("last_used_at"),
   /** 有効期限。null は無期限（期限より前に作られた既存キーも無期限として扱う）。 */
   expiresAt: timestampColumn("expires_at"),

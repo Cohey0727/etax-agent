@@ -210,7 +210,13 @@ async function authMiddleware(
       403,
     );
   }
-  return runWithTenant(credential.userId, () => next(), { anonymous: credential.anonymous });
+  return runWithTenant(credential.userId, () => next(), {
+    anonymous: credential.anonymous,
+    // MCP の権限境界: API キー接続はキーのスコープに従う（未指定は none =
+    // 操作不可）。セッション（本人）は読み書き可。
+    mcpScope:
+      credential.kind === "apiKey" ? (credential.apiKeyScope ?? "none") : "write",
+  });
 }
 app.use("/api/*", authMiddleware);
 app.use("/mcp", authMiddleware);
