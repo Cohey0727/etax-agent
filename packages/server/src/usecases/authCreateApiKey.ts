@@ -45,6 +45,6 @@ export const createApiKeyHandler: RouteHandler<typeof createApiKeyRoute> = async
   const { db, userId } = requireApiKeyUser();
   const body = c.req.valid("json");
   const expiresAt = parseExpiresAt(body.expires_at);
-  const { row, key } = await createApiKey(db, userId, body.name, expiresAt);
+  const { row, key } = await createApiKey(db, userId, body.name, expiresAt, body.scope);
   return c.json({ ...apiKeyToApi(row), key });
 };

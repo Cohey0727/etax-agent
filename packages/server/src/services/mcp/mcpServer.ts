@@ -11,6 +11,8 @@ import {
   CallToolResult,
   ListToolsRequestSchema,
 } from "@modelcontextprotocol/sdk/types.js";
+import { currentMcpScope } from "../../lib/tenantContext";
+import { mcpScopeAllows, mcpScopeDenialMessage } from "./mcpAccess";
 import { MCP_TOOLS, dispatchMcpTool } from "./mcpTools";
 
 /** eTaxAgent の MCP サーバー（ツール公開のみ）を返す。 */
@@ -28,8 +30,20 @@ export function createMcpServer(): Server {
         "e-Tax への提出は納税者本人が行うもので、このサーバーは提出を代行しません。",
     },
   );
-  server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: MCP_TOOLS }));
+  // 権限境界: 一覧も実行も接続のスコープ（API キー）に従う。
+  // 範囲未指定のキーではツールを見せず、操作も許可しない。
+  server.setRequestHandler(ListToolsRequestSchema, async () => {
+    const scope = currentMcpScope();
+    return { tools: MCP_TOOLS.filter((tool) => mcpScopeAllows(scope, tool.name)) };
+  });
   server.setRequestHandler(CallToolRequestSchema, async (request) => {
+    const scope = currentMcpScope();
+    if (!mcpScopeAllows(scope, request.params.name)) {
+      return {
+        content: [{ type: "text", text: mcpScopeDenialMessage(scope, request.params.name) }],
+        isError: true,
+      } as CallToolResult;
+    }
     const result = await dispatchMcpTool(request.params.name, request.params.arguments ?? {});
     return result as CallToolResult;
   });

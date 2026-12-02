@@ -123,6 +123,11 @@ export const AuthConfigResponseSchema = z
 export const CreateApiKeyRequestSchema = z
   .object({
     name: z.string().max(100).default("").openapi({ description: "キーの名前（用途メモ）" }),
+    /** MCP の操作範囲。read は読み取り専用、write は読み書き。未指定は write。 */
+    scope: z
+      .enum(["read", "write"])
+      .default("write")
+      .openapi({ description: "MCP の操作範囲（read = 読み取り専用 / write = 読み書き）" }),
     /** 有効期限（ISO 8601）。null・未指定は無期限。過去日時は受け付けない。 */
     expires_at: z
       .string()
@@ -146,6 +151,8 @@ export const ApiKeyResponseSchema = z
     revoked_at: z.string().nullable(),
     /** 状態: active（有効）/ revoked（失効）/ expired（期限切れ） */
     status: z.enum(["active", "revoked", "expired"]),
+    /** MCP の操作範囲。null は範囲未指定（スコープ導入前のキー。MCP 操作は不可） */
+    scope: z.enum(["read", "write"]).nullable(),
     created_at: z.string(),
   })
   .openapi("ApiKeyResponse");

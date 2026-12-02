@@ -29,6 +29,7 @@ export function apiKeyToApi(row: ApiKeyRow): z.infer<typeof ApiKeyResponseSchema
     expires_at: row.expiresAt?.toISOString() ?? null,
     revoked_at: row.revokedAt?.toISOString() ?? null,
     status: apiKeyStatus(row),
+    scope: row.scope ?? null,
     created_at: row.createdAt.toISOString(),
   };
 }
