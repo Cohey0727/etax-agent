@@ -3,16 +3,10 @@
  */
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { rateLimitMiddleware } from "../lib/rateLimit";
-import {
-  loginHandler,
-  loginRoute,
-  logoutHandler,
-  logoutRoute,
-  meHandler,
-  meRoute,
-  registerHandler,
-  registerRoute,
-} from "../usecases/authAccount";
+import { loginHandler, loginRoute } from "../usecases/authLogin";
+import { logoutHandler, logoutRoute } from "../usecases/authLogout";
+import { meHandler, meRoute } from "../usecases/authMe";
+import { registerHandler, registerRoute } from "../usecases/authRegister";
 import {
   claimInitialApiKeyHandler,
   claimInitialApiKeyRoute,

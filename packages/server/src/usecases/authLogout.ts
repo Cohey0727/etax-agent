@@ -1,0 +1,28 @@
+/**
+ * authLogout.ts — ログアウト（usecases）。セッション行を破棄し、
+ * セッション Cookie を消す。
+ */
+import { createRoute, RouteHandler } from "@hono/zod-openapi";
+import { deleteCookie } from "hono/cookie";
+import { deleteSession } from "../repositories/userRepository";
+import { AuthSessionResponseSchema } from "../schemas/auth";
+import { requestSessionToken, requireAuthDb, SESSION_COOKIE } from "./authSession";
+
+export const logoutRoute = createRoute({
+  method: "post",
+  path: "/api/auth/logout",
+  responses: {
+    200: {
+      content: { "application/json": { schema: AuthSessionResponseSchema.partial() } },
+      description: "セッションを破棄した",
+    },
+  },
+});
+
+export const logoutHandler: RouteHandler<typeof logoutRoute> = async (c) => {
+  const db = requireAuthDb();
+  const token = requestSessionToken(c);
+  if (token) await deleteSession(db, token);
+  deleteCookie(c, SESSION_COOKIE, { path: "/" });
+  return c.json({});
+};
