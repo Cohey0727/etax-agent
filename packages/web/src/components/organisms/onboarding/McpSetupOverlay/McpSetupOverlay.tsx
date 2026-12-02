@@ -108,6 +108,13 @@ export const McpSetupOverlay = ({ apiKey, onClose }: McpSetupOverlayProps) => {
     }
   };
 
+  // 通知は数秒で自動的に消す。
+  useEffect(() => {
+    if (!message) return;
+    const timer = setTimeout(() => setMessage(null), 2600);
+    return () => clearTimeout(timer);
+  }, [message]);
+
   // 祖先の transform があると position: fixed がずれるため body 直下へ描く（Modal と同じ）。
   return createPortal(
     <Row gap="none" align="center" justify="center" className={styles.root}>
@@ -132,10 +139,11 @@ export const McpSetupOverlay = ({ apiKey, onClose }: McpSetupOverlayProps) => {
                   </Text>
                 </Col>
                 <Col gap="sm">
-                  <Text variant="statLabel" className={styles.onGlassSubtle}>
+                  <Text variant="body" className={styles.fieldLabel}>
                     お使いのAI
                   </Text>
                   <Select
+                    className={styles.selectField}
                     value={clientId}
                     onChange={(e) => setClientId(e.target.value)}
                     aria-label="お使いのAI"
@@ -148,7 +156,7 @@ export const McpSetupOverlay = ({ apiKey, onClose }: McpSetupOverlayProps) => {
                   </Select>
                 </Col>
                 <Col gap="sm">
-                  <Text variant="statLabel" className={styles.onGlassSubtle}>
+                  <Text variant="body" className={styles.fieldLabel}>
                     {formatLabel.heading}
                   </Text>
                   <div className={styles.promptWrap}>
@@ -167,7 +175,7 @@ export const McpSetupOverlay = ({ apiKey, onClose }: McpSetupOverlayProps) => {
                   </Text>
                 </Col>
                 <Col gap="sm">
-                  <Text variant="statLabel" className={styles.onGlassSubtle}>
+                  <Text variant="body" className={styles.fieldLabel}>
                     APIキー（発行済み）
                   </Text>
                   <div className={styles.fieldWrap}>
@@ -186,7 +194,7 @@ export const McpSetupOverlay = ({ apiKey, onClose }: McpSetupOverlayProps) => {
                       <Icon name="copy" size={16} />
                     </button>
                   </div>
-                  <Text variant="statLabel" className={styles.onGlassSubtle}>
+                  <Text variant="body" className={styles.fieldLabel}>
                     エンドポイント
                   </Text>
                   <div className={styles.fieldWrap}>
@@ -210,12 +218,6 @@ export const McpSetupOverlay = ({ apiKey, onClose }: McpSetupOverlayProps) => {
                     MCP設定画面で行えます。
                   </Text>
                 </Col>
-                {message ? (
-                  <Text variant="body" className={styles.onGlassSubtle}>
-                    {message.ok ? "✓ " : "⚠ "}
-                    {message.text}
-                  </Text>
-                ) : null}
                 <Row gap="none" justify="center">
                   <Button size="md" onClick={onClose} className={styles.startButton} >
                     はじめる
@@ -268,6 +270,12 @@ export const McpSetupOverlay = ({ apiKey, onClose }: McpSetupOverlayProps) => {
           <Icon name="chevronDown" size={22} />
         </span>
       </button>
+      {message ? (
+        <div className={styles.toast} role="status">
+          {message.ok ? "✓ " : "⚠ "}
+          {message.text}
+        </div>
+      ) : null}
     </Row>,
     document.body,
   );

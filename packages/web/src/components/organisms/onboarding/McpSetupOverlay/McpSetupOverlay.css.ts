@@ -173,6 +173,34 @@ const styles = {
   keyInput: style({
     width: "100%",
     paddingRight: "44px",
+    fontSize: theme.fontSizes.base,
+  }),
+  // 項目ラベル（お使いのAI／APIキー等）。本文サイズで太字にし、小さな
+  // 補助ラベルにはしない。
+  fieldLabel: style({
+    fontWeight: theme.fontWeight.semibold,
+    color: "#ffffff",
+  }),
+  // AI 選択のセレクト。入力欄とそろえて本文サイズにする。
+  selectField: style({
+    fontSize: theme.fontSizes.base,
+  }),
+  // コピー完了などの通知。押した場所によらず、画面下部の中央に浮かせて出す。
+  toast: style({
+    position: "absolute",
+    left: "50%",
+    bottom: "28px",
+    transform: "translateX(-50%)",
+    padding: "10px 20px",
+    background: "rgba(24, 18, 77, 0.88)",
+    color: "#ffffff",
+    fontSize: theme.fontSizes.base,
+    whiteSpace: "nowrap",
+    borderRadius: theme.borderRadius.pill,
+    boxShadow: "0 8px 24px rgba(24, 18, 77, 0.35)",
+    pointerEvents: "none",
+    animation: `${fadeIn} 0.25s ease both`,
+    zIndex: 1,
   }),
   fieldCopyButton: style({
     position: "absolute",
