@@ -22,7 +22,7 @@
 *
 * 生成物は署名なしの組み込み用データで、送信は e-Tax 側で本人が行う。
 */
-import { SIMPLIFIED_RATES, BusinessKind} from "./taxcalc";
+import { SIMPLIFIED_RATES, BusinessKind, assertFiniteAmount } from "./taxcalc";
 import { normalizeXtxTaxpayer} from "./taxpayerNormalize";
 import { SHOHI_NS, XtxTaxpayer, amount, amountAlways, formRootXml, kubun, ref, xtxDocumentXml} from "./xtx";
 import {
@@ -51,9 +51,13 @@ const CATEGORY_KINDS: Record<SimplifiedCategory, BusinessKind> = {
 
 const CATEGORIES: SimplifiedCategory[] = [1, 2, 3, 4, 5, 6];
 
-/** 事業区分のみなし仕入率（0.9 / 0.8 / 0.7 / 0.6 / 0.5 / 0.4）。 */
+/** 事業区分のみなし仕入率（0.9 / 0.8 / 0.7 / 0.6 / 0.5 / 0.4）。不正な区分は例外にする。 */
 export function deemedRate(category: SimplifiedCategory): number {
-return SIMPLIFIED_RATES[CATEGORY_KINDS[category]];
+const kind = CATEGORY_KINDS[category] as BusinessKind | undefined;
+if (kind === undefined) {
+throw new Error(`事業区分が不正です: ${String(category)}（1〜6のいずれか）`);
+}
+return SIMPLIFIED_RATES[kind];
 }
 
 /** 事業区分ごとの課税売上（税込）。 */
@@ -245,8 +249,20 @@ return Math.floor((base * Math.round(rate * 10)) / 10);
 export function computeSimplifiedConsumptionReturn(
 input: SimplifiedConsumptionInput,
 ): SimplifiedConsumptionReturn {
+// 定義外の事業区分の売上を黙って落とさない（売上そのものが消えるため）
+for (const key of Object.keys(input.salesByCategory)) {
+if (!CATEGORIES.includes(Number(key) as SimplifiedCategory)) {
+throw new Error(`事業区分が不正です: ${key}（1〜6のいずれか）`);
+}
+}
+assertFiniteAmount(input.nontaxableSales, "nontaxableSales");
+assertFiniteAmount(input.exemptSales, "exemptSales");
+assertFiniteAmount(input.interimNational, "interimNational");
+assertFiniteAmount(input.interimLocal, "interimLocal");
 const categories: SimplifiedCategoryResult[] = CATEGORIES.map((category) => {
 const sales = input.salesByCategory[category]?? { incl10: 0, incl8: 0};
+assertFiniteAmount(sales.incl10, `salesByCategory.${category}.incl10`);
+assertFiniteAmount(sales.incl8, `salesByCategory.${category}.incl8`);
 const excl10 = exclFromIncl(sales.incl10, 10);
 const excl8 = exclFromIncl(sales.incl8, 8);
 const tax10 = nationalTaxFromIncl(sales.incl10, 10);

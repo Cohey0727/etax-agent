@@ -97,6 +97,17 @@ const taxBase = Math.floor(Math.floor((incl * 100) / 110) / 1000) * 1000;
 return Math.floor((taxBase * 78) / 1000);
 }
 
+/**
+ * 計算エントリの金額入力が有限数であることを保証する。
+ * NaN・Infinity を黙って 0 や NaN の計算結果にせず、説明可能なエラーにする。
+ */
+export function assertFiniteAmount(value: number, label: string): number {
+if (!Number.isFinite(value)) {
+throw new Error(`金額が有限数ではありません: ${label}=${String(value)}`);
+}
+return value;
+}
+
 /** 税込の課税仕入から仕入税額（国税分）を求める（税率10%: 税込 × 7.8/110、円未満切捨て）。 */
 export function inputTaxFromTaxInclusive(purchasesInclTax: number): number {
 const incl = Math.trunc(purchasesInclTax);
@@ -348,6 +359,10 @@ businessKind = "services",
 specialRate = 0.2,
 } = opts;
 
+assertFiniteAmount(taxableSalesIncl, "taxableSalesIncl");
+assertFiniteAmount(nontaxableSalesIncl, "nontaxableSalesIncl");
+assertFiniteAmount(inputTax, "inputTax");
+
 const output = outputTaxFromTaxInclusive(taxableSalesIncl);
 
 let detail: Record<string, unknown>;
@@ -359,7 +374,12 @@ const rawInput = Math.trunc(inputTax);
 usedInput = ratio >= 95 ? rawInput : Math.floor((rawInput * ratio) / 100);
 detail = { formula: "output_tax - input_tax", taxable_sales_ratio_percent: ratio };
 } else if (method === "simplified") {
-const rate = SIMPLIFIED_RATES[businessKind];
+const rate = SIMPLIFIED_RATES[businessKind] as number | undefined;
+if (rate === undefined) {
+throw new Error(
+`未知の事業区分です: ${JSON.stringify(businessKind)} (${BUSINESS_KINDS.join(" / ")})`,
+);
+}
 // みなし仕入率は10%刻みなので整数演算で切り捨てる
 usedInput = Math.floor((output * Math.round(rate * 10)) / 10);
 detail = {
@@ -368,6 +388,10 @@ deemed_purchase_rate: rate,
 business_kind: businessKind,
 };
 } else if (method === "special20") {
+assertFiniteAmount(specialRate, "specialRate");
+if (specialRate < 0 || specialRate > 1) {
+throw new Error(`特例の率が範囲外です: ${specialRate}（0〜1）`);
+}
 const creditPercent = 100 - Math.round(specialRate * 100);
 usedInput = Math.floor((output * creditPercent) / 100);
 detail = { formula: "output_tax - output_tax * (1 - special_rate)", special_rate: specialRate };

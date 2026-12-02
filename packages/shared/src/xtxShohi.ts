@@ -29,7 +29,7 @@ xtxDocumentXml,
 yymmddXml,
 } from "./xtx";
 import { normalizeXtxTaxpayer } from "./taxpayerNormalize";
-import { transactionBusinessAmount } from "./taxcalc";
+import { assertFiniteAmount, transactionBusinessAmount } from "./taxcalc";
 import { Transaction } from "./types";
 
 /** 手続 RSH0010（消費税及び地方消費税申告（一般・個人））。本則と2割特例で使う。 */
@@ -354,6 +354,12 @@ export interface ConsumptionAdjustmentTaxes {
 }
 
 export function consumptionAdjustmentTaxes(input: ConsumptionAdjustmentInput): ConsumptionAdjustmentTaxes {
+  assertFiniteAmount(input.returnsIncl10, "returnsIncl10");
+  assertFiniteAmount(input.returnsIncl8, "returnsIncl8");
+  assertFiniteAmount(input.badDebtRecoveryTax10, "badDebtRecoveryTax10");
+  assertFiniteAmount(input.badDebtRecoveryTax8, "badDebtRecoveryTax8");
+  assertFiniteAmount(input.badDebtTax10, "badDebtTax10");
+  assertFiniteAmount(input.badDebtTax8, "badDebtTax8");
   const returnsTax10 = nationalTaxFromIncl(input.returnsIncl10, 10);
   const returnsTax8 = nationalTaxFromIncl(input.returnsIncl8, 8);
   const badDebtRecoveryTax10 = Math.trunc(input.badDebtRecoveryTax10 || 0);
@@ -393,6 +399,14 @@ return ratePercent === 10 ? Math.floor((i * 78) / 1100) : Math.floor((i * 624) /
 * それ以外は一括比例配分方式で控除対象仕入税額を求める。
 */
 export function computeConsumptionReturn(input: ConsumptionReturnInput): ConsumptionReturn {
+assertFiniteAmount(input.salesIncl10, "salesIncl10");
+assertFiniteAmount(input.salesIncl8, "salesIncl8");
+assertFiniteAmount(input.nontaxableSales, "nontaxableSales");
+assertFiniteAmount(input.exemptSales, "exemptSales");
+assertFiniteAmount(input.purchasesIncl10, "purchasesIncl10");
+assertFiniteAmount(input.purchasesIncl8, "purchasesIncl8");
+assertFiniteAmount(input.interimNational, "interimNational");
+assertFiniteAmount(input.interimLocal, "interimLocal");
 const salesExcl10 = exclFromIncl(input.salesIncl10, 10);
 const salesExcl8 = exclFromIncl(input.salesIncl8, 8);
 const salesExcl = salesExcl10 + salesExcl8;
@@ -899,6 +913,12 @@ totalPayable: number;
 export function computeSpecial20ConsumptionReturn(
 input: Special20ConsumptionInput,
 ): Special20ConsumptionReturn {
+assertFiniteAmount(input.salesIncl10, "salesIncl10");
+assertFiniteAmount(input.salesIncl8, "salesIncl8");
+assertFiniteAmount(input.nontaxableSales, "nontaxableSales");
+assertFiniteAmount(input.exemptSales, "exemptSales");
+assertFiniteAmount(input.interimNational, "interimNational");
+assertFiniteAmount(input.interimLocal, "interimLocal");
 const salesExcl10 = exclFromIncl(input.salesIncl10, 10);
 const salesExcl8 = exclFromIncl(input.salesIncl8, 8);
 const salesExcl = salesExcl10 + salesExcl8;

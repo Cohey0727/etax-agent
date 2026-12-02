@@ -10,6 +10,8 @@
  * - 税率 0% は対象外・非課税の明細用（消費税額は常に 0）。
  */
 
+import { assertFiniteAmount } from "./taxcalc";
+
 /** 消費税額の端数処理方法。 */
 export type InvoiceTaxRounding = "floor" | "round" | "ceil";
 
@@ -62,6 +64,8 @@ function applyRounding(value: number, rounding: InvoiceTaxRounding): number {
       return Math.ceil(value - epsilon);
     case "floor":
       return Math.floor(value + epsilon);
+    default:
+      throw new Error(`未知の端数処理です: ${JSON.stringify(rounding)} (floor / round / ceil)`);
   }
 }
 
@@ -80,6 +84,9 @@ export function computeInvoiceTotals(
 ): InvoiceTotals {
   const subtotalByRate = new Map<number, number>();
   for (const line of lines) {
+    assertFiniteAmount(line.quantity, "quantity");
+    assertFiniteAmount(line.unitPrice, "unitPrice");
+    assertFiniteAmount(line.taxRatePercent, "taxRatePercent");
     const amount = invoiceLineAmount(line);
     subtotalByRate.set(line.taxRatePercent, (subtotalByRate.get(line.taxRatePercent) ?? 0) + amount);
   }
