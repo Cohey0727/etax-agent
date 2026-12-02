@@ -5,7 +5,6 @@ import {
   Transaction,
   agricultureToWire,
   balanceSheetToWire,
-  buildTrialBalanceSheet,
   declaredIncomeTaxOf,
   expandedIncomeToWire,
   isAgricultureEmpty,
@@ -28,6 +27,7 @@ import { FilingSection } from "../FilingPanel";
 import { TaxpayerProfileSummary } from "../TaxpayerProfileSummary";
 import { emptyTaxpayer, loadTaxpayer } from "../TaxpayerProfilePanel";
 import styles from "./TaxpayerPanel.css";
+import { balanceSheetUnbalancedSides } from "./balanceSheetCheck";
 
 export interface TaxpayerPanelProps {
   year: number;
@@ -290,16 +290,3 @@ export const TaxpayerPanel = ({
     </Card>
   );
 };
-
-/** 貸借対照表の貸借が一致していない側（「期首・期末」など）。入力が無い・一致していれば null。 */
-function balanceSheetUnbalancedSides(
-  balanceSheet: DeductionState["balanceSheet"],
-  incomeBeforeBlue: number,
-): string | null {
-  if (!balanceSheet || isBalanceSheetEmpty(balanceSheet)) return null;
-  const sheet = buildTrialBalanceSheet(balanceSheet, incomeBeforeBlue);
-  const sides: string[] = [];
-  if (!sheet.opening_balanced) sides.push("期首");
-  if (!sheet.closing_balanced) sides.push("期末");
-  return sides.length > 0 ? sides.join("・") : null;
-}
