@@ -12,7 +12,7 @@ const fadeIn = keyframes({
 const pageInNext = keyframes({
   "0%": {
     opacity: 0,
-    transform: "perspective(1200px) rotateY(-9deg) translateY(12px)",
+    transform: "perspective(1200px) rotateY(-6deg) translateY(12px)",
     transformOrigin: "left center",
   },
   "100%": {
@@ -26,7 +26,7 @@ const pageInNext = keyframes({
 const pageInPrev = keyframes({
   "0%": {
     opacity: 0,
-    transform: "perspective(1200px) rotateY(9deg) translateY(12px)",
+    transform: "perspective(1200px) rotateY(6deg) translateY(12px)",
     transformOrigin: "right center",
   },
   "100%": {
@@ -34,6 +34,12 @@ const pageInPrev = keyframes({
     transform: "perspective(1200px) rotateY(0deg) translateY(0)",
     transformOrigin: "right center",
   },
+});
+
+// 文字がふわっと浮かび上がるフェードイン。
+const floatUp = keyframes({
+  "0%": { opacity: 0, transform: "translateY(10px)" },
+  "100%": { opacity: 1, transform: "translateY(0)" },
 });
 
 const styles = {
@@ -60,11 +66,11 @@ const styles = {
     position: "relative",
     width: "100%",
     height: "100dvh",
-    background: `radial-gradient(85% 62% at 50% 28%, rgba(255, 255, 255, 0.55), transparent 70%), linear-gradient(155deg, color-mix(in srgb, ${theme.color.surface} 62%, transparent), color-mix(in srgb, ${theme.color.surface} 42%, transparent))`,
+    background: `radial-gradient(85% 62% at 50% 28%, rgba(255, 255, 255, 0.38), transparent 70%), linear-gradient(155deg, color-mix(in srgb, ${theme.color.surface} 38%, transparent), color-mix(in srgb, ${theme.color.surface} 22%, transparent))`,
     backdropFilter: "blur(24px) saturate(180%)",
   }),
   header: style({
-    padding: `${theme.space.sm} calc(76px + ${theme.space.md}) ${theme.space.sm} ${theme.space.md}`,
+    padding: `${theme.space.sm} calc(76px + ${theme.space.md}) ${theme.space.sm} calc(76px + ${theme.space.md})`,
     flexShrink: 0,
   }),
   body: style({
@@ -73,28 +79,56 @@ const styles = {
     minHeight: 0,
     width: "min(720px, 100%)",
     margin: "0 auto",
-    padding: `0 calc(76px + ${theme.space.lg}) ${theme.space.lg} ${theme.space.lg}`,
+    padding: `0 calc(76px + ${theme.space.lg}) ${theme.space.lg} calc(76px + ${theme.space.lg})`,
+    display: "flex",
+    flexDirection: "column",
   }),
   slideNext: style({
-    animation: `${pageInNext} 0.55s cubic-bezier(0.22, 1, 0.36, 1) both`,
+    flex: "1 1 auto",
+    display: "flex",
+    flexDirection: "column",
+    animation: `${pageInNext} 0.6s cubic-bezier(0.22, 1, 0.36, 1) both`,
   }),
   slidePrev: style({
-    animation: `${pageInPrev} 0.55s cubic-bezier(0.22, 1, 0.36, 1) both`,
+    flex: "1 1 auto",
+    display: "flex",
+    flexDirection: "column",
+    animation: `${pageInPrev} 0.6s cubic-bezier(0.22, 1, 0.36, 1) both`,
   }),
-  // 導入スライドは大きな文字を中央に置く。
+  // 導入スライドは大きな白い文字を、左右上下の中央に置く。
   intro: style({
-    minHeight: "100%",
+    flex: "1 1 auto",
     justifyContent: "center",
     textAlign: "center",
-    paddingBottom: theme.space.xxl,
   }),
   introTitle: style({
     fontSize: "clamp(30px, 5vw, 48px)",
+    color: "#ffffff",
+    textShadow: "0 2px 24px rgba(34, 26, 99, 0.35)",
   }),
   introBody: style({
     fontSize: theme.fontSizes.xl,
     lineHeight: theme.lineHeight.snug,
     maxWidth: "560px",
+    color: "#ffffff",
+    textShadow: "0 1px 16px rgba(34, 26, 99, 0.3)",
+  }),
+  // グラスの上に置く補助テキスト（白系）。
+  onGlass: style({
+    color: "#ffffff",
+  }),
+  onGlassSubtle: style({
+    color: "rgba(255, 255, 255, 0.82)",
+  }),
+  // 導入の文字は順にふわっと浮かび上がる。
+  fadeItem: style({
+    animation: `${floatUp} 0.7s cubic-bezier(0.22, 1, 0.36, 1) both`,
+  }),
+  fadeDelay1: style({
+    animationDelay: "0.12s",
+  }),
+  fadeDelay2: style({
+    animationDelay: "0.24s",
   }),
   setupHead: style({
     textAlign: "center",
@@ -121,9 +155,33 @@ const styles = {
     flex: 1,
     minWidth: 0,
   }),
-  // 右端いっぱいのページングレール。本の小口のようにページを並べ、
-  // 現在のページは少し引き出して示す。
-  rail: style({
+  // 左右両端いっぱいのページング。本の小口のように、左端が前のページ、
+  // 右端が次のページで、帯全体がめくる操作を受け持つ。
+  railPrev: style({
+    position: "absolute",
+    top: 0,
+    left: 0,
+    bottom: 0,
+    width: "76px",
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: theme.space.lg,
+    background: "linear-gradient(90deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.14))",
+    border: "none",
+    borderRight: "1px solid rgba(255, 255, 255, 0.45)",
+    color: "#ffffff",
+    cursor: "pointer",
+    transition: "background 0.25s ease",
+    selectors: {
+      "&:hover:not(:disabled)": {
+        background: "linear-gradient(90deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.22))",
+      },
+      "&:disabled": { opacity: 0.35, cursor: "default" },
+    },
+  }),
+  railNext: style({
     position: "absolute",
     top: 0,
     right: 0,
@@ -134,56 +192,26 @@ const styles = {
     alignItems: "center",
     justifyContent: "center",
     gap: theme.space.lg,
-    background: "linear-gradient(180deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.16))",
+    background: "linear-gradient(270deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.14))",
+    border: "none",
     borderLeft: "1px solid rgba(255, 255, 255, 0.45)",
-  }),
-  railButton: style({
-    width: "40px",
-    height: "40px",
-    borderRadius: "50%",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    background: "rgba(255, 255, 255, 0.38)",
-    border: "1px solid rgba(255, 255, 255, 0.55)",
-    color: theme.color.text,
+    color: "#ffffff",
     cursor: "pointer",
+    transition: "background 0.25s ease",
     selectors: {
+      "&:hover:not(:disabled)": {
+        background: "linear-gradient(270deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.22))",
+      },
       "&:disabled": { opacity: 0.35, cursor: "default" },
     },
   }),
-  chevronUp: style({
+  chevronPrev: style({
     display: "flex",
-    transform: "rotate(180deg)",
+    transform: "rotate(90deg)",
   }),
-  tabs: style({
+  chevronNext: style({
     display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
-    gap: theme.space.sm,
-  }),
-  pageTab: style({
-    width: "40px",
-    height: "54px",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    background: "rgba(255, 255, 255, 0.38)",
-    border: "1px solid rgba(255, 255, 255, 0.55)",
-    borderRadius: theme.borderRadius.sm,
-    color: theme.color.textSubtle,
-    fontSize: theme.fontSizes.sm,
-    fontWeight: theme.fontWeight.semibold,
-    cursor: "pointer",
-    transition: "all 0.25s ease",
-  }),
-  pageTabActive: style({
-    width: "46px",
-    height: "62px",
-    background: theme.color.surface,
-    color: theme.color.accentText,
-    boxShadow: theme.shadow.card,
-    transform: "translateX(-6px)",
+    transform: "rotate(-90deg)",
   }),
 };
 

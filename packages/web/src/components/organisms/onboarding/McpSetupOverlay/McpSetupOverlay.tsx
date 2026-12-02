@@ -132,12 +132,14 @@ export const McpSetupOverlay = ({ apiKey, onClose }: McpSetupOverlayProps) => {
                   <Text variant="title" className={styles.introTitle}>
                     AIを選んで設定する
                   </Text>
-                  <Text variant="caption">
+                  <Text variant="caption" className={styles.onGlassSubtle}>
                     お使いのAIを選ぶと、そのAIに合わせた設定方法が表示されます。
                   </Text>
                 </Col>
                 <Col gap="sm">
-                  <Text variant="statLabel">お使いのAI</Text>
+                  <Text variant="statLabel" className={styles.onGlassSubtle}>
+                    お使いのAI
+                  </Text>
                   <Select
                     value={clientId}
                     onChange={(e) => setClientId(e.target.value)}
@@ -151,7 +153,9 @@ export const McpSetupOverlay = ({ apiKey, onClose }: McpSetupOverlayProps) => {
                   </Select>
                 </Col>
                 <Col gap="sm">
-                  <Text variant="statLabel">{formatLabel.heading}</Text>
+                  <Text variant="statLabel" className={styles.onGlassSubtle}>
+                    {formatLabel.heading}
+                  </Text>
                   <pre className={styles.codeBlock}>{onboardingText}</pre>
                   <Row gap="sm" align="center">
                     <Button
@@ -162,10 +166,14 @@ export const McpSetupOverlay = ({ apiKey, onClose }: McpSetupOverlayProps) => {
                       {formatLabel.copy}
                     </Button>
                   </Row>
-                  <Text variant="caption">{client.hint}</Text>
+                  <Text variant="caption" className={styles.onGlassSubtle}>
+                    {client.hint}
+                  </Text>
                 </Col>
                 <Col gap="sm">
-                  <Text variant="statLabel">APIキー（発行済み）</Text>
+                  <Text variant="statLabel" className={styles.onGlassSubtle}>
+                    APIキー（発行済み）
+                  </Text>
                   <Row gap="sm" align="center">
                     <Input
                       value={apiKey}
@@ -181,7 +189,9 @@ export const McpSetupOverlay = ({ apiKey, onClose }: McpSetupOverlayProps) => {
                       コピー
                     </Button>
                   </Row>
-                  <Text variant="statLabel">エンドポイント</Text>
+                  <Text variant="statLabel" className={styles.onGlassSubtle}>
+                    エンドポイント
+                  </Text>
                   <Row gap="sm" align="center">
                     <Input
                       value={endpoint}
@@ -197,13 +207,13 @@ export const McpSetupOverlay = ({ apiKey, onClose }: McpSetupOverlayProps) => {
                       コピー
                     </Button>
                   </Row>
-                  <Text variant="caption">
+                  <Text variant="caption" className={styles.onGlassSubtle}>
                     このAPIキーの平文は、この画面でだけ表示されます。キーの追加・失効は、あとから
                     MCP設定画面で行えます。
                   </Text>
                 </Col>
                 {message ? (
-                  <Text variant="caption">
+                  <Text variant="caption" className={styles.onGlassSubtle}>
                     {message.ok ? "✓ " : "⚠ "}
                     {message.text}
                   </Text>
@@ -221,55 +231,49 @@ export const McpSetupOverlay = ({ apiKey, onClose }: McpSetupOverlayProps) => {
               </Col>
             ) : (
               <Col gap="lg" align="center" className={styles.intro}>
-                <Text variant="title" className={styles.introTitle}>
+                <Text variant="title" className={`${styles.introTitle} ${styles.fadeItem}`}>
                   {intro.title}
                 </Text>
-                <Text variant="body" className={styles.introBody}>
+                <Text
+                  variant="body"
+                  className={`${styles.introBody} ${styles.fadeItem} ${styles.fadeDelay1}`}
+                >
                   {intro.body}
                 </Text>
-                {intro.note ? <Text variant="caption">{intro.note}</Text> : null}
+                {intro.note ? (
+                  <Text
+                    variant="caption"
+                    className={`${styles.onGlassSubtle} ${styles.fadeItem} ${styles.fadeDelay2}`}
+                  >
+                    {intro.note}
+                  </Text>
+                ) : null}
               </Col>
             )}
           </div>
         </div>
-        <div className={styles.rail}>
-          <button
-            type="button"
-            className={styles.railButton}
-            onClick={() => goTo(slide - 1)}
-            disabled={slide === 0}
-            aria-label="前のページ"
-          >
-            <span className={styles.chevronUp}>
-              <Icon name="chevronDown" size={18} />
-            </span>
-          </button>
-          <div className={styles.tabs}>
-            {Array.from({ length: pageCount }, (_, index) => (
-              <button
-                key={index}
-                type="button"
-                className={
-                  index === slide ? `${styles.pageTab} ${styles.pageTabActive}` : styles.pageTab
-                }
-                onClick={() => goTo(index)}
-                aria-label={`${index + 1}ページ目`}
-                aria-current={index === slide}
-              >
-                {index + 1}
-              </button>
-            ))}
-          </div>
-          <button
-            type="button"
-            className={styles.railButton}
-            onClick={() => goTo(slide + 1)}
-            disabled={isSetupSlide}
-            aria-label="次のページ"
-          >
-            <Icon name="chevronDown" size={18} />
-          </button>
-        </div>
+        <button
+          type="button"
+          className={styles.railPrev}
+          onClick={() => goTo(slide - 1)}
+          disabled={slide === 0}
+          aria-label="前のページ"
+        >
+          <span className={styles.chevronPrev}>
+            <Icon name="chevronDown" size={22} />
+          </span>
+        </button>
+        <button
+          type="button"
+          className={styles.railNext}
+          onClick={() => goTo(slide + 1)}
+          disabled={isSetupSlide}
+          aria-label="次のページ"
+        >
+          <span className={styles.chevronNext}>
+            <Icon name="chevronDown" size={22} />
+          </span>
+        </button>
       </Col>
     </Row>,
     document.body,
