@@ -35,7 +35,8 @@ export type IconName =
   | "key"
   | "shield"
   | "sparkles"
-  | "send";
+  | "send"
+  | "copy";
 
 // 線画アイコンのパス集。色は currentColor で呼び出し側に委ねる。
 const iconPaths: Record<IconName, ReactNode> = {
@@ -259,6 +260,12 @@ const iconPaths: Record<IconName, ReactNode> = {
     <>
       <path d="m22 2-7 20-4-9-9-4Z" />
       <path d="M22 2 11 13" />
+    </>
+  ),
+  copy: (
+    <>
+      <rect x="9" y="9" width="12" height="12" rx="2" />
+      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
     </>
   ),
 };
