@@ -7,7 +7,7 @@
  *
  * 認証: ユーザーごとの API トークン（Bearer）。トークンは設定画面の
  * 「外部エージェント連携（MCP）」で発行し、DB にはハッシュのみを保存する
- * （usecases/authApiKeys、repositories/userRepository の createApiKey）。
+ * （usecases/authCreateApiKey、repositories/userRepository の createApiKey）。
  * 認証ミドルウェア（index.ts）が Bearer トークンからユーザーを解決して
  * テナント文脈を載せるため、ツールはそのユーザーのデータだけを扱う。
  * サインアップ/ログイン等の認証フロー自体は MCP の対象外で、このトークンが

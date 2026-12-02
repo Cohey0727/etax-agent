@@ -10,13 +10,10 @@ import { registerHandler, registerRoute } from "../usecases/authRegister";
 import {
   claimInitialApiKeyHandler,
   claimInitialApiKeyRoute,
-  createApiKeyHandler,
-  createApiKeyRoute,
-  listApiKeysHandler,
-  listApiKeysRoute,
-  revokeApiKeyHandler,
-  revokeApiKeyRoute,
-} from "../usecases/authApiKeys";
+} from "../usecases/authClaimInitialApiKey";
+import { createApiKeyHandler, createApiKeyRoute } from "../usecases/authCreateApiKey";
+import { listApiKeysHandler, listApiKeysRoute } from "../usecases/authListApiKeys";
+import { revokeApiKeyHandler, revokeApiKeyRoute } from "../usecases/authRevokeApiKey";
 import { anonymousStartHandler, anonymousStartRoute } from "../usecases/authAnonymous";
 import { getMcpInfoHandler, getMcpInfoRoute } from "../usecases/getMcpInfo";
 import { authConfigHandler, authConfigRoute } from "../usecases/authConfig";
