@@ -299,3 +299,17 @@
     checkLabel・MultiSelectFilter の optionRow（label 要素）、
     LedgerPanel の検索アイコン配置・menuItem、AgentChatPanel の
     残り（chatLog 等のスクロール領域）。
+
+### G19. フォルダ経由 import の例外（履歴の変換関数）
+
+- 状態： 例外を恒常化（2026-12-02）。`submissionHistoryFields.ts` と
+  `transactionHistoryFields.ts` は、HistoryTimeline の変換関数
+  （`historyChanges`）をフォルダの index 経由でなくファイルから
+  直接 import する。index 経由だとコンポーネントと .css.ts まで
+  読み込まれ、vanilla-extract のファイルスコープが無い bun test で
+  評価時に例外になり、テストファイルごと失敗する（2026-12-02 に
+  フォルダ経由へ機械的に寄せた結果、実際に失敗した）。
+  eslint.config.ts にこの 2 ファイルへの例外を明記している。
+- 解消条件： 変換関数のような純粋ロジックを .css.ts と切り離して
+  import できる構成（例： ロジック専用の供給口）に移せた時点で
+  例外を外す。

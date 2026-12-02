@@ -1,11 +1,13 @@
 import { ledgerIncomeTypeLabel } from "@etax/shared";
+// 部品の index から読むとスタイル（.css.ts）まで読み込み、bun test で使えなくなるため、
+// 変換関数のファイルから直接読む（フォルダ経由 import の例外。docs/gaps.md の G19）。
 import {
   buildHistoryChanges,
   formatHistoryDateTime,
   historyActionLabel,
   HistoryFieldValue,
   HistoryTimelineEntry,
-} from "@components/molecules/HistoryTimeline";
+} from "@components/molecules/HistoryTimeline/historyChanges";
 import { LedgerTransactionSnapshot, TransactionHistoryEntry } from "@types";
 import { formatYen } from "@utils/format";
 

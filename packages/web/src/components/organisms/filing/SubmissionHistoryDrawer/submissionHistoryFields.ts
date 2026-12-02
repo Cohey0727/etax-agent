@@ -6,7 +6,7 @@ import {
   historyActionLabel,
   HistoryFieldValue,
   HistoryTimelineEntry,
-} from "@components/molecules/HistoryTimeline";
+} from "@components/molecules/HistoryTimeline/historyChanges";
 import { FilingSubmission, FilingSubmissionHistoryEntry } from "@types";
 
 /**
