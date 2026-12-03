@@ -18,6 +18,8 @@ export const anonymousStartRoute = createRoute({
   method: "post",
   path: "/api/auth/anonymous",
   operationId: "authAnonymous",
+  tags: ["Auth"],
+  summary: "匿名利用セッションを開始",
   responses: {
     200: {
       content: { "application/json": { schema: AuthSessionResponseSchema } },

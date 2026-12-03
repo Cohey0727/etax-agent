@@ -117,7 +117,7 @@ export function depreciationFromWire(
         asset.name,
         {
           acquisitionDate: asset.acquisition_date,
-          serviceStartDate: asset.service_start_date,
+          serviceStartDate: asset.service_start_date ?? undefined,
           cost: asset.cost,
           usefulLifeYears: asset.useful_life_years,
           method: asset.method,

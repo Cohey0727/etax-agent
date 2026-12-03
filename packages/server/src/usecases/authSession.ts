@@ -92,6 +92,53 @@ export function requiresSessionCredential(path: string): boolean {
   );
 }
 
+/** 読み取り専用（read）の API キーでも許可する読み取り系 POST エンドポイント（MCP_READ_TOOLS と対応）。 */
+const apiKeyReadPostPaths: ReadonlySet<string> = new Set([
+  "/api/calc/aggregate",
+  "/api/calc/consumption",
+  "/api/calc/income-tax",
+  "/api/calc/amend",
+  "/api/calc/trial-balance",
+  "/api/classify/account",
+  "/api/classify/batch",
+  "/api/etax/export-xtx",
+  "/api/etax/export-consumption-xtx",
+  "/api/etax/export-return-pdf",
+  "/api/etax/export-domicile-pdf",
+  "/api/etax/export-opening-notice-pdf",
+  "/api/etax/export-blue-return-pdf",
+  "/api/settings/agent/test",
+  "/api/settings/systemone/test",
+]);
+
+const readOnlyHttpMethods: ReadonlySet<string> = new Set(["GET", "HEAD", "OPTIONS"]);
+
+/**
+ * API キーのスコープに基づく REST API（/api/*）のアクセス可否を判定する。
+ * 許可する場合は null、拒否する場合は理由文言を返す。
+ * MCP 側の権限境界（read / write / none）と一致させ、REST 経由の迂回を防ぐ。
+ */
+export function apiKeyRestDenialReason(
+  scope: ApiKeyScope | null | undefined,
+  method: string,
+  path: string,
+): string | null {
+  if (scope === "write") return null;
+  if (scope === null || scope === undefined) {
+    return (
+      "この API キーには操作範囲（スコープ）が指定されていないため、API の操作は許可されていません。" +
+      "設定画面でスコープを指定した API キーを発行し直してください"
+    );
+  }
+  const upperMethod = method.toUpperCase();
+  if (readOnlyHttpMethods.has(upperMethod)) return null;
+  if (upperMethod === "POST" && apiKeyReadPostPaths.has(path)) return null;
+  return (
+    "この操作は書き込み操作のため、読み取り専用（read）の API キーでは実行できません。" +
+    "書き込みには write スコープの API キーを使ってください"
+  );
+}
+
 /** リクエストのセッショントークン（ログアウト用）。 */
 export function requestSessionToken(c: Context): string | undefined {
   const authorization = c.req.header("Authorization");

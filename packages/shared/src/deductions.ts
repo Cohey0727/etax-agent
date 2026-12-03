@@ -31,7 +31,12 @@
  *   通常の医療費控除のみを計算する。
  */
 import { lookupTier, taxParametersFor } from "./taxParameters";
-import { separateTaxAmount } from "./expandedIncome";
+import {
+  comprehensiveTotalIncome,
+  ExpandedIncomeBreakdown,
+  separateTaxAmount,
+} from "./expandedIncome";
+import { assertFiniteAmount } from "./taxcalc";
 
 /** 円未満を切り捨てる。浮動小数の誤差吸収つき。 */
 function floorYen(x: number): number {
@@ -43,9 +48,10 @@ function floor100(x: number): number {
   return Math.floor((x + 1e-9) / 100) * 100;
 }
 
-/** 金額・人数の入力を非負の整数に正規化する。 */
+/** 金額・人数の入力を非負の整数に正規化する。非有限数は例外にする。 */
 function amount(x: number): number {
-  const n = Math.trunc(x || 0);
+  assertFiniteAmount(x, "amount");
+  const n = Math.trunc(x);
   return n > 0 ? n : 0;
 }
 
@@ -79,6 +85,9 @@ export type SpouseCategory = "none" | "general" | "elderly";
  */
 export function spouseDeduction(category: SpouseCategory, totalIncome: number): number {
   if (category === "none") return 0;
+  if (category !== "general" && category !== "elderly") {
+    throw new Error(`未知の配偶者区分です: ${JSON.stringify(category)} (none / general / elderly)`);
+  }
   const t = amount(totalIncome);
   if (t > 10_000_000) return 0;
   if (category === "elderly") {
@@ -314,7 +323,7 @@ export function medicalDeduction(
   const base = amount(paid) - amount(reimbursement);
   if (base <= 0) return 0;
   const t = amount(totalIncome);
-  const threshold = t < 2_000_000 ? Math.floor(t * 0.05) : 100_000;
+  const threshold = t < 2_000_000 ? Math.floor((t * 5) / 100) : 100_000;
   return Math.min(Math.max(base - threshold, 0), 2_000_000);
 }
 
@@ -323,7 +332,7 @@ export function medicalDeduction(
  * ふるさと納税も確定申告ではこの控除で扱う（住民税側の特例分は別計算）。
  */
 export function donationDeduction(donationsTotal: number, totalIncome: number): number {
-  const cap = Math.floor(amount(totalIncome) * 0.4);
+  const cap = Math.floor((amount(totalIncome) * 4) / 10);
   return Math.max(Math.min(amount(donationsTotal), cap) - 2_000, 0);
 }
 
@@ -350,7 +359,7 @@ export function casualtyLossDeduction(input: CasualtyLossInput, totalIncome: num
   const disaster = amount(input.disasterRelatedExpenses);
   const other = amount(input.otherRelatedExpenses);
   const comp = amount(input.compensation);
-  const a = damage + disaster + other - comp - Math.floor(amount(totalIncome) * 0.1);
+  const a = damage + disaster + other - comp - Math.floor(amount(totalIncome) / 10);
   const excessCompensation = Math.max(comp - damage, 0);
   const b = disaster - excessCompensation - 50_000;
   return Math.max(a, b, 0);
@@ -559,6 +568,10 @@ export const EMPTY_TAX_CREDIT_INPUTS: TaxCreditInputs = {
  * 率は居住年で決まる（2022年以降 0.7% / 2021年以前 1%）。
  */
 export function housingLoanCredit(balance: number, limit: number, rate = 0.007): number {
+  assertFiniteAmount(rate, "housingLoanRate");
+  if (rate < 0 || rate > 1) {
+    throw new Error(`住宅借入金等特別控除の率が範囲外です: ${rate}（0〜1）`);
+  }
   const b = amount(balance);
   const l = amount(limit);
   const r = rate > 0 ? rate : 0.007;
@@ -599,7 +612,7 @@ export function dividendCredit(
  */
 function donationCreditBase(donations: number, totalIncome: number, priorDonations: number): number {
   const prior = amount(priorDonations);
-  const capRemaining = Math.max(Math.floor(amount(totalIncome) * 0.4) - prior, 0);
+  const capRemaining = Math.max(Math.floor((amount(totalIncome) * 4) / 10) - prior, 0);
   const eligible = Math.min(amount(donations), capRemaining);
   const thresholdRemaining = Math.max(2_000 - prior, 0);
   return Math.max(eligible - thresholdRemaining, 0);
@@ -680,10 +693,10 @@ export function foreignTaxCredit(
   if (p <= 0 || t <= 0) return { incomePart: 0, reconstructionPart: 0, total: 0 };
   const a = amount(incomeTax);
   const foreign = Math.min(amount(foreignIncome), t);
-  const incomeLimit = Math.floor((a * foreign) / t);
+  const incomeLimit = Number((BigInt(a) * BigInt(foreign)) / BigInt(t));
   const incomePart = Math.min(p, incomeLimit);
   const reconstructionGross = Math.floor((amount(standardIncomeTax) * 21) / 1000);
-  const reconstructionLimit = Math.floor((reconstructionGross * foreign) / t);
+  const reconstructionLimit = Number((BigInt(reconstructionGross) * BigInt(foreign)) / BigInt(t));
   const reconstructionPart = Math.min(p - incomePart, reconstructionLimit);
   return { incomePart, reconstructionPart, total: incomePart + reconstructionPart };
 }
@@ -738,13 +751,11 @@ export function computeTaxCredits(
   // 40%の上限と2,000円の足切りは 寄附金控除 → 政党等 → 認定NPO等 の順に使う。
   // 所得税額の25%の上限は、政党等と認定NPO等（公益社団法人等を含む）にそれぞれかかる
   // （No.1260・No.1263）。
-  const deductionDonations = Math.min(
-    amount(incomeDeductionDonations),
-    Math.floor(amount(totalIncome) * 0.4),
-  );
+  const donationCap = Math.floor((amount(totalIncome) * 4) / 10);
+  const deductionDonations = Math.min(amount(incomeDeductionDonations), donationCap);
   const politicalEligible = Math.min(
     amount(inputs.politicalDonations),
-    Math.max(Math.floor(amount(totalIncome) * 0.4) - deductionDonations, 0),
+    Math.max(donationCap - deductionDonations, 0),
   );
   const donationCreditCap = floor100(amount(baseIncomeTax) * 0.25);
   const politicalDonations = Math.min(
@@ -931,7 +942,7 @@ export function salaryIncomeAmount(year: number, revenue: number): number {
       const deduction =
         tier.amount !== undefined
           ? tier.amount
-          : Math.floor(base * (tier.rate ?? 0)) + (tier.adjust ?? 0);
+          : Math.floor((base * Math.round((tier.rate ?? 0) * 100)) / 100) + (tier.adjust ?? 0);
       return Math.max(base - deduction, 0);
     }
   }
@@ -954,7 +965,7 @@ export function salaryDeductionAmount(year: number, revenue: number): number {
 export function salaryAdjustmentDeduction1(revenue: number, eligible: boolean): number {
   const r = amount(revenue);
   if (!eligible || r <= 8_500_000) return 0;
-  return Math.ceil((Math.min(r, 10_000_000) - 8_500_000) * 0.1);
+  return Math.floor((Math.min(r, 10_000_000) - 8_500_000 + 9) / 10);
 }
 
 /**
@@ -1045,6 +1056,7 @@ export function computeManualIncomes(
   salaryInput: SalaryIncomeInput,
   miscInput: MiscIncomeInput,
   ledgerIncomeTotal: number,
+  expanded?: ExpandedIncomeBreakdown,
 ): ManualIncomeBreakdown {
   const salaryBase = salaryIncomeAmount(year, salaryInput.revenue);
   const adjustment1 = salaryAdjustmentDeduction1(
@@ -1054,16 +1066,27 @@ export function computeManualIncomes(
   const salaryAfterAdj1 = Math.max(salaryBase - adjustment1, 0);
   // 雑所得（業務・その他）の行は赤字もあり得るため符号つきで持つ。赤字は
   // 雑所得の中（公的年金等）とだけ通算し、他の所得とは通算しない（所得税法69条）。
-  const signed = (x: number): number => (Number.isFinite(x) ? Math.trunc(x) : 0);
-  const miscBusiness = signed(miscInput.businessIncome);
-  const miscOther = signed(miscInput.income);
+  const signed = (x: number, label: string): number => Math.trunc(assertFiniteAmount(x, label));
+  const miscBusiness = signed(miscInput.businessIncome, "miscBusiness");
+  const miscOther = signed(miscInput.income, "miscOther");
   const miscNonPension = Math.max(miscBusiness + miscOther, 0);
-  const ledger = amount(ledgerIncomeTotal);
+  // 帳簿所得（事業・不動産・農業）の赤字は損益通算により公的年金等以外の合計所得金額を減らす。
+  const ledger = signed(ledgerIncomeTotal, "ledgerIncomeTotal");
+  const dividendComprehensive = expanded ? Math.max(expanded.dividend.comprehensiveIncome, 0) : 0;
+  const tempAmount = expanded?.temp.amount ?? 0;
+  const separateIncomeTotal = expanded?.separateIncomeTotal ?? 0;
 
   let pension = 0;
   let adjustment2 = 0;
   for (let i = 0; i < 100; i++) {
-    const otherTotal = ledger + salaryAfterAdj1 - adjustment2 + miscNonPension;
+    const comprehensiveOther = Math.max(
+      comprehensiveTotalIncome(
+        ledger + salaryAfterAdj1 - adjustment2 + miscNonPension + dividendComprehensive,
+        tempAmount,
+      ),
+      0,
+    );
+    const otherTotal = comprehensiveOther + separateIncomeTotal;
     const nextPension = publicPensionIncome(miscInput.pensionRevenue, miscInput.pensionOver65, otherTotal);
     const nextAdjustment2 = salaryAdjustmentDeduction2(salaryAfterAdj1, nextPension);
     if (nextPension === pension && nextAdjustment2 === adjustment2) break;
@@ -1257,6 +1280,8 @@ export function incomeTaxSettlementOf(
   withholdingTax: number,
   prepaidTax: number,
 ): IncomeTaxSettlement {
+  assertFiniteAmount(withholdingTax, "withholdingTax");
+  assertFiniteAmount(prepaidTax, "prepaidTax");
   const raw = tax.incomeTaxAfterForeignCredit + tax.reconstructionTax - withholdingTax;
   const declaredTax = raw > 0 ? Math.floor(raw / 100) * 100 : raw;
   return { declaredTax, thirdPeriodTax: declaredTax - prepaidTax };
@@ -1267,5 +1292,7 @@ export function incomeTaxSettlementOf(
  * 修正申告で納める税額なので100円未満を切り捨てる（国税通則法119条）。
  */
 export function amendmentTaxIncreaseOf(thirdPeriodTax: number, originalThirdPeriodTax: number): number {
+  assertFiniteAmount(thirdPeriodTax, "thirdPeriodTax");
+  assertFiniteAmount(originalThirdPeriodTax, "originalThirdPeriodTax");
   return Math.floor(Math.max(thirdPeriodTax - originalThirdPeriodTax, 0) / 100) * 100;
 }

@@ -26,6 +26,8 @@ export const registerRoute = createRoute({
   method: "post",
   path: "/api/auth/register",
   operationId: "authRegister",
+  tags: ["Auth"],
+  summary: "アカウントを新規登録",
   request: {
     body: { content: { "application/json": { schema: RegisterRequestSchema } }, required: true },
   },

@@ -12,6 +12,7 @@ import {
   FixedAssetInput,
   depreciationSchedule,
 } from "./depreciation";
+import { parseIsoDate } from "./inputValues";
 
 /** 固定資産台帳の1件のうち、償却と対象年の判定に使う項目（ワイヤ形式）。 */
 export interface FixedAssetLedgerEntry {
@@ -162,16 +163,14 @@ export function summarizeFixedAssets(
   };
 }
 
-const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
-
 /** 登録・更新入力の検証。問題があればメッセージ、無ければ null。 */
 export function validateFixedAssetInput(input: FixedAssetLedgerInput): string | null {
   if (!input.name.trim()) return "資産の名称を入力してください";
-  if (!DATE_PATTERN.test(input.acquisition_date)) return "取得日を入力してください";
-  if (input.service_start_date && !DATE_PATTERN.test(input.service_start_date)) {
+  if (!parseIsoDate(input.acquisition_date)) return "取得日を入力してください";
+  if (input.service_start_date && !parseIsoDate(input.service_start_date)) {
     return "事業供用日は日付で入力してください";
   }
-  if (input.disposed_date && !DATE_PATTERN.test(input.disposed_date)) {
+  if (input.disposed_date && !parseIsoDate(input.disposed_date)) {
     return "除却日は日付で入力してください";
   }
   if (!Number.isInteger(input.cost) || input.cost <= 0) {

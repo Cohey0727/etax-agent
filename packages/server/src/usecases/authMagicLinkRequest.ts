@@ -11,7 +11,7 @@ import { sendMail } from "../gateways/mailGateway";
 import { publicBaseUrl } from "../lib/publicUrl";
 import { enforceAccountRateLimit } from "../lib/rateLimit";
 import { createMagicLinkToken } from "../repositories/userRepository";
-import { AuthSessionResponseSchema, MagicLinkRequestSchema } from "../schemas/auth";
+import { EmptyObjectResponseSchema, MagicLinkRequestSchema } from "../schemas/auth";
 import { requireAuthDb } from "./authSession";
 
 /** 同じメールアドレスへのリンク送信の上限（宛先へのメール爆撃を止める）。 */
@@ -22,12 +22,14 @@ export const magicLinkRequestRoute = createRoute({
   method: "post",
   path: "/api/auth/magic-link",
   operationId: "authMagicLinkRequest",
+  tags: ["Auth"],
+  summary: "ログインリンクをメール送信",
   request: {
     body: { content: { "application/json": { schema: MagicLinkRequestSchema } }, required: true },
   },
   responses: {
     200: {
-      content: { "application/json": { schema: AuthSessionResponseSchema.partial() } },
+      content: { "application/json": { schema: EmptyObjectResponseSchema } },
       description: "リンクを送信した（登録の有無は明かさない）",
     },
   },

@@ -14,7 +14,11 @@ import {
   filingReceiptObjectKey,
 } from "../../gateways/storageGateway";
 import { loadStorageConfig } from "../../lib/config";
-import { isAllowedDocumentContentType, normalizeContentType } from "../../lib/uploadTypes";
+import {
+  MAX_UPLOAD_BYTES,
+  isAllowedDocumentContentType,
+  normalizeContentType,
+} from "../../lib/uploadTypes";
 import {
   filingSubmissionHistoryToApi,
   filingSubmissionToApi,
@@ -160,6 +164,10 @@ export const mcpSubmissionTools: McpToolModule = {
             description: "配当・一時・株式等譲渡の入力（任意、income_tax と同じ形）",
           },
           agriculture: { type: "object", description: "農業所得の入力（任意）" },
+          balance_sheet: {
+            type: "object",
+            description: "貸借対照表の入力（任意。BalanceSheetInput 形式）",
+          },
           withholding_tax: { type: "number", description: "源泉徴収税額（任意）" },
           prepaid_tax: { type: "number", description: "予定納税額（任意）" },
           original_third_period_tax: {
@@ -216,6 +224,12 @@ export const mcpSubmissionTools: McpToolModule = {
         throw new Error("content_base64（受信通知PDFの Base64）が必要です");
       }
       const bytes = Buffer.from(contentBase64, "base64");
+      if (bytes.length === 0) {
+        throw new Error("content_base64 がデコードできません");
+      }
+      if (bytes.length > MAX_UPLOAD_BYTES) {
+        throw new Error("ファイルサイズが大きすぎます（上限 25MB）");
+      }
       // 受信通知は PDF のみ。マジックバイトでも確認する（REST の形式検証と同等）。
       if (bytes.subarray(0, 4).toString("latin1") !== "%PDF") {
         throw new Error("対応していないファイル形式です（受信通知はPDFのみ添付できます）");

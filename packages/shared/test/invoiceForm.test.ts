@@ -5,6 +5,7 @@ import { describe, expect, test } from "bun:test";
 import {
   emptyInvoiceInput,
   formatInvoiceQuantity,
+  formatTokyoDate,
   INVOICE_TAX_ROUNDING_OPTIONS,
   invoiceInputTotals,
   invoiceRecordToInput,
@@ -12,22 +13,28 @@ import {
   validateInvoiceInput,
 } from "../src/invoiceForm";
 
-describe("emptyInvoiceInput", () => {
-  test("発行日は日付、明細は1行、端数処理は切り捨て", () => {
-    const input = emptyInvoiceInput();
-    expect(input.issue_date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+describe("emptyInvoiceInput / formatTokyoDate", () => {
+  test("発行日は指定した日付、明細は1行、端数処理は切り捨て", () => {
+    const input = emptyInvoiceInput("2026-04-01");
+    expect(input.issue_date).toBe("2026-04-01");
     expect(input.lines).toHaveLength(1);
     expect(input.tax_rounding).toBe("floor");
+  });
+
+  test("formatTokyoDate は UTC の日時を日本時間の YYYY-MM-DD に決定的に変換する", () => {
+    expect(formatTokyoDate(new Date("2026-03-31T15:30:00Z"))).toBe("2026-04-01");
+    expect(formatTokyoDate(new Date("2026-03-31T14:59:59Z"))).toBe("2026-03-31");
   });
 });
 
 describe("invoiceRecordToInput", () => {
   test("保存済みの請求書から入力に無い項目を落とす", () => {
+    const base = emptyInvoiceInput("2026-04-01");
     const record = {
-      ...emptyInvoiceInput(),
+      ...base,
       id: 7,
       status: "draft",
-      lines: [{ ...emptyInvoiceInput().lines[0]!, id: 3, amount: 0 }],
+      lines: [{ ...base.lines[0]!, id: 3, amount: 0 }],
     };
     const input = invoiceRecordToInput(record);
     expect("id" in input).toBe(false);
@@ -38,11 +45,12 @@ describe("invoiceRecordToInput", () => {
 
 describe("invoiceInputTotals", () => {
   test("税率ごとに1回だけ端数処理する", () => {
+    const base = emptyInvoiceInput("2026-04-01");
     const input = {
-      ...emptyInvoiceInput(),
+      ...base,
       lines: [
-        { ...emptyInvoiceInput().lines[0]!, quantity: 1.5, unit_price: 10_001 },
-        { ...emptyInvoiceInput().lines[0]!, quantity: 1, unit_price: 999 },
+        { ...base.lines[0]!, quantity: 1.5, unit_price: 10_001 },
+        { ...base.lines[0]!, quantity: 1, unit_price: 999 },
       ],
     };
     const totals = invoiceInputTotals(input);
@@ -59,7 +67,7 @@ describe("formatInvoiceQuantity / validateInvoiceInput / 選択肢", () => {
   });
 
   test("数量 0・単価のマイナスは保存しない", () => {
-    const base = emptyInvoiceInput();
+    const base = emptyInvoiceInput("2026-04-01");
     expect(validateInvoiceInput(base)).toBeNull();
     expect(validateInvoiceInput({ ...base, lines: [{ ...base.lines[0]!, quantity: 0 }] })).toBe(
       "数量は0より大きく入力してください",

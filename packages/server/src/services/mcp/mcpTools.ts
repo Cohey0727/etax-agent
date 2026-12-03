@@ -92,6 +92,11 @@ const CORE_MCP_TOOLS: McpToolDef[] = [
           type: "number",
           description: "修正申告のときの修正前の税額（任意）",
         },
+        balance_sheet: {
+          type: "object",
+          description:
+            "貸借対照表の入力（任意。BalanceSheetInput 形式: {opening, closing, extra_asset?, extra_liability1?, extra_liability2?, owner_loan, owner_borrowing}）",
+        },
       },
       required: ["year"],
     },

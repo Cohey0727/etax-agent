@@ -17,7 +17,8 @@
  *     指定）、画像は軽量 OCR による候補提示＋手動確認と、MCP で自分の
  *     AI が付けた読み取り結果の登録。
  *
- * XTX・申告書 PDF の生成と出力は、どのプランでも利用できる。
+ * セルフホスト・課金未設定では XTX・申告書 PDF の生成と出力に制限はなく、
+ * SaaS 課金有効時は有料プランゲート（planGateMiddleware / PLAN_GATED_TOOLS）で制御する。
  */
 import { billingEnabled } from "../gateways/stripeGateway";
 import { hasSavedAgentApiKey } from "../repositories/agentSettingsRepository";

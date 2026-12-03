@@ -21,6 +21,8 @@
  * 建物のように定額法しか選べない資産の判定は呼び出し側の責務とする。
  */
 
+import { parseIsoDate } from "./inputValues";
+
 export type DepreciationMethod =
   | "straight_line"
   | "declining_balance"
@@ -205,11 +207,9 @@ export function decliningBalanceRates(usefulLifeYears: number): DecliningBalance
 }
 
 function parseYearMonth(date: string): { year: number; month: number } {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
-  if (!m) throw new Error(`日付の形式が不正です: ${date}`);
-  const month = Number(m[2]);
-  if (month < 1 || month > 12) throw new Error(`日付の形式が不正です: ${date}`);
-  return { year: Number(m[1]), month };
+  const parsed = parseIsoDate(date);
+  if (!parsed) throw new Error(`日付の形式が不正です: ${date}`);
+  return { year: parsed.getUTCFullYear(), month: parsed.getUTCMonth() + 1 };
 }
 
 /**
@@ -218,16 +218,16 @@ function parseYearMonth(date: string): { year: number; month: number } {
  * （例: 10,000 × 0.143 は float では 1,429.9999… になり 1,429 に
  * 切り捨てられてしまうが、正しくは 1,430）。
  */
-const RATE_SCALE = 100_000;
+const RATE_SCALE = 100_000n;
 function mulRate(amount: number, rate: number): number {
-  return Math.floor((amount * Math.round(rate * RATE_SCALE)) / RATE_SCALE);
+  const rateScaled = BigInt(Math.round(rate * Number(RATE_SCALE)));
+  return Number((BigInt(amount) * rateScaled) / RATE_SCALE);
 }
 
 /** 金額 × 償却率 × 月数/12（初年度の月割。フロアは1回だけに統一する）。 */
 function mulRateMonths(amount: number, rate: number, months: number): number {
-  return Math.floor(
-    (amount * Math.round(rate * RATE_SCALE) * months) / (RATE_SCALE * 12),
-  );
+  const rateScaled = BigInt(Math.round(rate * Number(RATE_SCALE)));
+  return Number((BigInt(amount) * rateScaled * BigInt(months)) / (RATE_SCALE * 12n));
 }
 
 function serviceStart(asset: FixedAssetInput): { year: number; month: number } {
@@ -270,8 +270,11 @@ export function depreciationSchedule(
   asset: FixedAssetInput,
   targetYear: number,
 ): DepreciationYear[] {
-  if (!Number.isFinite(asset.cost) || asset.cost <= 0) {
-    throw new Error("取得価額は正の金額で指定してください");
+  if (!Number.isInteger(asset.cost) || asset.cost <= 0) {
+    throw new Error("取得価額は正の整数で指定してください");
+  }
+  if (!Number.isInteger(targetYear)) {
+    throw new Error(`対象年は整数で指定してください: ${targetYear}`);
   }
   if (
     !Number.isFinite(asset.businessRatioPercent) ||
@@ -281,9 +284,15 @@ export function depreciationSchedule(
     throw new Error(`事業専用割合は0〜100で指定してください: ${asset.businessRatioPercent}`);
   }
   const start = serviceStart(asset);
+  const disposal = asset.disposalDate ? parseYearMonth(asset.disposalDate) : null;
+  if (
+    disposal !== null &&
+    (disposal.year < start.year || (disposal.year === start.year && disposal.month < start.month))
+  ) {
+    throw new Error(`除却日は供用開始日以降で指定してください: ${asset.disposalDate}`);
+  }
   if (targetYear < start.year) return [];
   const firstYearMonths = 12 - start.month + 1;
-  const disposal = asset.disposalDate ? parseYearMonth(asset.disposalDate) : null;
   /** 定額法・定率法でその年に償却する月数（供用開始年は供用月から、除却年は除却月まで）。 */
   const monthsInYear = (year: number): number => {
     const from = year === start.year ? start.month : 1;
@@ -324,6 +333,12 @@ export function depreciationSchedule(
       opening -= ordinary;
     }
     return years;
+  }
+
+  if (asset.method !== "declining_balance") {
+    throw new Error(
+      `未知の償却方法です: ${JSON.stringify(asset.method)} (straight_line / declining_balance / lump_sum / small_special)`,
+    );
   }
 
   // declining_balance（200%定率法）

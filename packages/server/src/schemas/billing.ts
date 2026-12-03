@@ -25,3 +25,9 @@ export const CreateCheckoutResponseSchema = z
     url: z.string(),
   })
   .openapi("CreateCheckoutResponse");
+
+export const WebhookReceivedResponseSchema = z
+  .object({
+    received: z.boolean(),
+  })
+  .openapi("WebhookReceivedResponse");

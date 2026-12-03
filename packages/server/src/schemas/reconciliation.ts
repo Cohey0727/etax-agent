@@ -10,9 +10,13 @@ import { z } from "@hono/zod-openapi";
 import { IdSchema } from "./common";
 import { TransactionSchema } from "./transaction";
 
-export const InvoicePaymentKindSchema = z.enum(["payment", "fee", "discount", "overpayment"]);
+export const InvoicePaymentKindSchema = z
+  .enum(["payment", "fee", "discount", "overpayment"])
+  .openapi("InvoicePaymentKind");
 
-export const InvoicePaymentStatusSchema = z.enum(["unpaid", "partial", "paid"]);
+export const InvoicePaymentStatusSchema = z
+  .enum(["unpaid", "partial", "paid"])
+  .openapi("InvoicePaymentStatus");
 
 export const InvoicePaymentSchema = z
   .object({

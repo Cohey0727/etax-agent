@@ -81,22 +81,27 @@ export async function buildReturnPdfExport(request: IncomeTaxReturnRequest): Pro
     ),
   ]);
   const { filing } = request;
-  const computed = computeIncomeTaxFiling(filing);
-  const values = buildReturnFormValues({
-    year: filing.year,
-    amendment: request.amendment,
-    submissionDate: request.submissionDate,
-    taxpayer: request.taxpayer,
-    figures: computed.figures,
-    tax: computed.tax,
-    miscIncome: filing.miscIncome,
-    salaryIncome: filing.salaryIncome,
-    manual: computed.manual,
-    deductionInputs: filing.deductions,
-    withholdingTax: request.withholdingTax + computed.expandedWithholding,
-    prepaidTax: request.prepaidTax,
-    originalThirdPeriodTax: request.originalThirdPeriodTax,
-  });
+  let values: ReturnType<typeof buildReturnFormValues>;
+  try {
+    const computed = computeIncomeTaxFiling(filing);
+    values = buildReturnFormValues({
+      year: filing.year,
+      amendment: request.amendment,
+      submissionDate: request.submissionDate,
+      taxpayer: request.taxpayer,
+      figures: computed.figures,
+      tax: computed.tax,
+      miscIncome: filing.miscIncome,
+      salaryIncome: filing.salaryIncome,
+      manual: computed.manual,
+      deductionInputs: filing.deductions,
+      withholdingTax: request.withholdingTax + computed.expandedWithholding,
+      prepaidTax: request.prepaidTax,
+      originalThirdPeriodTax: request.originalThirdPeriodTax,
+    });
+  } catch (e) {
+    throw new PdfFormError(400, e instanceof Error ? e.message : "申告書の計算に失敗しました");
+  }
   const pdf = await buildOrThrow(
     () => buildReturnPdf(values, template, font),
     "紙イメージ PDF の生成に失敗しました",

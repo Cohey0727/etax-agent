@@ -360,6 +360,7 @@ export async function replaceYearTransactionRows(
     date: string;
     fiscalYear: number;
     description: string;
+    counterparty?: string;
     amount: number;
     account: string;
     category: string;
@@ -406,7 +407,7 @@ export async function replaceYearTransactionRows(
     for (const chunk of chunkArray(values, BULK_INSERT_CHUNK_SIZE)) {
       const rows = await tx
         .insert(transactionsTable)
-        .values(chunk.map((v) => ({ ...v, ownerUserId })))
+        .values(chunk.map((v) => ({ ...v, counterparty: v.counterparty ?? "", ownerUserId })))
         .returning();
       inserted.push(...rows);
     }

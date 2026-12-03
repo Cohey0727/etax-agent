@@ -1200,4 +1200,11 @@ describe("減価償却明細だけがある場合の様式の添付", () => {
       }
     }
   });
+
+  test("toEraDate は実在しない日付（2月30日・13月等）を null にする", () => {
+    expect(toEraDate("2024-02-30")).toBeNull();
+    expect(toEraDate("2024-13-01")).toBeNull();
+    expect(toEraDate("2024-04-31")).toBeNull();
+    expect(toEraDate("2024-02-29")).toEqual({ era: 5, yy: 6, mm: 2, dd: 29 });
+  });
 });

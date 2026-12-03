@@ -18,15 +18,22 @@
 3. **ルートを登録する**（`packages/server/src/routes/`)
    - 該当ドメインのルートモジュールに `app.openapi(route, handler)`
      を追加する。登録以外のことは routes に書かない。
-4. **MCP 側を揃える**
+4. **MCP 側と権限分類を揃える**
    - 設計の正は OpenAPI からの自動生成だが、自動生成が入るまで
      （`docs/gaps.md` の G1）は `packages/server/src/services/mcp/`
      に対応ツールを同じ変更で追加し、名前・引数・結果が REST と
      一致することを確認する。
+   - `packages/server/src/services/mcp/mcpAccess.ts` に新しいツールの
+     読み取り／書き込み分類（`MCP_READ_TOOLS` / `MCP_WRITE_TOOLS`）を
+     追加する。読み取り専用の `POST` エンドポイントを追加した場合は、
+     `packages/server/src/usecases/authSession.ts` の
+     `apiKeyReadPostPaths` も合わせて更新する。
    - 除外する場合は理由を `docs/gaps.md` に記録する。
-5. **契約テストを揃える**
-   - OpenAPI のオペレーション数と MCP ツール一覧の対応を検証する
-     契約テスト（`packages/server/test/mcpCoverage.test.ts` 等）に
-     新しいエンドポイントが含まれることを確認する。
+5. **クライアント型と契約テストを揃える**
+   - OpenAPI からの型生成が入るまで（`docs/gaps.md` の G2）は、
+     フロントから使う型を `packages/shared/src/apiWire.ts` に揃える。
+   - `packages/server/test/mcpContract.test.ts`（対応表・除外リスト）と
+     `packages/server/test/mcpScope.test.ts`（読み書き分類）に
+     新しいエンドポイント／ツールが含まれ、契約テストが通ることを確認する。
 6. **検証する**
    - `bun run gate` を実行し、exit code で判定する。

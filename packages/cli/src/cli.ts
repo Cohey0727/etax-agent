@@ -234,6 +234,7 @@ async function cmdAmend(opts: CliOptions): Promise<number> {
     const figs = computeCorrectedFigures(tx, year, {
       filingType: opts.filingType,
       realEstateBusinessScale: opts.realEstateBusinessScale,
+      businessKind: opts.businessKind,
     });
     corrected = figs;
     detail = figs._detail;
@@ -288,8 +289,13 @@ async function cmdAmend(opts: CliOptions): Promise<number> {
     console.log(
       `青色申告特別控除    : 不動産 ${yen(detail.blue_deduction_real_estate)} + 事業 ${yen(detail.blue_deduction_business)}`,
     );
+    const specialRate = detail.small_business_special_rate;
+    const specialSummary =
+      specialRate === null
+        ? "特例 対象外"
+        : `${Math.round(specialRate * 10)}割特例 ${mergedOnly("consumption_tax_special20")}`;
     console.log(
-      `消費税（修正後）    : 本則 ${mergedOnly("consumption_tax_standard")} / 簡易 ${mergedOnly("consumption_tax_simplified")} / 2割特例 ${mergedOnly("consumption_tax_special20")}`,
+      `消費税（修正後）    : 本則 ${mergedOnly("consumption_tax_standard")} / 簡易 ${mergedOnly("consumption_tax_simplified")} / ${specialSummary}`,
     );
   }
   const diffEntries = Object.entries(d.fieldDiffs);

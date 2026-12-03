@@ -71,6 +71,8 @@ function applyRounding(value: number, rounding: InvoiceTaxRounding): number {
 
 /** 明細金額（税抜）。数量 × 単価の円未満は切り捨てる。 */
 export function invoiceLineAmount(line: InvoiceLineInput): number {
+  assertFiniteAmount(line.quantity, "quantity");
+  assertFiniteAmount(line.unitPrice, "unitPrice");
   return Math.floor(line.quantity * line.unitPrice + 1e-9);
 }
 
@@ -87,6 +89,9 @@ export function computeInvoiceTotals(
     assertFiniteAmount(line.quantity, "quantity");
     assertFiniteAmount(line.unitPrice, "unitPrice");
     assertFiniteAmount(line.taxRatePercent, "taxRatePercent");
+    if (line.taxRatePercent < 0) {
+      throw new Error(`税率は0以上で指定してください: ${line.taxRatePercent}`);
+    }
     const amount = invoiceLineAmount(line);
     subtotalByRate.set(line.taxRatePercent, (subtotalByRate.get(line.taxRatePercent) ?? 0) + amount);
   }

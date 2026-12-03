@@ -7,6 +7,7 @@
  * 青色申告承認申請書の各 builder が共有する。
  */
 import { PDFPage, PDFFont, rgb } from "pdf-lib";
+import { toSingleLine } from "./pdfText";
 
 export const FORM_INK = rgb(0.05, 0.05, 0.25);
 
@@ -33,8 +34,9 @@ export function drawText(
   size: number,
 ): void {
   if (!text) return;
+  const line = toSingleLine(text);
   const s = size * ctx.scale;
-  ctx.page.drawText(text, {
+  ctx.page.drawText(line, {
     x: xRatio * ctx.width,
     y: baseline(ctx, center, s),
     size: s,
@@ -52,9 +54,10 @@ export function drawTextRight(
   size: number,
 ): void {
   if (!text) return;
+  const line = toSingleLine(text);
   const s = size * ctx.scale;
-  const w = ctx.font.widthOfTextAtSize(text, s);
-  ctx.page.drawText(text, {
+  const w = ctx.font.widthOfTextAtSize(line, s);
+  ctx.page.drawText(line, {
     x: rightRatio * ctx.width - w,
     y: baseline(ctx, center, s),
     size: s,
@@ -72,9 +75,10 @@ export function drawTextCentered(
   size: number,
 ): void {
   if (!text) return;
+  const line = toSingleLine(text);
   const s = size * ctx.scale;
-  const w = ctx.font.widthOfTextAtSize(text, s);
-  ctx.page.drawText(text, {
+  const w = ctx.font.widthOfTextAtSize(line, s);
+  ctx.page.drawText(line, {
     x: centerRatio * ctx.width - w / 2,
     y: baseline(ctx, center, s),
     size: s,
@@ -85,7 +89,8 @@ export function drawTextCentered(
 
 /** 枠の幅（比率）に収まるフォントサイズ。収まるなら size のまま、下限は 4.2。 */
 function fittedSize(ctx: DrawContext, text: string, size: number, maxWidthRatio: number): number {
-  const width = ctx.font.widthOfTextAtSize(text, size * ctx.scale);
+  const line = toSingleLine(text);
+  const width = ctx.font.widthOfTextAtSize(line, size * ctx.scale);
   return width > maxWidthRatio * ctx.width
     ? Math.max(size * ((maxWidthRatio * ctx.width) / width), 4.2)
     : size;

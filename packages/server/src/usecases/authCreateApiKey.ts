@@ -27,6 +27,8 @@ export const createApiKeyRoute = createRoute({
   method: "post",
   path: "/api/auth/api-keys",
   operationId: "authCreateApiKey",
+  tags: ["Auth"],
+  summary: "APIキーを発行",
   request: {
     body: {
       content: { "application/json": { schema: CreateApiKeyRequestSchema } },

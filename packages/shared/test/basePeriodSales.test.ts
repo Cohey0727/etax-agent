@@ -20,4 +20,9 @@ describe("基準期間の課税売上高（帳簿から）", () => {
     const transactions = [sale(11_000_000, "課税売上10%", 2023), sale(3_000_000, "免税売上", 2023)];
     expect(deriveBasePeriodSalesThousands(transactions, 2025)).toBe(13_000);
   });
+
+  test("返品超過で課税売上が負になっても基準期間の課税売上高は 0 未満にならない", () => {
+    const transactions = [sale(-550_000, "課税売上10%", 2023), sale(-100_000, "免税売上", 2023)];
+    expect(deriveBasePeriodSalesThousands(transactions, 2025)).toBe(0);
+  });
 });

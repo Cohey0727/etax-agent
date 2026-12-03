@@ -15,6 +15,8 @@ export const authConfigRoute = createRoute({
   method: "get",
   path: "/api/auth/config",
   operationId: "authConfig",
+  tags: ["Auth"],
+  summary: "認証の公開設定を取得",
   responses: {
     200: {
       content: { "application/json": { schema: AuthConfigResponseSchema } },

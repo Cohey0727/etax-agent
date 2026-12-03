@@ -94,4 +94,29 @@ describe("cli 引数パース", () => {
     expect(r.code).toBe(0);
     expect(r.stdout).toContain("みなし仕入率80%");
   });
+
+  test("amend は --business-kind と年分に応じた特例ラベル（2027年は3割特例）を反映する", async () => {
+    const salesCsv = join(dir, "sales-2027.csv");
+    writeFileSync(
+      salesCsv,
+      "date,description,amount,category,income_type\n2027-05-01,商品売上,1100000,売上高,business\n",
+      "utf-8",
+    );
+    const orig2027 = join(dir, "original-2027.json");
+    writeFileSync(orig2027, JSON.stringify({ year: 2027, income_tax: 0 }), "utf-8");
+
+    const services = await runCli([
+      "amend", "--year", "2027", "--csv", salesCsv, "--original", orig2027, "--business-kind", "services",
+    ]);
+    const wholesale = await runCli([
+      "amend", "--year", "2027", "--csv", salesCsv, "--original", orig2027, "--business-kind", "wholesale",
+    ]);
+    expect(services.code).toBe(0);
+    expect(wholesale.code).toBe(0);
+    // 2027年は3割特例（2割特例と誤表示しない）
+    expect(services.stdout).toContain("3割特例");
+    expect(services.stdout).not.toContain("2割特例");
+    // 第5種（みなし50%）と第1種（みなし90%）で簡易課税額が異なること
+    expect(services.stdout).not.toBe(wholesale.stdout);
+  });
 });

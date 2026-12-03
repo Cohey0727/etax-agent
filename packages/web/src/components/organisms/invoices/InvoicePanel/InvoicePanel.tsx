@@ -1,4 +1,9 @@
-import { emptyInvoiceInput, invoiceRecordToInput, latestInvoiceRecord } from "@etax/shared";
+import {
+  emptyInvoiceInput,
+  formatTokyoDate,
+  invoiceRecordToInput,
+  latestInvoiceRecord,
+} from "@etax/shared";
 import { useState } from "react";
 import { Button, Col, Icon, Input, Row, Select, Text } from "@components/atoms";
 import { AlertBox, Drawer } from "@components/molecules";
@@ -45,7 +50,9 @@ export const InvoicePanel = () => {
     handleDownloadPdf,
   } = useInvoicesData();
   const [formState, setFormState] = useState<FormState>(null);
-  const [draft, setDraft] = useState<InvoiceInput>(() => emptyInvoiceInput());
+  const [draft, setDraft] = useState<InvoiceInput>(() =>
+    emptyInvoiceInput(formatTokyoDate(new Date())),
+  );
   const [detail, setDetail] = useState<InvoiceRecord | null>(null);
   // 検索条件の入力値（「検索」を押すまで一覧には反映しない）。
   const [searchText, setSearchText] = useState("");
@@ -71,7 +78,7 @@ export const InvoicePanel = () => {
     formState?.kind === "edit" ? latestInvoiceRecord(invoices, formState.invoice) : null;
 
   const openCreate = () => {
-    setDraft(emptyInvoiceInput());
+    setDraft(emptyInvoiceInput(formatTokyoDate(new Date())));
     setFormState({ kind: "create" });
   };
 

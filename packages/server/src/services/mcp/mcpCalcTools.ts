@@ -9,6 +9,7 @@
 import {
   IncomeTaxFilingInput,
   Transaction,
+  XtxBalanceSheetInput,
   XtxTaxpayer,
   aggregateIncome,
   amendmentDelta,
@@ -18,7 +19,13 @@ import {
   computeIncomeTaxFiling,
 } from "@etax/shared";
 import { Db } from "../../lib/db";
-import { IncomeTaxReturnRequest, toTaxpayer } from "../etax/xtxInputs";
+import { BalanceSheetInputSchema } from "../../schemas/etax";
+import {
+  IncomeTaxXtxRequest,
+  balanceSheetFromWire,
+  toTaxpayer,
+  unknownBalanceSheetKeys,
+} from "../etax/xtxInputs";
 import { searchTaxKnowledge } from "../knowledge/searchTaxKnowledge";
 import { savedTaxpayerProfile } from "./mcpBusinessStartTools";
 import {
@@ -33,6 +40,8 @@ import {
   mergeDeductionInputs,
   mergeTaxCreditInputs,
   miscIncomeArg,
+  nullableNumArg,
+  numArg,
   realEstateScaleProperty,
   requireDb,
   salaryIncomeArg,
@@ -82,18 +91,27 @@ export async function taxpayerForYear(
 export async function incomeTaxReturnFromArgs(
   db: Db,
   args: Record<string, unknown>,
-): Promise<IncomeTaxReturnRequest> {
+): Promise<IncomeTaxXtxRequest> {
   const year = yearArg(args);
-  const number = (key: string): number => (typeof args[key] === "number" ? (args[key] as number) : 0);
+  let balanceSheet: XtxBalanceSheetInput | undefined;
+  if (args["balance_sheet"] !== undefined) {
+    const parsed = BalanceSheetInputSchema.safeParse(args["balance_sheet"]);
+    if (!parsed.success) throw new Error("balance_sheet の形式が正しくありません");
+    const unknownAccounts = unknownBalanceSheetKeys({ balance_sheet: parsed.data });
+    if (unknownAccounts.length > 0) {
+      throw new Error(`貸借対照表に不明な勘定があります: ${unknownAccounts.join("、")}`);
+    }
+    balanceSheet = balanceSheetFromWire({ balance_sheet: parsed.data });
+  }
   return {
     filing: incomeTaxFilingFromArgs(args, year, await ledgerTransactions(db, year)),
     amendment: args["amendment"] === true,
     submissionDate: typeof args["submission_date"] === "string" ? args["submission_date"] : todayInTokyo(),
     taxpayer: await taxpayerForYear(db, args, year),
-    withholdingTax: number("withholding_tax"),
-    prepaidTax: number("prepaid_tax"),
-    originalThirdPeriodTax:
-      typeof args["original_third_period_tax"] === "number" ? args["original_third_period_tax"] : null,
+    withholdingTax: numArg(args, "withholding_tax"),
+    prepaidTax: numArg(args, "prepaid_tax"),
+    originalThirdPeriodTax: nullableNumArg(args, "original_third_period_tax"),
+    balanceSheet,
   };
 }
 

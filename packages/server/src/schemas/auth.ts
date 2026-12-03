@@ -2,6 +2,7 @@
  * auth.ts — 認証（登録・ログイン・セッション・APIキー）のスキーマ（schemas）。
  */
 import { z } from "@hono/zod-openapi";
+import { IdSchema } from "./common";
 
 export const RegisterRequestSchema = z
   .object({
@@ -27,17 +28,22 @@ export const AccessCapabilitiesSchema = z
   })
   .openapi("AccessCapabilities");
 
+/** 認証ユーザーの基本情報。 */
+export const AuthUserSchema = z
+  .object({
+    id: z.number(),
+    email: z.string(),
+    totp_enabled: z.boolean().optional(),
+    /** 匿名ユーザー（登録なし利用）か */
+    anonymous: z.boolean().optional(),
+    /** 利用可否（/api/auth/me が返す） */
+    capabilities: AccessCapabilitiesSchema.optional(),
+  })
+  .openapi("AuthUser");
+
 export const AuthSessionResponseSchema = z
   .object({
-    user: z.object({
-      id: z.number(),
-      email: z.string(),
-      totp_enabled: z.boolean().optional(),
-      /** 匿名ユーザー（登録なし利用）か */
-      anonymous: z.boolean().optional(),
-      /** 利用可否（/api/auth/me が返す） */
-      capabilities: AccessCapabilitiesSchema.optional(),
-    }),
+    user: AuthUserSchema,
     /** セッショントークン（Cookie にも同じ値を設定する） */
     token: z.string(),
     /**
@@ -47,6 +53,41 @@ export const AuthSessionResponseSchema = z
     initial_api_key: z.string().optional(),
   })
   .openapi("AuthSessionResponse");
+
+/** ログイン中ユーザー情報（GET /api/auth/me）の応答。 */
+export const AuthMeResponseSchema = z
+  .object({
+    user: AuthUserSchema,
+  })
+  .openapi("AuthMeResponse");
+
+/** TOTP の有効化／無効化の応答。 */
+export const TotpStatusResponseSchema = z
+  .object({
+    user: z.object({
+      id: z.number(),
+      email: z.string(),
+      totp_enabled: z.boolean(),
+    }),
+  })
+  .openapi("TotpStatusResponse");
+
+/** 空の JSON オブジェクト応答（ログアウト・ログインリンク送信等）。 */
+export const EmptyObjectResponseSchema = z.object({}).openapi("EmptyObjectResponse");
+
+/** API キー失効のパスパラメータ。 */
+export const ApiKeyIdParamSchema = z
+  .object({
+    id: IdSchema,
+  })
+  .openapi("ApiKeyIdParam");
+
+/** API キー失効の応答。 */
+export const RevokeApiKeyResponseSchema = z
+  .object({
+    revoked: z.boolean(),
+  })
+  .openapi("RevokeApiKeyResponse");
 
 /** 登録直後の応答（SaaS 運用ではメール確認が済むまでセッションを発行しない）。 */
 export const EmailVerificationPendingResponseSchema = z

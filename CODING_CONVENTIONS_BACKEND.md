@@ -130,15 +130,16 @@ const response = await fetch("https://openrouter.ai/api/v1/systemone", {
 
 ### 5. Repositories（リポジトリ層）
 
-データストレージ（GCS等）へのアクセスを担当。
+Drizzle ORM による PostgreSQL のデータアクセスおよび所有者別の設定ファイル読み書きを担当。テナント（所有者）の絞り込みを必ずここで行う。
 
 ```ts
-// repositories/fileStorage.ts
-export async function generateUploadSignedUrl(
-  objectPath: string,
-  contentType: string,
-): Promise<{ url: string; expiresAt: Date }> {
-  // ストレージ操作
+// repositories/transactionRepository.ts
+export async function listTransactionRows(
+  db: Db,
+  incomeType?: string,
+  year?: number,
+): Promise<TransactionRow[]> {
+  // 所有者フィルタつきの Drizzle クエリ
 }
 ```
 
@@ -461,7 +462,7 @@ if (!resource) {
 ```ts
 export const ErrorSchema = z
   .object({
-    message: z.string(),
+    error: z.string(),
   })
   .openapi("Error");
 ```

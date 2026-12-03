@@ -72,9 +72,8 @@ export async function createImportWithTransactions(
           .values(
             chunk.map((t) => ({
               date: t.date,
-              // 割り当て年度は日付の年で埋める（起動時バックフィルと同じ意味論。
-              // 既定値 0 のままだと年度置換の削除対象から漏れて二重化する）。
-              fiscalYear: Number(t.date.slice(0, 4)) || 0,
+              // 割り当て年度は取引の year 指定を優先し、未指定なら日付の年で埋める。
+              fiscalYear: t.year || Number(t.date.slice(0, 4)) || 0,
               description: t.description,
               amount: t.amount,
               account: t.account,

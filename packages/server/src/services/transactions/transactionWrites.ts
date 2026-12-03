@@ -9,7 +9,7 @@ import { IncomeType, guessIncomeType, normalizeBusinessRatio } from "@etax/share
 import { Db } from "../../lib/db";
 import { BusinessError, errorMessage } from "../../lib/errors";
 import { recordClassification } from "../../repositories/classificationHistoryRepository";
-import { linkReceiptRow } from "../../repositories/receiptRepository";
+import { linkReceiptRowWith } from "../../repositories/receiptRepository";
 import { TransactionRow } from "../../repositories/schema";
 import {
   getTransactionRow,
@@ -131,7 +131,7 @@ export async function createTransaction(
     });
     if (inserted) {
       for (const fileId of options.receiptFileIds ?? []) {
-        await linkReceiptRow(tx, fileId, inserted.id);
+        await linkReceiptRowWith(tx, fileId, inserted.id);
       }
     }
     return inserted;

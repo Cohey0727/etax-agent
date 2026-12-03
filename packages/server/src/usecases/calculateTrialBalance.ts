@@ -7,7 +7,10 @@
 import { agricultureFromWire, buildTrialBalance, normalizeTransactions, TrialBalance } from "@etax/shared";
 import { createRoute, RouteHandler } from "@hono/zod-openapi";
 import { ErrorSchema } from "../schemas/common";
-import { CalculateTrialBalanceRequestSchema } from "../schemas/trialBalance";
+import {
+  CalculateTrialBalanceRequestSchema,
+  TrialBalanceResponseSchema,
+} from "../schemas/trialBalance";
 import { balanceSheetFromWire } from "../services/etax/xtxInputs";
 
 export const calculateTrialBalanceRoute = createRoute({
@@ -23,7 +26,10 @@ export const calculateTrialBalanceRoute = createRoute({
     },
   },
   responses: {
-    200: { description: "試算表（当年＋前年）" },
+    200: {
+      content: { "application/json": { schema: TrialBalanceResponseSchema } },
+      description: "試算表（当年＋前年）",
+    },
     400: {
       content: { "application/json": { schema: ErrorSchema } },
       description: "JSONボディ・year・balance_sheet が不正",

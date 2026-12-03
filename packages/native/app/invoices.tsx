@@ -1,4 +1,9 @@
-import { emptyInvoiceInput, invoiceRecordToInput, latestInvoiceRecord } from "@etax/shared";
+import {
+  emptyInvoiceInput,
+  formatTokyoDate,
+  invoiceRecordToInput,
+  latestInvoiceRecord,
+} from "@etax/shared";
 import { useState } from "react";
 import { Alert, StyleSheet, View } from "react-native";
 import { InvoiceInput, InvoiceRecord, InvoiceSearchFilters } from "@/api";
@@ -52,7 +57,9 @@ export default function InvoicesScreen() {
     handleSharePdf,
   } = useInvoicesData();
   const [formState, setFormState] = useState<FormState>(null);
-  const [draft, setDraft] = useState<InvoiceInput>(() => emptyInvoiceInput());
+  const [draft, setDraft] = useState<InvoiceInput>(() =>
+    emptyInvoiceInput(formatTokyoDate(new Date())),
+  );
   const [detail, setDetail] = useState<InvoiceRecord | null>(null);
   // 検索条件の入力値（「検索」を押すまで一覧には反映しない）。
   const [searchText, setSearchText] = useState("");
@@ -87,7 +94,7 @@ export default function InvoicesScreen() {
       : null;
 
   const openCreate = () => {
-    setDraft(emptyInvoiceInput());
+    setDraft(emptyInvoiceInput(formatTokyoDate(new Date())));
     setFormState({ kind: "create" });
   };
 

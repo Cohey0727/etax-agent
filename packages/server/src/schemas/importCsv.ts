@@ -7,11 +7,11 @@
  */
 import { z } from "@hono/zod-openapi";
 
-export const AmountSignSchema = z.enum(["as-is", "inverted", "split"]);
+export const AmountSignSchema = z.enum(["as-is", "inverted", "split"]).openapi("AmountSign");
 
 export type AmountSign = z.infer<typeof AmountSignSchema>;
 
-export const MappingSourceSchema = z.enum(["ai", "heuristic", "manual"]);
+export const MappingSourceSchema = z.enum(["ai", "heuristic", "manual"]).openapi("MappingSource");
 
 export type MappingSource = z.infer<typeof MappingSourceSchema>;
 

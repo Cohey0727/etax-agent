@@ -107,6 +107,9 @@ export interface SystemOneTestResult {
 /** API キーの状態: active（有効）/ revoked（失効）/ expired（期限切れ）。 */
 export type ApiKeyStatus = "active" | "revoked" | "expired";
 
+/** API キーの MCP / API 操作範囲。 */
+export type ApiKeyScope = "read" | "write";
+
 /** 外部エージェント連携（MCP）用 API キー。平文キーは発行時のみ返る。 */
 export interface ApiKeyItem {
   id: number;
@@ -118,6 +121,8 @@ export interface ApiKeyItem {
   /** 失効日時。null は失効していない。 */
   revoked_at: string | null;
   status: ApiKeyStatus;
+  /** 操作範囲。null は範囲未指定（スコープ導入前のキー）。 */
+  scope: ApiKeyScope | null;
   created_at: string;
 }
 
@@ -342,6 +347,8 @@ export interface LedgerTransactionInput {
   business_ratio_basis: string;
   /** 取引先 */
   counterparty: string;
+  /** 登録と同時に紐付ける証憑のファイルID（任意） */
+  receipt_file_ids?: string[];
 }
 
 /** 証憑（領収書画像）レコード。サーバーAPIのワイヤ形式（snake_case）。 */
@@ -602,6 +609,20 @@ export interface XtxTaxpayerInput {
   previous_address: string;
 }
 
+/** XTX 出力時に直接渡せる固定資産の入力（省略時は DB の固定資産台帳を使う）。 */
+export interface XtxFixedAssetInput {
+  name: string;
+  quantity?: string;
+  income_type: FixedAssetIncomeType;
+  acquisition_date: string;
+  service_start_date?: string | null;
+  cost: number;
+  useful_life_years: number;
+  method: DepreciationMethod;
+  business_ratio_percent: number;
+  disposed_date?: string | null;
+}
+
 /** e-Tax 申告等データ（XTX）出力のリクエスト。 */
 export interface ExportXtxRequest {
   year: number;
@@ -611,10 +632,19 @@ export interface ExportXtxRequest {
   transactions: Transaction[];
   deductions: unknown;
   tax_credits: unknown;
-  /** 雑所得（その他）。帳簿に載らない所得として申告数値に含める。 */
-  misc_income?: { revenue: number; income: number; kubun: number };
-  /** 給与所得。帳簿に載らない給与として申告数値に含める（収入金額のみ）。 */
-  salary_income?: { revenue: number };
+  /** 雑所得（公的年金等・業務・その他）。帳簿に載らない所得として申告数値に含める。 */
+  misc_income?: {
+    revenue: number;
+    income: number;
+    kubun: number;
+    pensionRevenue?: number;
+    pensionOver65?: boolean;
+    businessRevenue?: number;
+    businessIncome?: number;
+    businessKubun?: number;
+  };
+  /** 給与所得。帳簿に載らない給与として申告数値に含める。 */
+  salary_income?: { revenue: number; adjustmentEligible?: boolean };
   /** 申告の種類（青色申告特別控除の区分）。未指定なら青色65万円。 */
   filing_type?: FilingType;
   /** 不動産貸付けが事業的規模か */
@@ -622,6 +652,8 @@ export interface ExportXtxRequest {
   withholding_tax: number;
   prepaid_tax: number;
   original_third_period_tax: number | null;
+  /** 減価償却明細の元になる固定資産（省略時は DB の固定資産台帳を使用）。 */
+  fixed_assets?: XtxFixedAssetInput[];
   /** 貸借対照表の入力（事業所得分。保存済みの申告入力からワイヤ形式で渡す）。 */
   balance_sheet?: BalanceSheetWireInput;
   /** 配当・一時・株式等譲渡の入力（ワイヤ形式）。 */
@@ -729,7 +761,7 @@ export interface ExportBusinessStartPdfResponse {
   pdf_base64: string;
 }
 
-/** 消費税申告書（本則）XTX出力のリクエスト。金額は税込・確定値で渡す。 */
+/** 消費税申告書（本則・簡易課税・2割特例）XTX出力のリクエスト。金額は税込・確定値で渡す。 */
 export interface ExportConsumptionXtxRequest {
   taxpayer: XtxTaxpayerInput;
   period_from: string;
@@ -747,6 +779,18 @@ export interface ExportConsumptionXtxRequest {
   interim_local: number;
   original_national: number | null;
   original_local: number | null;
+  /** 計算方式（省略時は standard=本則）。 */
+  method?: "standard" | "simplified" | "special20";
+  /** 簡易課税: 売上の事業区分（1〜6、省略時は5）。 */
+  business_category?: 1 | 2 | 3 | 4 | 5 | 6;
+  /** 簡易課税: 事業区分ごとの課税売上（税込）。 */
+  sales_by_category?: Partial<Record<"1" | "2" | "3" | "4" | "5" | "6", { incl_10: number; incl_8: number }>>;
+  returns_incl_10?: number;
+  returns_incl_8?: number;
+  bad_debt_recovery_tax_10?: number;
+  bad_debt_recovery_tax_8?: number;
+  bad_debt_tax_10?: number;
+  bad_debt_tax_8?: number;
 }
 
 /** 消費税申告書（本則）XTX出力のレスポンス。 */

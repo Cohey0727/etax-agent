@@ -7,16 +7,18 @@ import { HTTPException } from "hono/http-exception";
 import { resolveCapabilities } from "../lib/accessProfile";
 import { currentUserId } from "../lib/tenantContext";
 import { getUserById } from "../repositories/userRepository";
-import { AuthSessionResponseSchema } from "../schemas/auth";
+import { AuthMeResponseSchema } from "../schemas/auth";
 import { requireAuthDb } from "./authSession";
 
 export const meRoute = createRoute({
   method: "get",
   path: "/api/auth/me",
   operationId: "authMe",
+  tags: ["Auth"],
+  summary: "ログイン中のユーザー情報を取得",
   responses: {
     200: {
-      content: { "application/json": { schema: AuthSessionResponseSchema.partial() } },
+      content: { "application/json": { schema: AuthMeResponseSchema } },
       description: "現在のユーザー",
     },
   },

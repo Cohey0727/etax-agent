@@ -52,6 +52,7 @@ import {
   computeAgricultureStatement,
 } from "./agriculture";
 import { DepreciationDetailRow } from "./depreciation";
+import { parseIsoDate } from "./inputValues";
 import { normalizeXtxTaxpayer } from "./taxpayerNormalize";
 import { taxParametersFor } from "./taxParameters";
 
@@ -246,7 +247,7 @@ export function xtxSupportedYears(): number[] {
  * 対になっていないサロゲートは XML 1.0 としても書けない。NFKC で寄せたうえで除く。
  */
 function xmlSafeText(value: string): string {
-  return value.normalize("NFKC").replace(/\p{Cc}|\p{Cs}|[￾￿]/gu, "");
+  return value.normalize("NFKC").replace(/\p{Cc}|\p{Cs}|[\uFFFE\uFFFF]/gu, "");
 }
 
 function escapeXml(text: string): string {
@@ -310,13 +311,13 @@ interface EraDate {
   dd: number;
 }
 
-/** 西暦日付 "YYYY-MM-DD" を元号付きに分解する。 */
+/** 西暦日付 "YYYY-MM-DD" を元号付きに分解する。実在しない日付は null。 */
 export function toEraDate(iso: string): EraDate | null {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
-  if (!m) return null;
-  const year = Number(m[1]);
-  const mm = Number(m[2]);
-  const dd = Number(m[3]);
+  const parsed = parseIsoDate(iso);
+  if (!parsed) return null;
+  const year = parsed.getUTCFullYear();
+  const mm = parsed.getUTCMonth() + 1;
+  const dd = parsed.getUTCDate();
   // 元号の開始日（改元の月日境界まで含めて判定する）
   if (iso >= "2019-05-01") return { era: 5, yy: year - 2018, mm, dd }; // 令和
   if (iso >= "1989-01-08") return { era: 4, yy: year - 1988, mm, dd }; // 平成
@@ -603,6 +604,7 @@ function buildKoa020Face1(data: XtxFilingData): string {
     data.salaryIncome ?? { revenue: 0 },
     data.miscIncome,
     f._detail.business_income + f._detail.real_estate_income + f._detail.agriculture_income,
+    expanded,
   );
 
   // 収入金額等（事業・不動産は決算書の売上（収入）金額と同じ値）

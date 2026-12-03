@@ -24,6 +24,8 @@ export const verifyEmailRoute = createRoute({
   method: "post",
   path: "/api/auth/verify-email",
   operationId: "authVerifyEmail",
+  tags: ["Auth"],
+  summary: "確認トークンでメールアドレスを認証",
   request: {
     body: { content: { "application/json": { schema: VerifyEmailRequestSchema } }, required: true },
   },
