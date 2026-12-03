@@ -50,7 +50,9 @@ const CSV_HEADER: readonly string[] = [
  */
 function csvCell(value: string | number): string {
   const text =
-    typeof value === "string" && /^[=+\-@\t\r]/.test(value) ? `'${value}` : String(value);
+    typeof value === "string" && /^[\s\t\r\n]*[=+\-@]|^[\t\r\n]/.test(value)
+      ? `'${value}`
+      : String(value);
   return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 }
 

@@ -21,6 +21,12 @@ export const MAX_REGEX_RULES = 500;
 function isQuantifierAt(pattern: string, index: number): boolean {
   const ch = pattern[index];
   if (ch === "+" || ch === "*") return true;
+  if (ch === "?") {
+    // 非キャプチャグループ (?:...) や先読み (?=...) の ? は量指定子ではない。
+    // 直前が別の量指定子のとき（+? / *? / ?? / }?）の非貪欲指定子も除外する。
+    const prev = index > 0 ? pattern[index - 1] : undefined;
+    return prev !== undefined && prev !== "(" && prev !== "+" && prev !== "*" && prev !== "?" && prev !== "}";
+  }
   if (ch === "{") {
     const next = pattern[index + 1];
     return next !== undefined && /[0-9,]/.test(next);
@@ -95,9 +101,24 @@ function isWideQuantifierAt(pattern: string, index: number): boolean {
   return Number(matched[2]) - Number(matched[1]) >= WIDE_REPEAT_SPAN;
 }
 
-/** パターン中の幅の広い量指定子の数（エスケープと文字クラスの中身は数えない）。 */
-function countWideQuantifiers(pattern: string): number {
-  let count = 0;
+/** 可変長の量指定子（*、+、?、{n,}、{n,m} で m > n）の位置か。 */
+function isVariableQuantifierAt(pattern: string, index: number): boolean {
+  const ch = pattern[index];
+  if (ch === "*" || ch === "+") return true;
+  if (ch === "?") return isQuantifierAt(pattern, index);
+  if (ch !== "{") return false;
+  const close = pattern.indexOf("}", index);
+  if (close === -1) return false;
+  const matched = /^\{(\d+),(\d*)\}$/.exec(pattern.slice(index, close + 1));
+  if (!matched) return false;
+  if (matched[2] === "") return true;
+  return Number(matched[2]) > Number(matched[1]);
+}
+
+/** パターン中の幅の広い量指定子・可変長量指定子の数を数える（エスケープと文字クラスの中身は数えない）。 */
+function countQuantifiers(pattern: string): { wide: number; variable: number } {
+  let wide = 0;
+  let variable = 0;
   let inClass = false;
   for (let i = 0; i < pattern.length; i++) {
     const ch = pattern[i]!;
@@ -113,9 +134,10 @@ function countWideQuantifiers(pattern: string): number {
       inClass = true;
       continue;
     }
-    if (isWideQuantifierAt(pattern, i)) count++;
+    if (isWideQuantifierAt(pattern, i)) wide++;
+    if (isVariableQuantifierAt(pattern, i)) variable++;
   }
-  return count;
+  return { wide, variable };
 }
 
 /**
@@ -154,6 +176,12 @@ function isDigitRunLiteral(pattern: string): boolean {
  */
 const MAX_WIDE_QUANTIFIERS = 2;
 
+/**
+ * 可変長量指定子（? や {0,9} のような狭い幅を含む）の総数上限。
+ * a?a?a?... や a{0,9}a{0,9}... の連結による指数的バックトラックを防ぐ。
+ */
+const MAX_VARIABLE_QUANTIFIERS = 4;
+
 /** ルール入力を検証する。空配列は「自動生成に戻す」として有効。 */
 export function validateRegexRules(input: readonly RegexRule[]): ValidateRegexRulesResult {
   if (input.length > MAX_REGEX_RULES) {
@@ -183,11 +211,14 @@ export function validateRegexRules(input: readonly RegexRule[]): ValidateRegexRu
         message: `${index + 1}行目: 入れ子の量指定子（例: (a+)+）は処理が極端に遅くなるため使えません`,
       };
     }
-    if (!isDigitRunLiteral(pattern) && countWideQuantifiers(pattern) > MAX_WIDE_QUANTIFIERS) {
-      return {
-        ok: false,
-        message: `${index + 1}行目: 繰り返し（* や + など）は処理が極端に遅くなるため${MAX_WIDE_QUANTIFIERS}個までしか使えません`,
-      };
+    if (!isDigitRunLiteral(pattern)) {
+      const counts = countQuantifiers(pattern);
+      if (counts.wide > MAX_WIDE_QUANTIFIERS || counts.variable > MAX_VARIABLE_QUANTIFIERS) {
+        return {
+          ok: false,
+          message: `${index + 1}行目: 繰り返し（* や +、?、{n,m} など）が多すぎるため使えません`,
+        };
+      }
     }
     if (!(ACCOUNT_NAMES as readonly string[]).includes(category)) {
       return { ok: false, message: `${index + 1}行目: 科目「${category}」は勘定科目にありません` };

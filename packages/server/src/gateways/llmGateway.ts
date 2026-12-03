@@ -100,6 +100,16 @@ const anthropicMessagesSchema = z.looseObject({
     .catch([]),
 });
 
+/** ログ・エラー文言用に URL からクエリ文字列と資格情報を除去する。 */
+function sanitizeUrlForLog(rawUrl: string): string {
+  try {
+    const parsed = new URL(rawUrl);
+    return `${parsed.origin}${parsed.pathname}`;
+  } catch {
+    return rawUrl.split("?")[0] ?? rawUrl;
+  }
+}
+
 /**
  * JSON を POST し、応答 JSON をオブジェクトとして返す。
  * 接続失敗・HTTPエラーは LLMError にする。
@@ -109,23 +119,27 @@ async function httpPostJson(
   headers: Record<string, string>,
   payload: Record<string, unknown>,
 ): Promise<Record<string, unknown>> {
+  const safeUrl = sanitizeUrlForLog(url);
   let resp: Response;
   try {
     resp = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json", "User-Agent": USER_AGENT, ...headers },
       body: JSON.stringify(payload),
+      // 接続先は利用者が指定できるため、リダイレクトで内部アドレスへ
+      // 誘導されないよう追わずに失敗にする。
+      redirect: "error",
       signal: AbortSignal.timeout(120_000),
     });
   } catch (e) {
-    throw new LLMError(`接続失敗 ${url}: ${e instanceof Error ? e.message : String(e)}`);
+    throw new LLMError(`接続失敗 ${safeUrl}: ${e instanceof Error ? e.message : String(e)}`);
   }
   if (!resp.ok) {
     // 上流のエラー本文はクライアントへ反射しない（内部情報の漏洩防止）。
     // 運用調査用にサーバーログへだけ残す。
     const body = (await resp.text()).slice(0, 500);
-    console.warn(`LLM 上流エラー HTTP ${resp.status} ${url}: ${body}`);
-    throw new LLMError(`HTTP ${resp.status} ${url}: 上流サービスがエラーを返しました`);
+    console.warn(`LLM 上流エラー HTTP ${resp.status} ${safeUrl}: ${body}`);
+    throw new LLMError(`HTTP ${resp.status} ${safeUrl}: 上流サービスがエラーを返しました`);
   }
   return (await resp.json()) as Record<string, unknown>;
 }

@@ -28,10 +28,11 @@ export function isPrivateIpv4(ip: string): boolean {
   if (parts.length !== 4 || parts.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) {
     return true; // 解釈できないものは安全側に倒す
   }
-  const [a, b] = parts as [number, number, number, number];
+  const [a, b, c] = parts as [number, number, number, number];
   if (a === 10) return true; // 10.0.0.0/8
   if (a === 172 && b >= 16 && b <= 31) return true; // 172.16.0.0/12
   if (a === 192 && b === 168) return true; // 192.168.0.0/16
+  if (a === 192 && b === 0 && c === 0) return true; // IETF Protocol 192.0.0.0/24
   if (a === 127) return true; // ループバック
   if (a === 169 && b === 254) return true; // リンクローカル（クラウドのメタデータ含む）
   if (a === 100 && b >= 64 && b <= 127) return true; // CGNAT 100.64.0.0/10
@@ -96,6 +97,8 @@ export function isPrivateIpv6(ip: string): boolean {
       : true;
   }
   if (g0 === 0x2002) return isPrivateIpv4(embeddedIpv4(g1, g2)); // 6to4 2002::/16
+  if (g0 === 0x2001 && g1 === 0) return true; // Teredo 2001::/32
+  if (g0 === 0x0100 && g1 === 0 && g2 === 0 && g3 === 0) return true; // Discard 100::/64
   if ((g0 & 0xffc0) === 0xfe80) return true; // リンクローカル fe80::/10
   if ((g0 & 0xffc0) === 0xfec0) return true; // サイトローカル fec0::/10（廃止済み）
   if ((g0 & 0xfe00) === 0xfc00) return true; // ユニークローカル fc00::/7

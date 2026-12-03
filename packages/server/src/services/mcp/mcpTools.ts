@@ -295,7 +295,12 @@ export async function dispatchMcpTool(
  */
 function toolErrorText(e: unknown): string {
   if (e instanceof DrizzleQueryError) {
-    console.warn(`[mcp] DB の操作に失敗しました: ${e.message}`, e.cause);
+    const cause = e.cause as Record<string, unknown> | undefined;
+    const pgCode = typeof cause?.["code"] === "string" ? cause["code"] : undefined;
+    const constraint = typeof cause?.["constraint"] === "string" ? cause["constraint"] : undefined;
+    console.warn(
+      `[mcp] DB の操作に失敗しました${pgCode ? ` code=${pgCode}` : ""}${constraint ? ` constraint=${constraint}` : ""}`,
+    );
     return "Error: データベースの操作に失敗しました（入力値が範囲外か、データベースに接続できません）";
   }
   return `${e instanceof Error ? e.name : "Error"}: ${errorMessage(e)}`;

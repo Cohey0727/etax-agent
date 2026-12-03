@@ -50,7 +50,7 @@ import { HTTPException } from "hono/http-exception";
 import { join } from "node:path";
 import { ACCOUNT_CRITERIA } from "@etax/shared";
 import { ensureTables, getDb, isDatabaseConfigured, tablesReady } from "./lib/db";
-import { encryptionEnabled } from "./lib/encryption";
+import { encryptionEnabled, validateEncryptionKey } from "./lib/encryption";
 import {
   BusinessError,
   databaseErrorKind,
@@ -327,7 +327,14 @@ app.onError((err, c) => {
   if (err instanceof StorageError) return c.json({ error: err.message }, 503);
   const dbErrorKind = databaseErrorKind(err);
   if (dbErrorKind !== null) {
-    console.error(`DB エラー (${c.req.method} ${c.req.path}):`, err);
+    // SQL 文・バインド値（個人情報・機微情報を含む）をログに出さない。
+    const cause = err instanceof Error && "cause" in err ? (err.cause as Record<string, unknown> | undefined) : undefined;
+    const pgCode = typeof cause?.["code"] === "string" ? cause["code"] : undefined;
+    const constraint = typeof cause?.["constraint"] === "string" ? cause["constraint"] : undefined;
+    console.error(
+      `DB エラー (${c.req.method} ${c.req.path}): kind=${dbErrorKind}` +
+        `${pgCode ? ` code=${pgCode}` : ""}${constraint ? ` constraint=${constraint}` : ""}`,
+    );
     return dbErrorKind === "input"
       ? c.json({ error: databaseInputErrorMessage }, 400)
       : c.json({ error: databaseFailureMessage }, 503);
@@ -366,6 +373,15 @@ if (!encryptionEnabled()) {
   console.warn(
     "ETAX_ENCRYPTION_KEY が未設定のため、機微項目（マイナンバー・TOTP秘密）は平文で保存されます。公開運用では必ず設定してください。",
   );
+} else {
+  try {
+    validateEncryptionKey();
+  } catch (e) {
+    console.error(
+      `ETAX_ENCRYPTION_KEY の形式が不正です: ${e instanceof Error ? e.message : String(e)}`,
+    );
+    process.exit(1);
+  }
 }
 
 // 起動時に帳簿DB（PostgreSQL）のテーブルを自己修復しておく。
@@ -417,8 +433,17 @@ void (async () => {
       `SystemOne の保存済み設定の読み込みに失敗しました: ${e instanceof Error ? e.message : String(e)}`,
     );
   }
+  // SaaS モードでは特定テナント（ID=1）のカスタム接続先へ起動時リクエストを送らない。
+  if (authRequired() && !process.env.SYSTEMONE_BASE_URL) return;
   try {
-    const systemOne = createSystemOneClient(loadSystemOneConfig());
+    const warmupConfig = authRequired()
+      ? {
+          baseUrl: process.env.SYSTEMONE_BASE_URL ?? "http://127.0.0.1:11434",
+          apiKey: process.env.SYSTEMONE_API_KEY || null,
+          model: process.env.SYSTEMONE_MODEL || null,
+        }
+      : loadSystemOneConfig();
+    const systemOne = createSystemOneClient(warmupConfig);
     await systemOne.judgeAccount("コーヒー 打ち合わせ", ACCOUNT_CRITERIA);
     console.log("SystemOne の判定モデルをウォームアップしました");
   } catch (e) {

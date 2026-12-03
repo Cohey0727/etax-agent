@@ -134,6 +134,14 @@ class SystemOneHttpClient implements SystemOneClient {
     };
     if (this.config.model) payload["model"] = this.config.model;
     const url = `${this.config.baseUrl}/v1/systemone`;
+    const safeUrl = (() => {
+      try {
+        const parsed = new URL(url);
+        return `${parsed.origin}${parsed.pathname}`;
+      } catch {
+        return url.split("?")[0] ?? url;
+      }
+    })();
     let resp: Response;
     try {
       resp = await fetch(url, {
@@ -154,14 +162,14 @@ class SystemOneHttpClient implements SystemOneClient {
       });
     } catch (e) {
       throw new SystemOneError(
-        `接続失敗 ${url}: ${e instanceof Error ? e.message : String(e)}`,
+        `接続失敗 ${safeUrl}: ${e instanceof Error ? e.message : String(e)}`,
       );
     }
     if (!resp.ok) {
       // 上流のエラー本文はクライアントへ反射しない（サーバーログにのみ残す）。
       const body = (await resp.text()).slice(0, 500);
-      console.warn(`SystemOne 上流エラー HTTP ${resp.status} ${url}: ${body}`);
-      throw new SystemOneError(`HTTP ${resp.status} ${url}: 上流サービスがエラーを返しました`);
+      console.warn(`SystemOne 上流エラー HTTP ${resp.status} ${safeUrl}: ${body}`);
+      throw new SystemOneError(`HTTP ${resp.status} ${safeUrl}: 上流サービスがエラーを返しました`);
     }
     const data = (await resp.json()) as Record<string, unknown>;
     const envelope = systemOneResponseSchema.safeParse(data);

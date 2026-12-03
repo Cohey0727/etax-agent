@@ -188,12 +188,19 @@ function buildJevPrompt(
  */
 const MAX_MATCH_INPUT_LENGTH = 200;
 
+/** コンパイル済み正規表現のキャッシュ上限（メモリ枯渇防止）。 */
+const MAX_COMPILED_PATTERNS = 2000;
+
 /** コンパイル済み正規表現のキャッシュ（パターン文字列単位）。 */
 const compiledPatternCache = new Map<string, RegExp>();
 
 function compiledPattern(pattern: string): RegExp {
   const cached = compiledPatternCache.get(pattern);
   if (cached) return cached;
+  if (compiledPatternCache.size >= MAX_COMPILED_PATTERNS) {
+    const oldest = compiledPatternCache.keys().next().value;
+    if (oldest !== undefined) compiledPatternCache.delete(oldest);
+  }
   const compiled = new RegExp(pattern);
   compiledPatternCache.set(pattern, compiled);
   return compiled;

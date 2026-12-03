@@ -11,14 +11,22 @@
  * 単回使用にする。状態はプロセス内のみ（単一インスタンス運用前提。
  * 再起動で失効するのも安全側）。
  */
-import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
-let fallbackSecret: string | null = null;
+let fallbackSecret: Buffer | null = null;
 
-function signingSecret(): string {
-  const fromEnv = process.env.ETAX_AUTH_SECRET || process.env.ETAX_ENCRYPTION_KEY;
-  if (fromEnv) return fromEnv;
-  if (!fallbackSecret) fallbackSecret = randomBytes(32).toString("hex");
+function signingSecret(): Buffer {
+  if (process.env.ETAX_AUTH_SECRET) {
+    return Buffer.from(process.env.ETAX_AUTH_SECRET, "utf8");
+  }
+  // ETAX_ENCRYPTION_KEY を直接 HMAC 鍵へ流用せず、用途別のドメイン分離鍵を導出する。
+  if (process.env.ETAX_ENCRYPTION_KEY) {
+    return createHash("sha256")
+      .update("etax-agent:login-challenge-v1:")
+      .update(process.env.ETAX_ENCRYPTION_KEY)
+      .digest();
+  }
+  if (!fallbackSecret) fallbackSecret = randomBytes(32);
   return fallbackSecret;
 }
 
@@ -89,11 +97,17 @@ interface ChallengeUse {
   exp: number;
 }
 
+const MAX_CHALLENGE_USES = 50_000;
 const challengeUses = new Map<string, ChallengeUse>();
 
 function pruneChallengeUses(now: number): void {
   for (const [jti, use] of challengeUses) {
     if (use.exp < now) challengeUses.delete(jti);
+  }
+  while (challengeUses.size >= MAX_CHALLENGE_USES) {
+    const oldest = challengeUses.keys().next().value;
+    if (oldest === undefined) break;
+    challengeUses.delete(oldest);
   }
 }
 

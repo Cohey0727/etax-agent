@@ -12,10 +12,10 @@ import { mkdir, readFile } from "node:fs/promises";
 import { serializeFileUpdate, writeFileAtomic } from "../lib/atomicFile";
 import {
   serverDataDir,
-  setSystemOneOverrides,
   setSystemOneOverridesForOwner,
   SystemOneOverrides,
 } from "../lib/config";
+import { decryptField, encryptField } from "../lib/encryption";
 import { ownerIdForWrite } from "../lib/tenantContext";
 import { listSettingsOwnerIds, settingsFilePath } from "./settingsFiles";
 
@@ -40,7 +40,7 @@ export async function readStoredSystemOneSettings(
     }
     const storedKey = record["apiKey"];
     if (typeof storedKey === "string" && storedKey) {
-      overrides.apiKey = storedKey;
+      overrides.apiKey = decryptField(storedKey);
     }
     if (typeof record["model"] === "string" && record["model"]) {
       overrides.model = record["model"];
@@ -58,15 +58,20 @@ export async function loadSystemOneSettings(): Promise<void> {
   }
 }
 
-/** 設定を保存し、その場で上書きとして反映する。 */
+/** 設定を保存し、その場で上書きとして反映する（APIキーは保存時暗号化する）。 */
 export async function saveSystemOneSettings(
   overrides: SystemOneOverrides,
 ): Promise<void> {
-  const path = settingsPath(ownerIdForWrite());
+  const ownerId = ownerIdForWrite();
+  const path = settingsPath(ownerId);
+  const persisted: SystemOneOverrides = {
+    ...overrides,
+    ...(overrides.apiKey ? { apiKey: encryptField(overrides.apiKey) } : {}),
+  };
   // ファイルとメモリ上の上書きを、保存した順のまま揃える
   await serializeFileUpdate(path, async () => {
     await mkdir(serverDataDir(), { recursive: true });
-    await writeFileAtomic(path, JSON.stringify(overrides, null, 2));
-    setSystemOneOverrides(overrides);
+    await writeFileAtomic(path, JSON.stringify(persisted, null, 2));
+    setSystemOneOverridesForOwner(ownerId, overrides);
   });
 }

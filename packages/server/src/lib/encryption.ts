@@ -14,6 +14,7 @@ import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 
 const PREFIX = "enc:v1:";
 const IV_BYTES = 12;
+const AUTH_TAG_BYTES = 16;
 
 function loadKey(): Buffer | null {
   const raw = process.env.ETAX_ENCRYPTION_KEY;
@@ -28,6 +29,11 @@ function loadKey(): Buffer | null {
 /** 暗号化が有効か（鍵が設定されているか）。 */
 export function encryptionEnabled(): boolean {
   return Boolean(process.env.ETAX_ENCRYPTION_KEY);
+}
+
+/** 設定済みの暗号化鍵が 32 バイト Base64 形式であることを検証する（起動時チェック用）。 */
+export function validateEncryptionKey(): void {
+  loadKey();
 }
 
 /**
@@ -55,7 +61,10 @@ export function decryptField(value: string): string {
   const parts = value.slice(PREFIX.length).split(":");
   if (parts.length !== 3) throw new Error("暗号化データの形式が不正です");
   const [iv, tag, data] = parts.map((p) => Buffer.from(p, "base64"));
-  const decipher = createDecipheriv("aes-256-gcm", key, iv);
+  if (!iv || !tag || !data || iv.length !== IV_BYTES || tag.length !== AUTH_TAG_BYTES) {
+    throw new Error("暗号化データの形式が不正です");
+  }
+  const decipher = createDecipheriv("aes-256-gcm", key, iv, { authTagLength: AUTH_TAG_BYTES });
   decipher.setAuthTag(tag);
   return Buffer.concat([decipher.update(data), decipher.final()]).toString("utf8");
 }

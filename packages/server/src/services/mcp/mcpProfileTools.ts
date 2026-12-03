@@ -31,6 +31,7 @@ import {
   SaveTaxpayerProfileRequestSchema,
   TaxpayerProfile,
 } from "../../schemas/taxpayer";
+import { taxpayerProfileForAgent } from "../agent/agentSettingsTools";
 import { saveFilingStatus } from "../filingStatus/saveFilingStatus";
 import {
   McpToolModule,
@@ -136,13 +137,16 @@ export const mcpProfileTools: McpToolModule = {
       const year = yearArg(args);
       const own = await getTaxpayerProfileRow(db, year);
       if (own) {
-        return textResult({ taxpayer: taxpayerProfileToApi(own), carried_from: null });
+        return textResult({
+          taxpayer: taxpayerProfileForAgent(taxpayerProfileToApi(own)),
+          carried_from: null,
+        });
       }
       const carry = await findTaxpayerCarryRow(db, year);
       return textResult(
         carry
-          ? { taxpayer: taxpayerProfileToApi(carry), carried_from: carry.year }
-          : { taxpayer: emptyTaxpayerProfile(), carried_from: null },
+          ? { taxpayer: taxpayerProfileForAgent(taxpayerProfileToApi(carry)), carried_from: carry.year }
+          : { taxpayer: taxpayerProfileForAgent(emptyTaxpayerProfile()), carried_from: null },
       );
     },
     save_taxpayer_profile: async (args) => {
@@ -157,6 +161,11 @@ export const mcpProfileTools: McpToolModule = {
         throw new Error("taxpayer の形式が不正です（文字列項目のみで渡してください）");
       }
       const data = parsed.data;
+      // 外部エージェントには my_number / user_id をマスクして返すため、
+      // 未指定・空文字で保存し直されたときは既存の識別番号を保持する。
+      const existingRow =
+        (await getTaxpayerProfileRow(db, year)) ?? (await findTaxpayerCarryRow(db, year));
+      const existing = existingRow ? taxpayerProfileToApi(existingRow) : emptyTaxpayerProfile();
       const profile: TaxpayerProfile = {
         name: data.name ?? "",
         name_kana: data.name_kana ?? "",
@@ -167,8 +176,8 @@ export const mcpProfileTools: McpToolModule = {
         phone: data.phone ?? "",
         tax_office_name: data.tax_office_name ?? "",
         tax_office_code: data.tax_office_code ?? "",
-        my_number: data.my_number ?? "",
-        user_id: data.user_id ?? "",
+        my_number: data.my_number || existing.my_number,
+        user_id: data.user_id || existing.user_id,
         occupation: data.occupation ?? "",
         shop_name: data.shop_name ?? "",
         jan1_address: data.jan1_address ?? "",
@@ -178,7 +187,7 @@ export const mcpProfileTools: McpToolModule = {
       };
       const row = await upsertTaxpayerProfileRow(db, year, profile);
       if (!row) throw new Error("納税者プロフィールを保存できませんでした");
-      return textResult({ taxpayer: taxpayerProfileToApi(row) });
+      return textResult({ taxpayer: taxpayerProfileForAgent(taxpayerProfileToApi(row)) });
     },
     get_filing_inputs: async (args) => {
       const db = requireDb();

@@ -51,6 +51,7 @@ describe("validateRegexRules の ReDoS 対策", () => {
     expect(accepts("(a+)+$")).toBe(false);
     expect(accepts("((a+))+$")).toBe(false);
     expect(accepts("(a|aa)+$")).toBe(false);
+    expect(accepts("(a?){30}a{30}b")).toBe(false);
   });
 
   test("量指定子の重なりが多いパターンは保存できない", () => {
@@ -58,6 +59,8 @@ describe("validateRegexRules の ReDoS 対策", () => {
     expect(accepts("\\w+\\d+\\w+\\d+!")).toBe(false);
     expect(accepts("\\d+\\d+\\d+")).toBe(false);
     expect(accepts(".{0,100}.{0,100}.{0,100}z")).toBe(false);
+    expect(accepts("a?a?a?a?a?a?a?a?a?a?a{10}b")).toBe(false);
+    expect(accepts("a{0,9}a{0,9}a{0,9}a{0,9}a{0,9}a{0,9}b")).toBe(false);
     expect(accepts("\\d{4}-\\d{2}-\\d{2}")).toBe(true);
   });
 

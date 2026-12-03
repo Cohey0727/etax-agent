@@ -2,15 +2,24 @@
  * securityHardening.test.ts — セキュリティ・プライバシー・マルチテナント分離の単体・HTTP 検証（DB不要）。
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { buildLedgerCsv } from "@etax/shared";
+import { createLlmClient } from "../src/gateways/llmGateway";
 import {
   assertValidStorageKey,
   createStorageClient,
   StorageError,
 } from "../src/gateways/storageGateway";
+import { loadAgentConfig, serverDataDir } from "../src/lib/config";
+import { decryptField, encryptField } from "../src/lib/encryption";
+import { isPrivateIp } from "../src/lib/ssrfGuard";
 import { matchesMagicBytes } from "../src/lib/uploadTypes";
+import {
+  readStoredSystemOneSettings,
+  saveSystemOneSettings,
+} from "../src/repositories/systemOneSettingsRepository";
 import { dispatchMcpTool } from "../src/services/mcp/mcpTools";
 
 const savedDatabaseUrl = process.env.DATABASE_URL;
@@ -133,5 +142,86 @@ describe("ストレージ署名・上書き禁止・キー検証・マジック�
       },
     });
     await expect(s3.download("receipts/../secret")).rejects.toBeInstanceOf(StorageError);
+  });
+});
+
+describe("SSRF・暗号化・秘密情報・CSV インジェクション対策", () => {
+  test("llmGateway は HTTP リダイレクトを追わない", async () => {
+    let targetHits = 0;
+    const target = Bun.serve({
+      port: 0,
+      hostname: "127.0.0.1",
+      fetch: () => {
+        targetHits += 1;
+        return Response.json({ choices: [{ message: { content: "leaked" } }] });
+      },
+    });
+    const redirector = Bun.serve({
+      port: 0,
+      hostname: "127.0.0.1",
+      fetch: () =>
+        new Response(null, {
+          status: 307,
+          headers: { Location: `http://127.0.0.1:${target.port}/chat/completions` },
+        }),
+    });
+    try {
+      const client = createLlmClient({
+        ...loadAgentConfig(),
+        schema: "openai",
+        baseUrl: `http://127.0.0.1:${redirector.port}`,
+        apiKey: "sk-test",
+        requireKey: () => "sk-test",
+      });
+      await expect(client.chat([{ role: "user", content: "hi" }])).rejects.toThrow();
+      expect(targetHits).toBe(0);
+    } finally {
+      redirector.stop(true);
+      target.stop(true);
+    }
+  });
+
+  test("isPrivateIp は Teredo / Discard / IETF Protocol 予約レンジも拒否する", () => {
+    expect(isPrivateIp("192.0.0.1")).toBe(true);
+    expect(isPrivateIp("2001:0::1")).toBe(true);
+    expect(isPrivateIp("100::1")).toBe(true);
+  });
+
+  test("decryptField は短縮された認証タグや不正な IV 長を拒否する", () => {
+    const encrypted = encryptField("123456789012");
+    const [, , ivB64, tagB64, ctB64] = encrypted.split(":");
+    // 4 バイトに短縮した認証タグを拒否すること
+    const shortTag = Buffer.from(tagB64!, "base64").subarray(0, 4).toString("base64");
+    expect(() => decryptField(`enc:v1:${ivB64}:${shortTag}:${ctB64}`)).toThrow();
+    // 不正長の IV を拒否すること
+    const shortIv = Buffer.from(ivB64!, "base64").subarray(0, 8).toString("base64");
+    expect(() => decryptField(`enc:v1:${shortIv}:${tagB64}:${ctB64}`)).toThrow();
+  });
+
+  test("systemOneSettingsRepository は API キーを暗号化してディスクへ保存する", async () => {
+    await saveSystemOneSettings({ baseUrl: "https://example.com", apiKey: "sk-systemone-secret" });
+    const raw = readFileSync(join(serverDataDir(), "systemone-settings.json"), "utf8");
+    expect(raw).not.toContain("sk-systemone-secret");
+    expect(raw).toContain("enc:v1:");
+    const loaded = await readStoredSystemOneSettings();
+    expect(loaded.apiKey).toBe("sk-systemone-secret");
+  });
+
+  test("buildLedgerCsv は先頭改行・先頭空白つきの数式インジェクションも無害化する", () => {
+    const csv = buildLedgerCsv([
+      {
+        date: "2025-01-01",
+        fiscal_year: 2025,
+        description: "\n=CMD()",
+        counterparty: " =1+1",
+        amount: -1000,
+        category: "雑費",
+        income_type: "business",
+        tax_category: "課対仕入10%",
+        account: "現金",
+      },
+    ]);
+    expect(csv).toContain(`"'\n=CMD()"`);
+    expect(csv).toContain(",' =1+1,");
   });
 });

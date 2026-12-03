@@ -13,7 +13,7 @@ import { rename, rm, writeFile } from "node:fs/promises";
 export async function writeFileAtomic(path: string, content: string): Promise<void> {
   const tmpPath = `${path}.tmp-${process.pid}-${randomUUID()}`;
   try {
-    await writeFile(tmpPath, content, "utf-8");
+    await writeFile(tmpPath, content, { encoding: "utf-8", mode: 0o600 });
     await rename(tmpPath, path);
   } catch (e) {
     await rm(tmpPath, { force: true });
