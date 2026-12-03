@@ -10,7 +10,8 @@
  *   - 匿名ユーザー: AI 機能は使えない（AI チャット不可・画像の自動判定
  *     不可）。画像アップロードと MCP は利用可能。
  *
- * XTX・申告書 PDF の生成と出力は、どのプランでも利用できる。
+ * セルフホスト・課金未設定では XTX・申告書 PDF の生成と出力に制限はなく、
+ * SaaS 課金有効時は有料プランゲート（planGateMiddleware / PLAN_GATED_TOOLS）で制御する。
  */
 import { Db } from "./db";
 import { currentUserIsAnonymous } from "./tenantContext";

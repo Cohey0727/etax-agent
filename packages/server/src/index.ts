@@ -56,6 +56,7 @@ import {
   databaseErrorKind,
   databaseFailureMessage,
   databaseInputErrorMessage,
+  databaseUnavailableMessage,
 } from "./lib/errors";
 import { publicBaseUrl } from "./lib/publicUrl";
 import { defaultValidationHook } from "./lib/validationHook";
@@ -68,7 +69,11 @@ import {
 import { StorageError, StorageObjectNotFoundError } from "./gateways/storageGateway";
 import { hasActivePlan } from "./repositories/subscriptionRepository";
 import { authRequired, runWithTenant } from "./lib/tenantContext";
-import { requiresSessionCredential, resolveRequestCredential } from "./usecases/authSession";
+import {
+  apiKeyRestDenialReason,
+  requiresSessionCredential,
+  resolveRequestCredential,
+} from "./usecases/authSession";
 import {
   OPENAPI_DOCUMENT_PATH,
   createOpenApiDocumentHandler,
@@ -160,19 +165,18 @@ app.use("/api/*", async (c, next) => {
 });
 
 // リクエストボディの上限（巨大ボディでのメモリ枯渇を防ぐ）。
-// CSV 取込・領収書画像の PUT もこの範囲に収まる大きさにしている。
-app.use(
-  "/api/*",
-  bodyLimit({
-    maxSize: MAX_UPLOAD_BYTES,
-    onError: (c) => c.json({ error: "リクエストが大きすぎます（上限 25MB）" }, 413),
-  }),
-);
+// CSV 取込・領収書画像の PUT・MCP 経由の Base64 アップロードも同じ上限に揃える。
+const uploadBodyLimit = bodyLimit({
+  maxSize: MAX_UPLOAD_BYTES,
+  onError: (c) => c.json({ error: "リクエストが大きすぎます（上限 25MB）" }, 413),
+});
+app.use("/api/*", uploadBodyLimit);
+app.use("/mcp", uploadBodyLimit);
 
 // 起動時初期化（テーブル自己修復）はバックグラウンドで進むため、
 // DB を使う初回リクエストが初期化完了前に走ると失敗する。
 // 完了を短時間だけ待ってから処理する（DB 未設定・疎通確認は待たない）。
-app.use("/api/*", async (c, next) => {
+async function waitTablesReady(c: Context, next: Next): Promise<void> {
   if (c.req.path !== "/api/health" && isDatabaseConfigured()) {
     await Promise.race([
       tablesReady(),
@@ -180,7 +184,9 @@ app.use("/api/*", async (c, next) => {
     ]);
   }
   await next();
-});
+}
+app.use("/api/*", waitTablesReady);
+app.use("/mcp", waitTablesReady);
 
 /**
  * 認証ミドルウェア: セッション/APIキーからユーザーを解決し、テナント文脈を
@@ -204,11 +210,19 @@ async function authMiddleware(
     }
     return next();
   }
-  if (credential.kind === "apiKey" && requiresSessionCredential(path)) {
-    return c.json(
-      { error: "この操作はAPIキーでは行えません。画面からログインして操作してください" },
-      403,
-    );
+  if (credential.kind === "apiKey") {
+    if (requiresSessionCredential(path)) {
+      return c.json(
+        { error: "この操作はAPIキーでは行えません。画面からログインして操作してください" },
+        403,
+      );
+    }
+    if (!isPublic && path.startsWith("/api/")) {
+      const denial = apiKeyRestDenialReason(credential.apiKeyScope, c.req.method, path);
+      if (denial !== null) {
+        return c.json({ error: denial }, 403);
+      }
+    }
   }
   return runWithTenant(credential.userId, () => next(), {
     anonymous: credential.anonymous,
@@ -252,7 +266,7 @@ app.use("/api/*", capabilityGateMiddleware);
 async function planGateMiddleware(c: Context, next: Next): Promise<Response | void> {
   if (!authRequired() || !billingEnabled()) return next();
   const db = getDb();
-  if (!db) return next();
+  if (!db) return c.json({ error: databaseUnavailableMessage }, 503);
   if (await hasActivePlan(db)) return next();
   return c.json(
     { error: "この機能は有料プラン（月額490円）への加入が必要です" },
