@@ -65,11 +65,13 @@ export async function getReceiptRow(db: DbOrTx, id: number): Promise<ReceiptRow 
   return row;
 }
 
-/** 証憑の変更履歴を新しい順に返す。 */
+/** 証憑の変更履歴を新しい順に返す（現在のテナントが所有しない証憑は空配列）。 */
 export async function listReceiptHistoryRows(
   db: Db,
   receiptId: number,
 ): Promise<ReceiptHistoryRow[]> {
+  const receipt = await getReceiptRow(db, receiptId);
+  if (!receipt) return [];
   return db
     .select()
     .from(receiptHistoryTable)
@@ -136,6 +138,11 @@ export async function getReceiptRowByFileId(db: Db, fileId: string): Promise<Rec
   return row;
 }
 
+/** ILIKE の部分一致検索でワイルドカード文字をリテラル一致へエスケープする。 */
+export function escapeLikePattern(value: string): string {
+  return value.replace(/[\\%_]/g, (ch) => `\\${ch}`);
+}
+
 /** 証憑の検索条件（解析結果の日付・金額・取引先で絞り込む）。 */
 export interface ReceiptSearchFilter {
   dateFrom?: string;
@@ -154,6 +161,8 @@ export async function listReceiptRows(
   if (owner !== undefined) conditions.push(eq(receiptsTable.ownerUserId, owner));
   // 検索は解析結果（extracted）の項目に対して行う。解析結果の無い証憑は
   // 条件に一致しない（NULL との比較は真にならない）ため、絞り込み時は返らない。
+  // 金額は非数値文字列が入っていてもキャストエラーにならないよう数値形式のときだけ評価する。
+  const numericAmount = sql`CASE WHEN (${receiptsTable.extracted}->>'amount') ~ '^-?[0-9]+(\\.[0-9]+)?$' THEN (${receiptsTable.extracted}->>'amount')::numeric END`;
   if (filter.dateFrom) {
     conditions.push(sql`${receiptsTable.extracted}->>'date' >= ${filter.dateFrom}`);
   }
@@ -161,13 +170,15 @@ export async function listReceiptRows(
     conditions.push(sql`${receiptsTable.extracted}->>'date' <= ${filter.dateTo}`);
   }
   if (filter.amountMin !== undefined) {
-    conditions.push(sql`(${receiptsTable.extracted}->>'amount')::numeric >= ${filter.amountMin}`);
+    conditions.push(sql`${numericAmount} >= ${filter.amountMin}`);
   }
   if (filter.amountMax !== undefined) {
-    conditions.push(sql`(${receiptsTable.extracted}->>'amount')::numeric <= ${filter.amountMax}`);
+    conditions.push(sql`${numericAmount} <= ${filter.amountMax}`);
   }
   if (filter.payee) {
-    conditions.push(sql`${receiptsTable.extracted}->>'payee' ilike ${`%${filter.payee}%`}`);
+    conditions.push(
+      sql`${receiptsTable.extracted}->>'payee' ilike ${`%${escapeLikePattern(filter.payee)}%`} escape '\\'`,
+    );
   }
   const query = db.select().from(receiptsTable);
   const scoped = conditions.length > 0 ? query.where(and(...conditions)) : query;
@@ -189,40 +200,49 @@ export async function listReceiptRowsForTransaction(
 }
 
 /**
- * 証憑を取引へ紐付ける。証憑レコードが無ければ作る
- * （Base64 経路など解析を経ていない fileId でも紐付けられるように）。
+ * 証憑を取引へ紐付ける（executor 版）。呼び出し側のトランザクション内で使う。
+ * 証憑レコードが無ければ作り、変更履歴も同じ実行単位で残す。
  * 紐付け先は現在のテナントの削除されていない取引に限り、それ以外は null。
  */
-export async function linkReceiptRow(
-  db: DbOrTx,
+export async function linkReceiptRowWith(
+  executor: DbOrTx,
   fileId: string,
   transactionId: number,
 ): Promise<ReceiptRow | null> {
-  if (!(await getTransactionRow(db, transactionId))) return null;
-  const existing = await getReceiptRowByFileIdUnscoped(db, fileId);
+  if (!(await getTransactionRow(executor, transactionId))) return null;
+  const existing = await getReceiptRowByFileIdUnscoped(executor, fileId);
   if (!existing) {
-    const inserted = await db
+    const inserted = await executor
       .insert(receiptsTable)
       .values({ fileId, transactionId, ownerUserId: ownerIdForWrite() })
       .returning();
     const row = inserted[0] ?? null;
     if (row) {
-      await recordReceiptHistory(db, row.id, "created", null, receiptToApi(row));
+      await recordReceiptHistory(executor, row.id, "created", null, receiptToApi(row));
     }
     return row;
   }
   // 他テナントの証憑は紐付け直さない。
   if (!isReceiptAccessible(existing)) return null;
-  const updated = await db
+  const updated = await executor
     .update(receiptsTable)
     .set({ transactionId, updatedAt: new Date() })
     .where(eq(receiptsTable.fileId, fileId))
     .returning();
   const row = updated[0] ?? null;
   if (row) {
-    await recordReceiptHistory(db, row.id, "linked", receiptToApi(existing), receiptToApi(row));
+    await recordReceiptHistory(executor, row.id, "linked", receiptToApi(existing), receiptToApi(row));
   }
   return row;
+}
+
+/** 証憑を取引へ紐付ける。更新と変更履歴の記録を1トランザクションで行う。 */
+export async function linkReceiptRow(
+  db: Db,
+  fileId: string,
+  transactionId: number,
+): Promise<ReceiptRow | null> {
+  return db.transaction((tx) => linkReceiptRowWith(tx, fileId, transactionId));
 }
 
 /** 紐付けを外す。証憑レコードが無ければ null。他テナントの証憑も null。変更履歴も残す。 */
