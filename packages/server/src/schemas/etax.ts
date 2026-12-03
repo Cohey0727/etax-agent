@@ -161,7 +161,7 @@ export const XtxFixedAssetSchema = z
     quantity: z.string().optional(),
     income_type: z.enum(["business", "real_estate", "agriculture"]),
     acquisition_date: z.string(),
-    service_start_date: z.string().optional(),
+    service_start_date: z.string().nullable().optional(),
     cost: z.number(),
     useful_life_years: z.number(),
     method: z.enum(["straight_line", "declining_balance", "lump_sum", "small_special"]),

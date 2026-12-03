@@ -5,7 +5,7 @@
 import { createRoute, RouteHandler } from "@hono/zod-openapi";
 import { HTTPException } from "hono/http-exception";
 import { readUserTotpSecret, setUserTotpEnabled } from "../repositories/userRepository";
-import { AuthSessionResponseSchema, TotpCodeRequestSchema } from "../schemas/auth";
+import { TotpCodeRequestSchema, TotpStatusResponseSchema } from "../schemas/auth";
 import { consumeTotpCode } from "../services/auth/totpVerification";
 import { readTotpCode, requireTotpUser } from "./authTotpSupport";
 
@@ -13,12 +13,14 @@ export const totpEnableRoute = createRoute({
   method: "post",
   path: "/api/auth/totp/enable",
   operationId: "authTotpEnable",
+  tags: ["Auth"],
+  summary: "TOTP 2要素認証を有効化",
   request: {
     body: { content: { "application/json": { schema: TotpCodeRequestSchema } }, required: true },
   },
   responses: {
     200: {
-      content: { "application/json": { schema: AuthSessionResponseSchema.partial() } },
+      content: { "application/json": { schema: TotpStatusResponseSchema } },
       description: "TOTP を有効化した",
     },
   },

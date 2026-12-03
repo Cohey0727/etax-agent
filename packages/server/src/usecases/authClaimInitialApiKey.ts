@@ -14,6 +14,8 @@ export const claimInitialApiKeyRoute = createRoute({
   method: "post",
   path: "/api/auth/api-keys/initial",
   operationId: "authClaimInitialApiKey",
+  tags: ["Auth"],
+  summary: "初回APIキーを取得",
   responses: {
     200: {
       content: { "application/json": { schema: ClaimInitialApiKeyResponseSchema } },

@@ -11,6 +11,8 @@ export const listApiKeysRoute = createRoute({
   method: "get",
   path: "/api/auth/api-keys",
   operationId: "authListApiKeys",
+  tags: ["Auth"],
+  summary: "APIキー一覧を取得",
   responses: {
     200: {
       content: { "application/json": { schema: z.array(ApiKeyResponseSchema) } },

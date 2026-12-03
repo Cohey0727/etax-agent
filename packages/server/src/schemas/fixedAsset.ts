@@ -4,12 +4,9 @@
 import { z } from "@hono/zod-openapi";
 import { CalendarDateSchema, IdSchema } from "./common";
 
-export const DepreciationMethodSchema = z.enum([
-  "straight_line",
-  "declining_balance",
-  "lump_sum",
-  "small_special",
-]);
+export const DepreciationMethodSchema = z
+  .enum(["straight_line", "declining_balance", "lump_sum", "small_special"])
+  .openapi("DepreciationMethod");
 
 export const FixedAssetSchema = z
   .object({

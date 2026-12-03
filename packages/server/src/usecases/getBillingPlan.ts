@@ -12,6 +12,8 @@ export const getBillingPlanRoute = createRoute({
   method: "get",
   path: "/api/billing/plan",
   operationId: "getBillingPlan",
+  tags: ["Billing"],
+  summary: "課金プラン状態を取得",
   responses: {
     200: {
       content: { "application/json": { schema: BillingPlanResponseSchema } },

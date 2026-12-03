@@ -4,7 +4,9 @@
 import { z } from "@hono/zod-openapi";
 import { IdSchema } from "./common";
 
-export const InvoiceTaxRoundingSchema = z.enum(["floor", "round", "ceil"]);
+export const InvoiceTaxRoundingSchema = z
+  .enum(["floor", "round", "ceil"])
+  .openapi("InvoiceTaxRounding");
 
 export const InvoiceLineSchema = z
   .object({
@@ -90,14 +92,16 @@ export const InvoiceIdParamSchema = z.object({ id: IdSchema }).openapi("InvoiceI
 
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 
-export const InvoiceLineInputSchema = z.object({
-  item_name: z.string(),
-  quantity: z.number().positive(),
-  unit: z.string().optional(),
-  unit_price: z.number().int().min(0),
-  tax_rate_percent: z.number().int().min(0).max(100),
-  is_reduced_rate: z.boolean().optional(),
-});
+export const InvoiceLineInputSchema = z
+  .object({
+    item_name: z.string(),
+    quantity: z.number().positive(),
+    unit: z.string().optional(),
+    unit_price: z.number().int().min(0),
+    tax_rate_percent: z.number().int().min(0).max(100),
+    is_reduced_rate: z.boolean().optional(),
+  })
+  .openapi("InvoiceLineInput");
 
 export const CreateInvoiceRequestSchema = z
   .object({

@@ -24,19 +24,20 @@ export const MessageResponseSchema = z
 export const TaxYearSchema = z
   .number()
   .int()
-  .refine((year) => Object.hasOwn(TAX_PARAMETERS, year));
+  .refine((year) => Object.hasOwn(TAX_PARAMETERS, year))
+  .openapi("TaxYear");
 
 /** 暦として存在する日付（YYYY-MM-DD。13月・2月30日・平年の2月29日は通さない）。 */
-export const CalendarDateSchema = z.iso.date();
+export const CalendarDateSchema = z.iso.date().openapi("CalendarDate");
 
 /** 取引の収入区分。 */
-export const IncomeTypeSchema = z.enum(["business", "real_estate", "other"]);
+export const IncomeTypeSchema = z.enum(["business", "real_estate", "other"]).openapi("IncomeType");
 
 /** PostgreSQL の integer 列の上限。ID をこの範囲で受け、範囲外を DB エラーにしない。 */
 const maxInt4 = 2_147_483_647;
 
 /** パスで受ける数値 ID（文字列で届くので受け取り時に数値にする）。 */
-export const IdSchema = z.coerce.number().int().positive().max(maxInt4);
+export const IdSchema = z.coerce.number().int().positive().max(maxInt4).openapi("Id");
 
 /** パスで受ける対象年（西暦）。申告ステータス・提出の記録・納税者情報などの年度別の保存に使う。 */
-export const YearSchema = z.coerce.number().int().min(1900).max(2200);
+export const YearSchema = z.coerce.number().int().min(1900).max(2200).openapi("Year");

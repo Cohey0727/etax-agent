@@ -25,6 +25,8 @@ export const magicLinkConsumeRoute = createRoute({
   method: "post",
   path: "/api/auth/magic-link/consume",
   operationId: "authMagicLinkConsume",
+  tags: ["Auth"],
+  summary: "ログインリンクを消費してログイン",
   request: {
     body: {
       content: { "application/json": { schema: MagicLinkConsumeRequestSchema } },

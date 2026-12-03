@@ -14,6 +14,8 @@ export const totpSetupRoute = createRoute({
   method: "post",
   path: "/api/auth/totp/setup",
   operationId: "authTotpSetup",
+  tags: ["Auth"],
+  summary: "TOTP 2要素認証の設定を開始",
   responses: {
     200: {
       content: { "application/json": { schema: TotpSetupResponseSchema } },

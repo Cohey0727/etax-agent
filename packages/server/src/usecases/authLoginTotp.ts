@@ -20,6 +20,8 @@ export const loginTotpRoute = createRoute({
   method: "post",
   path: "/api/auth/login/totp",
   operationId: "authLoginTotp",
+  tags: ["Auth"],
+  summary: "TOTPコードで2要素ログインを完了",
   request: {
     body: { content: { "application/json": { schema: LoginTotpRequestSchema } }, required: true },
   },

@@ -28,6 +28,7 @@ import {
   ExportXtxResponse,
   FilingSnapshot,
   ApiKeyItem,
+  ApiKeyScope,
   CreatedApiKey,
   McpInfo,
   FilingSnapshotFigures,
@@ -61,6 +62,7 @@ import {
   ReceiptRecord,
   SystemOneSettings,
   SystemOneTestResult,
+  TaxpayerProfileResult,
   XtxTaxpayerInput,
 } from "@types";
 import { fileToBase64 } from "./file";
@@ -283,10 +285,14 @@ export async function fetchApiKeys(): Promise<ApiKeyItem[]> {
 }
 
 /** API キーを発行する。平文キーはこの応答でしか返らない。expiresAt が null なら無期限。 */
-export async function createApiKey(name: string, expiresAt: string | null): Promise<CreatedApiKey> {
+export async function createApiKey(
+  name: string,
+  expiresAt: string | null,
+  scope?: ApiKeyScope,
+): Promise<CreatedApiKey> {
   return requestJson<CreatedApiKey>(
     "/api/auth/api-keys",
-    jsonBody("POST", { name, expires_at: expiresAt }),
+    jsonBody("POST", { name, expires_at: expiresAt, ...(scope ? { scope } : {}) }),
   );
 }
 
@@ -675,11 +681,7 @@ export async function createFilingSnapshot(
   );
 }
 
-/** 納税者プロフィールの取得結果。carried_from は引き継ぎ元の年（無ければ null）。 */
-export interface TaxpayerProfileResult {
-  taxpayer: XtxTaxpayerInput;
-  carried_from: number | null;
-}
+export type { TaxpayerProfileResult };
 
 /**
  * サーバーに保存した入力の取得結果。未保存（empty）と取得失敗（failed）を
@@ -691,7 +693,7 @@ export type SavedInputResult<T> =
 /** 対象年の申告入力（控除・税額控除・雑所得・申告種別など）をDBから取得する。 */
 export async function fetchFilingInputs(year: number): Promise<SavedInputResult<unknown>> {
   try {
-    const resp = await fetch(`/api/filing-inputs/${year}`);
+    const resp = await apiFetch(`/api/filing-inputs/${year}`);
     if (!resp.ok) return { status: "failed" };
     const data = (await resp.json()) as { state?: unknown };
     return data.state === null || data.state === undefined
@@ -705,11 +707,7 @@ export async function fetchFilingInputs(year: number): Promise<SavedInputResult<
 /** 対象年の申告入力をDBへ保存する。失敗した場合は false。 */
 export async function saveFilingInputs(year: number, state: unknown): Promise<boolean> {
   try {
-    const resp = await fetch(`/api/filing-inputs/${year}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ state }),
-    });
+    const resp = await apiFetch(`/api/filing-inputs/${year}`, jsonBody("PUT", { state }));
     return resp.ok;
   } catch {
     return false;
@@ -724,7 +722,7 @@ export async function fetchTaxpayerProfile(
   year: number,
 ): Promise<Exclude<SavedInputResult<TaxpayerProfileResult>, { status: "empty" }>> {
   try {
-    const resp = await fetch(`/api/taxpayer/${year}`);
+    const resp = await apiFetch(`/api/taxpayer/${year}`);
     if (!resp.ok) return { status: "failed" };
     return { status: "loaded", value: (await resp.json()) as TaxpayerProfileResult };
   } catch {
@@ -738,11 +736,7 @@ export async function saveTaxpayerProfile(
   taxpayer: XtxTaxpayerInput,
 ): Promise<boolean> {
   try {
-    const resp = await fetch(`/api/taxpayer/${year}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(taxpayer),
-    });
+    const resp = await apiFetch(`/api/taxpayer/${year}`, jsonBody("PUT", taxpayer));
     return resp.ok;
   } catch {
     return false;
@@ -779,7 +773,7 @@ export async function fetchBusinessStartInputs(): Promise<
   SavedInputResult<Partial<BusinessStartInputs>>
 > {
   try {
-    const resp = await fetch("/api/business-start-inputs");
+    const resp = await apiFetch("/api/business-start-inputs");
     if (!resp.ok) return { status: "failed" };
     const data = (await resp.json()) as BusinessStartInputsResponse;
     return data.state ? { status: "loaded", value: data.state } : { status: "empty" };
@@ -793,11 +787,7 @@ export async function saveBusinessStartInputsToServer(
   state: BusinessStartInputs,
 ): Promise<boolean> {
   try {
-    const resp = await fetch("/api/business-start-inputs", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ state }),
-    });
+    const resp = await apiFetch("/api/business-start-inputs", jsonBody("PUT", { state }));
     return resp.ok;
   } catch {
     return false;

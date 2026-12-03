@@ -19,6 +19,8 @@ export const createBillingCheckoutRoute = createRoute({
   method: "post",
   path: "/api/billing/checkout",
   operationId: "createBillingCheckout",
+  tags: ["Billing"],
+  summary: "有料プランの Checkout セッションを作成",
   request: {
     body: {
       content: { "application/json": { schema: CreateCheckoutRequestSchema } },

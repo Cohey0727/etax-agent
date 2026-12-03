@@ -3,7 +3,7 @@
  * 認証は署名検証（STRIPE_WEBHOOK_SECRET）が担うため、セッション認証の
  * 対象外パスとして登録する。
  */
-import { createRoute, RouteHandler, z } from "@hono/zod-openapi";
+import { createRoute, RouteHandler } from "@hono/zod-openapi";
 import { HTTPException } from "hono/http-exception";
 import { verifyWebhookSignature } from "../gateways/stripeGateway";
 import { getDb } from "../lib/db";
@@ -14,14 +14,17 @@ import {
   recordStripeEventIfNew,
   upsertSubscriptionRow,
 } from "../repositories/subscriptionRepository";
+import { WebhookReceivedResponseSchema } from "../schemas/billing";
 
 export const stripeWebhookRoute = createRoute({
   method: "post",
   path: "/api/billing/webhook",
   operationId: "stripeWebhook",
+  tags: ["Billing"],
+  summary: "Stripe Webhook を受信して課金状態を同期",
   responses: {
     200: {
-      content: { "application/json": { schema: z.object({ received: z.boolean() }) } },
+      content: { "application/json": { schema: WebhookReceivedResponseSchema } },
       description: "受信した",
     },
   },

@@ -5,16 +5,18 @@
 import { createRoute, RouteHandler } from "@hono/zod-openapi";
 import { deleteCookie } from "hono/cookie";
 import { deleteSession } from "../repositories/userRepository";
-import { AuthSessionResponseSchema } from "../schemas/auth";
+import { EmptyObjectResponseSchema } from "../schemas/auth";
 import { requestSessionToken, requireAuthDb, SESSION_COOKIE } from "./authSession";
 
 export const logoutRoute = createRoute({
   method: "post",
   path: "/api/auth/logout",
   operationId: "authLogout",
+  tags: ["Auth"],
+  summary: "ログアウトしてセッションを破棄",
   responses: {
     200: {
-      content: { "application/json": { schema: AuthSessionResponseSchema.partial() } },
+      content: { "application/json": { schema: EmptyObjectResponseSchema } },
       description: "セッションを破棄した",
     },
   },

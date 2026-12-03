@@ -2,6 +2,7 @@
  * contractParity.test.ts — REST API・OpenAPI・MCP の契約一貫性の単体検証（DB不要）。
  */
 import { beforeAll, describe, expect, test } from "bun:test";
+import { XtxFixedAssetSchema } from "../src/schemas/etax";
 import { MCP_TOOLS, dispatchMcpTool } from "../src/services/mcp/mcpTools";
 import { agricultureArg, expandedIncomeArg, idArg } from "../src/services/mcp/mcpToolKit";
 import { apiKeyRestDenialReason } from "../src/usecases/authSession";
@@ -195,5 +196,79 @@ describe("MCP ツールの契約・入力検証の整合性", () => {
 
     const registerAsset = MCP_TOOLS.find((t) => t.name === "register_fixed_asset");
     expect(registerAsset?.inputSchema.properties["disposed_date"]).toBeDefined();
+  });
+});
+
+interface OpenApiOp {
+  operationId?: string;
+  tags?: string[];
+  summary?: string;
+  parameters?: { name: string; in: string; schema?: { type?: string } }[];
+  responses?: Record<string, { content?: Record<string, { schema?: Record<string, unknown> }> }>;
+}
+
+describe("OpenAPI スキーマ契約の整合性", () => {
+  test("全オペレーションに tags と summary があり、主要レスポンススキーマが実態と一致する", async () => {
+    const res = await appFetch(new Request("http://localhost/openapi.json"));
+    expect(res.status).toBe(200);
+    const doc = (await res.json()) as {
+      paths: Record<string, Record<string, OpenApiOp>>;
+      components?: { schemas?: Record<string, Record<string, unknown>> };
+    };
+
+    for (const [path, methods] of Object.entries(doc.paths)) {
+      for (const [method, op] of Object.entries(methods)) {
+        expect(op.tags && op.tags.length > 0, `${method} ${path} tags`).toBe(true);
+        expect(Boolean(op.summary && op.summary.trim()), `${method} ${path} summary`).toBe(true);
+      }
+    }
+
+    // POST /api/calc/trial-balance に 200 レスポンススキーマがあること
+    const tb200 = doc.paths["/api/calc/trial-balance"]?.post?.responses?.["200"]?.content?.["application/json"]?.schema;
+    expect(tb200).toBeDefined();
+
+    // 認証 5 エンドポイントが AuthSessionResponse.partial() の誤用ではなく実レスポンス型であること
+    const resolveSchema = (s: Record<string, unknown> | undefined): Record<string, unknown> => {
+      if (!s) return {};
+      if (typeof s.$ref === "string") {
+        const name = s.$ref.split("/").pop() ?? "";
+        return doc.components?.schemas?.[name] ?? {};
+      }
+      return s;
+    };
+    for (const [path, method] of [
+      ["/api/auth/me", "get"],
+      ["/api/auth/logout", "post"],
+      ["/api/auth/magic-link", "post"],
+      ["/api/auth/totp/enable", "post"],
+      ["/api/auth/totp/disable", "post"],
+    ] as const) {
+      const schema = resolveSchema(
+        doc.paths[path]?.[method]?.responses?.["200"]?.content?.["application/json"]?.schema,
+      );
+      const props = (schema.properties ?? {}) as Record<string, unknown>;
+      expect(props["token"], `${method} ${path} should not expose token`).toBeUndefined();
+      expect(props["initial_api_key"], `${method} ${path} should not expose initial_api_key`).toBeUndefined();
+    }
+
+    // DELETE /api/auth/api-keys/{id} の id パラメータが数値型（IdSchema）であること
+    const revokeParams = doc.paths["/api/auth/api-keys/{id}"]?.delete?.parameters ?? [];
+    const idParam = revokeParams.find((p) => p.name === "id");
+    expect(idParam?.schema?.type).not.toBe("string");
+  });
+
+  test("XtxFixedAssetSchema は台帳レコードと同様に service_start_date: null を受け入れる", () => {
+    const parsed = XtxFixedAssetSchema.safeParse({
+      name: "ノートPC",
+      income_type: "business",
+      acquisition_date: "2025-04-01",
+      service_start_date: null,
+      cost: 250_000,
+      useful_life_years: 4,
+      method: "straight_line",
+      business_ratio_percent: 100,
+      disposed_date: null,
+    });
+    expect(parsed.success).toBe(true);
   });
 });

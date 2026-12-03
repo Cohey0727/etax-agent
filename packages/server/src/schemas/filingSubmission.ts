@@ -9,7 +9,9 @@ import { z } from "@hono/zod-openapi";
 import { YearSchema } from "./common";
 
 /** 税目。income = 所得税、consumption = 消費税。 */
-export const FilingSubmissionKindSchema = z.enum(["income", "consumption"]);
+export const FilingSubmissionKindSchema = z
+  .enum(["income", "consumption"])
+  .openapi("FilingSubmissionKind");
 
 export type FilingSubmissionKind = z.infer<typeof FilingSubmissionKindSchema>;
 

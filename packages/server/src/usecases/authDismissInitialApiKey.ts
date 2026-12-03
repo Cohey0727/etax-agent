@@ -14,6 +14,8 @@ export const dismissInitialApiKeyRoute = createRoute({
   method: "post",
   path: "/api/auth/api-keys/initial/dismiss",
   operationId: "authDismissInitialApiKey",
+  tags: ["Auth"],
+  summary: "初回APIキーの提示完了を記録",
   responses: {
     200: {
       content: { "application/json": { schema: DismissInitialApiKeyResponseSchema } },

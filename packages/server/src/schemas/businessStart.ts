@@ -11,11 +11,15 @@ import { z } from "@hono/zod-openapi";
 import { TaxpayerProfileSchema } from "./taxpayer";
 
 /** 所得の種類（両様式共通の選択肢）。 */
-export const BusinessStartIncomeTypeSchema = z.enum(["real_estate", "forest", "business"]);
+export const BusinessStartIncomeTypeSchema = z
+  .enum(["real_estate", "forest", "business"])
+  .openapi("BusinessStartIncomeType");
 export type BusinessStartIncomeType = z.infer<typeof BusinessStartIncomeTypeSchema>;
 
 /** 青色申告承認申請書 6(1) の簿記方式。 */
-export const BookkeepingMethodSchema = z.enum(["double", "simple", "other"]);
+export const BookkeepingMethodSchema = z
+  .enum(["double", "simple", "other"])
+  .openapi("BookkeepingMethod");
 export type BookkeepingMethod = z.infer<typeof BookkeepingMethodSchema>;
 
 /** 給与等の支払の状況の1行（専従者・使用人・その他）。 */

@@ -25,6 +25,8 @@ export const loginRoute = createRoute({
   method: "post",
   path: "/api/auth/login",
   operationId: "authLogin",
+  tags: ["Auth"],
+  summary: "メールアドレスとパスワードでログイン",
   request: {
     body: { content: { "application/json": { schema: LoginRequestSchema } }, required: true },
   },
