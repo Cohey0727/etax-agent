@@ -39,7 +39,12 @@ export const anonymousStartHandler: RouteHandler<typeof anonymousStartRoute> = a
       email: user.email,
       totp_enabled: false,
       anonymous: true,
-      capabilities: { image_upload: true, agent_chat: false },
+      capabilities: {
+        image_upload: true,
+        agent_chat: false,
+        csv_auto_mapping: false,
+        image_auto_analysis: false,
+      },
     },
     token,
     ...(initial ? { initial_api_key: initial.key } : {}),

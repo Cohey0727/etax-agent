@@ -22,6 +22,8 @@ export const AccessCapabilitiesSchema = z
   .object({
     image_upload: z.boolean(),
     agent_chat: z.boolean(),
+    csv_auto_mapping: z.boolean(),
+    image_auto_analysis: z.boolean(),
   })
   .openapi("AccessCapabilities");
 
