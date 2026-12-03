@@ -12,7 +12,11 @@ import {
 } from "../../gateways/storageGateway";
 import { loadStorageConfig } from "../../lib/config";
 import { fixedAssetImageDisplayUrl } from "../../lib/fixedAssetImageUrl";
-import { isAllowedUploadContentType, normalizeContentType } from "../../lib/uploadTypes";
+import {
+  MAX_UPLOAD_BYTES,
+  isAllowedUploadContentType,
+  normalizeContentType,
+} from "../../lib/uploadTypes";
 import {
   deleteFixedAssetRow,
   fixedAssetToApi,
@@ -156,6 +160,10 @@ export const mcpAssetTools: McpToolModule = {
             maximum: 100,
             description: "事業専用割合 0〜100の整数（既定100）",
           },
+          disposed_date: {
+            type: "string",
+            description: "除却・売却年月日（YYYY-MM-DD、任意）",
+          },
         },
         required: ["name", "acquisition_date", "cost", "useful_life_years"],
       },
@@ -212,8 +220,14 @@ export const mcpAssetTools: McpToolModule = {
     delete_fixed_asset: async (args) => {
       const db = requireDb();
       const id = idArg(args, "id");
+      const images = await listFixedAssetImageRows(db, id);
+      const imageFileIds = images.map((image) => image.fileId);
       const deleted = await deleteFixedAssetRow(db, id);
       if (!deleted) throw new Error(`固定資産が見つかりません: id=${id}`);
+      const storage = createStorageClient(loadStorageConfig());
+      for (const fileId of imageFileIds) {
+        await storage.deleteObject(fixedAssetObjectKey(fileId)).catch(() => undefined);
+      }
       return textResult({ deleted: true, id });
     },
     attach_fixed_asset_image: async (args) => {
@@ -233,13 +247,21 @@ export const mcpAssetTools: McpToolModule = {
       if (!asset) throw new Error(`固定資産が見つかりません: id=${assetId}`);
       const bytes = Buffer.from(contentBase64, "base64");
       if (bytes.length === 0) throw new Error("content_base64 がデコードできません");
+      if (bytes.length > MAX_UPLOAD_BYTES) {
+        throw new Error("ファイルサイズが大きすぎます（上限 25MB）");
+      }
       const fileId = crypto.randomUUID();
       const storage = createStorageClient(loadStorageConfig());
       await storage.save(fixedAssetObjectKey(fileId), bytes, mimeType);
-      const row = await insertFixedAssetImageRow(db, { assetId, fileId, mimeType });
-      if (!row) throw new Error("画像の登録に失敗しました");
-      const url = await fixedAssetImageDisplayUrl(storage, fileId);
-      return textResult({ image: fixedAssetImageToApi(row, url) });
+      try {
+        const row = await insertFixedAssetImageRow(db, { assetId, fileId, mimeType });
+        if (!row) throw new Error("画像の登録に失敗しました");
+        const url = await fixedAssetImageDisplayUrl(storage, fileId);
+        return textResult({ image: fixedAssetImageToApi(row, url) });
+      } catch (e) {
+        await storage.deleteObject(fixedAssetObjectKey(fileId)).catch(() => undefined);
+        throw e;
+      }
     },
     list_fixed_asset_images: async (args) => {
       const db = requireDb();

@@ -28,7 +28,7 @@ import {
   buildDomicilePdfExport,
   buildOpeningNoticePdfExport,
 } from "../pdf/formPdfExports";
-import { McpToolModule, requireDb, textResult, todayInTokyo } from "./mcpToolKit";
+import { McpToolModule, requireDb, textResult, todayInTokyo, yearArg } from "./mcpToolKit";
 
 const taxpayerProperty = {
   type: "object",
@@ -61,33 +61,42 @@ async function savedTaxpayer(db: Db): Promise<TaxpayerProfile> {
   return savedTaxpayerProfile(db, Number(todayInTokyo().slice(0, 4)));
 }
 
+/** 保存済みの開業の専用入力 JSON を安全にパース・検証する（破損時は null）。 */
+function parseStoredBusinessStartInputs(rawState: string): BusinessStartInputs | null {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(rawState);
+  } catch {
+    return null;
+  }
+  const parsed = BusinessStartInputsSchema.safeParse(raw);
+  return parsed.success ? parsed.data : null;
+}
+
 /** 保存済みの開業の専用入力を引く（壊れていれば未保存として扱う。REST の取得と同じ）。 */
 async function savedBusinessStartInputs(db: Db): Promise<BusinessStartInputs> {
   const row = await getBusinessStartInputRow(db);
-  const parsed = row
-    ? BusinessStartInputsSchema.safeParse(JSON.parse(row.state) as unknown)
-    : null;
-  if (!parsed?.success) {
+  const data = row ? parseStoredBusinessStartInputs(row.state) : null;
+  if (!data) {
     throw new Error(
       "開業の専用入力が保存されていません（inputs 引数で渡すか、先に save_business_start_inputs で保存してください）",
     );
   }
-  return parsed.data;
+  return data;
 }
 
 /** 様式 PDF の引数を解決する（省略時は保存値・当日で補い、REST と同じ検証を通す）。 */
 async function resolveBusinessStartPdfArgs(
-  db: Db,
   args: Record<string, unknown>,
 ): Promise<{ taxpayer: TaxpayerProfile; inputs: BusinessStartInputs; submissionDate: string }> {
   const taxpayer =
     args["taxpayer"] !== undefined
       ? (args["taxpayer"] as TaxpayerProfile)
-      : await savedTaxpayer(db);
+      : await savedTaxpayer(requireDb());
   const inputs =
     args["inputs"] !== undefined
       ? (args["inputs"] as BusinessStartInputs)
-      : await savedBusinessStartInputs(db);
+      : await savedBusinessStartInputs(requireDb());
   const parsed = ExportBusinessStartPdfRequestSchema.safeParse({
     submission_date: args["submission_date"] ?? todayInTokyo(),
     taxpayer,
@@ -159,6 +168,7 @@ export const mcpBusinessStartTools: McpToolModule = {
       inputSchema: {
         type: "object",
         properties: {
+          year: { type: "integer", description: "対象年（西暦、任意。省略時は提出日の年）" },
           taxpayer: taxpayerProperty,
           submission_date: submissionDateProperty,
         },
@@ -170,9 +180,8 @@ export const mcpBusinessStartTools: McpToolModule = {
       const db = requireDb();
       const row = await getBusinessStartInputRow(db);
       if (!row) return textResult({ state: null, updated_at: null });
-      const parsed = BusinessStartInputsSchema.safeParse(JSON.parse(row.state) as unknown);
       return textResult({
-        state: parsed.success ? parsed.data : null,
+        state: parseStoredBusinessStartInputs(row.state),
         updated_at: row.updatedAt.toISOString(),
       });
     },
@@ -189,27 +198,29 @@ export const mcpBusinessStartTools: McpToolModule = {
       });
     },
     export_opening_notice_pdf: async (args) => {
-      const db = requireDb();
-      const { taxpayer, inputs, submissionDate } = await resolveBusinessStartPdfArgs(db, args);
+      const { taxpayer, inputs, submissionDate } = await resolveBusinessStartPdfArgs(args);
       return textResult(await buildOpeningNoticePdfExport(taxpayer, inputs, submissionDate));
     },
     export_blue_return_pdf: async (args) => {
-      const db = requireDb();
-      const { taxpayer, inputs, submissionDate } = await resolveBusinessStartPdfArgs(db, args);
+      const { taxpayer, inputs, submissionDate } = await resolveBusinessStartPdfArgs(args);
       return textResult(await buildBlueReturnPdfExport(taxpayer, inputs, submissionDate));
     },
     export_domicile_change_pdf: async (args) => {
-      const db = requireDb();
+      const submissionDate =
+        typeof args["submission_date"] === "string" ? args["submission_date"] : todayInTokyo();
+      const derivedYear = Number(/^(\d{4})-/.exec(submissionDate)?.[1] ?? todayInTokyo().slice(0, 4));
+      const year = args["year"] !== undefined ? yearArg(args) : derivedYear;
       const taxpayer =
         args["taxpayer"] !== undefined
           ? (args["taxpayer"] as TaxpayerProfile)
-          : await savedTaxpayer(db);
+          : await savedTaxpayerProfile(requireDb(), year);
       const parsed = ExportDomicilePdfRequestSchema.safeParse({
-        submission_date: args["submission_date"] ?? todayInTokyo(),
+        year,
+        submission_date: submissionDate,
         taxpayer,
       });
       if (!parsed.success) {
-        throw new Error("申出書の入力が不正です（taxpayer / submission_date を確認してください）");
+        throw new Error("申出書の入力が不正です（taxpayer / submission_date / year を確認してください）");
       }
       return textResult(
         await buildDomicilePdfExport(parsed.data.taxpayer, parsed.data.submission_date),

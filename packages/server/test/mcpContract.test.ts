@@ -209,6 +209,7 @@ const TOOL_ONLY_ARGS: Record<string, string[]> = {
     "useful_life_years",
     "method",
     "business_ratio_percent",
+    "disposed_date",
   ],
   createInvoice: [
     "issue_date",
@@ -299,11 +300,8 @@ const REST_ONLY_ARGS: Record<string, string[]> = {
   calculateConsumption: ["transactions"],
   calculateIncomeTax: ["total_income"],
   calculateTrialBalance: ["transactions", "agriculture"],
-  exportDomicilePdf: ["year"],
-  exportReturnPdf: ["transactions", "fixed_assets", "balance_sheet"],
-  exportXtx: ["transactions", "fixed_assets", "balance_sheet"],
-  listInvoices: ["from", "to", "min_total", "max_total"],
-  listTransactions: ["income_type"],
+  exportReturnPdf: ["transactions", "fixed_assets"],
+  exportXtx: ["transactions", "fixed_assets"],
   presignUploadFile: ["purpose"],
 };
 

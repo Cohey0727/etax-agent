@@ -197,7 +197,7 @@ export const mcpProfileTools: McpToolModule = {
       const db = requireDb();
       const year = yearArg(args);
       const state = args["state"];
-      if (typeof state !== "object" || state === null) {
+      if (typeof state !== "object" || state === null || Array.isArray(state)) {
         throw new Error("state はオブジェクトで指定してください");
       }
       const row = await upsertFilingInputRow(db, year, state);
@@ -227,10 +227,16 @@ export const mcpProfileTools: McpToolModule = {
     set_filing_status: async (args) => {
       const db = requireDb();
       const year = yearArg(args);
+      const optionalBool = (key: string): boolean | undefined => {
+        const value = args[key];
+        if (value === undefined) return undefined;
+        if (typeof value !== "boolean") throw new Error(`${key} は真偽値（boolean）で指定してください`);
+        return value;
+      };
       const status = await saveFilingStatus(db, year, {
-        confirmed: typeof args["confirmed"] === "boolean" ? args["confirmed"] : undefined,
-        calculated: typeof args["calculated"] === "boolean" ? args["calculated"] : undefined,
-        submitted: typeof args["submitted"] === "boolean" ? args["submitted"] : undefined,
+        confirmed: optionalBool("confirmed"),
+        calculated: optionalBool("calculated"),
+        submitted: optionalBool("submitted"),
       });
       return textResult({ status });
     },

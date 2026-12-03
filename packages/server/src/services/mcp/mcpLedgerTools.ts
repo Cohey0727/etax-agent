@@ -9,7 +9,11 @@
 import { createStorageClient, receiptObjectKey } from "../../gateways/storageGateway";
 import { loadStorageConfig } from "../../lib/config";
 import { getDb } from "../../lib/db";
-import { isAllowedUploadContentType, normalizeContentType } from "../../lib/uploadTypes";
+import {
+  MAX_UPLOAD_BYTES,
+  isAllowedUploadContentType,
+  normalizeContentType,
+} from "../../lib/uploadTypes";
 import { recordClassification } from "../../repositories/classificationHistoryRepository";
 import {
   getReceiptRowByFileId,
@@ -24,7 +28,6 @@ import {
 } from "../../repositories/receiptRepository";
 import {
   deleteTransactionRow,
-  effectiveFiscalYear,
   getTransactionRow,
   listRecentTransactionHistoryRows,
   listTransactionHistoryRows,
@@ -32,6 +35,7 @@ import {
   transactionHistoryToApi,
   transactionToApi,
 } from "../../repositories/transactionRepository";
+import { AnalyzeReceiptRequestSchema } from "../../schemas/receipt";
 import { ReplaceYearTransactionsRequestSchema } from "../../schemas/transaction";
 import { MAX_CLASSIFY_BATCH_ITEMS, classifyAccount } from "../classification/classifyAccount";
 import { loadClassifyDeps } from "../classification/loadClassifyDeps";
@@ -260,10 +264,17 @@ export const mcpLedgerTools: McpToolModule = {
     },
     {
       name: "list_transactions",
-      description: "帳簿DBの取引を返す。year を指定するとその年だけに絞る。",
+      description: "帳簿DBの取引を返す。year・income_type を指定するとその条件で絞る。",
       inputSchema: {
         type: "object",
-        properties: { year: { type: "integer", description: "対象年（西暦、任意）" } },
+        properties: {
+          year: { type: "integer", description: "対象年（西暦、任意）" },
+          income_type: {
+            type: "string",
+            enum: ["business", "real_estate", "other"],
+            description: "収入区分で絞り込む（任意）",
+          },
+        },
       },
     },
     {
@@ -434,10 +445,7 @@ export const mcpLedgerTools: McpToolModule = {
     export_ledger_pdf: async (args) => {
       const db = requireDb();
       const year = yearArg(args);
-      const rows = await listTransactionRows(db);
-      const yearRows = rows
-        .filter((r) => effectiveFiscalYear(r) === year)
-        .map(transactionToApi);
+      const yearRows = (await listTransactionRows(db, undefined, year)).map(transactionToApi);
       const fontBytes = await loadJapaneseFont();
       if (!fontBytes) {
         throw new Error(
@@ -533,6 +541,12 @@ export const mcpLedgerTools: McpToolModule = {
       }
       const mimeType = normalizeContentType(contentType);
       const bytes = Buffer.from(contentBase64, "base64");
+      if (bytes.length === 0) {
+        throw new Error("content_base64 がデコードできません");
+      }
+      if (bytes.length > MAX_UPLOAD_BYTES) {
+        throw new Error("ファイルサイズが大きすぎます（上限 25MB）");
+      }
       const fileId = crypto.randomUUID();
       const storage = createStorageClient(loadStorageConfig());
       await storage.save(receiptObjectKey(fileId), bytes, mimeType);
@@ -542,18 +556,27 @@ export const mcpLedgerTools: McpToolModule = {
       const fileId = args["file_id"];
       const imageBase64 = args["image_base64"];
       const mimeType = args["mime_type"];
-      const result = await analyzeReceiptDraft(getDb(), {
-        fileId: typeof fileId === "string" && fileId !== "" ? fileId : undefined,
-        imageBase64:
-          typeof imageBase64 === "string" && imageBase64 !== "" ? imageBase64 : undefined,
-        mimeType: typeof mimeType === "string" && mimeType !== "" ? mimeType : undefined,
-      });
+      const normalized = {
+        fileId: fileId === undefined || fileId === "" ? undefined : fileId,
+        imageBase64: imageBase64 === undefined || imageBase64 === "" ? undefined : imageBase64,
+        mimeType: mimeType === undefined || mimeType === "" ? undefined : mimeType,
+      };
+      const parsed = AnalyzeReceiptRequestSchema.safeParse(normalized);
+      if (!parsed.success) {
+        const fields = [...new Set(parsed.error.issues.map((issue) => issue.path.join(".")))];
+        const mapped = fields.map((f) =>
+          f === "fileId" ? "file_id" : f === "imageBase64" ? "image_base64" : f === "mimeType" ? "mime_type" : f,
+        );
+        throw new Error(`領収書解析の入力が不正です（${mapped.join("、")}）`);
+      }
+      const result = await analyzeReceiptDraft(getDb(), parsed.data);
       return textResult(result);
     },
     list_transactions: async (args) => {
       const db = requireDb();
       const year = args["year"] === undefined ? undefined : yearArg(args);
-      const rows = await listTransactionRows(db, undefined, year);
+      const incomeType = parseIncomeType(args["income_type"]);
+      const rows = await listTransactionRows(db, incomeType, year);
       return textResult({
         count: rows.length,
         transactions: rows.map(transactionToApi),
@@ -627,8 +650,12 @@ export const mcpLedgerTools: McpToolModule = {
       const db = requireDb();
       const fileId = args["file_id"];
       if (typeof fileId !== "string" || !fileId) throw new Error("file_id が必要です");
-      const row = await linkReceiptRow(db, fileId, idArg(args, "transaction_id"));
-      return textResult({ receipt: row ? receiptToApi(row) : null });
+      const transactionId = idArg(args, "transaction_id");
+      const tx = await getTransactionRow(db, transactionId);
+      if (!tx) throw new Error(`取引が見つかりません: id=${transactionId}`);
+      const row = await linkReceiptRow(db, fileId, transactionId);
+      if (!row) throw new Error(`証憑が見つかりません: file_id=${fileId}`);
+      return textResult({ receipt: receiptToApi(row) });
     },
   },
 };

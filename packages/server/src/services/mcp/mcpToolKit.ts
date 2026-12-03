@@ -234,10 +234,15 @@ function listedDividendModeArg(value: unknown): ListedDividendMode {
   return value === "separate" || value === "none" ? value : "comprehensive";
 }
 
+/** camelCase と REST ワイヤ形式（snake_case）の両方のキーを許容する補助。 */
+function pickKey(rec: Record<string, unknown>, camel: string, snake: string): unknown {
+  return rec[camel] !== undefined ? rec[camel] : rec[snake];
+}
+
 /**
  * 拡張所得（配当・一時・株式等譲渡）の引数を入力形式に変換する。
- * 内側は雑所得・給与と同じ camelCase 形式。未指定なら undefined、
- * 指定があれば欠けた項目は正規化で補う。
+ * camelCase と REST ワイヤ形式（snake_case）の両方を受け付ける。
+ * 未指定なら undefined、指定があれば欠けた項目は正規化で補う。
  */
 export function expandedIncomeArg(args: Record<string, unknown>): ExpandedIncomeInput | undefined {
   const raw = args["expanded_income"];
@@ -252,40 +257,41 @@ export function expandedIncomeArg(args: Record<string, unknown>): ExpandedIncome
     const c = obj(v);
     return {
       revenue: num(c["revenue"]),
-      otherRevenue: num(c["otherRevenue"]),
-      acquisitionCost: num(c["acquisitionCost"]),
-      transferFees: num(c["transferFees"]),
-      otherExpenses: num(c["otherExpenses"]),
+      otherRevenue: num(pickKey(c, "otherRevenue", "other_revenue")),
+      acquisitionCost: num(pickKey(c, "acquisitionCost", "acquisition_cost")),
+      transferFees: num(pickKey(c, "transferFees", "transfer_fees")),
+      otherExpenses: num(pickKey(c, "otherExpenses", "other_expenses")),
     };
   };
   const dividend = obj(rec["dividend"]);
   const stocks = obj(rec["stocks"]);
-  const accountsRaw = Array.isArray(stocks["specialAccounts"]) ? stocks["specialAccounts"] : [];
+  const rawSpecialAccounts = pickKey(stocks, "specialAccounts", "special_accounts");
+  const accountsRaw = Array.isArray(rawSpecialAccounts) ? rawSpecialAccounts : [];
   return normalizeExpandedIncomeInput({
     temp: {
       revenue: num(obj(rec["temp"])["revenue"]),
       expenses: num(obj(rec["temp"])["expenses"]),
     },
     dividend: {
-      listedRevenue: num(dividend["listedRevenue"]),
-      listedTrustRevenue: num(dividend["listedTrustRevenue"]),
-      listedWithholding: num(dividend["listedWithholding"]),
-      listedMode: listedDividendModeArg(dividend["listedMode"]),
-      generalRevenue: num(dividend["generalRevenue"]),
-      generalTrustRevenue: num(dividend["generalTrustRevenue"]),
-      generalWithholding: num(dividend["generalWithholding"]),
-      interestExpense: num(dividend["interestExpense"]),
+      listedRevenue: num(pickKey(dividend, "listedRevenue", "listed_revenue")),
+      listedTrustRevenue: num(pickKey(dividend, "listedTrustRevenue", "listed_trust_revenue")),
+      listedWithholding: num(pickKey(dividend, "listedWithholding", "listed_withholding")),
+      listedMode: listedDividendModeArg(pickKey(dividend, "listedMode", "listed_mode")),
+      generalRevenue: num(pickKey(dividend, "generalRevenue", "general_revenue")),
+      generalTrustRevenue: num(pickKey(dividend, "generalTrustRevenue", "general_trust_revenue")),
+      generalWithholding: num(pickKey(dividend, "generalWithholding", "general_withholding")),
+      interestExpense: num(pickKey(dividend, "interestExpense", "interest_expense")),
     },
     stocks: {
       general: category(stocks["general"]),
       listed: category(stocks["listed"]),
-      listedWithholding: num(stocks["listedWithholding"]),
+      listedWithholding: num(pickKey(stocks, "listedWithholding", "listed_withholding")),
       specialAccounts: accountsRaw.map((a) => {
         const account = obj(a);
         return {
-          brokerName: str(account["brokerName"]),
-          branchName: str(account["branchName"]),
-          withholdingAccount: account["withholdingAccount"] === true,
+          brokerName: str(pickKey(account, "brokerName", "broker_name")),
+          branchName: str(pickKey(account, "branchName", "branch_name")),
+          withholdingAccount: pickKey(account, "withholdingAccount", "withholding_account") === true,
           revenue: num(account["revenue"]),
           cost: num(account["cost"]),
           withholding: num(account["withholding"]),
@@ -296,7 +302,7 @@ export function expandedIncomeArg(args: Record<string, unknown>): ExpandedIncome
 }
 
 /**
- * 農業所得の引数を入力形式に変換する。内側は camelCase 形式。
+ * 農業所得の引数を入力形式に変換する。camelCase と REST ワイヤ形式（snake_case）の両方を受け付ける。
  * 未指定なら undefined、指定があれば欠けた項目は正規化で補う。
  * 農業所得は帳簿の取引とは混ぜず、申告入力として独立に扱う。
  */
@@ -306,30 +312,40 @@ export function agricultureArg(args: Record<string, unknown>): AgricultureInput 
   const rec = raw as Record<string, unknown>;
   const num = (v: unknown): number =>
     typeof v === "number" && Number.isFinite(v) ? Math.trunc(v) : 0;
+  const rawExpenseTotals = pickKey(rec, "expenseTotals", "expense_totals");
   const expenseRaw =
-    typeof rec["expenseTotals"] === "object" && rec["expenseTotals"] !== null
-      ? (rec["expenseTotals"] as Record<string, unknown>)
+    typeof rawExpenseTotals === "object" && rawExpenseTotals !== null
+      ? (rawExpenseTotals as Record<string, unknown>)
       : {};
   const expenseTotals: Record<string, number> = {};
   for (const [name, value] of Object.entries(expenseRaw)) {
     expenseTotals[name] = num(value);
   }
+  const farmNameRaw = pickKey(rec, "farmName", "farm_name");
   return normalizeAgricultureInput({
-    farmName: typeof rec["farmName"] === "string" ? rec["farmName"] : "",
-    salesAmount: num(rec["salesAmount"]),
-    householdConsumption: num(rec["householdConsumption"]),
-    miscRevenue: num(rec["miscRevenue"]),
-    produceOpeningInventory: num(rec["produceOpeningInventory"]),
-    produceClosingInventory: num(rec["produceClosingInventory"]),
-    otherOpeningInventory: num(rec["otherOpeningInventory"]),
-    otherClosingInventory: num(rec["otherClosingInventory"]),
+    farmName: typeof farmNameRaw === "string" ? farmNameRaw : "",
+    salesAmount: num(pickKey(rec, "salesAmount", "sales_amount")),
+    householdConsumption: num(pickKey(rec, "householdConsumption", "household_consumption")),
+    miscRevenue: num(pickKey(rec, "miscRevenue", "misc_revenue")),
+    produceOpeningInventory: num(
+      pickKey(rec, "produceOpeningInventory", "produce_opening_inventory"),
+    ),
+    produceClosingInventory: num(
+      pickKey(rec, "produceClosingInventory", "produce_closing_inventory"),
+    ),
+    otherOpeningInventory: num(pickKey(rec, "otherOpeningInventory", "other_opening_inventory")),
+    otherClosingInventory: num(pickKey(rec, "otherClosingInventory", "other_closing_inventory")),
     expenseTotals,
-    familyWorkerSalary: num(rec["familyWorkerSalary"]),
-    familyWorkerDeduction: num(rec["familyWorkerDeduction"]),
-    badDebtProvisionIn: num(rec["badDebtProvisionIn"]),
-    badDebtProvisionBack: num(rec["badDebtProvisionBack"]),
-    cultivationCostDeduction: num(rec["cultivationCostDeduction"]),
-    beefCattleExemptionAmount: num(rec["beefCattleExemptionAmount"]),
+    familyWorkerSalary: num(pickKey(rec, "familyWorkerSalary", "family_worker_salary")),
+    familyWorkerDeduction: num(pickKey(rec, "familyWorkerDeduction", "family_worker_deduction")),
+    badDebtProvisionIn: num(pickKey(rec, "badDebtProvisionIn", "bad_debt_provision_in")),
+    badDebtProvisionBack: num(pickKey(rec, "badDebtProvisionBack", "bad_debt_provision_back")),
+    cultivationCostDeduction: num(
+      pickKey(rec, "cultivationCostDeduction", "cultivation_cost_deduction"),
+    ),
+    beefCattleExemptionAmount: num(
+      pickKey(rec, "beefCattleExemptionAmount", "beef_cattle_exemption_amount"),
+    ),
   });
 }
 
@@ -362,10 +378,13 @@ export function yearArg(args: Record<string, unknown>, key = "year"): number {
   return year;
 }
 
-/** ID 引数の検証（正の整数）。 */
+/** PostgreSQL の integer 列の上限（REST の IdSchema と一致）。 */
+const MAX_INT4 = 2_147_483_647;
+
+/** ID 引数の検証（PostgreSQL int4 範囲の正の整数）。 */
 export function idArg(args: Record<string, unknown>, key: string): number {
   const id = Number(args[key]);
-  if (!Number.isInteger(id) || id <= 0) {
+  if (!Number.isInteger(id) || id <= 0 || id > MAX_INT4) {
     throw new Error(`${key} は正の整数で渡してください`);
   }
   return id;

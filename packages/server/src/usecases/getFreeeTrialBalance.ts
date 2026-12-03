@@ -10,14 +10,9 @@
  */
 import { createRoute, RouteHandler } from "@hono/zod-openapi";
 import { HTTPException } from "hono/http-exception";
-import { readFile } from "node:fs/promises";
-import { ownerIdForWrite } from "../lib/tenantContext";
-import { settingsFilePath } from "../repositories/settingsFiles";
+import { readFreeeTrialBalance } from "../repositories/freeeTrialBalanceRepository";
 import { ErrorSchema } from "../schemas/common";
-import {
-  FreeeTrialBalanceResponse,
-  FreeeTrialBalanceResponseSchema,
-} from "../schemas/freee";
+import { FreeeTrialBalanceResponseSchema } from "../schemas/freee";
 
 export const getFreeeTrialBalanceRoute = createRoute({
   method: "get",
@@ -44,22 +39,12 @@ export const getFreeeTrialBalanceRoute = createRoute({
 export const getFreeeTrialBalanceHandler: RouteHandler<
   typeof getFreeeTrialBalanceRoute
 > = async (c) => {
-  let text: string;
-  try {
-    text = await readFile(settingsFilePath("freee-trial-balance.json", ownerIdForWrite()), "utf-8");
-  } catch {
+  const result = await readFreeeTrialBalance();
+  if (result.status === "not_found") {
     throw new HTTPException(404, { message: "freee試算表データがまだ取り込まれていません" });
   }
-  let stored: unknown;
-  try {
-    stored = JSON.parse(text);
-  } catch {
-    stored = null;
-  }
-  const parsed = FreeeTrialBalanceResponseSchema.safeParse(stored);
-  if (!parsed.success) {
+  if (result.status === "invalid") {
     throw new HTTPException(500, { message: "freee試算表データの形式が正しくないため読み込めません" });
   }
-  const response: FreeeTrialBalanceResponse = parsed.data;
-  return c.json(response, 200);
+  return c.json(result.data, 200);
 };

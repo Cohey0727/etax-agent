@@ -20,6 +20,7 @@ import { fetchPaymentsResponse } from "../../repositories/reconciliationReposito
 import {
   CreateInvoiceRequest,
   CreateInvoiceRequestSchema,
+  ListInvoicesQuerySchema,
 } from "../../schemas/invoice";
 import { CreateInvoicePaymentRequestSchema } from "../../schemas/reconciliation";
 import {
@@ -89,11 +90,15 @@ export const mcpInvoiceTools: McpToolModule = {
     {
       name: "list_invoices",
       description:
-        "請求書の一覧を返す。各請求書には消込状態（payment_status: unpaid/partial/paid）と消込済み額・残額が付く。q は交付先名称・帳票番号の部分一致、status は draft/issued で絞り込む。",
+        "請求書の一覧を返す。各請求書には消込状態（payment_status: unpaid/partial/paid）と消込済み額・残額が付く。q は交付先名称・帳票番号の部分一致、from/to は発行日範囲、min_total/max_total は合計金額範囲、status は draft/issued で絞り込む。",
       inputSchema: {
         type: "object",
         properties: {
           q: { type: "string", description: "交付先・帳票番号の部分一致（任意）" },
+          from: { type: "string", description: "発行日の下限（YYYY-MM-DD、任意）" },
+          to: { type: "string", description: "発行日の上限（YYYY-MM-DD、任意）" },
+          min_total: { type: "integer", description: "合計金額の下限（円、任意）" },
+          max_total: { type: "integer", description: "合計金額の上限（円、任意）" },
           status: {
             type: "string",
             enum: ["draft", "issued"],
@@ -228,11 +233,24 @@ export const mcpInvoiceTools: McpToolModule = {
   handlers: {
     list_invoices: async (args) => {
       const db = requireDb();
-      const filters: InvoiceListFilters = {};
-      if (typeof args["q"] === "string" && args["q"]) filters.q = args["q"];
-      if (args["status"] === "draft" || args["status"] === "issued") {
-        filters.status = args["status"];
+      const parsed = ListInvoicesQuerySchema.safeParse({
+        q: args["q"],
+        from: args["from"],
+        to: args["to"],
+        min_total: args["min_total"],
+        max_total: args["max_total"],
+        status: args["status"],
+      });
+      if (!parsed.success) {
+        throw new Error("検索条件が不正です（from/to は YYYY-MM-DD、status は draft/issued で指定してください）");
       }
+      const filters: InvoiceListFilters = {};
+      if (parsed.data.q) filters.q = parsed.data.q;
+      if (parsed.data.from) filters.from = parsed.data.from;
+      if (parsed.data.to) filters.to = parsed.data.to;
+      if (parsed.data.min_total !== undefined) filters.minTotal = parsed.data.min_total;
+      if (parsed.data.max_total !== undefined) filters.maxTotal = parsed.data.max_total;
+      if (parsed.data.status) filters.status = parsed.data.status;
       const rows = await listInvoiceRows(db, filters);
       const invoices = await fetchInvoiceResponses(db, rows);
       return textResult({ invoices });

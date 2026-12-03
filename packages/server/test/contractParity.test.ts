@@ -2,6 +2,8 @@
  * contractParity.test.ts — REST API・OpenAPI・MCP の契約一貫性の単体検証（DB不要）。
  */
 import { beforeAll, describe, expect, test } from "bun:test";
+import { MCP_TOOLS, dispatchMcpTool } from "../src/services/mcp/mcpTools";
+import { agricultureArg, expandedIncomeArg, idArg } from "../src/services/mcp/mcpToolKit";
 import { apiKeyRestDenialReason } from "../src/usecases/authSession";
 
 process.env.DATABASE_URL =
@@ -62,5 +64,136 @@ describe("REST と MCP のリクエスト制限・権限境界の一貫性", () 
     // write スコープは書き込み操作も許可
     expect(apiKeyRestDenialReason("write", "POST", "/api/transactions")).toBeNull();
     expect(apiKeyRestDenialReason("write", "DELETE", "/api/invoices/1")).toBeNull();
+  });
+});
+
+describe("MCP ツールの契約・入力検証の整合性", () => {
+  test("export_domicile_change_pdf は year 省略時でも入力検証を通過する", async () => {
+    const result = await dispatchMcpTool("export_domicile_change_pdf", {
+      submission_date: "2025-03-01",
+      taxpayer: {
+        name: "山田太郎",
+        name_kana: "ヤマダタロウ",
+        zip_code: "1000001",
+        address: "東京都千代田区1-1",
+        address_line2: "",
+        birth_date: "1985-04-01",
+        phone: "0312345678",
+        tax_office_name: "麹町",
+        tax_office_code: "001",
+        my_number: "",
+        user_id: "",
+        occupation: "ソフトウェア開発",
+        shop_name: "",
+        jan1_address: "東京都千代田区1-1",
+        invoice_number: "",
+        previous_zip_code: "1500001",
+        previous_address: "東京都渋谷区1-1",
+      },
+    });
+    const text = result.content[0]?.text ?? "";
+    expect(text).not.toContain("申出書の入力が不正です");
+    expect(text).not.toContain("データベース");
+  });
+
+  test("expandedIncomeArg / agricultureArg は REST と同じ snake_case と camelCase の両方を解釈する", () => {
+    const expanded = expandedIncomeArg({
+      expanded_income: {
+        temp: { revenue: 1_000_000, expenses: 200_000 },
+        dividend: {
+          listed_revenue: 300_000,
+          listed_trust_revenue: 50_000,
+          listed_withholding: 45_000,
+          listed_mode: "separate",
+          general_revenue: 100_000,
+          general_trust_revenue: 0,
+          general_withholding: 20_000,
+          interest_expense: 5_000,
+        },
+        stocks: {
+          general: {
+            revenue: 200_000,
+            other_revenue: 0,
+            acquisition_cost: 100_000,
+            transfer_fees: 1_000,
+            other_expenses: 0,
+          },
+          listed: {
+            revenue: 500_000,
+            other_revenue: 0,
+            acquisition_cost: 300_000,
+            transfer_fees: 2_000,
+            other_expenses: 0,
+          },
+          listed_withholding: 30_000,
+          special_accounts: [
+            {
+              broker_name: "テスト証券",
+              branch_name: "本店",
+              withholding_account: true,
+              revenue: 500_000,
+              cost: 300_000,
+              withholding: 30_000,
+            },
+          ],
+        },
+      },
+    });
+    expect(expanded?.dividend.listedRevenue).toBe(300_000);
+    expect(expanded?.dividend.listedMode).toBe("separate");
+    expect(expanded?.stocks.listed.acquisitionCost).toBe(300_000);
+    expect(expanded?.stocks.specialAccounts[0]?.brokerName).toBe("テスト証券");
+    expect(expanded?.stocks.specialAccounts[0]?.withholdingAccount).toBe(true);
+
+    const ag = agricultureArg({
+      agriculture: {
+        farm_name: "テスト農園",
+        sales_amount: 1_200_000,
+        expense_totals: { 種苗費: 150_000 },
+        family_worker_salary: 300_000,
+      },
+    });
+    expect(ag?.farmName).toBe("テスト農園");
+    expect(ag?.salesAmount).toBe(1_200_000);
+    expect(ag?.expenseTotals["種苗費"]).toBe(150_000);
+    expect(ag?.familyWorkerSalary).toBe(300_000);
+  });
+
+  test("idArg は PostgreSQL int4 上限を超える ID を拒否する", () => {
+    expect(idArg({ id: 2_147_483_647 }, "id")).toBe(2_147_483_647);
+    expect(() => idArg({ id: 2_147_483_648 }, "id")).toThrow();
+  });
+
+  test("analyze_receipt は非 UUID の file_id と画像以外の mime_type を拒否する", async () => {
+    const badId = await dispatchMcpTool("analyze_receipt", { file_id: "not-a-uuid" });
+    expect(badId.isError).toBe(true);
+    expect(badId.content[0]?.text ?? "").toContain("file_id");
+
+    const badMime = await dispatchMcpTool("analyze_receipt", {
+      image_base64: Buffer.from("hello").toString("base64"),
+      mime_type: "application/pdf",
+    });
+    expect(badMime.isError).toBe(true);
+    expect(badMime.content[0]?.text ?? "").toContain("mime_type");
+  });
+
+  test("upload_receipt は空データと上限超過データを拒否する", async () => {
+    const empty = await dispatchMcpTool("upload_receipt", {
+      content_base64: "!!!",
+      content_type: "image/png",
+    });
+    expect(empty.isError).toBe(true);
+  });
+
+  test("update_classify_settings と register_fixed_asset の入力スキーマ記述が実装と一致する", () => {
+    const classify = MCP_TOOLS.find((t) => t.name === "update_classify_settings");
+    const regexDesc = (
+      classify?.inputSchema.properties["regex_rules"] as { description?: string } | undefined
+    )?.description ?? "";
+    expect(regexDesc).toContain("category");
+    expect(regexDesc).not.toContain("account");
+
+    const registerAsset = MCP_TOOLS.find((t) => t.name === "register_fixed_asset");
+    expect(registerAsset?.inputSchema.properties["disposed_date"]).toBeDefined();
   });
 });

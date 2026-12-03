@@ -7,7 +7,6 @@
  * REST の /api/health・/api/settings/systemone・接続テスト系・
  * /api/agent/chat・/api/classify 系・/api/freee/trial-balance と同じ部品を使う。
  */
-import { readFile } from "node:fs/promises";
 import {
   ACCOUNT_CRITERIA,
   AgricultureInput,
@@ -27,14 +26,13 @@ import {
 } from "../../lib/config";
 import { Db, isDatabaseConfigured } from "../../lib/db";
 import { assertSafeUserBaseUrl } from "../../lib/ssrfGuard";
-import { ownerIdForWrite } from "../../lib/tenantContext";
 import {
   readStoredAgentSettings,
   saveAgentSettings,
 } from "../../repositories/agentSettingsRepository";
+import { readFreeeTrialBalance } from "../../repositories/freeeTrialBalanceRepository";
 import { saveJevPromptOverride } from "../../repositories/jevPromptRepository";
 import { saveRegexRulesOverride } from "../../repositories/regexRulesRepository";
-import { settingsFilePath } from "../../repositories/settingsFiles";
 import { getSubscriptionRow } from "../../repositories/subscriptionRepository";
 import { getFilingInputRow } from "../../repositories/filingInputRepository";
 import { listTransactionRows } from "../../repositories/transactionRepository";
@@ -185,7 +183,7 @@ export const mcpMetaTools: McpToolModule = {
           jev_prompt: { type: "string", description: "カスタムプロンプト（任意）" },
           regex_rules: {
             type: "array",
-            description: "正規表現ルール一式（任意）: [{pattern, account, source?}]",
+            description: "正規表現ルール一式（任意）: [{pattern, category}]",
             items: { type: "object" },
           },
         },
@@ -387,13 +385,14 @@ export const mcpMetaTools: McpToolModule = {
       });
     },
     get_freee_trial_balance: async () => {
-      let text: string;
-      try {
-        text = await readFile(settingsFilePath("freee-trial-balance.json", ownerIdForWrite()), "utf-8");
-      } catch {
+      const result = await readFreeeTrialBalance();
+      if (result.status === "not_found") {
         throw new Error("freee試算表データがまだ取り込まれていません");
       }
-      return textResult(JSON.parse(text) as unknown);
+      if (result.status === "invalid") {
+        throw new Error("freee試算表データの形式が正しくないため読み込めません");
+      }
+      return textResult(result.data);
     },
     get_trial_balance: async (args) => {
       const db = requireDb();
