@@ -78,14 +78,14 @@ export const RECONCILIATION_REASON_LABELS: Record<ReconciliationReason, string> 
   date_close: "期日が近い",
 };
 
-/** 日本時間の今日（YYYY-MM-DD）。 */
-function todayInTokyo(): string {
+/** 指定した日時を日本時間の日付文字列（YYYY-MM-DD）にする。 */
+export function formatTokyoDate(now: Date): string {
   const parts = new Intl.DateTimeFormat("ja-JP", {
     timeZone: "Asia/Tokyo",
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
-  }).formatToParts(new Date());
+  }).formatToParts(now);
   const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
   return `${get("year")}-${get("month")}-${get("day")}`;
 }
@@ -99,9 +99,9 @@ export const emptyInvoiceLine = (): InvoiceFormLine => ({
   is_reduced_rate: false,
 });
 
-/** 新しい請求書の入力（発行日は日本時間の今日）。 */
-export const emptyInvoiceInput = (): InvoiceFormInput => ({
-  issue_date: todayInTokyo(),
+/** 新しい請求書の入力（発行日は呼び出し側が渡す）。 */
+export const emptyInvoiceInput = (issueDate: string): InvoiceFormInput => ({
+  issue_date: issueDate,
   due_date: null,
   counterparty_name: "",
   counterparty_address: "",
