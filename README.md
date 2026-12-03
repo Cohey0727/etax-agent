@@ -68,9 +68,9 @@ LLM は会話・CSVマッピングの判定・ツールの選択だけを担当�
 
 本アプリに無い基盤への読み替え: ルーティング（Wouter）は導入せず、画面切替は
 `AppView` enum + 対応表（`components/pages/AppPage`）で実施。API クライアントは
-orval 生成ではなく `src/utils/api.ts` の手書きラッパー。モーダル基盤（`modal.open`）は
-未導入で、確認ダイアログ相当の UI は現在ありません。読み込み表示は共通 atoms の
-`LoadingCircle` を使用します。
+orval 生成ではなく `src/utils/api.ts` の手書きラッパー。グローバルなモーダル基盤
+（`modal.open`）は未導入で、確認ダイアログ等は `Modal` molecule を各パネルから直接配置する。
+読み込み表示は共通 atoms の `LoadingCircle` を使用します。
 
 ### バックエンドのコーディング規約
 
@@ -84,8 +84,7 @@ orval 生成ではなく `src/utils/api.ts` の手書きラッパー。モーダ
 - エラーは `HTTPException` で投げ、レスポンスは従来互換の `{ error: string }` 形式に統一する
 - 数値は常に `number`（文字列で届く値は受け取り時に変換）、`any` 禁止、`import type` は使わない
 
-本プロジェクトでの読み替え: ORM は規約の Prisma ではなく **Drizzle**（プロジェクトの
-技術選定）で、Prisma 向けの規則は Drizzle 相当に読み替える。LLM エンドポイント
+本プロジェクトでの運用方針: ORM は **Drizzle ORM** を使用する。LLM エンドポイント
 （OpenCode Zen 等）には公式SDK・OpenAPIスキーマが無いため、規約の第3選択肢どおり
 `gateways/llmGateway.ts` の raw fetch + Zod 検証を使う。検証順序の互換性
 （DB未設定・キー未設定の 503 を入力検証の 400 より先に返す）を保つため、
@@ -102,9 +101,10 @@ packages/
     test/            bun test
   server/   Hono API（CODING_CONVENTIONS_BACKEND.md のレイヤー構成）
     src/index.ts     エントリーポイント（ルート合成・CORS・エラー形式の統一）
-    src/routes/      ルート登録のみ（health / calc / transactions / imports / agent /
-                     auth / billing / classify / etax / receipts / files / settings /
-                     taxpayer / filing系 / fixed-assets / freee / mcp）
+    src/routes/      ルート登録のみ（health / calc / transactions / imports / invoices /
+                     cash-flow / agent / auth / billing / classify / etax / receipts /
+                     files / settings / taxpayer / business-start / filing系 /
+                     fixed-assets / freee / mcp）
     src/usecases/    ルート定義＋ハンドラ（getHealth / calculateAggregate / importCsv / runAgentChat 等）
     src/schemas/     Zod スキーマ（.openapi 名つき。ErrorSchema は互換のため { error } 形式）
     src/gateways/    llmGateway（OpenAI互換 / Anthropic。raw fetch + Zod検証、UA・セッションヘッダー要件つき）
@@ -135,7 +135,6 @@ docker-compose.yml  PostgreSQL 19（ユーザーの Mac 上で使用）
 - ランタイムは **Bun のみ**。アプリ本体は Bun + TypeScript で動き、Python は使用していない。XTX の公式 XSD 検証もプロセス内の WebAssembly エンジン（libxml2-wasm）で行う。
 
 ```bash
-cd ~/workspace/etax-agent
 bun install
 
 # DB は PostgreSQL 19（docker-compose.yml の db サービス）。
@@ -242,15 +241,17 @@ bun run cli -- amend --year 2024 --original examples/original_2024.json --correc
 | GET                                                                                                       | `/api/imports`                                                                          | 取込履歴（DB必須）                                                                                                          |
 | POST                                                                                                      | `/api/import/csv`                                                                       | CSV取込（生バイト or JSON `{filename, content}` / `{filename, contentBase64}`）                                             |
 | POST                                                                                                      | `/api/calc/income-tax`                                                                  | 所得税額の計算（所得控除・税額控除・復興特別所得税・外国税額控除）                                                          |
+| POST                                                                                                      | `/api/calc/trial-balance`                                                               | 残高試算表（当年＋前年、損益計算書・月次推移・貸借対照表、DB不要）                                                          |
 | POST                                                                                                      | `/api/classify/account` ほか                                                            | 科目判定・一括判定・学習フィードバック・分類ルール/プロンプトの取得と保存                                                   |
 | POST                                                                                                      | `/api/agent/chat`                                                                       | `{messages, transactions}` → エージェント応答（要 `AGENT_API_KEY`）                                                         |
-| `/api/auth/*`                                                                                             | 登録・ログイン（パスワード/TOTP/マジックリンク/Google/GitHub）・メール確認・APIキー管理 |
-| `/api/etax/*`                                                                                             | 所得税・消費税のXTX出力、申告書PDF・納税地異動届PDFの出力                               |
-| `/api/taxpayer/{year}`・`/api/filing-inputs/{year}`・`/api/filing-status`・`/api/filing-snapshots/{year}` | 納税者情報・申告入力・申告ステータス・確定スナップショット                              |
-| `/api/receipts/*`・`/api/files/presign-upload`                                                            | 領収書の解析・証憑ファイルのアップロード/取得・取引への紐付け                           |
-| `/api/fixed-assets`                                                                                       | 固定資産台帳と減価償却の計算                                                            |
-| `/api/settings/*`                                                                                         | 科目判定AIの接続設定と接続テスト、エージェント接続テスト                                |
-| `/api/billing/*`                                                                                          | 課金（Stripe のチェックアウト・プラン状態・Webhook）                                    |
+| GET/POST/DELETE                                                                                           | `/api/auth/*`                                                                           | 登録・ログイン（パスワード/TOTP/マジックリンク/Google/GitHub）・メール確認・APIキー管理                                     |
+| POST                                                                                                      | `/api/etax/*`                                                                           | 所得税・消費税のXTX出力、申告書PDF・開業届/青色申請書/納税地異動届PDFの出力                                                 |
+| GET/POST/PUT/DELETE                                                                                       | `/api/invoices/*`・`/api/cash-flow`                                                     | 請求書CRUD・発行・修正・PDF・入金消込、資金繰りレポート                                                                     |
+| GET/POST/PUT/DELETE                                                                                       | `/api/taxpayer/{year}`・`/api/business-start-inputs`・`/api/filing-*`                   | 納税者情報・開業入力・申告入力・申告ステータス・確定スナップショット・提出の記録                                            |
+| GET/POST/PUT/DELETE                                                                                       | `/api/receipts/*`・`/api/files/presign-upload`                                          | 領収書の解析・証憑ファイルのアップロード/取得・取引への紐付け                                                               |
+| GET/POST/PUT/DELETE                                                                                       | `/api/fixed-assets`                                                                     | 固定資産台帳・添付画像と減価償却の計算                                                                                      |
+| GET/POST/PUT                                                                                              | `/api/settings/*`                                                                       | 科目判定AI・外部AI接続設定と接続テスト                                                                                      |
+| GET/POST                                                                                                  | `/api/billing/*`                                                                        | 課金（Stripe のチェックアウト・プラン状態・Webhook）                                                                        |
 | ALL                                                                                                       | `/mcp`                                                                                  | MCP（外部エージェント連携。下記）                                                                                           |
 
 ### MCP（外部エージェント連携）
@@ -274,14 +275,15 @@ get/update_classify_settings）・freee試算表（get_freee_trial_balance）・
 
 認証はユーザーごとの API トークン（Bearer）。トークンはログイン後の設定画面
 「外部エージェント連携（MCP）」で発行し、DB にはハッシュのみを保存する。
-トークンはそのユーザーの全機能アクセスを持ち、ツールは発行ユーザーの
-テナント文脈で実行される（他ユーザーのデータは見えない）。
-サインアップ/ログイン等の認証フロー自体は MCP の対象外で、トークンがそれを
-代替する。API キーの発行・取消もトークンからは行えず、設定画面でのみ行う。
-対象外: アプリ内エージェントの対話（/api/agent/chat）、領収書の AI 解析
-（/api/receipts/analyze）、課金のチェックアウト/Webhook、申告書 PDF 等の
-様式 PDF 出力（申告データは XTX を正とする）、ファイルの署名付きアップロード
-（MCP では CSV 取込・画像添付が Base64 で代替する）。
+API キーは操作範囲（`scope`: `read` = 読み取り専用 / `write` = 読み書き）を持ち、
+`/mcp` と REST API（`/api/*`）の双方で同じ権限境界を強制する（スコープ未指定のキーは
+操作不可、テナント分離は発行ユーザーの文脈で実行される）。
+サインアップ/ログイン等の認証フロー自体は MCP の対象外で、トークンがそれを代替する。
+API キーの発行・取消と 2 要素認証の設定もトークンからは行えず、設定画面でのみ行う。
+MCP 対象外（全 21 オペレーション、詳細は `docs/gaps.md` G13）: 認証の入口系（13 件）、
+API キー管理（5 件）、課金のチェックアウト／Webhook（2 件）、`getMcpInfo`（1 件）。
+`agent_chat`・`analyze_receipt`・各種様式 PDF 出力（申告書・開業届・青色申請書・
+異動申出書・帳簿・請求書）を含む他の全 API は MCP ツールとして提供している。
 環境変数 MCP_TOKEN は従来互換のマスタートークンとして残る（単一テナントの
 ローカル運用向け）。
 

@@ -10,7 +10,7 @@
 ### G1. MCP ツールが手書きで、OpenAPI から自動生成されていない
 
 - 状態： MCP ツール 86 件が `packages/server/src/services/mcp/`
-  （13 ファイル）で手書き定義されている。ツール名・説明・入力
+  （14 ファイル）で手書き定義されている。ツール名・説明・入力
   スキーマが REST の `createRoute` / Zod スキーマと独立に管理され、
   ツール名の体系も `operationId` と異なる。
 - 現在の担保： 契約テスト（`packages/server/test/mcpContract.test.ts`）
@@ -20,10 +20,11 @@
   REST 側の必須入力の存在）を検証している。加えて
   `mcpCoverage.test.ts` 等が一部ツールの振る舞いを検証する。
   入力スキーマの同一性は、OpenAPI が宣言する範囲（パス・
-  クエリ・ボディのプロパティ名）までの検証であり、ボディを
-  createRoute に宣言していないルートの引数はツール側の
-  例外リストとして固定している。
-- 対応は厳密な 1:1 ではない。内訳（2026-12-02 実測）：
+  クエリ・ボディのプロパティ名）までの検証であり、DB 未設定時の
+  503 を 400 より先に返す目的でボディを `createRoute` に宣言して
+  いない 15 ルート（および生バイト併用の `importCsv`）の引数は
+  ツール側の例外リストとして固定している。
+- 対応は厳密な 1:1 ではない。内訳（実測）：
   - MCP のみ（対応する operationId がない）： `get_transaction`、
     `list_account_master`、`monthly_breakdown`、
     `search_tax_knowledge` の 4 件。
@@ -31,8 +32,8 @@
     （`services/mcp/mcpMetaTools.ts`）。
   - 非等価対応： `presignUploadFile` ↔ `upload_receipt` は
     署名付き URL 発行と実体アップロードでフローが異なる。
-  - MCP なしの operationId： `getMcpInfo`（MCP 自体の案内であり
-    除外が妥当）。
+  - MCP 除外の operationId： 全 21 件（認証の入口 13 件・API キー
+    管理 5 件・課金 2 件・`getMcpInfo` 1 件。内訳は G13 を参照）。
 - 解消条件： OpenAPI 定義から MCP ツールを自動生成する仕組みを
   導入し、手書き定義を置き換える（専用の変更で行う）。
 
@@ -65,13 +66,13 @@
 
 ### G5. MCP の権限境界（読み書き分離は実装済み、残りは年度の固定と画面の選択 UI）
 
-- 実装済み（2026-12-02）： API キーが MCP スコープ（read /
-  write）を持つ。発行時に必ず指定し（未指定は write）、read の
-  キーでは書き込みツールを一覧にも出さず実行も拒否する。
-  スコープ導入前のキー（scope が null）は範囲未指定として
-  一切の操作を許可しない。ツールの読み書き分類は
-  `services/mcp/mcpAccess.ts` に全件明示し、契約テスト
-  （`test/mcpScope.test.ts`）で漏れを検出する。テナント分離は
+- 実装済み： API キーが操作範囲スコープ（`read` / `write`）を持つ。
+  発行時に指定し（未指定は `write`）、`read` のキーでは書き込みツールを
+  一覧にも出さず実行も拒否する。スコープ導入前のキー（`scope` が `null`）は
+  範囲未指定として一切の操作を許可しない。同じスコープ境界を REST API
+  （`/api/*`）の認証ミドルウェアでも適用し、REST 経由の迂回を防いでいる。
+  ツールの読み書き分類は `services/mcp/mcpAccess.ts` に全件明示し、
+  契約テスト（`test/mcpScope.test.ts`）で漏れを検出する。テナント分離は
   従来どおり API と共有（対象の事業者＝キーの所有者）。
 - 残り： 対象年度をキーに固定する指定は未実装（年度はツール
   引数ごとに指定する現行方式）。設定画面でスコープを選ぶ UI も
@@ -104,12 +105,12 @@
 
 | ルール                                       | 件数 | 内容                                       |
 | -------------------------------------------- | ---- | ------------------------------------------ |
-| `@typescript-eslint/consistent-type-imports` | 62   | `import type` の既存使用                   |
-| `react-hooks/set-state-in-effect`            | 13   | effect 内の同期 setState（設計是正が必要） |
-| `no-useless-assignment`                      | 6    | 使われない代入                             |
+| `@typescript-eslint/consistent-type-imports` | 59   | `import type` の既存使用                   |
+| `react-hooks/set-state-in-effect`            | 14   | effect 内の同期 setState（設計是正が必要） |
+| `no-useless-assignment`                      | 5    | 使われない代入                             |
 | `@typescript-eslint/no-explicit-any`         | 4    | `any` の既存使用                           |
 | `preserve-caught-error`                      | 3    | cause なしの再 throw                       |
-| `react-hooks/immutability`                   | 3    | レンダー中の不変性違反                     |
+| `react-hooks/immutability`                   | 2    | レンダー中の不変性違反                     |
 
 ### G8. default export 禁止が機械化されていない
 
@@ -186,7 +187,7 @@
 
 ### G13. operationId のない createRoute がある（解消済み）
 
-- 状態： createRoute 104 件のうち 20 件に operationId が
+- 状態： createRoute 105 件のうち 20 件に operationId が
   なかった（認証 17 件・課金 3 件）。
 - 解消： 全 createRoute に operationId を付けた（重複なし）。
   MCP で提供しない operationId の除外リストは次のとおりで、
@@ -268,10 +269,11 @@
 
 ### G18. FE の flex 直書きの残件（段階導入中）
 
-- 状態： 段階導入中（2026-12-02 時点で 80 件 → 51 件、Row / Col
-  自身を除く）。共通部品（AppTemplate / Modal / Drawer /
-  McpSetupOverlay）と主要パネル（設定・ダッシュボード・チャット・
-  台帳の一部）は Row / Col 化済み。手書きチップは Badge 化済み
+- 状態： 段階導入中（実測で `display: "flex"` が 62 件、`inline-flex` を
+  含めると 76 件、Row / Col 自身を除く）。共通部品（AppTemplate / Modal /
+  Drawer）と主要パネル（設定・ダッシュボード・チャット・台帳の一部）は
+  Row / Col 化済み（`McpSetupOverlay.css.ts` には 9 件残存）。手書きチップは
+  Badge 化済み
   （MultiSelectFilter の選択中チップ、AgentChatPanel の添付チップ。
   LedgerPanel の FilterChip は入力コントロールを含む複合部品で
   Badge（span）化すると固定高レイアウトが崩れるため対象外）。
