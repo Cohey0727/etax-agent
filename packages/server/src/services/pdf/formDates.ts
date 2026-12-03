@@ -4,15 +4,19 @@
  * 異動申出書・開業届・青色申告承認申請書で共通に使う、ISO 日付の分解、
  * 元号変換、郵便番号・電話番号の分割をここに集める。
  */
-import { toEraDate } from "@etax/shared";
+import { parseIsoDate as parseCalendarDate, toEraDate } from "@etax/shared";
 
-/** ISO 日付文字列を年月日に分解する（不正なら null）。 */
+/** ISO 日付文字列を年月日に分解する（実在しない日付や不正形式は null）。 */
 export function parseIsoDate(
   iso: string,
 ): { year: number; month: number; day: number } | null {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
-  if (!m) return null;
-  return { year: Number(m[1]), month: Number(m[2]), day: Number(m[3]) };
+  const parsed = parseCalendarDate(iso);
+  if (!parsed) return null;
+  return {
+    year: parsed.getUTCFullYear(),
+    month: parsed.getUTCMonth() + 1,
+    day: parsed.getUTCDate(),
+  };
 }
 
 const ERA_TABLE: readonly { from: number; name: string }[] = [

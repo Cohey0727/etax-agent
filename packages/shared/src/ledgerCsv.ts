@@ -71,5 +71,5 @@ export function buildLedgerCsv(rows: readonly LedgerCsvRow[]): string {
       .map(csvCell)
       .join(","),
   );
-  return "﻿" + [CSV_HEADER.join(","), ...lines].join("\r\n");
+  return "\uFEFF" + [CSV_HEADER.join(","), ...lines].join("\r\n");
 }

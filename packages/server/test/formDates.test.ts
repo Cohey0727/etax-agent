@@ -4,7 +4,7 @@
  * （生年月日・開業日などは日付で、「◯年分」の年分は年で表す）。
  */
 import { describe, expect, test } from "bun:test";
-import { eraDateOf, eraOf } from "../src/services/pdf/formDates";
+import { eraDateOf, eraOf, parseIsoDate } from "../src/services/pdf/formDates";
 import { buildDomicileFormValues } from "../src/services/pdf/domicileFormValues";
 import { buildOpeningNoticeFormValues } from "../src/services/pdf/businessStartFormValues";
 import { TaxpayerProfile } from "../src/schemas/taxpayer";
@@ -22,6 +22,13 @@ describe("eraDateOf", () => {
 
   test("年分の表記は年で決める（2019年分は令和元年分）", () => {
     expect(eraOf(2019)).toEqual({ eraName: "令和", eraYear: 1 });
+  });
+
+  test("実在しない日付（2月30日・13月45日）は null を返す", () => {
+    expect(parseIsoDate("2024-02-30")).toBeNull();
+    expect(parseIsoDate("2024-13-45")).toBeNull();
+    expect(eraDateOf("2024-02-30")).toBeNull();
+    expect(eraDateOf("2024-13-45")).toBeNull();
   });
 });
 

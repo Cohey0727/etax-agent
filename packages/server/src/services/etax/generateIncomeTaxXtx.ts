@@ -21,9 +21,9 @@ export interface GeneratedXtx {
  */
 export async function generateIncomeTaxXtx(request: IncomeTaxXtxRequest): Promise<GeneratedXtx> {
   const { filing } = request;
-  const computed = computeIncomeTaxFiling(filing);
   let xtx: string;
   try {
+    const computed = computeIncomeTaxFiling(filing);
     xtx = buildXtxFiling({
       year: filing.year,
       amendment: request.amendment,

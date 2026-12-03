@@ -1,5 +1,6 @@
 export * from "./types";
 export * from "./text";
+export * from "./inputValues";
 export * from "./taxcalc";
 export * from "./taxParameters";
 export * from "./deductions";
