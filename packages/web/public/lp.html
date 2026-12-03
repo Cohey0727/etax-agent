@@ -30,6 +30,8 @@
         --accent: #4a3aff;
         --gold: #8f84ff;
         --border: #e3e3ee;
+        --ease-spring: cubic-bezier(0.34, 1.3, 0.4, 1);
+        --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
         --serif: "Noto Serif JP", "Hiragino Mincho ProN", "Hiragino Mincho Pro",
           "YuMincho", "Yu Mincho", serif;
       }
@@ -57,10 +59,10 @@
       }
       .reveal {
         opacity: 0;
-        transform: translateY(12px);
+        transform: translateY(14px) scale(0.985);
         transition:
-          opacity 0.7s ease,
-          transform 0.7s ease;
+          opacity 0.7s var(--ease-out-soft),
+          transform 0.7s var(--ease-spring);
       }
       .reveal.in {
         opacity: 1;
@@ -74,6 +76,69 @@
       }
       .reveal.d3 {
         transition-delay: 0.24s;
+      }
+      /* ---------- スタッガード出現（グリッドの子が順に現れる） ---------- */
+      /* コンテナ自体は動かさず、子要素が 70ms 刻みで順に現れる（6個目で打ち止め） */
+      .entry-grid.reveal,
+      .rule-grid.reveal,
+      .agent-apps.reveal,
+      .reveal:has(> .feature-list) {
+        opacity: 1;
+        transform: none;
+        transition: none;
+      }
+      .entry-grid.reveal > *,
+      .rule-grid.reveal > *,
+      .agent-apps.reveal > *,
+      .reveal .feature-list li {
+        opacity: 0;
+      }
+      .entry-grid.reveal.in > *,
+      .rule-grid.reveal.in > *,
+      .agent-apps.reveal.in > *,
+      .reveal.in .feature-list li {
+        opacity: 1;
+        animation: card-in 0.7s var(--ease-spring) backwards;
+      }
+      .entry-grid.reveal.in > *:nth-child(2),
+      .rule-grid.reveal.in > *:nth-child(2),
+      .agent-apps.reveal.in > *:nth-child(2),
+      .reveal.in .feature-list li:nth-child(2) {
+        animation-delay: 0.07s;
+      }
+      .entry-grid.reveal.in > *:nth-child(3),
+      .rule-grid.reveal.in > *:nth-child(3),
+      .agent-apps.reveal.in > *:nth-child(3),
+      .reveal.in .feature-list li:nth-child(3) {
+        animation-delay: 0.14s;
+      }
+      .entry-grid.reveal.in > *:nth-child(4),
+      .rule-grid.reveal.in > *:nth-child(4),
+      .agent-apps.reveal.in > *:nth-child(4),
+      .reveal.in .feature-list li:nth-child(4) {
+        animation-delay: 0.21s;
+      }
+      .entry-grid.reveal.in > *:nth-child(5),
+      .rule-grid.reveal.in > *:nth-child(5),
+      .agent-apps.reveal.in > *:nth-child(5),
+      .reveal.in .feature-list li:nth-child(5) {
+        animation-delay: 0.28s;
+      }
+      .entry-grid.reveal.in > *:nth-child(n + 6),
+      .rule-grid.reveal.in > *:nth-child(n + 6),
+      .agent-apps.reveal.in > *:nth-child(n + 6),
+      .reveal.in .feature-list li:nth-child(n + 6) {
+        animation-delay: 0.35s;
+      }
+      @keyframes card-in {
+        from {
+          opacity: 0;
+          transform: translateY(14px) scale(0.985);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
       }
       /* ---------- ヒーロー（写真＋濃紺グラデーション・明朝の大見出し） ---------- */
       .hero {
@@ -179,7 +244,9 @@
         background: #fff;
         color: var(--navy) !important;
         padding: 10px 22px;
-        transition: background 0.2s ease;
+        transition:
+          background 0.2s ease,
+          transform 0.3s var(--ease-spring);
       }
       .header-cta:hover {
         background: #ece9ff;
@@ -289,7 +356,9 @@
         font-size: 1rem;
         text-decoration: none;
         padding: 16px 42px;
-        transition: background 0.2s ease;
+        transition:
+          background 0.2s ease,
+          transform 0.3s var(--ease-spring);
       }
       a.cta:hover {
         background: #ece9ff;
@@ -301,16 +370,29 @@
         font-weight: 700;
         text-decoration: none;
         padding: 15px 34px;
-        transition: background 0.2s ease;
+        transition:
+          background 0.2s ease,
+          transform 0.3s var(--ease-spring);
       }
       .cta-ghost:hover {
         background: rgba(255, 255, 255, 0.1);
+      }
+      /* ボタンの押し心地（ホバーでわずかに膨らみ、プレスで沈む） */
+      .header-cta:hover,
+      a.cta:hover,
+      .cta-ghost:hover {
+        transform: scale(1.02);
+      }
+      .header-cta:active,
+      a.cta:active,
+      .cta-ghost:active {
+        transform: scale(0.98);
       }
       /* ヒーローのエントランス（読み込み時に一度だけ） */
       @keyframes rise-in {
         from {
           opacity: 0;
-          transform: translateY(10px);
+          transform: translateY(10px) scale(0.99);
         }
         to {
           opacity: 1;
@@ -329,7 +411,7 @@
       .hero h1,
       .hero .hero-sub,
       .hero .cta-row {
-        animation: rise-in 0.8s ease both;
+        animation: rise-in 0.8s var(--ease-spring) both;
       }
       .hero h1 {
         animation-delay: 0.08s;
@@ -341,7 +423,7 @@
         animation-delay: 0.24s;
       }
       .hero .stats {
-        animation: fade-in 0.8s ease 0.35s both;
+        animation: fade-in 0.8s var(--ease-out-soft) 0.35s both;
       }
       /* 実績ストリップ（罫線のみで区切る） */
       .stats {
@@ -616,10 +698,15 @@
         padding: 28px 24px;
         text-decoration: none;
         color: var(--ink);
-        transition: border-color 0.2s ease;
+        transition:
+          border-color 0.25s ease,
+          transform 0.3s var(--ease-spring),
+          box-shadow 0.3s var(--ease-spring);
       }
       .entry-card:hover {
         border-color: var(--accent);
+        transform: translateY(-3px);
+        box-shadow: 0 14px 34px rgba(24, 18, 77, 0.12);
       }
       .entry-card .ttl {
         font-family: var(--serif);
@@ -662,6 +749,13 @@
         background: var(--surface);
         border: 1px solid var(--border);
         padding: 26px 24px;
+        transition:
+          transform 0.3s var(--ease-spring),
+          box-shadow 0.3s var(--ease-spring);
+      }
+      .rule-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 14px 34px rgba(24, 18, 77, 0.12);
       }
       .rule-meta {
         margin: 0 0 12px;
@@ -808,6 +902,13 @@
         background: var(--navy-2);
         border: 1px solid rgba(255, 255, 255, 0.22);
         padding: 24px;
+        transition:
+          transform 0.3s var(--ease-spring),
+          box-shadow 0.3s var(--ease-spring);
+      }
+      .agent-app:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35);
       }
       .agent-app .ttl {
         font-family: var(--serif);
@@ -838,6 +939,18 @@
         display: grid;
         grid-template-rows: subgrid;
         grid-row: span 10;
+        transition:
+          opacity 0.7s var(--ease-out-soft),
+          transform 0.3s var(--ease-spring),
+          box-shadow 0.3s var(--ease-spring);
+      }
+      .plan-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 14px 34px rgba(24, 18, 77, 0.12);
+        transition-delay: 0s;
+      }
+      .plan-card.dark:hover {
+        box-shadow: 0 14px 34px rgba(24, 18, 77, 0.3);
       }
       .plans-note {
         margin: 30px auto 0;
@@ -1030,13 +1143,46 @@
         .nav-links a,
         .footer-links a,
         details,
-        summary::after {
+        summary::after,
+        .entry-card,
+        .rule-card,
+        .agent-app,
+        .plan-card,
+        .cta,
+        .cta-ghost,
+        .header-cta,
+        .hero .eyebrow,
+        .hero h1,
+        .hero .hero-sub,
+        .hero .cta-row,
+        .hero .stats,
+        .entry-grid.reveal > *,
+        .rule-grid.reveal > *,
+        .agent-apps.reveal > *,
+        .reveal .feature-list li {
           animation: none !important;
           transition: none !important;
         }
         .reveal {
           opacity: 1;
           transform: none;
+        }
+        .entry-grid.reveal > *,
+        .rule-grid.reveal > *,
+        .agent-apps.reveal > *,
+        .reveal .feature-list li {
+          opacity: 1;
+          transform: none;
+        }
+        .entry-card:hover,
+        .rule-card:hover,
+        .agent-app:hover,
+        .plan-card:hover,
+        .header-cta:hover,
+        a.cta:hover,
+        .cta-ghost:hover {
+          transform: none;
+          box-shadow: none;
         }
         html {
           scroll-behavior: auto;
