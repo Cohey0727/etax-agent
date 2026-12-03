@@ -19,6 +19,7 @@ const AMOUNT_SIGN_DESCRIPTIONS: Record<CsvMapping["amountSign"], string> = {
 };
 
 const SOURCE_LABELS: Record<ImportCsvResponse["mappingSource"], string> = {
+  manual: "手動で指定",
   ai: "AIが判定",
   heuristic: "キーワードで自動判定",
 };
