@@ -12,12 +12,18 @@ import {
   listTransactionReceiptsHandler,
   listTransactionReceiptsRoute,
 } from "../usecases/listTransactionReceipts";
+import { registerReceiptHandler, registerReceiptRoute } from "../usecases/registerReceipt";
 import { unlinkReceiptHandler, unlinkReceiptRoute } from "../usecases/unlinkReceipt";
 
 const app = new OpenAPIHono();
 app.openapi(
   analyzeReceiptRoute,
   analyzeReceiptHandler,
+  validationHook(() => "JSONボディが必要です"),
+);
+app.openapi(
+  registerReceiptRoute,
+  registerReceiptHandler,
   validationHook(() => "JSONボディが必要です"),
 );
 app.openapi(listReceiptsRoute, listReceiptsHandler);

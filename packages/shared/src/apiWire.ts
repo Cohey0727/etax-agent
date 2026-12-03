@@ -175,6 +175,8 @@ export interface AnalyzeReceiptResponse {
   payee: string;
   description: string;
   classification: AccountClassification;
+  /** 読み取り値の出所（ai = サーバー側AI、ocr = 軽量OCRの候補、manual = 利用者側で付けた値）。 */
+  extractionSource?: "ai" | "ocr" | "manual";
 }
 
 /** 署名付きアップロードURLの発行結果。ファイルIDで解析を依頼する。 */

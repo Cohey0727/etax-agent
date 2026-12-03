@@ -38,6 +38,7 @@ import { loadClassifyDeps } from "../classification/loadClassifyDeps";
 import { buildLedgerPdf } from "../pdf/buildLedgerPdf";
 import { loadJapaneseFont } from "../pdf/loadJapaneseFont";
 import { analyzeReceiptDraft } from "../receipts/analyzeReceiptDraft";
+import { registerReceipt } from "../receipts/registerReceipt";
 import { replaceYearTransactions } from "../transactions/replaceYearTransactions";
 import {
   TransactionInput,
@@ -223,7 +224,7 @@ export const mcpLedgerTools: McpToolModule = {
     {
       name: "upload_receipt",
       description:
-        "領収書画像を証憑ストレージへアップロードし、file_id を返す（対応形式は JPEG/PNG/WebP/GIF）。続けて analyze_receipt（file_id 指定）で読み取り、link_receipt で取引へ紐付ける。",
+        "領収書画像を証憑ストレージへアップロードし、file_id を返す（対応形式は JPEG/PNG/WebP/GIF）。続けて、自分で読み取った結果は register_receipt で登録でき、サーバー側の読み取りは analyze_receipt（file_id 指定）で行う。link_receipt で取引へ紐付ける。",
       inputSchema: {
         type: "object",
         properties: {
@@ -240,9 +241,26 @@ export const mcpLedgerTools: McpToolModule = {
       },
     },
     {
+      name: "register_receipt",
+      description:
+        "アップロード済みの領収書画像（file_id）に対して、あなた（クライアント側の AI）が読み取った日付・金額・支払先・摘要・勘定科目を証憑台帳へ登録する。サーバー側の読み取りは行わない。登録後は link_receipt で取引へ紐付けられる。帳簿への取引追加は add_transaction で別途行う。",
+      inputSchema: {
+        type: "object",
+        properties: {
+          file_id: { type: "string", description: "アップロード済みの証憑ファイルID" },
+          date: { type: "string", description: "日付（YYYY-MM-DD）。読み取れていなければ省略" },
+          amount: { type: "number", description: "合計金額（税込・円・正の数）。読み取れていなければ省略" },
+          payee: { type: "string", description: "支払先（店名・発行者）" },
+          description: { type: "string", description: "摘要（品目の要約）" },
+          category: { type: "string", description: "勘定科目（判定済みのものがあれば）" },
+        },
+        required: ["file_id"],
+      },
+    },
+    {
       name: "analyze_receipt",
       description:
-        "領収書画像を読み取り（日付・金額・支払先・摘要）＋勘定科目の判定を行い、帳簿ドラフトを返す。file_id（upload_receipt の戻り）か、image_base64 + mime_type のどちらかを指定する。帳簿への追加は行わない（結果を見て add_transaction で登録する）。",
+        "領収書画像を読み取り（日付・金額・支払先・摘要）＋勘定科目の判定を行い、帳簿ドラフトを返す。file_id（upload_receipt の戻り）か、image_base64 + mime_type のどちらかを指定する。サーバー側の自動判定が使えないプランでは、軽量OCRによる候補（extractionSource は ocr）が返る。帳簿への追加は行わない（結果を見て add_transaction で登録する）。",
       inputSchema: {
         type: "object",
         properties: {
@@ -537,6 +555,20 @@ export const mcpLedgerTools: McpToolModule = {
       const storage = createStorageClient(loadStorageConfig());
       await storage.save(receiptObjectKey(fileId), bytes, mimeType);
       return textResult({ file_id: fileId, mime_type: mimeType });
+    },
+    register_receipt: async (args) => {
+      const db = requireDb();
+      const fileId = args["file_id"];
+      if (typeof fileId !== "string" || fileId === "") throw new Error("file_id が必要です");
+      const receipt = await registerReceipt(db, {
+        fileId,
+        date: typeof args["date"] === "string" ? args["date"] : null,
+        amount: typeof args["amount"] === "number" ? args["amount"] : null,
+        payee: typeof args["payee"] === "string" ? args["payee"] : "",
+        description: typeof args["description"] === "string" ? args["description"] : "",
+        category: typeof args["category"] === "string" ? args["category"] : undefined,
+      });
+      return textResult({ receipt });
     },
     analyze_receipt: async (args) => {
       const fileId = args["file_id"];
