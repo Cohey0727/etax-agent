@@ -8,16 +8,13 @@
  */
 import { z } from "@hono/zod-openapi";
 import { AccountClassificationSchema } from "./classify";
-import { IdSchema } from "./common";
+import { FileIdSchema, IdSchema } from "./common";
 import { UploadableImageMimeTypeSchema } from "./file";
 
 export const AnalyzeReceiptRequestSchema = z
   .object({
     /** 署名付きURLでアップロード済みのファイルID。 */
-    fileId: z
-      .string()
-      .regex(/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/)
-      .optional(),
+    fileId: FileIdSchema.optional(),
     /** 画像の Base64（data: プレフィックスなし）。fileId と排他。 */
     imageBase64: z.string().min(1).optional(),
     mimeType: UploadableImageMimeTypeSchema.optional(),
@@ -64,7 +61,7 @@ export const SingleReceiptResponseSchema = z
 export type SingleReceiptResponse = z.infer<typeof SingleReceiptResponseSchema>;
 
 export const ReceiptFileIdParamSchema = z
-  .object({ fileId: z.string() })
+  .object({ fileId: FileIdSchema })
   .openapi("ReceiptFileIdParam");
 
 export const LinkReceiptRequestSchema = z

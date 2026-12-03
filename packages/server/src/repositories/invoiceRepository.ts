@@ -7,7 +7,7 @@
  * 発行済み帳票は不変: 更新・削除は下書きに限ることを呼び出し側（usecases）が
  * 担保し、リポジトリの発行処理は status = draft の行にだけ効く条件で守る。
  */
-import { and, asc, desc, eq, gte, ilike, inArray, lte, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, lte, or, sql } from "drizzle-orm";
 import {
   computeInvoiceTotals,
   invoiceLineAmount,
@@ -25,6 +25,7 @@ import {
   InvoiceResponse,
   InvoiceTotalsResponse,
 } from "../schemas/invoice";
+import { escapeLikePattern } from "./receiptRepository";
 import {
   DocumentLineRow,
   DocumentRow,
@@ -219,9 +220,12 @@ export async function listInvoiceRows(db: Db, filters: InvoiceListFilters): Prom
   const conditions = [];
   if (owner !== undefined) conditions.push(eq(documentsTable.ownerUserId, owner));
   if (filters.q) {
-    const pattern = `%${filters.q}%`;
+    const pattern = `%${escapeLikePattern(filters.q)}%`;
     conditions.push(
-      or(ilike(documentsTable.counterpartyName, pattern), ilike(documentsTable.documentNumber, pattern)),
+      or(
+        sql`${documentsTable.counterpartyName} ILIKE ${pattern} ESCAPE '\\'`,
+        sql`${documentsTable.documentNumber} ILIKE ${pattern} ESCAPE '\\'`,
+      ),
     );
   }
   if (filters.from) conditions.push(gte(documentsTable.issueDate, filters.from));

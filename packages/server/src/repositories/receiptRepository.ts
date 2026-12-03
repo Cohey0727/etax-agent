@@ -112,7 +112,12 @@ export async function upsertReceiptExtraction(
       const updated = await tx
         .update(receiptsTable)
         .set({ mimeType, extracted, updatedAt: new Date() })
-        .where(eq(receiptsTable.fileId, fileId))
+        .where(
+          and(
+            eq(receiptsTable.fileId, fileId),
+            eq(receiptsTable.ownerUserId, existing.ownerUserId),
+          ),
+        )
         .returning();
       const row = updated[0] ?? null;
       if (row) {
@@ -136,6 +141,18 @@ export async function getReceiptRowByFileId(db: Db, fileId: string): Promise<Rec
   const row = await getReceiptRowByFileIdUnscoped(db, fileId);
   if (!row || !isReceiptAccessible(row)) return null;
   return row;
+}
+
+/**
+ * 指定 fileId の証憑が他テナント所有であるか判定する（IDOR 防止）。
+ * 未登録の fileId（アップロード直後の初回解析前）や自テナント所有は false。
+ */
+export async function isReceiptFileOwnedByAnotherTenant(
+  db: Db,
+  fileId: string,
+): Promise<boolean> {
+  const row = await getReceiptRowByFileIdUnscoped(db, fileId);
+  return row !== null && !isReceiptAccessible(row);
 }
 
 /** ILIKE の部分一致検索でワイルドカード文字をリテラル一致へエスケープする。 */
@@ -227,7 +244,12 @@ export async function linkReceiptRowWith(
   const updated = await executor
     .update(receiptsTable)
     .set({ transactionId, updatedAt: new Date() })
-    .where(eq(receiptsTable.fileId, fileId))
+    .where(
+      and(
+        eq(receiptsTable.fileId, fileId),
+        eq(receiptsTable.ownerUserId, existing.ownerUserId),
+      ),
+    )
     .returning();
   const row = updated[0] ?? null;
   if (row) {
@@ -253,7 +275,12 @@ export async function unlinkReceiptRow(db: Db, fileId: string): Promise<ReceiptR
     const updated = await tx
       .update(receiptsTable)
       .set({ transactionId: null, updatedAt: new Date() })
-      .where(eq(receiptsTable.fileId, fileId))
+      .where(
+        and(
+          eq(receiptsTable.fileId, fileId),
+          eq(receiptsTable.ownerUserId, existing.ownerUserId),
+        ),
+      )
       .returning();
     const row = updated[0] ?? null;
     if (row) {

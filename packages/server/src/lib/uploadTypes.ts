@@ -68,3 +68,43 @@ export function servedDocumentContentType(storedContentType: string): string {
   const normalized = normalizeContentType(storedContentType);
   return isAllowedDocumentContentType(normalized) ? normalized : "application/octet-stream";
 }
+
+/**
+ * バイト列の先頭マジックバイトが申告された Content-Type と一致するかを検証する。
+ * HTML やスクリプトを image/png 等と偽装したアップロードを保存前に弾く。
+ */
+export function matchesMagicBytes(bytes: Uint8Array, contentType: string): boolean {
+  const normalized = normalizeContentType(contentType);
+  if (normalized === "image/jpeg") {
+    return bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  }
+  if (normalized === "image/png") {
+    return (
+      bytes.length >= 8 &&
+      bytes[0] === 0x89 &&
+      bytes[1] === 0x50 &&
+      bytes[2] === 0x4e &&
+      bytes[3] === 0x47 &&
+      bytes[4] === 0x0d &&
+      bytes[5] === 0x0a &&
+      bytes[6] === 0x1a &&
+      bytes[7] === 0x0a
+    );
+  }
+  if (normalized === "image/gif") {
+    if (bytes.length < 6) return false;
+    const head = Buffer.from(bytes.subarray(0, 6)).toString("ascii");
+    return head === "GIF87a" || head === "GIF89a";
+  }
+  if (normalized === "image/webp") {
+    if (bytes.length < 12) return false;
+    const riff = Buffer.from(bytes.subarray(0, 4)).toString("ascii");
+    const webp = Buffer.from(bytes.subarray(8, 12)).toString("ascii");
+    return riff === "RIFF" && webp === "WEBP";
+  }
+  if (normalized === "application/pdf") {
+    if (bytes.length < 4) return false;
+    return Buffer.from(bytes.subarray(0, 4)).toString("latin1") === "%PDF";
+  }
+  return false;
+}

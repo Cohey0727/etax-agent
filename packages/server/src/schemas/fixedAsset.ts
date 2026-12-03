@@ -2,7 +2,7 @@
  * fixedAsset.ts — 固定資産台帳エンドポイントのスキーマ（schemas）。
  */
 import { z } from "@hono/zod-openapi";
-import { CalendarDateSchema, IdSchema } from "./common";
+import { CalendarDateSchema, FileIdSchema, IdSchema } from "./common";
 
 export const DepreciationMethodSchema = z
   .enum(["straight_line", "declining_balance", "lump_sum", "small_special"])
@@ -86,7 +86,7 @@ export type FixedAssetImageResponse = z.infer<typeof FixedAssetImageSchema>;
 export const AttachFixedAssetImageRequestSchema = z
   .object({
     /** アップロード時に発行されたファイルID。実体はストレージに直アップロード済み。 */
-    file_id: z.string().min(1),
+    file_id: FileIdSchema,
   })
   .openapi("AttachFixedAssetImageRequest");
 
@@ -105,11 +105,11 @@ export const SingleFixedAssetImageResponseSchema = z
 export type SingleFixedAssetImageResponse = z.infer<typeof SingleFixedAssetImageResponseSchema>;
 
 export const FixedAssetImageFileIdParamSchema = z
-  .object({ fileId: z.string() })
+  .object({ fileId: FileIdSchema })
   .openapi("FixedAssetImageFileIdParam");
 
 export const FixedAssetImageParamsSchema = z
-  .object({ id: IdSchema, fileId: z.string() })
+  .object({ id: IdSchema, fileId: FileIdSchema })
   .openapi("FixedAssetImageParams");
 
 export const DepreciationYearQuerySchema = z

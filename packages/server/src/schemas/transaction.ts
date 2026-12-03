@@ -6,7 +6,7 @@
  * （z.catch で undefined へ落とす）、date と amount の不正は 400 にする。
  */
 import { z } from "@hono/zod-openapi";
-import { IdSchema, IncomeTypeSchema, YearSchema } from "./common";
+import { FileIdSchema, IdSchema, IncomeTypeSchema, YearSchema } from "./common";
 
 export const TransactionSchema = z
   .object({
@@ -115,7 +115,7 @@ export const CreateTransactionRequestSchema = z
     /** 按分根拠のメモ（任意） */
     business_ratio_basis: z.string().optional().catch(undefined),
     /** 登録と同時に紐付ける証憑のファイルID（任意） */
-    receipt_file_ids: z.array(z.string()).optional().catch(undefined),
+    receipt_file_ids: z.array(FileIdSchema).optional().catch(undefined),
   })
   .openapi("CreateTransactionRequest");
 

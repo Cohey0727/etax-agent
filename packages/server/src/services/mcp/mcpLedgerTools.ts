@@ -12,6 +12,7 @@ import { getDb } from "../../lib/db";
 import {
   MAX_UPLOAD_BYTES,
   isAllowedUploadContentType,
+  matchesMagicBytes,
   normalizeContentType,
 } from "../../lib/uploadTypes";
 import { recordClassification } from "../../repositories/classificationHistoryRepository";
@@ -546,6 +547,9 @@ export const mcpLedgerTools: McpToolModule = {
       }
       if (bytes.length > MAX_UPLOAD_BYTES) {
         throw new Error("ファイルサイズが大きすぎます（上限 25MB）");
+      }
+      if (!matchesMagicBytes(bytes, mimeType)) {
+        throw new Error("ファイルの内容が指定された画像形式と一致しません");
       }
       const fileId = crypto.randomUUID();
       const storage = createStorageClient(loadStorageConfig());

@@ -22,8 +22,15 @@ import {
 import { loadStorageConfig } from "../../lib/config";
 import { Db } from "../../lib/db";
 import { BusinessError, errorMessage } from "../../lib/errors";
-import { ALLOWED_UPLOAD_CONTENT_TYPES } from "../../lib/uploadTypes";
-import { upsertReceiptExtraction } from "../../repositories/receiptRepository";
+import {
+  ALLOWED_UPLOAD_CONTENT_TYPES,
+  MAX_UPLOAD_BYTES,
+  UPLOAD_TOO_LARGE_MESSAGE,
+} from "../../lib/uploadTypes";
+import {
+  isReceiptFileOwnedByAnotherTenant,
+  upsertReceiptExtraction,
+} from "../../repositories/receiptRepository";
 import { AnalyzeReceiptResponse } from "../../schemas/receipt";
 import { resolveAgentConfig } from "../agent/resolveAgentConfig";
 import { classifyAccount } from "../classification/classifyAccount";
@@ -40,15 +47,30 @@ export interface AnalyzeReceiptDraftInput {
 }
 
 /** リクエストから解析対象の画像（Base64 + MIME）を解決する。 */
-async function resolveReceiptImage(input: AnalyzeReceiptDraftInput): Promise<ReceiptImage> {
+async function resolveReceiptImage(
+  db: Db | null,
+  input: AnalyzeReceiptDraftInput,
+): Promise<ReceiptImage> {
   if (input.fileId && input.imageBase64) {
     throw new ReceiptAnalysisError(400, "fileId と imageBase64 は同時に指定できません");
   }
   if (input.fileId) {
+    // 他テナント所有の証憑をストレージから取得・LLM 送信させない（IDOR 防止）。
+    if (db && (await isReceiptFileOwnedByAnotherTenant(db, input.fileId))) {
+      throw new ReceiptAnalysisError(404, `ファイルが見つかりません: ${input.fileId}`);
+    }
     const storageConfig = loadStorageConfig();
     try {
       const storage = createStorageClient(storageConfig);
-      const downloaded = await storage.download(receiptObjectKey(input.fileId));
+      const key = receiptObjectKey(input.fileId);
+      const head = await storage.head(key);
+      if (!head) {
+        throw new ReceiptAnalysisError(404, `ファイルが見つかりません: ${key}`);
+      }
+      if (head.size > MAX_UPLOAD_BYTES) {
+        throw new ReceiptAnalysisError(400, UPLOAD_TOO_LARGE_MESSAGE);
+      }
+      const downloaded = await storage.download(key);
       if (!(ALLOWED_UPLOAD_CONTENT_TYPES as readonly string[]).includes(downloaded.mimeType)) {
         throw new ReceiptAnalysisError(
           400,
@@ -94,7 +116,7 @@ export async function analyzeReceiptDraft(
       "AGENT_API_KEY が設定されていないため、画像の読み取りができません",
     );
   }
-  const image = await resolveReceiptImage(input);
+  const image = await resolveReceiptImage(db, input);
   const llm = createLlmClient(agentConfig);
   let extracted;
   try {

@@ -91,15 +91,18 @@ export async function getFilingSubmissionRow(
   return rows[0] ?? null;
 }
 
-/** fileId で受信通知が添付された行を取得する（重複添付の検出用）。 */
+/** fileId で受信通知が添付された行を取得する（自テナント内の重複添付検出用）。 */
 export async function getFilingSubmissionRowByFileId(
   db: DbOrTx,
   fileId: string,
 ): Promise<FilingSubmissionRow | null> {
+  const owner = currentUserId();
+  const conditions = [eq(filingSubmissionsTable.receiptFileId, fileId)];
+  if (owner !== undefined) conditions.push(eq(filingSubmissionsTable.ownerUserId, owner));
   const rows = await db
     .select()
     .from(filingSubmissionsTable)
-    .where(eq(filingSubmissionsTable.receiptFileId, fileId));
+    .where(and(...conditions));
   return rows[0] ?? null;
 }
 

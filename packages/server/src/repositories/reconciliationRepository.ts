@@ -361,7 +361,7 @@ export async function deleteReconciliation(
       .from(invoicePaymentsTable)
       .where(and(...conditions));
     if (!row) return false;
-    await tx.delete(invoicePaymentsTable).where(eq(invoicePaymentsTable.id, paymentId));
+    await tx.delete(invoicePaymentsTable).where(and(...conditions));
     if (
       (row.kind === InvoicePaymentKind.Fee || row.kind === InvoicePaymentKind.Discount) &&
       row.transactionId

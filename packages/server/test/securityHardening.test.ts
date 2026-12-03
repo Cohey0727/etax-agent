@@ -1,0 +1,137 @@
+/**
+ * securityHardening.test.ts — セキュリティ・プライバシー・マルチテナント分離の単体・HTTP 検証（DB不要）。
+ */
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+  assertValidStorageKey,
+  createStorageClient,
+  StorageError,
+} from "../src/gateways/storageGateway";
+import { matchesMagicBytes } from "../src/lib/uploadTypes";
+import { dispatchMcpTool } from "../src/services/mcp/mcpTools";
+
+const savedDatabaseUrl = process.env.DATABASE_URL;
+process.env.ETAX_ENCRYPTION_KEY = Buffer.alloc(32, 7).toString("base64");
+process.env.ETAX_DATA_DIR = mkdtempSync(join(tmpdir(), "etax-sec-test-"));
+delete process.env.ETAX_AUTH_MODE;
+
+const PNG_BYTES = new Uint8Array([
+  0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d,
+]);
+const PDF_BYTES = new Uint8Array(Buffer.from("%PDF-1.4\n%%EOF\n"));
+
+type AppFetch = (req: Request) => Promise<Response>;
+let appFetch: AppFetch;
+
+beforeAll(async () => {
+  delete process.env.DATABASE_URL;
+  const mod = await import("../src/index");
+  appFetch = mod.default.fetch as AppFetch;
+});
+
+afterAll(() => {
+  if (savedDatabaseUrl === undefined) delete process.env.DATABASE_URL;
+  else process.env.DATABASE_URL = savedDatabaseUrl;
+});
+
+describe("ストレージ署名・上書き禁止・キー検証・マジックバイト", () => {
+  test("署名なしの PUT /api/files/content/* を拒否する", async () => {
+    const fileId = crypto.randomUUID();
+    const res = await appFetch(
+      new Request(`http://localhost/api/files/content/receipts/${fileId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "image/png" },
+        body: PNG_BYTES,
+      }),
+    );
+    expect(res.status).toBe(403);
+  });
+
+  test("署名付き URL での初回アップロードは成功し、2回目（上書き）は 409 で拒否する", async () => {
+    const presign = await appFetch(
+      new Request("http://localhost/api/files/presign-upload", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contentType: "image/png" }),
+      }),
+    );
+    expect(presign.status).toBe(200);
+    const { uploadUrl } = (await presign.json()) as { uploadUrl: string };
+
+    const first = await appFetch(
+      new Request(`http://localhost${uploadUrl}`, {
+        method: "PUT",
+        headers: { "Content-Type": "image/png" },
+        body: PNG_BYTES,
+      }),
+    );
+    expect(first.status).toBe(200);
+
+    const overwrite = await appFetch(
+      new Request(`http://localhost${uploadUrl}`, {
+        method: "PUT",
+        headers: { "Content-Type": "image/png" },
+        body: PNG_BYTES,
+      }),
+    );
+    expect(overwrite.status).toBe(409);
+  });
+
+  test("Content-Type を偽装した HTML / テキスト実体のアップロードをマジックバイト検証で拒否する", async () => {
+    const presign = await appFetch(
+      new Request("http://localhost/api/files/presign-upload", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contentType: "image/png" }),
+      }),
+    );
+    const { uploadUrl } = (await presign.json()) as { uploadUrl: string };
+    const spoofed = await appFetch(
+      new Request(`http://localhost${uploadUrl}`, {
+        method: "PUT",
+        headers: { "Content-Type": "image/png" },
+        body: "<script>alert(1)</script>",
+      }),
+    );
+    expect(spoofed.status).toBe(400);
+
+    const mcpSpoofed = await dispatchMcpTool("upload_receipt", {
+      content_base64: Buffer.from("<script>alert(1)</script>").toString("base64"),
+      content_type: "image/png",
+    });
+    expect(mcpSpoofed.isError).toBe(true);
+  });
+
+  test("matchesMagicBytes は JPEG/PNG/GIF/WebP/PDF の正当なヘッダのみ許可する", () => {
+    expect(matchesMagicBytes(PNG_BYTES, "image/png")).toBe(true);
+    expect(matchesMagicBytes(PDF_BYTES, "application/pdf")).toBe(true);
+    expect(matchesMagicBytes(new Uint8Array([0xff, 0xd8, 0xff, 0xe0]), "image/jpeg")).toBe(true);
+    expect(matchesMagicBytes(new Uint8Array(Buffer.from("GIF89a")), "image/gif")).toBe(true);
+    expect(matchesMagicBytes(new Uint8Array(Buffer.from("RIFF1234WEBP")), "image/webp")).toBe(true);
+    expect(matchesMagicBytes(new Uint8Array(Buffer.from("<html>")), "image/png")).toBe(false);
+    expect(matchesMagicBytes(PNG_BYTES, "application/pdf")).toBe(false);
+  });
+
+  test("assertValidStorageKey と S3 ドライバがパストラバーサルを拒否する", async () => {
+    expect(() => assertValidStorageKey("receipts/../fixed-assets/abc")).toThrow(StorageError);
+    expect(() => assertValidStorageKey("/etc/passwd")).toThrow(StorageError);
+    expect(() => assertValidStorageKey("receipts//abc")).toThrow(StorageError);
+    const s3 = createStorageClient({
+      driver: "s3",
+      filesDir: "",
+      configured: true,
+      s3: {
+        endpoint: "http://127.0.0.1:3900",
+        internalEndpoint: "http://127.0.0.1:3900",
+        region: "garage",
+        bucket: "test",
+        accessKeyId: "k",
+        secretAccessKey: "s",
+      },
+    });
+    await expect(s3.download("receipts/../secret")).rejects.toBeInstanceOf(StorageError);
+  });
+});

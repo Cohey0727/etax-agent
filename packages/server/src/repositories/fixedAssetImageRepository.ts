@@ -28,10 +28,13 @@ export async function listFixedAssetImageRows(
   db: Db,
   assetId: number,
 ): Promise<FixedAssetImageRow[]> {
+  const owner = currentUserId();
+  const conditions = [eq(fixedAssetImagesTable.assetId, assetId)];
+  if (owner !== undefined) conditions.push(eq(fixedAssetImagesTable.ownerUserId, owner));
   return db
     .select()
     .from(fixedAssetImagesTable)
-    .where(eq(fixedAssetImagesTable.assetId, assetId))
+    .where(and(...conditions))
     .orderBy(asc(fixedAssetImagesTable.id));
 }
 
@@ -66,14 +69,15 @@ export async function deleteFixedAssetImageRow(
   assetId: number,
   fileId: string,
 ): Promise<FixedAssetImageRow | null> {
+  const owner = currentUserId();
+  const conditions = [
+    eq(fixedAssetImagesTable.assetId, assetId),
+    eq(fixedAssetImagesTable.fileId, fileId),
+  ];
+  if (owner !== undefined) conditions.push(eq(fixedAssetImagesTable.ownerUserId, owner));
   const deleted = await db
     .delete(fixedAssetImagesTable)
-    .where(
-      and(
-        eq(fixedAssetImagesTable.assetId, assetId),
-        eq(fixedAssetImagesTable.fileId, fileId),
-      ),
-    )
+    .where(and(...conditions))
     .returning();
   return deleted[0] ?? null;
 }

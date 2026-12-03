@@ -6,7 +6,7 @@
  * 受付番号が記録されると申告ステータスの「提出済み」と連動する。
  */
 import { z } from "@hono/zod-openapi";
-import { YearSchema } from "./common";
+import { FileIdSchema, YearSchema } from "./common";
 
 /** 税目。income = 所得税、consumption = 消費税。 */
 export const FilingSubmissionKindSchema = z
@@ -84,7 +84,7 @@ export type SaveFilingSubmissionRequest = z.infer<typeof SaveFilingSubmissionReq
 export const AttachFilingReceiptRequestSchema = z
   .object({
     /** アップロード時に発行されたファイルID。 */
-    file_id: z.string().min(1),
+    file_id: FileIdSchema,
   })
   .openapi("AttachFilingReceiptRequest");
 

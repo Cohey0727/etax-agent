@@ -41,3 +41,9 @@ export const IdSchema = z.coerce.number().int().positive().max(maxInt4).openapi(
 
 /** パスで受ける対象年（西暦）。申告ステータス・提出の記録・納税者情報などの年度別の保存に使う。 */
 export const YearSchema = z.coerce.number().int().min(1900).max(2200).openapi("Year");
+
+/** ストレージのファイルID（UUID 形式に限定し、キーインジェクション・パストラバーサルを防ぐ）。 */
+export const FileIdSchema = z
+  .string()
+  .regex(/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/)
+  .openapi("FileId");

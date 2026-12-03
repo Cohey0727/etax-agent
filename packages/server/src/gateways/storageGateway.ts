@@ -12,6 +12,7 @@
  * MIMEタイプは local では本体ファイルの隣に <key>.meta（テキスト）として
  * 保存し、s3 ではオブジェクトの ContentType として保存する。
  */
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join, resolve, sep } from "node:path";
 import {
@@ -23,6 +24,7 @@ import {
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { S3StorageConfig, StorageConfig } from "../lib/config";
+import { currentUserId } from "../lib/tenantContext";
 
 /** ストレージ操作の失敗を表す例外。 */
 export class StorageError extends Error {}
@@ -78,11 +80,71 @@ export function filingReceiptObjectKey(fileId: string): string {
   return `filing-receipts/${fileId}`;
 }
 
-/** キーが保存先フォルダの外を指していないか検証し、実パスを返す。 */
-function resolveKeyPath(filesDir: string, key: string): string {
-  if (!/^[A-Za-z0-9][A-Za-z0-9/_-]*$/.test(key) || key.includes("..")) {
+let fallbackUploadSecret: Buffer | null = null;
+
+/** ローカル直アップロード URL の署名鍵（用途分離のため専用ドメインで導出）。 */
+function localUploadSigningKey(): Buffer {
+  const fromEnv = process.env.ETAX_AUTH_SECRET || process.env.ETAX_ENCRYPTION_KEY;
+  if (fromEnv) {
+    return createHash("sha256").update("etax-agent:local-upload-v1:").update(fromEnv).digest();
+  }
+  if (!fallbackUploadSecret) fallbackUploadSecret = randomBytes(32);
+  return fallbackUploadSecret;
+}
+
+function localUploadSignature(key: string, owner: string, exp: string): string {
+  return createHmac("sha256", localUploadSigningKey())
+    .update(`${key}\n${owner}\n${exp}`)
+    .digest("base64url");
+}
+
+/**
+ * ストレージキーの形式を検証する（local / s3 共通）。
+ * パストラバーサル（..）、先頭・末尾スラッシュ、空セグメントを拒否する。
+ */
+export function assertValidStorageKey(key: string): void {
+  if (
+    !/^[A-Za-z0-9][A-Za-z0-9/_-]*$/.test(key) ||
+    key.includes("..") ||
+    key.includes("//") ||
+    key.endsWith("/")
+  ) {
     throw new StorageError(`不正なファイルキーです: ${key}`);
   }
+}
+
+/** ローカル直アップロード URL に署名（期限・所有者）を検証する。 */
+export function verifyLocalUploadSignature(
+  key: string,
+  query: { exp?: string; owner?: string; sig?: string },
+  currentOwnerId: number | undefined,
+  now: number = Date.now(),
+): { ok: true } | { ok: false; message: string } {
+  const { exp, owner, sig } = query;
+  if (!exp || !owner || !sig) {
+    return { ok: false, message: "アップロード署名が必要です" };
+  }
+  const expMs = Number(exp);
+  if (!Number.isFinite(expMs) || expMs < now) {
+    return { ok: false, message: "アップロードURLの有効期限が切れています" };
+  }
+  const expectedOwner = currentOwnerId !== undefined ? String(currentOwnerId) : "0";
+  if (owner !== expectedOwner) {
+    return { ok: false, message: "このアップロードURLは使用できません" };
+  }
+  const expectedSig = localUploadSignature(key, owner, exp);
+  if (
+    sig.length !== expectedSig.length ||
+    !timingSafeEqual(Buffer.from(sig), Buffer.from(expectedSig))
+  ) {
+    return { ok: false, message: "アップロード署名が不正です" };
+  }
+  return { ok: true };
+}
+
+/** キーが保存先フォルダの外を指していないか検証し、実パスを返す。 */
+function resolveKeyPath(filesDir: string, key: string): string {
+  assertValidStorageKey(key);
   const root = resolve(filesDir);
   const path = resolve(join(root, key));
   if (path !== root && !path.startsWith(root + sep)) {
@@ -93,9 +155,13 @@ function resolveKeyPath(filesDir: string, key: string): string {
 
 function createLocalStorageClient(filesDir: string): StorageClient {
   return {
-    async presignUpload(key) {
+    async presignUpload(key, _contentType, expiresInSeconds) {
       resolveKeyPath(filesDir, key);
-      return `/api/files/content/${key}`;
+      const owner = currentUserId() !== undefined ? String(currentUserId()) : "0";
+      const exp = String(Date.now() + expiresInSeconds * 1000);
+      const sig = localUploadSignature(key, owner, exp);
+      const params = new URLSearchParams({ exp, owner, sig });
+      return `/api/files/content/${key}?${params.toString()}`;
     },
     async presignDownload() {
       return null;
@@ -178,6 +244,7 @@ function createS3StorageClient(config: S3StorageConfig): StorageClient {
   const bucket = config.bucket;
   return {
     async presignUpload(key, contentType, expiresInSeconds) {
+      assertValidStorageKey(key);
       try {
         return await getSignedUrl(
           publicClient,
@@ -191,10 +258,16 @@ function createS3StorageClient(config: S3StorageConfig): StorageClient {
       }
     },
     async presignDownload(key, expiresInSeconds) {
+      assertValidStorageKey(key);
       try {
         return await getSignedUrl(
           publicClient,
-          new GetObjectCommand({ Bucket: bucket, Key: key }),
+          new GetObjectCommand({
+            Bucket: bucket,
+            Key: key,
+            ResponseContentDisposition: "inline",
+            ResponseCacheControl: "private, no-store",
+          }),
           { expiresIn: expiresInSeconds },
         );
       } catch (e) {
@@ -204,6 +277,7 @@ function createS3StorageClient(config: S3StorageConfig): StorageClient {
       }
     },
     async save(key, data, contentType) {
+      assertValidStorageKey(key);
       try {
         await internalClient.send(
           new PutObjectCommand({
@@ -220,6 +294,7 @@ function createS3StorageClient(config: S3StorageConfig): StorageClient {
       }
     },
     async download(key) {
+      assertValidStorageKey(key);
       try {
         const object = await internalClient.send(
           new GetObjectCommand({ Bucket: bucket, Key: key }),
@@ -243,6 +318,7 @@ function createS3StorageClient(config: S3StorageConfig): StorageClient {
       }
     },
     async head(key) {
+      assertValidStorageKey(key);
       try {
         const object = await internalClient.send(
           new HeadObjectCommand({ Bucket: bucket, Key: key }),
@@ -261,6 +337,7 @@ function createS3StorageClient(config: S3StorageConfig): StorageClient {
       }
     },
     async deleteObject(key) {
+      assertValidStorageKey(key);
       try {
         await internalClient.send(new DeleteObjectCommand({ Bucket: bucket, Key: key }));
       } catch (e) {

@@ -249,14 +249,19 @@ export async function insertTransactionRow(
 export async function updateTransactionRowWith(
   executor: DbOrTx,
   id: number,
-  patch: Partial<TransactionRow>,
+  patch: Omit<Partial<TransactionRow>, "id" | "ownerUserId">,
 ): Promise<TransactionRow | undefined> {
   const before = await getActiveTransactionRow(executor, id);
   if (!before) return undefined;
   const [row] = await executor
     .update(transactionsTable)
     .set({ ...patch, updatedAt: new Date() })
-    .where(eq(transactionsTable.id, id))
+    .where(
+      and(
+        eq(transactionsTable.id, id),
+        eq(transactionsTable.ownerUserId, before.ownerUserId),
+      ),
+    )
     .returning();
   if (row) {
     await recordTransactionHistory(
@@ -274,7 +279,7 @@ export async function updateTransactionRowWith(
 export async function updateTransactionRow(
   db: Db,
   id: number,
-  patch: Partial<TransactionRow>,
+  patch: Omit<Partial<TransactionRow>, "id" | "ownerUserId">,
 ): Promise<TransactionRow | undefined> {
   return db.transaction((tx) => updateTransactionRowWith(tx, id, patch));
 }
@@ -290,7 +295,12 @@ export async function deleteTransactionRowWith(
   const [row] = await executor
     .update(transactionsTable)
     .set({ deletedAt: now, updatedAt: now })
-    .where(eq(transactionsTable.id, id))
+    .where(
+      and(
+        eq(transactionsTable.id, id),
+        eq(transactionsTable.ownerUserId, before.ownerUserId),
+      ),
+    )
     .returning();
   if (row) {
     await recordTransactionHistory(
