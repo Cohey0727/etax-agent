@@ -51,6 +51,7 @@ import {
   TrialBalanceResponse,
   CashFlowReport,
   FetchCashFlowRequest,
+  CsvMapping,
   ImportCsvResponse,
   LedgerTransaction,
   LedgerTransactionInput,
@@ -184,16 +185,46 @@ async function downloadFile(path: string, filename: string): Promise<void> {
   setTimeout(() => URL.revokeObjectURL(url), DOWNLOAD_URL_LIFETIME_MS);
 }
 
-/** CSVファイルを生バイトのまま送る（Shift_JISのデコードはサーバー側）。 */
-export async function importCsvFile(file: File): Promise<ImportCsvResponse> {
-  return requestJson<ImportCsvResponse>("/api/import/csv", {
-    method: "POST",
-    headers: {
-      "Content-Type": "text/csv",
-      "X-Filename": encodeURIComponent(file.name),
-    },
-    body: await file.arrayBuffer(),
-  });
+/** CSV取込の結果。列マッピングの指定が必要な場合は、その指定に必要な情報が返る。 */
+export type ImportCsvOutcome =
+  | { status: "imported"; result: ImportCsvResponse }
+  | { status: "mappingRequired"; headers: string[]; sampleRows: string[][] };
+
+/**
+ * CSVファイルを取り込む。バイト列を Base64 で送るため Shift_JIS でも
+ * そのまま扱える（デコードはサーバー側）。mapping を渡すと、その列
+ * マッピングで取り込む（画面での手動指定）。マッピングが無くサーバー側の
+ * 自動判定も使えない場合は、422 で headers が返り mappingRequired になる。
+ */
+export async function importCsvFile(
+  file: File,
+  mapping?: CsvMapping,
+): Promise<ImportCsvOutcome> {
+  const resp = await apiFetch(
+    "/api/import/csv",
+    jsonBody("POST", {
+      filename: file.name,
+      contentBase64: await fileToBase64(file),
+      ...(mapping ? { mapping } : {}),
+    }),
+  );
+  if (resp.status === 422) {
+    const data = (await resp.json().catch(() => ({}))) as {
+      error?: string;
+      headers?: unknown;
+      sampleRows?: unknown;
+    };
+    if (Array.isArray(data.headers)) {
+      return {
+        status: "mappingRequired",
+        headers: data.headers as string[],
+        sampleRows: Array.isArray(data.sampleRows) ? (data.sampleRows as string[][]) : [],
+      };
+    }
+    throw new ApiError(422, data.error ?? "HTTP 422");
+  }
+  const result = await parseJson<ImportCsvResponse>(resp);
+  return { status: "imported", result };
 }
 
 export async function agentChat(

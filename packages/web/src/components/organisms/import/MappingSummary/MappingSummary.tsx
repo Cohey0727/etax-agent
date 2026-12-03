@@ -32,6 +32,7 @@ const amountSignDescriptions = {
 const mappingSourceLabels = {
   ai: "AIが判定",
   heuristic: "キーワードで自動判定",
+  manual: "手動で指定",
 } as const satisfies Record<MappingSource, string>;
 
 export const MappingSummary = ({ result, onUseTransactions }: MappingSummaryProps) => {
@@ -39,7 +40,7 @@ export const MappingSummary = ({ result, onUseTransactions }: MappingSummaryProp
     <Card>
       <Col gap="sm">
         <Row gap="sm" align="center">
-          <Text variant="sectionTitle">検出された列マッピング</Text>
+          <Text variant="sectionTitle">列マッピング</Text>
           <Badge>{mappingSourceLabels[result.mappingSource]}</Badge>
         </Row>
         <Table>
