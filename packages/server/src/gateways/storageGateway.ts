@@ -11,6 +11,10 @@
  *
  * MIMEタイプは local では本体ファイルの隣に <key>.meta（テキスト）として
  * 保存し、s3 ではオブジェクトの ContentType として保存する。
+ *
+ * 画像の保存はドライバ共通で lib/imageCompression の圧縮を通す
+ * （createStorageClient が save を包む）。どちらのドライバでも、
+ * サーバーが受け取った画像は保存前に一律に圧縮される。
  */
 import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join, resolve, sep } from "node:path";
@@ -23,6 +27,7 @@ import {
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { S3StorageConfig, StorageConfig } from "../lib/config";
+import { compressImageForStorage } from "../lib/imageCompression";
 
 /** ストレージ操作の失敗を表す例外。 */
 export class StorageError extends Error {}
@@ -53,8 +58,12 @@ export interface StorageClient {
    * 持たないため null（呼び出し側は自前の配信エンドポイントへ誘導する）。
    */
   presignDownload(key: string, expiresInSeconds: number): Promise<string | null>;
-  /** アップロード実体を保存する。 */
-  save(key: string, data: Uint8Array, contentType: string): Promise<void>;
+  /**
+   * アップロード実体を保存し、実際に保存した実体の Content-Type を返す。
+   * 画像は保存前に圧縮され、形式が変わることがある（例: PNG → JPEG）
+   * ため、呼び出し側はメタ情報の記録にこの返り値を使う。
+   */
+  save(key: string, data: Uint8Array, contentType: string): Promise<string>;
   /** ファイルを取得して Base64 で返す。 */
   download(key: string): Promise<DownloadedObject>;
   /** オブジェクトの実在とメタ情報を返す。無ければ null。 */
@@ -102,15 +111,17 @@ function createLocalStorageClient(filesDir: string): StorageClient {
     },
     async save(key, data, contentType) {
       const path = resolveKeyPath(filesDir, key);
+      const storedContentType = contentType || "application/octet-stream";
       try {
         await mkdir(dirname(path), { recursive: true });
         await writeFile(path, data);
-        await writeFile(`${path}.meta`, contentType || "application/octet-stream", "utf8");
+        await writeFile(`${path}.meta`, storedContentType, "utf8");
       } catch (e) {
         throw new StorageError(
           `ファイルの保存に失敗しました: ${e instanceof Error ? e.message : String(e)}`,
         );
       }
+      return storedContentType;
     },
     async download(key) {
       const path = resolveKeyPath(filesDir, key);
@@ -204,13 +215,14 @@ function createS3StorageClient(config: S3StorageConfig): StorageClient {
       }
     },
     async save(key, data, contentType) {
+      const storedContentType = contentType || "application/octet-stream";
       try {
         await internalClient.send(
           new PutObjectCommand({
             Bucket: bucket,
             Key: key,
             Body: data,
-            ContentType: contentType || "application/octet-stream",
+            ContentType: storedContentType,
           }),
         );
       } catch (e) {
@@ -218,6 +230,7 @@ function createS3StorageClient(config: S3StorageConfig): StorageClient {
           `ファイルの保存に失敗しました: ${e instanceof Error ? e.message : String(e)}`,
         );
       }
+      return storedContentType;
     },
     async download(key) {
       try {
@@ -273,13 +286,25 @@ function createS3StorageClient(config: S3StorageConfig): StorageClient {
 }
 
 export function createStorageClient(config: StorageConfig): StorageClient {
+  let client: StorageClient;
   if (config.driver === "s3") {
     if (!config.s3) {
       throw new StorageError(
         "S3ストレージの設定が不足しています（ETAX_STORAGE_S3_* を確認してください）",
       );
     }
-    return createS3StorageClient(config.s3);
+    client = createS3StorageClient(config.s3);
+  } else {
+    client = createLocalStorageClient(config.filesDir);
   }
-  return createLocalStorageClient(config.filesDir);
+  // 保存はドライバ共通で画像圧縮を通す。アップロードの経路
+  // （Web の受け口・API・MCP）によらず、サーバーが受け取った画像は
+  // ここで一律に圧縮されてからドライバへ渡る。
+  return {
+    ...client,
+    async save(key, data, contentType) {
+      const compressed = await compressImageForStorage(data, contentType);
+      return client.save(key, compressed.data, compressed.contentType);
+    },
+  };
 }

@@ -553,8 +553,9 @@ export const mcpLedgerTools: McpToolModule = {
       const bytes = Buffer.from(contentBase64, "base64");
       const fileId = crypto.randomUUID();
       const storage = createStorageClient(loadStorageConfig());
-      await storage.save(receiptObjectKey(fileId), bytes, mimeType);
-      return textResult({ file_id: fileId, mime_type: mimeType });
+      // 保存時の圧縮で形式が変わることがあるため、実際に保存された形式を返す。
+      const storedContentType = await storage.save(receiptObjectKey(fileId), bytes, mimeType);
+      return textResult({ file_id: fileId, mime_type: storedContentType });
     },
     register_receipt: async (args) => {
       const db = requireDb();

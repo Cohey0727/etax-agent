@@ -226,9 +226,15 @@ export const mcpSubmissionTools: McpToolModule = {
       }
       const fileId = crypto.randomUUID();
       const storage = createStorageClient(loadStorageConfig());
-      await storage.save(filingReceiptObjectKey(fileId), bytes, mimeType);
+      const storedContentType = await storage.save(filingReceiptObjectKey(fileId), bytes, mimeType);
       try {
-        const submission = await attachFilingReceiptRecord(db, year, kind, fileId, mimeType);
+        const submission = await attachFilingReceiptRecord(
+          db,
+          year,
+          kind,
+          fileId,
+          storedContentType,
+        );
         return textResult({ submission });
       } catch (e) {
         // 登録できなかった実体は孤児として残さない。
