@@ -240,7 +240,7 @@ const TOOL_ONLY_ARGS: Record<string, string[]> = {
     "business_ratio_basis",
     "counterparty",
   ],
-  importCsv: ["content", "content_base64", "filename", "source_name"],
+  importCsv: ["content", "content_base64", "filename", "source_name", "mapping"],
   linkReceipt: ["transaction_id"],
   presignUploadFile: ["content_base64"],
   replaceYearTransactions: ["year", "transactions"],

@@ -11,7 +11,7 @@ export const AmountSignSchema = z.enum(["as-is", "inverted", "split"]);
 
 export type AmountSign = z.infer<typeof AmountSignSchema>;
 
-export const MappingSourceSchema = z.enum(["ai", "heuristic"]);
+export const MappingSourceSchema = z.enum(["ai", "heuristic", "manual"]);
 
 export type MappingSource = z.infer<typeof MappingSourceSchema>;
 
@@ -94,3 +94,21 @@ export const ImportCsvMappingErrorSchema = z
   .openapi("ImportCsvMappingError");
 
 export type ImportCsvMappingError = z.infer<typeof ImportCsvMappingErrorSchema>;
+
+/**
+ * マッピングの明示指定が必要なとき（422）に返すエラー形状。
+ * サーバー側の自動判定が使えない使い方では、利用者が画面で列の対応付けを
+ * 指定するか、MCP で自分の AI が判定したマッピングを指定して再送する。
+ * その指定に必要なヘッダーと先頭行のサンプルを一緒に返す。
+ */
+export const ImportCsvMappingRequiredErrorSchema = z
+  .object({
+    error: z.string(),
+    headers: z.array(z.string()),
+    sampleRows: z.array(z.array(z.string())),
+  })
+  .openapi("ImportCsvMappingRequiredError");
+
+export type ImportCsvMappingRequiredError = z.infer<
+  typeof ImportCsvMappingRequiredErrorSchema
+>;

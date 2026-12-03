@@ -1,13 +1,18 @@
 /**
- * csvMapping.ts — 銀行・カード明細CSVの「列マッピング」の自動判定（services/csvImport）。
+ * csvMapping.ts — 銀行・カード明細CSVの「列マッピング」の決定（services/csvImport）。
  *
- * ユーザー要件: 列マッピングはユーザーが手でやるのではなくシステムが自動で行う。
- *   1. AGENT_API_KEY があれば、ヘッダー＋先頭行を LLM に渡してマッピングJSONを得る（AIマッピング）。
- *   2. AIが使えない/失敗した場合は、キーワードのヒューリスティクスで自動判定する。
- * どちらでもユーザー操作は不要で、結果には mappingSource（"ai" | "heuristic"）が付く。
+ * マッピングの決め方は3通りあり、どれを使うかは呼び出し側
+ * （importCsvText）が利用可否（lib/accessProfile）を見て決める:
+ *   1. 明示指定（mappingSource: "manual"）: 利用者が画面で指定したもの、
+ *      または MCP で利用者側の AI が判定して指定したもの。ここでは
+ *      実在チェックと日付書式の補完だけを行う。
+ *   2. AIマッピング（"ai"）: ヘッダー＋先頭行を LLM に渡して対応付け
+ *      させる。サーバー側の自動判定が使える使い方でのみ行う。
+ *   3. ヒューリスティクス（"heuristic"）: キーワード一致による自動判定。
+ *      AI が使えない/失敗した場合の自動判定の受け皿。
  */
 import { createLlmClient } from "../../gateways/llmGateway";
-import { loadAgentConfig } from "../../lib/config";
+import { AgentConfig } from "../../lib/config";
 import { AmountSign, CsvMapping, MappingSource } from "../../schemas/importCsv";
 import { detectDateFormat, parseDateCell } from "./csvCellParsing";
 
@@ -112,17 +117,7 @@ export function heuristicMapping(headers: string[], dataRows: string[][]): CsvMa
   const counterpartyColumn = take(counterpartyKeywords);
 
   // 日付書式は実データから検出する
-  let dateFormat = "不明";
-  if (dateColumn) {
-    const j = headers.indexOf(dateColumn);
-    for (const r of dataRows.slice(0, 10)) {
-      const v = r[j] ?? "";
-      if (parseDateCell(v) !== null) {
-        dateFormat = detectDateFormat(v);
-        break;
-      }
-    }
-  }
+  const dateFormat = dateColumn ? detectDateFormatForColumn(headers, dataRows, dateColumn) : "不明";
 
   return {
     dateColumn,
@@ -217,8 +212,11 @@ function validateAiMapping(raw: unknown, headers: string[]): CsvMapping | null {
 }
 
 /** AIマッピングを試みる。APIキー必須。失敗時は例外（呼び出し側でフォールバック）。 */
-export async function aiMapping(headers: string[], dataRows: string[][]): Promise<CsvMapping> {
-  const cfg = loadAgentConfig();
+export async function aiMapping(
+  headers: string[],
+  dataRows: string[][],
+  cfg: AgentConfig,
+): Promise<CsvMapping> {
   cfg.requireKey();
   const client = createLlmClient(cfg);
   const sample = dataRows.slice(0, 10);
@@ -251,21 +249,92 @@ export async function aiMapping(headers: string[], dataRows: string[][]): Promis
 }
 
 /**
- * マッピングを決定する: キーがあれば AI → 失敗すればヒューリスティクス。
- * どちらでも自動（ユーザー操作なし）。戻り値に決定方法を含む。
+ * サーバー側の自動判定でマッピングを決定する: キーがあれば AI →
+ * 失敗すればヒューリスティクス。戻り値に決定方法を含む。
+ * 自動判定が使える使い方かどうかは呼び出し側が判定する。
  */
 export async function resolveMapping(
   headers: string[],
   dataRows: string[][],
+  cfg: AgentConfig | null,
 ): Promise<{ mapping: CsvMapping; source: MappingSource }> {
-  const cfg = loadAgentConfig();
-  if (cfg.apiKey) {
+  if (cfg?.apiKey) {
     try {
-      const mapping = await aiMapping(headers, dataRows);
+      const mapping = await aiMapping(headers, dataRows, cfg);
       return { mapping, source: "ai" };
     } catch {
-      // AIに失敗したらヒューリスティクスで自動判定する（ユーザーに手作業はさせない）
+      // AIに失敗したらヒューリスティクスで自動判定する
     }
   }
   return { mapping: heuristicMapping(headers, dataRows), source: "heuristic" };
+}
+
+// ---------------------------------------------------------------------------
+// 明示指定マッピングの検証（画面の手動指定・MCP での指定）
+// ---------------------------------------------------------------------------
+
+/** 日付列の実データから日付書式を検出する（検出できなければ "不明"）。 */
+function detectDateFormatForColumn(
+  headers: string[],
+  dataRows: string[][],
+  dateColumn: string,
+): string {
+  const j = headers.indexOf(dateColumn);
+  if (j < 0) return "不明";
+  for (const r of dataRows.slice(0, 10)) {
+    const v = r[j] ?? "";
+    if (parseDateCell(v) !== null) return detectDateFormat(v);
+  }
+  return "不明";
+}
+
+/**
+ * 明示指定されたマッピングを検証し、正規化して返す。
+ * 列名はヘッダーに実在するものだけを認め、日付列と金額列（符号つき1列
+ * または出金/入金のいずれか）を必須とする。日付書式が未指定（空または
+ * "不明"）なら実データから検出して補う。不正な指定は例外にする
+ * （黙って別の列に読み替えない）。
+ */
+export function validateManualMapping(
+  mapping: CsvMapping,
+  headers: string[],
+  dataRows: string[][],
+): CsvMapping {
+  const headerSet = new Set(headers);
+  const col = (label: string, value: string | null): string | null => {
+    if (value === null || value === "") return null;
+    if (!headerSet.has(value)) {
+      throw new Error(`マッピングの${label}列「${value}」がCSVのヘッダーにありません`);
+    }
+    return value;
+  };
+  const dateColumn = col("日付", mapping.dateColumn);
+  if (!dateColumn) throw new Error("マッピングに日付列の指定が必要です");
+  const amountColumn = col("金額", mapping.amountColumn);
+  const debitColumn = col("出金", mapping.debitColumn);
+  const creditColumn = col("入金", mapping.creditColumn);
+  if (!amountColumn && !debitColumn && !creditColumn) {
+    throw new Error("マッピングに金額列（符号つき1列、または出金/入金列）の指定が必要です");
+  }
+  const amountSign: AmountSign =
+    debitColumn || creditColumn ? "split" : mapping.amountSign === "inverted" ? "inverted" : "as-is";
+  const dateFormat =
+    mapping.dateFormat && mapping.dateFormat !== "不明"
+      ? mapping.dateFormat
+      : detectDateFormatForColumn(headers, dataRows, dateColumn);
+  return {
+    dateColumn,
+    descriptionColumn: col("摘要", mapping.descriptionColumn),
+    amountColumn,
+    debitColumn,
+    creditColumn,
+    balanceColumn: col("残高", mapping.balanceColumn),
+    accountColumn: col("口座", mapping.accountColumn),
+    categoryColumn: col("勘定科目", mapping.categoryColumn),
+    incomeTypeColumn: col("収入区分", mapping.incomeTypeColumn),
+    taxCategoryColumn: col("税区分", mapping.taxCategoryColumn),
+    counterpartyColumn: col("取引先", mapping.counterpartyColumn),
+    dateFormat,
+    amountSign,
+  };
 }
