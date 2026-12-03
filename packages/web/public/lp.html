@@ -90,6 +90,18 @@
             center 30% / cover no-repeat,
           var(--navy);
         overflow: hidden;
+        /* ファーストビューはウィンドウの高さいっぱいに広げ、
+           下端に実績ストリップをそろえる */
+        min-height: 100vh;
+        min-height: 100svh;
+        display: flex;
+        flex-direction: column;
+      }
+      .hero > .wrap {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        width: 100%;
       }
       .hero::after {
         content: "";
@@ -224,6 +236,7 @@
         position: relative;
         z-index: 2;
         padding: 108px 0 4px;
+        flex: 1;
       }
       @media (max-width: 900px) {
         .hero-body {
