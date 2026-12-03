@@ -87,4 +87,18 @@ describe("filingIncomeBridgeRows / filingIncomeStatCards", () => {
     expect(rows.reduce((sum, row) => sum + row.amount, 0)).toBe(figures.totalIncome);
     expect(incomeStatCards(figures, true)[3]?.label).toBe("所得合計");
   });
+
+  test("経常所得が赤字で一時所得が無いとき、所得合計は負のまま・偽の一時所得行は出ない", () => {
+    const figures = computeFilingFigures(
+      [tx("2025-04-01", 100_000, "売上高", "business"), tx("2025-04-02", -1_100_000, "外注費", "business")],
+      2025,
+      { ...base, filingType: "white" },
+    );
+    expect(figures.totalIncome).toBe(-1_000_000);
+    expect(figures.tempIncomeAddition).toBe(0);
+    expect(figures.taxResult.totalIncome).toBe(0);
+    const rows = incomeBridgeRows(figures, true);
+    expect(rows.some((row) => row.label.includes("一時所得"))).toBe(false);
+    expect(rows.reduce((sum, row) => sum + row.amount, 0)).toBe(-1_000_000);
+  });
 });

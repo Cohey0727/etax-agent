@@ -285,7 +285,9 @@ const salesExcl8 = categories.reduce((s, c) => s + c.excl8, 0);
 const salesExcl = salesExcl10 + salesExcl8;
 for (const c of categories) c.sharePercent = percent1(c.exclTotal, salesExcl);
 const totalSalesExcl =
-salesExcl + Math.trunc(input.nontaxableSales || 0) + Math.trunc(input.exemptSales || 0);
+salesExcl +
+Math.max(Math.trunc(input.nontaxableSales), 0) +
+Math.max(Math.trunc(input.exemptSales), 0);
 
 const outputTaxes = outputTaxesFromExcl(salesExcl10, salesExcl8);
 const { outputTax10, outputTax8, outputTax } = outputTaxes;
@@ -326,8 +328,10 @@ principleRaw10 = categories.reduce(
 0,
 );
 principleRaw8 = categories.reduce((s, c) => s + floorDeemed(c.tax8, c.deemedRate), 0);
-principleInputTax10 = taxTotal10 > 0? Math.floor((basis10 * principleRaw10) / taxTotal10): 0;
-principleInputTax8 = taxTotal8 > 0? Math.floor((basis8 * principleRaw8) / taxTotal8): 0;
+principleInputTax10 =
+taxTotal10 > 0 ? Number((BigInt(basis10) * BigInt(principleRaw10)) / BigInt(taxTotal10)) : 0;
+principleInputTax8 =
+taxTotal8 > 0 ? Number((BigInt(basis8) * BigInt(principleRaw8)) / BigInt(taxTotal8)) : 0;
 inputTax10 = principleInputTax10;
 inputTax8 = principleInputTax8;
 
@@ -362,8 +366,8 @@ specialOptions.push({
 rule: "special2",
 higher: higher.category,
 lower: lower.category,
-inputTax8: taxTotal8 > 0? Math.floor((basis8 * raw8) / taxTotal8): 0,
-inputTax10: taxTotal10 > 0? Math.floor((basis10 * raw10) / taxTotal10): 0,
+inputTax8: taxTotal8 > 0 ? Number((BigInt(basis8) * BigInt(raw8)) / BigInt(taxTotal8)) : 0,
+inputTax10: taxTotal10 > 0 ? Number((BigInt(basis10) * BigInt(raw10)) / BigInt(taxTotal10)) : 0,
 });
 }
 }

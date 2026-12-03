@@ -5,8 +5,8 @@
 * 決定的（同じ入力→同じ出力）で、テストで検証できる。
 *
 * 税率・控除額などの前提（2026年現在の個人事業主向け一般ルール）:
-* - 消費税の標準税率は 10%（軽減税率 8% は扱わない。本ツールは
-* サービス業・家賃収入を主対象とする）。
+* - 消費税の標準税率は 10%（本モジュールの概算関数は 10% 前提。
+* 軽減税率 8% を含む申告書計算は xtxShohi.ts / xtxShohiKanni.ts が担う）。
 * - 税込経理を前提とする（売上・仕入は税込金額で入力する）。
 * - 住宅の家賃は消費税非課税。本則課税の課税売上から除外する。
 * - 簡易課税: サービス業は第5種事業、みなし仕入率 50%。
@@ -91,6 +91,7 @@ export type ConsumptionMethod = "standard" | "simplified" | "special20";
  * 課税標準額 = 税抜金額（税込 × 100/110）の千円未満切捨て、売上税額 = 課税標準額 × 7.8%。
  */
 export function outputTaxFromTaxInclusive(salesInclTax: number): number {
+assertFiniteAmount(salesInclTax, "salesInclTax");
 const incl = Math.trunc(salesInclTax);
 if (incl <= 0) return 0;
 const taxBase = Math.floor(Math.floor((incl * 100) / 110) / 1000) * 1000;
@@ -110,6 +111,7 @@ return value;
 
 /** 税込の課税仕入から仕入税額（国税分）を求める（税率10%: 税込 × 7.8/110、円未満切捨て）。 */
 export function inputTaxFromTaxInclusive(purchasesInclTax: number): number {
+assertFiniteAmount(purchasesInclTax, "purchasesInclTax");
 const incl = Math.trunc(purchasesInclTax);
 if (incl <= 0) return 0;
 return Math.floor((incl * 78) / 1100);
@@ -136,7 +138,8 @@ export function businessRatioOf(transaction: Transaction): number {
  * 私用分に寄せる）。これにより 事業分＋私用分＝元の金額 が常に成り立つ。
  */
 export function businessPortionAmount(amount: number, businessRatioPercent: number): number {
-  const truncated = Math.trunc(amount || 0);
+  assertFiniteAmount(amount, "amount");
+  const truncated = Math.trunc(amount);
   const ratio = normalizeBusinessRatio(businessRatioPercent);
   if (ratio === 100) return truncated;
   if (ratio === 0 || truncated === 0) return 0;
@@ -269,14 +272,20 @@ businessIncome: number,
 options: BlueDeductionOptions = {},
 agricultureIncome: number = 0,
 ): BlueDeduction {
+assertFiniteAmount(realEstateIncome, "realEstateIncome");
+assertFiniteAmount(businessIncome, "businessIncome");
+assertFiniteAmount(agricultureIncome, "agricultureIncome");
 const filingType = options.filingType ?? "blue65";
-const rePos = Math.max(realEstateIncome, 0);
-const bizPos = Math.max(businessIncome, 0);
-const agrPos = Math.max(agricultureIncome, 0);
+const mainCap = BLUE_MAIN_CAPS[filingType] as number | undefined;
+if (mainCap === undefined) {
+throw new Error(`未知の申告の種類です: ${JSON.stringify(filingType)} (blue65 / blue55 / blue10 / white)`);
+}
+const rePos = Math.max(Math.trunc(realEstateIncome), 0);
+const bizPos = Math.max(Math.trunc(businessIncome), 0);
+const agrPos = Math.max(Math.trunc(agricultureIncome), 0);
 if (filingType === "white") {
 return { realEstate: 0, business: 0, agriculture: 0, total: 0 };
 }
-const mainCap = BLUE_MAIN_CAPS[filingType];
 // 事業を営んでおらず、不動産貸付けが事業的規模でない場合は 10万円が限度。
 // 農業所得は事業所得の一部なので、農業を営んでいれば事業を営んでいる側。
 const operatesBusiness = options.operatesBusiness ?? bizPos + agrPos > 0;
@@ -369,9 +378,14 @@ let detail: Record<string, unknown>;
 let usedInput: number;
 
 if (method === "standard") {
+const taxableExcl = Math.floor((Math.max(Math.trunc(taxableSalesIncl), 0) * 100) / 110);
 const ratio = taxableSalesRatioPercent(taxableSalesIncl, nontaxableSalesIncl);
+const fullDeduction = taxableExcl <= 500_000_000 && ratio >= 95;
 const rawInput = Math.trunc(inputTax);
-usedInput = ratio >= 95 ? rawInput : Math.floor((rawInput * ratio) / 100);
+const ratioBasisPoints = Math.round(ratio * 100);
+usedInput = fullDeduction
+  ? rawInput
+  : Number((BigInt(rawInput) * BigInt(ratioBasisPoints)) / 10000n);
 detail = { formula: "output_tax - input_tax", taxable_sales_ratio_percent: ratio };
 } else if (method === "simplified") {
 const rate = SIMPLIFIED_RATES[businessKind] as number | undefined;

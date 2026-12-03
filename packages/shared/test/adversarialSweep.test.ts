@@ -13,15 +13,30 @@ import {
   EMPTY_MISC_INCOME,
   EMPTY_SALARY_INCOME,
   EMPTY_TAX_CREDIT_INPUTS,
+  amendmentTaxIncreaseOf,
+  blueDeduction,
+  businessPortionAmount,
   computeComprehensiveIncomeTax,
   computeConsumptionReturn,
+  computeIncomeTax,
   computeIncomeTaxFiling,
   computeInvoiceTotals,
   computeSimplifiedConsumptionReturn,
   computeSpecial20ConsumptionReturn,
   consumptionTax,
   deemedRate,
-  type SimplifiedConsumptionInput,
+  depreciationSchedule,
+  exclFromIncl,
+  foreignTaxCredit,
+  housingLoanCredit,
+  incomeTaxSettlementOf,
+  inputTaxFromTaxInclusive,
+  invoiceLineAmount,
+  nationalTaxFromIncl,
+  outputTaxFromTaxInclusive,
+  separateTaxAmount,
+  spouseDeduction,
+  SimplifiedConsumptionInput,
 } from "../src";
 
 const SIMPLIFIED_BASE: SimplifiedConsumptionInput = {
@@ -316,5 +331,176 @@ describe("所得税（computeIncomeTaxFiling / computeComprehensiveIncomeTax）"
     });
     expect(result.taxableIncome).toBe(0);
     expect(result.incomeTaxComprehensive).toBe(0);
+  });
+
+  test("非有限の金額は黙って0やInfinityにせず例外になる", () => {
+    expect(() =>
+      computeIncomeTax({
+        year: 2025,
+        totalIncome: Infinity,
+        deductions: EMPTY_DEDUCTION_INPUTS,
+        taxCredits: EMPTY_TAX_CREDIT_INPUTS,
+      }),
+    ).toThrow(/有限数/);
+    expect(() =>
+      computeIncomeTax({
+        year: 2025,
+        totalIncome: NaN,
+        deductions: EMPTY_DEDUCTION_INPUTS,
+        taxCredits: EMPTY_TAX_CREDIT_INPUTS,
+      }),
+    ).toThrow(/有限数/);
+    expect(() =>
+      computeComprehensiveIncomeTax({
+        year: 2025,
+        ordinaryIncome: Infinity,
+        deductions: EMPTY_DEDUCTION_INPUTS,
+        taxCredits: EMPTY_TAX_CREDIT_INPUTS,
+      }),
+    ).toThrow(/有限数/);
+    const tax = computeIncomeTax({
+      year: 2025,
+      totalIncome: 5_000_000,
+      deductions: EMPTY_DEDUCTION_INPUTS,
+      taxCredits: EMPTY_TAX_CREDIT_INPUTS,
+    });
+    expect(() => incomeTaxSettlementOf(tax, NaN, 0)).toThrow(/有限数/);
+    expect(() => incomeTaxSettlementOf(tax, 0, Infinity)).toThrow(/有限数/);
+    expect(() => amendmentTaxIncreaseOf(NaN, 0)).toThrow(/有限数/);
+  });
+
+  test("未知の配偶者区分・範囲外の住宅ローン控除率・未知の分離課税区分は例外になる", () => {
+    expect(() => spouseDeduction("bogus" as never, 5_000_000)).toThrow(/配偶者区分/);
+    expect(() => housingLoanCredit(10_000_000, 300_000, Infinity)).toThrow(/有限数/);
+    expect(() => housingLoanCredit(10_000_000, 300_000, 1.5)).toThrow(/範囲外/);
+    expect(() => separateTaxAmount(2025, "bogus" as never, 1_000_000)).toThrow(/分離課税区分/);
+    expect(() => separateTaxAmount(2025, "stocks", Infinity)).toThrow(/有限数/);
+  });
+
+  test("外国税額控除は大額所得（中間積が2^53超）でも精度落ちしない", () => {
+    // a = 40_000_001, foreign = 250_000_001 → 積 = 10_000_000_290_000_001 > 2^53
+    const split = foreignTaxCredit(50_000_000, 250_000_001, 250_000_001, 40_000_001);
+    expect(split.incomePart).toBe(40_000_001);
+  });
+});
+
+describe("消費税の本則境界・浮動小数・負値防御", () => {
+  test("taxcalc consumptionTax（本則）は課税売上高5億円超で割合95%以上でも比例配分する", () => {
+    // 課税売上 660,000,000（税抜 600,000,000 > 5億）・非課税 10,000,000 → 割合 98.36%
+    const result = consumptionTax({
+      taxableSalesIncl: 660_000_000,
+      nontaxableSalesIncl: 10_000_000,
+      inputTax: 100_000,
+      method: "standard",
+    });
+    expect(result.detail.taxable_sales_ratio_percent).toBe(98.36);
+    expect(result.inputTax).toBe(98_360);
+  });
+
+  test("taxcalc consumptionTax（本則）の按分は浮動小数誤差で1円ずれない", () => {
+    // 課税売上（税込）319,000 → 税抜 290,000、非課税 99,710,000 → 割合 0.29%
+    // 100,000 × 0.29% = 290（float 演算では 289.9999… → 289 にずれる）
+    const result = consumptionTax({
+      taxableSalesIncl: 319_000,
+      nontaxableSalesIncl: 99_710_000,
+      inputTax: 100_000,
+      method: "standard",
+    });
+    expect(result.detail.taxable_sales_ratio_percent).toBe(0.29);
+    expect(result.inputTax).toBe(290);
+  });
+
+  test("computeConsumptionReturn は負の非課税・免税・中間納付でゼロ除算や割合100%超にならない", () => {
+    const result = computeConsumptionReturn({
+      salesIncl10: 660_000_000,
+      salesIncl8: 0,
+      nontaxableSales: -600_000_000,
+      exemptSales: -100_000,
+      purchasesIncl10: 110_000,
+      purchasesIncl8: 0,
+      interimNational: -50_000,
+      interimLocal: -10_000,
+    });
+    expect(result.ratio).toBe(100);
+    expect(result.payableNational).toBe(result.diffNational);
+    expect(Number.isFinite(result.totalPayable)).toBe(true);
+  });
+
+  test("exclFromIncl / nationalTaxFromIncl は不正な税率・非有限数を例外にする", () => {
+    expect(() => exclFromIncl(110_000, 5)).toThrow(/税率/);
+    expect(() => nationalTaxFromIncl(110_000, 5)).toThrow(/税率/);
+    expect(() => exclFromIncl(Infinity, 10)).toThrow(/有限数/);
+    expect(() => nationalTaxFromIncl(NaN, 10)).toThrow(/有限数/);
+  });
+});
+
+describe("青色申告特別控除・金額ヘルパー・請求書明細・減価償却の敵対的入力", () => {
+  test("blueDeduction は非有限数や未知の申告区分で NaN にならず例外になる", () => {
+    expect(() => blueDeduction(NaN, 1_000_000)).toThrow(/有限数/);
+    expect(() => blueDeduction(1_000_000, Infinity)).toThrow(/有限数/);
+    expect(() => blueDeduction(1_000_000, 1_000_000, { filingType: "bogus" as never })).toThrow(
+      /申告の種類/,
+    );
+  });
+
+  test("businessPortionAmount / outputTaxFromTaxInclusive / inputTaxFromTaxInclusive は非有限数を例外にする", () => {
+    expect(() => businessPortionAmount(Infinity, 50)).toThrow(/有限数/);
+    expect(() => businessPortionAmount(NaN, 50)).toThrow(/有限数/);
+    expect(() => outputTaxFromTaxInclusive(Infinity)).toThrow(/有限数/);
+    expect(() => inputTaxFromTaxInclusive(NaN)).toThrow(/有限数/);
+  });
+
+  test("invoiceLineAmount の非有限数と computeInvoiceTotals の負の税率は例外になる", () => {
+    expect(() =>
+      invoiceLineAmount({
+        itemName: "作業",
+        quantity: NaN,
+        unit: "式",
+        unitPrice: 100,
+        taxRatePercent: 10,
+        isReducedRate: false,
+      }),
+    ).toThrow(/有限数/);
+    expect(() =>
+      computeInvoiceTotals(
+        [
+          {
+            itemName: "作業",
+            quantity: 1,
+            unit: "式",
+            unitPrice: 100,
+            taxRatePercent: -10,
+            isReducedRate: false,
+          },
+        ],
+        "floor",
+      ),
+    ).toThrow(/税率/);
+  });
+
+  test("depreciationSchedule は実在しない日付・未知方式・非整数targetYear/cost・逆転除却日を例外にする", () => {
+    const base = {
+      acquisitionDate: "2024-01-10",
+      cost: 100_000,
+      usefulLifeYears: 5,
+      method: "straight_line" as const,
+      businessRatioPercent: 100,
+    };
+    expect(() => depreciationSchedule({ ...base, acquisitionDate: "2024-02-30" }, 2025)).toThrow(
+      /日付/,
+    );
+    expect(() => depreciationSchedule({ ...base, method: "bogus" as never }, 2025)).toThrow(
+      /償却方法/,
+    );
+    expect(() => depreciationSchedule({ ...base, cost: 10, usefulLifeYears: 100 }, Infinity)).toThrow(
+      /対象年/,
+    );
+    expect(() => depreciationSchedule({ ...base, cost: 100_000.5 }, 2025)).toThrow(/取得価額/);
+    expect(() =>
+      depreciationSchedule(
+        { ...base, acquisitionDate: "2024-06-01", disposalDate: "2024-03-31" },
+        2025,
+      ),
+    ).toThrow(/除却日/);
   });
 });

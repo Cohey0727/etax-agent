@@ -603,6 +603,7 @@ function buildKoa020Face1(data: XtxFilingData): string {
     data.salaryIncome ?? { revenue: 0 },
     data.miscIncome,
     f._detail.business_income + f._detail.real_estate_income + f._detail.agriculture_income,
+    expanded,
   );
 
   // 収入金額等（事業・不動産は決算書の売上（収入）金額と同じ値）

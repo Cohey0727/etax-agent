@@ -30,7 +30,7 @@ import {
   expandedWithholdingTotal,
   resolveTaxCreditInputs,
 } from "./expandedIncome";
-import { CorrectedFigures, FilingType, computeCorrectedFigures } from "./taxcalc";
+import { CorrectedFigures, FilingType, assertFiniteAmount, computeCorrectedFigures } from "./taxcalc";
 import { Transaction } from "./types";
 
 export interface ComprehensiveIncomeTaxInput {
@@ -52,6 +52,7 @@ export interface ComprehensiveIncomeTaxInput {
  * 申告分離課税の所得は拡張所得の内訳から渡す。
  */
 export function computeComprehensiveIncomeTax(input: ComprehensiveIncomeTaxInput): IncomeTaxResult {
+  assertFiniteAmount(input.ordinaryIncome, "ordinaryIncome");
   const { expanded } = input;
   const dividendIncome = expanded ? Math.max(expanded.dividend.comprehensiveIncome, 0) : 0;
   return computeIncomeTax({
@@ -114,8 +115,14 @@ export function computeIncomeTaxFiling(input: IncomeTaxFilingInput): IncomeTaxFi
     figures._detail.business_income +
     figures._detail.real_estate_income +
     figures._detail.agriculture_income;
-  const manual = computeManualIncomes(input.year, input.salaryIncome, input.miscIncome, ledgerIncome);
   const expanded = input.expandedIncome ? computeExpandedIncomes(input.expandedIncome) : undefined;
+  const manual = computeManualIncomes(
+    input.year,
+    input.salaryIncome,
+    input.miscIncome,
+    ledgerIncome,
+    expanded,
+  );
   const tax = computeComprehensiveIncomeTax({
     year: input.year,
     ordinaryIncome: ledgerIncome + manual.total,

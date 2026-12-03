@@ -284,8 +284,8 @@ export function settleConsumptionTax(
   interimNationalInput: number,
   interimLocalInput: number,
 ): ConsumptionSettlementDetail {
-  const interimNational = Math.trunc(interimNationalInput || 0);
-  const interimLocal = Math.trunc(interimLocalInput || 0);
+  const interimNational = Math.max(Math.trunc(interimNationalInput || 0), 0);
+  const interimLocal = Math.max(Math.trunc(interimLocalInput || 0), 0);
   let refundNational = 0;
   let diffNational = 0;
   let payableNational = 0;
@@ -362,10 +362,10 @@ export function consumptionAdjustmentTaxes(input: ConsumptionAdjustmentInput): C
   assertFiniteAmount(input.badDebtTax8, "badDebtTax8");
   const returnsTax10 = nationalTaxFromIncl(input.returnsIncl10, 10);
   const returnsTax8 = nationalTaxFromIncl(input.returnsIncl8, 8);
-  const badDebtRecoveryTax10 = Math.trunc(input.badDebtRecoveryTax10 || 0);
-  const badDebtRecoveryTax8 = Math.trunc(input.badDebtRecoveryTax8 || 0);
-  const badDebtTax10 = Math.trunc(input.badDebtTax10 || 0);
-  const badDebtTax8 = Math.trunc(input.badDebtTax8 || 0);
+  const badDebtRecoveryTax10 = Math.max(Math.trunc(input.badDebtRecoveryTax10 || 0), 0);
+  const badDebtRecoveryTax8 = Math.max(Math.trunc(input.badDebtRecoveryTax8 || 0), 0);
+  const badDebtTax10 = Math.max(Math.trunc(input.badDebtTax10 || 0), 0);
+  const badDebtTax8 = Math.max(Math.trunc(input.badDebtTax8 || 0), 0);
   return {
     returnsTax10,
     returnsTax8,
@@ -381,14 +381,22 @@ export function consumptionAdjustmentTaxes(input: ConsumptionAdjustmentInput): C
 
 /** 税込金額 → 税抜金額（10%: ×100/110、8%: ×100/108、円未満切捨て）。 */
 export function exclFromIncl(incl: number, ratePercent: number): number {
-const i = Math.trunc(incl || 0);
+assertFiniteAmount(incl, "incl");
+if (ratePercent !== 10 && ratePercent !== 8) {
+throw new Error(`消費税率が不正です: ${String(ratePercent)}（8 / 10）`);
+}
+const i = Math.trunc(incl);
 if (i <= 0) return 0;
 return Math.floor((i * 100) / (100 + ratePercent));
 }
 
 /** 税込金額 → 消費税額のうち国税分（10%: ×7.8/110、8%: ×6.24/108、円未満切捨て）。 */
 export function nationalTaxFromIncl(incl: number, ratePercent: number): number {
-const i = Math.trunc(incl || 0);
+assertFiniteAmount(incl, "incl");
+if (ratePercent !== 10 && ratePercent !== 8) {
+throw new Error(`消費税率が不正です: ${String(ratePercent)}（8 / 10）`);
+}
+const i = Math.trunc(incl);
 if (i <= 0) return 0;
 return ratePercent === 10 ? Math.floor((i * 78) / 1100) : Math.floor((i * 624) / 10800);
 }
@@ -410,15 +418,15 @@ assertFiniteAmount(input.interimLocal, "interimLocal");
 const salesExcl10 = exclFromIncl(input.salesIncl10, 10);
 const salesExcl8 = exclFromIncl(input.salesIncl8, 8);
 const salesExcl = salesExcl10 + salesExcl8;
-const exemptSales = Math.trunc(input.exemptSales || 0);
-const totalSalesExcl =
-salesExcl + Math.trunc(input.nontaxableSales || 0) + exemptSales;
+const nontaxableSales = Math.max(Math.trunc(input.nontaxableSales), 0);
+const exemptSales = Math.max(Math.trunc(input.exemptSales), 0);
+const totalSalesExcl = salesExcl + nontaxableSales + exemptSales;
 // 課税売上割合の分子は課税売上＋免税売上（付表2の計算と同一）。浮動小数の誤差で
 // 切り捨てが1つずれないよう、先に整数で割る
 const ratioNumerator = salesExcl + exemptSales;
 const ratio =
 totalSalesExcl > 0
-? Math.floor((ratioNumerator * 10000) / totalSalesExcl) / 100
+? Number((BigInt(ratioNumerator) * 10000n) / BigInt(totalSalesExcl)) / 100
 : 100;
 const fullDeduction = ratioNumerator <= 500_000_000 && ratio >= 95;
 
@@ -432,7 +440,9 @@ const inputTaxRaw8 = nationalTaxFromIncl(input.purchasesIncl8, 8);
 const applyRatio = (raw: number) =>
 fullDeduction
 ? raw
-: Number((BigInt(raw) * BigInt(ratioNumerator)) / BigInt(totalSalesExcl));
+: totalSalesExcl > 0
+? Number((BigInt(raw) * BigInt(ratioNumerator)) / BigInt(totalSalesExcl))
+: 0;
 const inputTax10 = applyRatio(inputTaxRaw10);
 const inputTax8 = applyRatio(inputTaxRaw8);
 const inputTax = inputTax10 + inputTax8;
@@ -923,7 +933,9 @@ const salesExcl10 = exclFromIncl(input.salesIncl10, 10);
 const salesExcl8 = exclFromIncl(input.salesIncl8, 8);
 const salesExcl = salesExcl10 + salesExcl8;
 const totalSalesExcl =
-salesExcl + Math.trunc(input.nontaxableSales || 0) + Math.trunc(input.exemptSales || 0);
+salesExcl +
+Math.max(Math.trunc(input.nontaxableSales), 0) +
+Math.max(Math.trunc(input.exemptSales), 0);
 const outputTaxes = outputTaxesFromExcl(salesExcl10, salesExcl8);
 const adjustments = consumptionAdjustmentTaxes(input);
 

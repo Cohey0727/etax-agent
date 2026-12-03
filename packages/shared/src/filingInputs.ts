@@ -26,11 +26,12 @@ import {
   type TaxCreditInputs,
 } from "./deductions";
 import {
+  comprehensiveTotalIncome,
   computeExpandedIncomes,
   expandedWithholdingTotal,
   EMPTY_EXPANDED_INCOME,
-  type ExpandedIncomeBreakdown,
-  type ExpandedIncomeInput,
+  ExpandedIncomeBreakdown,
+  ExpandedIncomeInput,
   normalizeExpandedIncomeInput,
 } from "./expandedIncome";
 import { computeIncomeTaxFiling } from "./incomeTaxFiling";
@@ -39,7 +40,7 @@ import { type CorrectedFigures, type FilingType } from "./taxcalc";
 import { TAX_PARAMETERS } from "./taxParameters";
 import type { Transaction } from "./types";
 import type { XtxBalanceSheetInput } from "./xtx";
-import { summarizeConsumptionTax } from "./xtxShohi";
+import { exclFromIncl, summarizeConsumptionTax } from "./xtxShohi";
 
 // ---------------------------------------------------------------------------
 // 型
@@ -447,7 +448,7 @@ export function computeFilingFigures(
     ledgerIncomeOf(filing.figures) +
     filing.manual.total +
     Math.max(expanded.dividend.comprehensiveIncome, 0);
-  const totalIncome = filing.tax.totalIncome;
+  const totalIncome = comprehensiveTotalIncome(ordinaryIncome, expanded.temp.amount);
   return {
     corrected: filing.figures,
     manual: filing.manual,
@@ -506,15 +507,17 @@ export function filingIncomeBridgeRows(figures: FilingFigures, isWhite: boolean)
   const miscRest = manual.miscTotal - (manual.pension + manual.miscBusiness + manual.miscOther);
   const ordinaryIncome = figures.totalIncome - figures.tempIncomeAddition;
   const temp: FilingIncomeRow[] =
-    ordinaryIncome >= 0
-      ? [{ label: "一時所得（2分の1）", amount: figures.tempIncomeAddition }]
-      : [
-          { label: "一時所得の金額（特別控除後）", amount: expanded.temp.amount },
-          {
-            label: "一時所得のうち総所得金額に算入しない額",
-            amount: figures.tempIncomeAddition - expanded.temp.amount,
-          },
-        ];
+    expanded.temp.amount === 0
+      ? []
+      : ordinaryIncome >= 0
+        ? [{ label: "一時所得（2分の1）", amount: figures.tempIncomeAddition }]
+        : [
+            { label: "一時所得の金額（特別控除後）", amount: expanded.temp.amount },
+            {
+              label: "一時所得のうち総所得金額に算入しない額",
+              amount: figures.tempIncomeAddition - expanded.temp.amount,
+            },
+          ];
   const additions: FilingIncomeRow[] = [
     { label: "給与所得", amount: manual.salary },
     { label: "雑所得（公的年金等）", amount: manual.pension },
@@ -621,8 +624,9 @@ export function smallBusinessSpecialName(year: number): string | null {
  */
 export function deriveBasePeriodSalesThousands(transactions: Transaction[], year: number): number {
   const base = summarizeConsumptionTax(transactions, year - 2);
-  const excl10 = Math.floor((base.salesIncl10 * 100) / 110);
-  const excl8 = Math.floor((base.salesIncl8 * 100) / 108);
+  const excl10 = exclFromIncl(base.salesIncl10, 10);
+  const excl8 = exclFromIncl(base.salesIncl8, 8);
+  const exempt = Math.max(Math.trunc(base.exemptSales), 0);
   // 輸出などの免税売上も基準期間の課税売上高に含める（消費税がかからないので税抜きしない）
-  return Math.floor((excl10 + excl8 + base.exemptSales) / 1000);
+  return Math.floor((excl10 + excl8 + exempt) / 1000);
 }

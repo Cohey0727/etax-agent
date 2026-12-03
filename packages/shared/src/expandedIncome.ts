@@ -35,8 +35,9 @@
  * 総合分に寄せる決定的ルール）。片方しかなければ全額がそちらに付く。
  */
 import { taxParametersFor } from "./taxParameters";
-import type { TaxCreditInputs } from "./deductions";
+import { TaxCreditInputs } from "./deductions";
 import { toNonNegativeInteger as amount, toInteger as signed } from "./inputValues";
+import { assertFiniteAmount } from "./taxcalc";
 
 // ---------------------------------------------------------------------------
 // 一時所得
@@ -183,7 +184,7 @@ export function computeDividendIncome(input: DividendIncomeInput): DividendIncom
   // 負債の利子は収入金額の比で按分する（分離分は切り捨て、残りは総合分）。
   let interestSeparate = 0;
   if (totalRevenue > 0 && separateRevenue > 0) {
-    interestSeparate = Math.floor((interest * separateRevenue) / totalRevenue);
+    interestSeparate = Number((BigInt(interest) * BigInt(separateRevenue)) / BigInt(totalRevenue));
   }
   const interestComprehensive = interest - interestSeparate;
 
@@ -197,8 +198,8 @@ export function computeDividendIncome(input: DividendIncomeInput): DividendIncom
   let creditCorporate = 0;
   let creditTrust = 0;
   if (comprehensiveIncome > 0 && comprehensiveRevenue > 0) {
-    creditTrust = Math.floor(
-      (comprehensiveIncome * trustRevenueComprehensive) / comprehensiveRevenue,
+    creditTrust = Number(
+      (BigInt(comprehensiveIncome) * BigInt(trustRevenueComprehensive)) / BigInt(comprehensiveRevenue),
     );
     creditCorporate = comprehensiveIncome - creditTrust;
   }
@@ -458,6 +459,10 @@ export function computeExpandedIncomes(input: ExpandedIncomeInput): ExpandedInco
  * 円未満は切り捨てる。住民税分（5%）は確定申告の計算対象外。
  */
 export function separateTaxAmount(year: number, kind: "stocks" | "listedDividend", taxable: number): number {
+  if (kind !== "stocks" && kind !== "listedDividend") {
+    throw new Error(`未知の分離課税区分です: ${JSON.stringify(kind)} (stocks / listedDividend)`);
+  }
+  assertFiniteAmount(taxable, "taxable");
   const params = taxParametersFor(year);
   const rate = kind === "stocks" ? params.stockSeparateTaxRate : params.listedDividendSeparateTaxRate;
   const t = amount(taxable);

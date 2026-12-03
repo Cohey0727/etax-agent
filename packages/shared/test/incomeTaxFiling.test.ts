@@ -107,3 +107,45 @@ describe("computeComprehensiveIncomeTax", () => {
     expect(result.totalIncome).toBe(3_000_000);
   });
 });
+
+describe("公的年金等控除の他所得合計判定（No.1600）", () => {
+  test("事業の赤字と給与を通算して他所得が1,000万円以下なら公的年金等控除は縮小しない", () => {
+    // 給与収入 14,000,000 → 給与所得 12,050,000（調整控除②適用後 11,950,000）
+    // 事業赤字 −3,000,000 と損益通算すると他所得は 8,950,000（≤ 1,000万円）
+    const result = computeIncomeTaxFiling({
+      year: 2025,
+      transactions: [tx("外注費", -3_000_000)],
+      filingType: "white",
+      salaryIncome: { revenue: 14_000_000 },
+      miscIncome: { ...EMPTY_MISC_INCOME, pensionRevenue: 3_500_000, pensionOver65: true },
+      deductions: EMPTY_DEDUCTION_INPUTS,
+      taxCredits: EMPTY_TAX_CREDIT_INPUTS,
+    });
+    // 65歳以上・年金350万円・他所得1,000万円以下 → 控除115万円 → 年金所得235万円
+    expect(result.manual.pension).toBe(2_350_000);
+  });
+
+  test("申告分離課税の株式等譲渡所得で他所得が1,000万円超なら公的年金等控除が10万円縮小する", () => {
+    const result = computeIncomeTaxFiling({
+      year: 2025,
+      transactions: [],
+      salaryIncome: EMPTY_SALARY_INCOME,
+      miscIncome: { ...EMPTY_MISC_INCOME, pensionRevenue: 3_500_000, pensionOver65: true },
+      expandedIncome: {
+        ...EMPTY_EXPANDED_INCOME,
+        stocks: {
+          ...EMPTY_EXPANDED_INCOME.stocks,
+          listed: {
+            ...EMPTY_EXPANDED_INCOME.stocks.listed,
+            revenue: 15_000_000,
+            acquisitionCost: 0,
+          },
+        },
+      },
+      deductions: EMPTY_DEDUCTION_INPUTS,
+      taxCredits: EMPTY_TAX_CREDIT_INPUTS,
+    });
+    // 他所得 15,000,000（1,000万円超〜2,000万円以下）→ 控除 115万−10万=105万円 → 年金所得 245万円
+    expect(result.manual.pension).toBe(2_450_000);
+  });
+});

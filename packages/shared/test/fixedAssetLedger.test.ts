@@ -131,6 +131,12 @@ describe("validateFixedAssetInput", () => {
     expect(validateFixedAssetInput({ ...input, business_ratio_percent: 101 })).toBe(
       "事業専用割合は0〜100の整数で入力してください",
     );
+    expect(validateFixedAssetInput({ ...input, acquisition_date: "2024-02-30" })).toBe(
+      "取得日を入力してください",
+    );
+    expect(validateFixedAssetInput({ ...input, disposed_date: "2024-04-31" })).toBe(
+      "除却日は日付で入力してください",
+    );
   });
 });
 
