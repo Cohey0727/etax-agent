@@ -141,11 +141,14 @@ docker-compose.yml  アプリ・OCR・PostgreSQL 19・Garage のコンテナ構�
 bun install
 
 # DB は PostgreSQL 19（docker-compose.yml の db サービス）。
-# リポジトリ直下の .env に POSTGRES_PASSWORD を置いてから起動する。
+# リポジトリ直下の .env に POSTGRES_PASSWORD、packages/server/.env に
+# アプリ用設定（ETAX_ENCRYPTION_KEY 等）を用意する（詳細は docs/SELF_HOST.md）。
 cp .env.example .env
+cp .env.example packages/server/.env
 
-# アプリ＋DB をまとめて起動（本番相当。画面＋API は 43107）
-docker compose up -d
+# アプリ＋DB＋OCR をまとめて起動（ローカル保存構成。画面＋API は 43107）
+# ※ Garage を使う場合は garage.toml を配置してから `docker compose up -d --build`
+docker compose up -d --build app db ocr
 
 # 開発サーバー（API: 3001 / Web: 5173、Web は /api を API へプロキシ）
 # ※ DB が要る場合は DATABASE_URL で PostgreSQL を指す
@@ -182,6 +185,10 @@ DATABASE_URL が未設定、または DB に接続できない場合でもサー
 | `SYSTEMONE_API_KEY` / `SYSTEMONE_BASE_URL` / `SYSTEMONE_MODEL`    | 科目判定AI（外部LLM）の接続上書き。既定はローカルの Ollama（`http://127.0.0.1:11434`）、未接続時は履歴・ルールへフォールバック    |
 | `ETAX_OCR_SERVICE_URL`                                            | 独立 OCR サービス（`packages/ocr`）の接続先 URL（compose では `http://ocr:8371`）。未設定時はサーバー内 tesseract にフォールバック |
 | `OCR_ENGINE` / `OCR_PORT` / `OCR_WORKER_PYTHON`                   | `packages/ocr` 用設定（使用エンジン `paddle`/`tesseract`、待受ポート既定 `8371`、Python 実行パス）                                |
+| `ETAX_STORAGE_DRIVER` / `ETAX_STORAGE_S3_*`                       | オブジェクトストレージ設定（`s3` で Garage / S3 互換を有効化。`ENDPOINT` / `INTERNAL_ENDPOINT` / `BUCKET` / `ACCESS_KEY_ID` / `SECRET_ACCESS_KEY` / `REGION`）。未設定時はローカル保存 |
+| `ETAX_FONT_PATH`                                                  | PDF 生成用の日本語フォントパス上書き（未指定時は `data/fonts/` → OS 同梱 IPAexゴシックの順で探索）                              |
+| `ETAX_FORM_PDF_PATH` / `ETAX_BLUE_FORM_PDF_PATH` / `ETAX_DOMICILE_FORM_PDF_PATH` / `ETAX_OPENING_FORM_PDF_PATH` | 申告書・青色申請書・納税地異動申出書・開業届の様式 PDF パス上書き                                                                 |
+| `ETAX_XSD_DIR` / `ETAX_WEB_ROOT`                                  | 公式 XSD ディレクトリ／Web ビルド成果物（`dist`）配信ルートの上書き（通常は未指定）                                               |
 | `ETAX_CORS_ORIGINS`                                               | 許可する Origin の上書き（カンマ区切り）。未設定時は同一オリジン前提                                                              |
 
 OpenCode Go 等の OpenAI 互換エンドポイントも `AGENT_BASE_URL` 差し替えで使えます。

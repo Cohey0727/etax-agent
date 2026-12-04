@@ -77,9 +77,10 @@ openssl rand -base64 32
 オブジェクトストレージ（Garage）は任意です。未設定（`ETAX_STORAGE_DRIVER` 未指定）では
 アップロードファイルはローカルフォルダ（`packages/server/data`）に保存されます。
 `docker-compose.yml` には `garage` サービスも含まれるため、Garage を使う場合は
-`garage.toml.example` を `garage.toml` にコピーして編集し、起動後に
-`scripts/provision-garage.sh` を実行してください。Garage を使わない場合は
-下の起動コマンドで `app db ocr` だけを指定します。
+`garage.toml.example` を `garage.toml` にコピーして `rpc_secret`・`admin_token`・
+`root_domain` を編集し、起動後に公開エンドポイントを指定して
+`./scripts/provision-garage.sh https://files.example.com` を実行してください。
+Garage を使わない場合は下の起動コマンドで `app db ocr` だけを指定します。
 
 ### 3. 起動する
 
@@ -101,8 +102,9 @@ DB のテーブルはアプリ起動時に自動で用意されます（マイ�
 curl http://127.0.0.1:43107/api/health
 ```
 
-`{"ok":true,...}` が返れば起動しています。ブラウザで
+`{"ok":true,"dbConfigured":true,"dbReady":true,...}` が返れば DB 接続とテーブル初期化を含めて起動完了しています（初期化進行中は `dbReady: false`、DB 接続不可は HTTP 503 になります）。ブラウザで
 `http://127.0.0.1:43107/` を開くと画面が表示されます。
+なお、コンテナイメージには日本語フォント（IPAexゴシック）を同梱済みのため、申告書・帳簿・請求書の PDF 生成もそのまま利用できます。
 
 ### 5. AI 機能を使う場合
 
@@ -125,14 +127,19 @@ MCP クライアントから `http://127.0.0.1:43107/mcp` へ
 
 ```bash
 git pull
+# Garage を使う場合
 docker compose up -d --build
+# Garage を使わない場合
+docker compose up -d --build app db ocr
 ```
 
-データは名前付きボリューム（DB）と `packages/server/data`（運用データ）に
+データは名前付きボリューム（DB・Garage）と `packages/server/data`（運用データ）に
 残るため、再構築しても消えません。
 
 ## バックアップ
 
-- DB: `docker compose exec db pg_dump -U etax etaxagent > backup.sql`
+- DB（リポジトリ外の安全な場所へ出力する）:
+  `docker compose exec db pg_dump -U etax etaxagent > /path/to/backup.sql`
 - 運用データ: `packages/server/data` フォルダ一式
+- Garage（利用時）: 名前付きボリューム `etax-garagedata` とリポジトリ直下の `garage.toml`
 - 設定: リポジトリ直下の `.env` と `packages/server/.env`

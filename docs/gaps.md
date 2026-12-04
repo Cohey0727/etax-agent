@@ -366,3 +366,11 @@
   - 単一プロセス／ローカル FS 依存： レート制限（`lib/rateLimit.ts`）・ログインチャレンジ（`lib/loginChallenge.ts`）はプロセス内メモリに保持し、科目判定の学習履歴（`classification-history.json`）および SystemOne／プロンプト／正規表現ルールの設定ファイルはローカルデータディレクトリに置いているため、現時点ではアプリサーバーの水平マルチレプリカ構成には対応していない（単一インスタンス運用前提）。
   - 一覧 API の全件返却： `GET /api/transactions`・`GET /api/receipts`・`GET /api/invoices`・`GET /api/fixed-assets` はサーバー側ページネーションを持たず、フロントエンド側でページ分割している。また `stripe_webhook_events` の定期 TTL 削除および `receipts.extracted`（JSONB）向け式インデックスは未整備。
 - 解消条件： マルチレプリカ運用や大規模テナント対応が必要になった段階で、共有ストア（PostgreSQL / Redis 等）への移行とサーバー側カーソルページネーションを導入する。
+
+### G24. デプロイ・コンテナ依存の厳格固定（SSH ホスト鍵・ベースイメージダイジェスト・Python 間接依存）
+
+- 状態：
+  - `.github/workflows/deploy.yml` は `secrets.DEPLOY_KNOWN_HOSTS` 設定時に `StrictHostKeyChecking=yes` で検証するが、既存環境移行のため未設定時は警告付きで `accept-new` にフォールバックする。
+  - `Dockerfile`・`packages/ocr/Dockerfile` の `oven/bun:1.4.5` と `.github/workflows/ci.yml` の `postgres:19` はタグ固定のみで `@sha256:` ダイジェスト固定が未実施。
+  - `packages/ocr/Dockerfile` の Python 依存はトップレベル（`paddlepaddle==3.3.1`・`paddleocr==3.8.0`）のみ固定しており、`requirements.txt` による間接依存（`numpy`・`pillow` 等）の全量ピン留めは未実施。
+- 解消条件： 本番環境に `DEPLOY_KNOWN_HOSTS` を登録してフォールバックを削除し、ベースイメージのダイジェスト固定と `packages/ocr/requirements.txt` のロックを導入する。

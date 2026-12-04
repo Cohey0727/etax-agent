@@ -95,10 +95,11 @@
   （例： `eslint.config.ts`）。
 - Bun 標準で代替できない箇所だけが例外であり、理由つきで
   gaps.md に記録する（現行： Lint の ESLint、web のビルド／
-  開発サーバーの Vite）。
+  開発サーバーの Vite、独立 OCR コンテナ内の Python ワーカー等。
+  一覧は `docs/gaps.md`「ツールチェーンの例外」を参照）。
 
 ## 規約と機械化
 
 - 規約文書が正であり、機械判定できる規約は `bun run gate`
-  （format / lint / typecheck / test、CI と同一内容）に寄せる。
+  （format / lint / typecheck / build / test、CI と同一内容）に寄せる。
 - 判定は gate の exit code で行い、部分実行は代替にならない。
