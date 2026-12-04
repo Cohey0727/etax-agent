@@ -26,6 +26,14 @@ RUN bun install --frozen-lockfile --production
 
 COPY --chown=bun:bun packages/ocr ./packages/ocr
 
+# OCR モデル（PP-OCRv6 small 日本語 det/rec）をイメージに同梱する。
+# 実行時の初回ダウンロード（数分かかる）をなくし、モデルの置き場
+# （/home/bun/.paddlex）の所有権もイメージ側で確定させる。
+RUN /opt/ocr-venv/bin/python -c "from paddleocr import PaddleOCR; PaddleOCR(lang='japan', enable_mkldnn=False, use_doc_orientation_classify=False, use_doc_unwarping=False, use_textline_orientation=False, text_detection_model_name='PP-OCRv6_small_det', text_recognition_model_name='PP-OCRv6_small_rec')" \
+  && mkdir -p /home/bun/.paddlex \
+  && cp -r /root/.paddlex/. /home/bun/.paddlex/ \
+  && chown -R bun:bun /home/bun/.paddlex
+
 ENV OCR_ENGINE=paddle \
   OCR_PORT=8371 \
   OCR_WORKER_PYTHON=/opt/ocr-venv/bin/python

@@ -72,8 +72,6 @@ services:
     restart: unless-stopped
     expose:
       - "8371"
-    volumes:
-      - ocrmodels:/home/bun/.paddlex
 
   # オブジェクトストレージ（Garage、S3互換）。領収書・固定資産画像の実体置き場。
   # ブラウザは署名付きURLで Garage と直接やり取りし、アプリは署名と
@@ -98,5 +96,3 @@ volumes:
     name: etax-pgdata
   garagedata:
     name: etax-garagedata
-  ocrmodels:
-    name: etax-ocrmodels

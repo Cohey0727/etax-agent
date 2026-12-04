@@ -24,3 +24,9 @@ const port = Number(process.env.OCR_PORT || 8371);
 const engine = selectEngine();
 createOcrServer(engine, port);
 console.log(`OCR サービスを起動しました: port=${port} engine=${engine.name}`);
+if (engine.warmup) {
+  const startedAt = Date.now();
+  void engine.warmup().then(() => {
+    console.log(`OCR エンジンのウォームアップが完了しました: ${Date.now() - startedAt}ms`);
+  });
+}

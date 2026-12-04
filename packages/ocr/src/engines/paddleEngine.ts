@@ -27,6 +27,7 @@ interface PendingJob {
 let proc: WorkerProc | null = null;
 let readyPromise: Promise<void> | null = null;
 let readyResolve: (() => void) | null = null;
+let readyReject: ((error: Error) => void) | null = null;
 let nextId = 1;
 const pending = new Map<number, PendingJob>();
 let jobQueue: Promise<unknown> = Promise.resolve();
@@ -49,6 +50,8 @@ function handleLine(line: string): void {
   }
   if (message.ready) {
     readyResolve?.();
+    readyResolve = null;
+    readyReject = null;
     return;
   }
   if (typeof message.id !== "number") return;
@@ -89,17 +92,21 @@ function ensureWorker(): Promise<void> {
     env: { ...process.env, FLAGS_use_mkldnn: "0" },
   });
   proc = spawned;
-  readyPromise = new Promise<void>((resolve) => {
+  readyPromise = new Promise<void>((resolve, reject) => {
     readyResolve = resolve;
+    readyReject = reject;
   });
   void pumpStdout(spawned.stdout).catch(() => undefined);
   void spawned.exited.then((code) => {
+    const error = new Error(`OCR ワーカーが終了しました (exit ${code})`);
     if (proc === spawned) {
       proc = null;
       readyPromise = null;
       readyResolve = null;
+      readyReject?.(error);
+      readyReject = null;
     }
-    failAllPending(new Error(`OCR ワーカーが終了しました (exit ${code})`));
+    failAllPending(error);
   });
   return readyPromise;
 }
@@ -114,6 +121,7 @@ function stopWorker(): void {
     proc = null;
     readyPromise = null;
     readyResolve = null;
+    readyReject = null;
   }
 }
 
@@ -164,6 +172,10 @@ async function runJob(image: OcrImageInput): Promise<OcrEngineResult> {
   }
 }
 
+/** ウォームアップ用の白紙画像（64x64 PNG）。 */
+const WARMUP_IMAGE_BASE64 =
+  "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAYElEQVR4nO3PQQ0AIBDAMMC/50MEj4ZkVbDtmVk/OzrgVQNaA1oDWgNaA1oDWgNaA1oDWgNaA1oDWgNaA1oDWgNaA1oDWgNaA1oDWgNaA1oDWgNaA1oDWgNaA1oDWgPaBXKqA31N0fbGAAAAAElFTkSuQmCC";
+
 export const paddleEngine: OcrEngine = {
   name: "paddle",
   recognize(image: OcrImageInput): Promise<OcrEngineResult> {
@@ -171,5 +183,13 @@ export const paddleEngine: OcrEngine = {
     // キュー自体は前のジョブ失敗で止まらないようにする
     jobQueue = job.catch(() => undefined);
     return job;
+  },
+  async warmup(): Promise<void> {
+    // 起動直後にワーカーとモデルを読み込ませ、初回リクエストを速くする。
+    try {
+      await paddleEngine.recognize({ mimeType: "image/png", dataBase64: WARMUP_IMAGE_BASE64 });
+    } catch {
+      // ウォームアップの失敗は致命的ではない（初回リクエストで再試行される）
+    }
   },
 };

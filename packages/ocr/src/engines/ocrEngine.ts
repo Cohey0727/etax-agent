@@ -21,4 +21,6 @@ export interface OcrEngine {
   /** エンジン名（health・応答への表示用）。 */
   readonly name: string;
   recognize(image: OcrImageInput): Promise<OcrEngineResult>;
+  /** 起動直後に呼ぶ事前読み込み（任意）。失敗しても例外を投げない。 */
+  warmup?(): Promise<void>;
 }
