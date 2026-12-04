@@ -1,4 +1,15 @@
-import { BreakdownEntry, DeductionPatch } from "@etax/shared";
+import { AgentScreen, BreakdownEntry, DeductionPatch } from "@etax/shared";
+import { AppView } from "@types";
+
+/** エージェントの画面操作の対象 → この画面の表示切替。 */
+export const agentScreenViews = {
+  dashboard: AppView.Dashboard,
+  ledger: AppView.Ledger,
+  receipt: AppView.Receipt,
+  filing: AppView.Filing,
+  taxpayer: AppView.Taxpayer,
+  settings: AppView.Settings,
+} as const satisfies Record<AgentScreen, AppView>;
 
 /** エージェント由来の控除パッチの内訳に、保存用の id を補う。 */
 export const withEntryIds = (patch: DeductionPatch): DeductionPatch => {

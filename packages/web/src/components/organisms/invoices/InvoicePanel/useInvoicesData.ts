@@ -1,5 +1,5 @@
 import { validateInvoiceInput } from "@etax/shared";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { InvoiceInput, InvoiceRecord, InvoiceSearchFilters } from "@types";
 import {
   createInvoice,
@@ -24,13 +24,16 @@ export function useInvoicesData() {
   const [busy, setBusy] = useState(false);
   const [filters, setFilters] = useState<InvoiceSearchFilters>({});
   const [deleteArmedId, setDeleteArmedId] = useState<number | null>(null);
+  const latestRequestRef = useRef(0);
 
   const reload = useCallback(
-    async (nextFilters: InvoiceSearchFilters): Promise<boolean> => {
+    async (nextFilters: InvoiceSearchFilters): Promise<"ok" | "failed" | "stale"> => {
+      const request = ++latestRequestRef.current;
       const fetched = await fetchInvoices(nextFilters);
-      if (!fetched) return false;
+      if (request !== latestRequestRef.current) return "stale";
+      if (!fetched) return "failed";
       setInvoices(fetched);
-      return true;
+      return "ok";
     },
     [],
   );
@@ -40,12 +43,13 @@ export function useInvoicesData() {
     let cancelled = false;
     setStatus("loading");
     void (async () => {
-      const ok = await reload({});
-      if (cancelled) return;
-      setStatus(ok ? "ready" : "unavailable");
+      const res = await reload({});
+      if (cancelled || res === "stale") return;
+      setStatus(res === "ok" ? "ready" : "unavailable");
     })();
     return () => {
       cancelled = true;
+      latestRequestRef.current += 1;
     };
   }, [reload]);
 
@@ -59,8 +63,8 @@ export function useInvoicesData() {
     setBusy(true);
     setError(null);
     try {
-      const ok = await reload(next);
-      if (!ok) setError("請求書の取得に失敗しました");
+      const res = await reload(next);
+      if (res === "failed") setError("請求書の取得に失敗しました");
     } finally {
       setBusy(false);
     }

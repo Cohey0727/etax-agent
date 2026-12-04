@@ -4,7 +4,7 @@ import {
   Transaction,
   transactionToLedgerInput,
 } from "@etax/shared";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AppView } from "@types";
 import { fetchLedgerTransactions, updateLedgerTransaction } from "@utils/api";
 
@@ -27,13 +27,16 @@ export function useLedgerSync(options: {
   const [dataSource, setDataSource] = useState("帳簿");
   // 起動時の帳簿読み込みが終わるまではスケルトンを出す（サンプルデータは初期表示に使わない）。
   const [ledgerLoading, setLedgerLoading] = useState(true);
+  // アカウント切替や後続の再取得より古い非同期応答が上書きしないための世代番号。
+  const syncEpochRef = useRef(0);
 
   useEffect(() => {
     if (!authChecked) return;
+    const epoch = ++syncEpochRef.current;
     let cancelled = false;
     void (async () => {
       const rows = await fetchLedgerTransactions();
-      if (cancelled) return;
+      if (cancelled || epoch !== syncEpochRef.current) return;
       // 読めなかったとき（未ログイン・DB未接続）は空にする。ログイン切れのあとに別の
       // アカウントでログインしても、前のユーザーの取引を画面に残さない。
       setTransactions(rows ? rows.map(ledgerRowToTransaction) : []);
@@ -73,10 +76,12 @@ export function useLedgerSync(options: {
     setActiveView(AppView.Dashboard);
     const importedYears = [...new Set(imported.map((tx) => tx.year))];
     if (importedYears.length === 0) return;
+    const epoch = ++syncEpochRef.current;
     void (async () => {
       const fetchedByYear = new Map<number, Transaction[]>();
       for (const importYear of importedYears) {
         const rows = await fetchLedgerTransactions(importYear);
+        if (epoch !== syncEpochRef.current) return;
         if (!rows) continue;
         const edited = await applyCsvClassificationEdits(
           rows,
@@ -84,8 +89,10 @@ export function useLedgerSync(options: {
           (row) =>
             updateLedgerTransaction(row.id, transactionToLedgerInput(ledgerRowToTransaction(row))),
         );
+        if (epoch !== syncEpochRef.current) return;
         fetchedByYear.set(importYear, edited.map(ledgerRowToTransaction));
       }
+      if (epoch !== syncEpochRef.current) return;
       setTransactions((current) => {
         const merged = current.filter((tx) => !importedYears.includes(tx.year));
         for (const importYear of importedYears) {
@@ -107,20 +114,23 @@ export function useLedgerSync(options: {
   };
 
   const handleSyncTransactions = (next: Transaction[]) => {
+    syncEpochRef.current += 1;
     setTransactions(next);
     setDataSource("帳簿");
   };
 
   const handleLoadSample = () => {
+    syncEpochRef.current += 1;
     setTransactions(sample);
     setDataSource("サンプルデータ");
   };
 
   /** エージェントが帳簿DBへ書き込んだ後に、帳簿の最新状態を読み直して反映する。 */
   const reloadTransactions = () => {
+    const epoch = ++syncEpochRef.current;
     void (async () => {
       const rows = await fetchLedgerTransactions();
-      if (!rows) return;
+      if (!rows || epoch !== syncEpochRef.current) return;
       setTransactions(rows.map(ledgerRowToTransaction));
       setDataSource("帳簿");
     })();

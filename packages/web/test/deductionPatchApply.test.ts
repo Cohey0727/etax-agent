@@ -10,9 +10,12 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 
 const { freshDeductionState } = await import("@etax/shared");
-const { applyDeductionPatchToSaved, fetchDeductionState, saveDeductionState } = await import(
-  "../src/components/organisms/filing/DeductionPanel/deductionStorage"
-);
+const {
+  applyDeductionPatchToSaved,
+  cancelPendingDeductionSaves,
+  fetchDeductionState,
+  saveDeductionState,
+} = await import("../src/components/organisms/filing/DeductionPanel/deductionStorage");
 
 interface Call {
   method: string;
@@ -42,6 +45,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  cancelPendingDeductionSaves();
   globalThis.fetch = originalFetch;
 });
 
@@ -77,5 +81,17 @@ describe("applyDeductionPatchToSaved", () => {
     const ok = await applyDeductionPatchToSaved(2025, { filingType: "white" });
     expect(ok).toBe(false);
     expect(calls.filter((c) => c.method === "PUT")).toHaveLength(0);
+  });
+
+  test("cancelPendingDeductionSaves はまとめ保存待ちのタイマーと内容を破棄する", async () => {
+    serverState = freshDeductionState();
+    saveDeductionState(2025, { ...freshDeductionState(), filingType: "white" });
+    cancelPendingDeductionSaves();
+    const ok = await applyDeductionPatchToSaved(2025, { miscIncome: { income: 50_000 } });
+    expect(ok).toBe(true);
+    // キャンセル済みなので最初のフラッシュ PUT が飛ばず GET → PUT だけになる
+    expect(calls.map((c) => c.method)).toEqual(["GET", "PUT"]);
+    const saved = calls[1]?.body?.state;
+    expect(saved?.filingType).toBe(freshDeductionState().filingType);
   });
 });

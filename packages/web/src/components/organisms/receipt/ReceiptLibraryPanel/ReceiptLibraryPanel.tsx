@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import { Button, Card, Col, Input, LoadingCircle, Row, Select, Text } from "@components/atoms";
 import { AlertBox } from "@components/molecules";
-import { formatHistoryDateTime } from "@components/molecules/HistoryTimeline";
-import { LedgerTransaction, ReceiptHistoryEntry, ReceiptRecord } from "@types";
+import { LedgerTransaction, ReceiptRecord } from "@types";
 import {
   fetchLedgerTransactions,
   fetchReceiptHistory,
@@ -13,14 +12,13 @@ import {
   unlinkReceipt,
 } from "@utils";
 import styles from "./ReceiptLibraryPanel.css";
+import { ReceiptHistorySection, ReceiptHistoryState } from "./ReceiptHistorySection";
 import {
   FilterDraft,
   draftToFilter,
   emptyFilterDraft,
   formatAmount,
   hasFilter,
-  historyActionLabels,
-  historySummary,
   parseAmountInput,
   transactionLabel,
 } from "./receiptLibraryHelpers";
@@ -41,11 +39,9 @@ export const ReceiptLibraryPanel = ({ year }: ReceiptLibraryPanelProps) => {
   const [reloadCount, setReloadCount] = useState(0);
   const [filterDraft, setFilterDraft] = useState<FilterDraft>(emptyFilterDraft);
   const [appliedFilter, setAppliedFilter] = useState<ReceiptSearchFilter>({});
-  // 履歴を開いている証憑の ID と、証憑ごとの履歴（未取得は undefined、取得中は null）。
+  // 履歴を開いている証憑の ID と、証憑ごとの履歴取得状態。
   const [historyTarget, setHistoryTarget] = useState<number | null>(null);
-  const [historyById, setHistoryById] = useState<
-    Record<number, ReceiptHistoryEntry[] | null>
-  >({});
+  const [historyById, setHistoryById] = useState<Record<number, ReceiptHistoryState>>({});
 
   // 年度を切り替えたら紐付け先の候補を取り直す。先に出した取得の結果が後から
   // 返っても、切り替え後の年度の候補を上書きしないよう捨てる。
@@ -64,6 +60,29 @@ export const ReceiptLibraryPanel = ({ year }: ReceiptLibraryPanelProps) => {
     };
   }, [year, reloadCount, appliedFilter]);
 
+  const loadHistory = (receiptId: number) => {
+    setHistoryById((prev) => ({ ...prev, [receiptId]: { status: "loading" } }));
+    void fetchReceiptHistory(receiptId).then((entries) => {
+      setHistoryById((prev) => ({
+        ...prev,
+        [receiptId]:
+          entries === null ? { status: "failed" } : { status: "ready", entries },
+      }));
+    });
+  };
+
+  const invalidateHistory = (receiptId: number) => {
+    setHistoryById((prev) => {
+      if (!(receiptId in prev)) return prev;
+      const next = { ...prev };
+      delete next[receiptId];
+      return next;
+    });
+    if (historyTarget === receiptId) {
+      loadHistory(receiptId);
+    }
+  };
+
   const handleLink = async (receipt: ReceiptRecord) => {
     const target = Number(selected[receipt.file_id] ?? "");
     if (!Number.isInteger(target) || target <= 0) {
@@ -74,6 +93,7 @@ export const ReceiptLibraryPanel = ({ year }: ReceiptLibraryPanelProps) => {
     setError(null);
     try {
       await linkReceipt(receipt.file_id, target);
+      invalidateHistory(receipt.id);
       setReloadCount((count) => count + 1);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -87,6 +107,7 @@ export const ReceiptLibraryPanel = ({ year }: ReceiptLibraryPanelProps) => {
     setError(null);
     try {
       await unlinkReceipt(receipt.file_id);
+      invalidateHistory(receipt.id);
       setReloadCount((count) => count + 1);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -101,11 +122,9 @@ export const ReceiptLibraryPanel = ({ year }: ReceiptLibraryPanelProps) => {
       return;
     }
     setHistoryTarget(receipt.id);
-    if (historyById[receipt.id] === undefined) {
-      setHistoryById((prev) => ({ ...prev, [receipt.id]: null }));
-      void fetchReceiptHistory(receipt.id).then((entries) => {
-        setHistoryById((prev) => ({ ...prev, [receipt.id]: entries }));
-      });
+    const existing = historyById[receipt.id];
+    if (!existing || existing.status === "failed") {
+      loadHistory(receipt.id);
     }
   };
 
@@ -251,19 +270,10 @@ export const ReceiptLibraryPanel = ({ year }: ReceiptLibraryPanelProps) => {
                   </Button>
                 </Row>
                 {historyTarget === receipt.id && (
-                  <Col gap="sm">
-                    {(historyById[receipt.id] === null ||
-                      historyById[receipt.id] === undefined) && <LoadingCircle />}
-                    {historyById[receipt.id]?.length === 0 && (
-                      <Text variant="muted">履歴はまだありません。</Text>
-                    )}
-                    {historyById[receipt.id]?.map((entry) => (
-                      <Text key={entry.id} variant="muted">
-                        {historyActionLabels[entry.action] ?? entry.action}{" "}
-                        {formatHistoryDateTime(entry.created_at)} {historySummary(entry)}
-                      </Text>
-                    ))}
-                  </Col>
+                  <ReceiptHistorySection
+                    state={historyById[receipt.id]}
+                    onRetry={() => loadHistory(receipt.id)}
+                  />
                 )}
               </Col>
             </Row>

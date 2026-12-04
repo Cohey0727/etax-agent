@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   CreateInvoicePaymentInput,
   InvoicePaymentsResult,
@@ -29,16 +29,20 @@ export function useReconciliationData(invoice: InvoiceRecord, onChanged: () => v
   const [loading, setLoading] = useState(isIssued);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const latestRequestRef = useRef(0);
 
   const load = useCallback(async () => {
+    const request = ++latestRequestRef.current;
     const [payments, suggested, transactions] = await Promise.all([
       fetchInvoicePayments(invoiceId),
       fetchPaymentSuggestions(invoiceId),
       fetchLedgerTransactions(),
     ]);
+    if (request !== latestRequestRef.current) return false;
     setResult(payments);
     setCandidates(suggested ?? []);
     setIncomeTransactions((transactions ?? []).filter((tx) => tx.amount > 0));
+    return true;
   }, [invoiceId]);
 
   useEffect(() => {
@@ -46,11 +50,12 @@ export function useReconciliationData(invoice: InvoiceRecord, onChanged: () => v
     let cancelled = false;
     setLoading(true);
     void (async () => {
-      await load();
-      if (!cancelled) setLoading(false);
+      const applied = await load();
+      if (!cancelled && applied) setLoading(false);
     })();
     return () => {
       cancelled = true;
+      latestRequestRef.current += 1;
     };
   }, [isIssued, load]);
 

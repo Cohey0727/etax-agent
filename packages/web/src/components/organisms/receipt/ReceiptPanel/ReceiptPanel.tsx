@@ -1,5 +1,5 @@
 import { guessIncomeType, Transaction } from "@etax/shared";
-import { ChangeEvent, useRef, useState } from "react";
+import { ChangeEvent, useEffect, useRef, useState } from "react";
 import { Button, Card, Col, Icon, Input, Row, Select, Text } from "@components/atoms";
 import { AlertBox } from "@components/molecules";
 import { AccountClassification } from "@types";
@@ -50,6 +50,13 @@ export const ReceiptPanel = ({ onAnalyzed, onRegistered, analyzeDisabled = false
   // 撮影専用の受け口。capture を付けるとスマホではカメラが直接開く
   // （PCでは通常のファイル選択として振る舞う）。
   const cameraRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!previewUrl) return;
+    return () => {
+      URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
 
   const handleFileInput = (e: ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];

@@ -53,36 +53,45 @@ export const LoginPage = ({
   verify,
   totpChallenge,
 }: LoginPageProps) => {
-  const [mode, setMode] = useState<LoginMode>("login");
+  // AppPage が起動時に捕捉した値を優先する（URLは同期でパスだけに書き換え済みのことがある）。
+  const [initialAuth] = useState(() => {
+    const params =
+      typeof window !== "undefined"
+        ? new URLSearchParams(window.location.search)
+        : new URLSearchParams();
+    return {
+      magicToken: magic ?? params.get("magic"),
+      authErrorValue: authError ?? params.get("auth_error"),
+      verifyToken: verify ?? params.get("verify"),
+      challengeValue: totpChallenge ?? params.get("totp_challenge"),
+    };
+  });
+  const [mode, setMode] = useState<LoginMode>(() =>
+    !initialAuth.authErrorValue && initialAuth.challengeValue ? "totp" : "login",
+  );
   const [email, setEmail] = useState("");
   const [secret, setSecret] = useState("");
   const [code, setCode] = useState("");
-  const [challenge, setChallenge] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [challenge, setChallenge] = useState(() =>
+    !initialAuth.authErrorValue && initialAuth.challengeValue ? initialAuth.challengeValue : "",
+  );
+  const [busy, setBusy] = useState(
+    () =>
+      !initialAuth.authErrorValue &&
+      !initialAuth.challengeValue &&
+      Boolean(initialAuth.verifyToken || initialAuth.magicToken),
+  );
+  const [error, setError] = useState<string | null>(() =>
+    initialAuth.authErrorValue ? "外部ログインに失敗しました。もう一度お試しください。" : null,
+  );
   const consumedRef = useRef(false);
 
   // メールのリンクから開かれた場合: トークンを消費してログインする。
-  // AppPage が起動時に捕捉した値を優先する（URLは同期でパスだけに
-  // 書き換え済みのことがある）。捕捉が無い場合は現在地のクエリを読む。
   useEffect(() => {
     if (consumedRef.current) return;
     consumedRef.current = true;
-    const params = new URLSearchParams(window.location.search);
-    const magicToken = magic ?? params.get("magic");
-    const authErrorValue = authError ?? params.get("auth_error");
-    const verifyToken = verify ?? params.get("verify");
-    const challengeValue = totpChallenge ?? params.get("totp_challenge");
-    if (authErrorValue) {
-      setError("外部ログインに失敗しました。もう一度お試しください。");
-      return;
-    }
-    // OAuth ログイン後に TOTP が必要な場合はコード入力へ進む
-    if (challengeValue) {
-      setChallenge(challengeValue);
-      setMode("totp");
-      return;
-    }
+    const { magicToken, authErrorValue, verifyToken, challengeValue } = initialAuth;
+    if (authErrorValue || challengeValue) return;
     // ログイン結果を受ける共通処理（TOTP 有効ならコード入力へ）
     const acceptLogin = (result: LoginResponse) => {
       stashFromLoginResult(result);
@@ -94,7 +103,6 @@ export const LoginPage = ({
       onAuthenticated();
     };
     if (verifyToken) {
-      setBusy(true);
       verifyEmailAccount(verifyToken)
         .then(acceptLogin)
         .catch(() => {
@@ -104,7 +112,6 @@ export const LoginPage = ({
       return;
     }
     if (!magicToken) return;
-    setBusy(true);
     consumeMagicLink(magicToken)
       .then(acceptLogin)
       .catch(() => {
@@ -112,7 +119,7 @@ export const LoginPage = ({
         setMode("magic");
       })
       .finally(() => setBusy(false));
-  }, [onAuthenticated, magic, authError, verify, totpChallenge]);
+  }, [initialAuth, onAuthenticated]);
 
   const handlePasswordSubmit = async () => {
     setBusy(true);

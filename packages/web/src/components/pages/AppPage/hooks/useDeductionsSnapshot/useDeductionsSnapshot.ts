@@ -15,18 +15,24 @@ export function useDeductionsSnapshot(
   authUserId: number | null,
   year: number,
 ): { year: number; state: DeductionState } | null {
-  const [snapshot, setSnapshot] = useState<{ year: number; state: DeductionState } | null>(null);
+  const [snapshot, setSnapshot] = useState<{
+    userId: number | null;
+    year: number;
+    state: DeductionState;
+  } | null>(null);
 
   useEffect(() => {
     if (!authChecked || loginRequired) return;
     let cancelled = false;
     void fetchDeductionState(year).then((state) => {
-      if (!cancelled && state !== null) setSnapshot({ year, state });
+      if (cancelled) return;
+      setSnapshot(state !== null ? { userId: authUserId, year, state } : null);
     });
     return () => {
       cancelled = true;
     };
   }, [authChecked, loginRequired, authUserId, year]);
 
-  return snapshot?.year === year ? snapshot : null;
+  if (!snapshot || snapshot.userId !== authUserId || snapshot.year !== year) return null;
+  return { year: snapshot.year, state: snapshot.state };
 }

@@ -52,6 +52,14 @@ async function flushPendingServerSave(year: number): Promise<void> {
   await saveFilingInputs(year, pending.state);
 }
 
+/** ログアウト・アカウント切替時に未送信のデバウンス保存を破棄する（別アカウントへの誤送信防止）。 */
+export function cancelPendingDeductionSaves(): void {
+  for (const pending of pendingServerSaves.values()) {
+    clearTimeout(pending.timer);
+  }
+  pendingServerSaves.clear();
+}
+
 export function saveDeductionState(year: number, state: DeductionState): void {
   saveDeductionStateToServer(year, state);
 }

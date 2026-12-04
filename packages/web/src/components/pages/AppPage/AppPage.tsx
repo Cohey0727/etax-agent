@@ -1,5 +1,5 @@
-import { AgentScreen, AgentUiAction, sampleTransactions } from "@etax/shared";
-import { useEffect, useMemo, useState } from "react";
+import { AgentUiAction, sampleTransactions } from "@etax/shared";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { PageSkeleton, TableSkeleton } from "@components/molecules";
 import { DashboardSkeleton } from "@components/organisms/dashboard";
 import {
@@ -7,7 +7,7 @@ import {
   AgentHeaderActions,
   useAgentConversation,
 } from "@components/organisms/agent";
-import { applyDeductionPatchToSaved } from "@components/organisms/filing";
+import { applyDeductionPatchToSaved, cancelPendingDeductionSaves } from "@components/organisms/filing";
 import { McpSetupOverlay } from "@components/organisms/onboarding";
 import { AppTemplate } from "@components/templates";
 import {
@@ -27,7 +27,7 @@ import {
   saveAgentConnection,
 } from "@utils";
 import { LoginPage } from "../LoginPage";
-import { withEntryIds } from "./appPageHelpers";
+import { agentScreenViews, withEntryIds } from "./appPageHelpers";
 import { applyThemeMode, followSystemTheme } from "./appTheme";
 import { appViews, filingNavChildren } from "./appViews";
 import { useAuthGate } from "./hooks/useAuthGate";
@@ -37,28 +37,27 @@ import { useLedgerSync } from "./hooks/useLedgerSync";
 import { useUrlRouting } from "./hooks/useUrlRouting";
 import { useYearSelection } from "./hooks/useYearSelection";
 
-/** エージェントの画面操作の対象 → この画面の表示切替。 */
-const agentScreenViews = {
-  dashboard: AppView.Dashboard,
-  ledger: AppView.Ledger,
-  receipt: AppView.Receipt,
-  filing: AppView.Filing,
-  taxpayer: AppView.Taxpayer,
-  settings: AppView.Settings,
-} as const satisfies Record<AgentScreen, AppView>;
-
 export const AppPage = () => {
   const sample = useMemo(() => sampleTransactions(), []);
   // エージェント会話の履歴。見出し横の履歴ボタンとパネルで状態を共有する。
   const [chatSessions, setChatSessions] = useState<ChatSession[]>(() => loadChatSessions());
+  const [agentConnection, setAgentConnection] = useState<AgentConnectionConfig>(() =>
+    loadAgentConnection(),
+  );
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [viewingSession, setViewingSession] = useState<ChatSession | null>(null);
+  const reloadConversationRef = useRef<() => void>(() => {});
   // 認証ゲート: 設定（必須かどうか）とログイン状態を確認するまで待つ。
   // 必須でないローカル運用ではログインせずに使える。
   // 確認が終わったら、そのアカウントの保持分（会話・会話履歴・外部接続）を読み直す。
   const { authConfig, authUser, authChecked, authQuery, refreshAuth, loginRequired } = useAuthGate(
     () => {
-      conversation.reloadForAccount();
+      cancelPendingDeductionSaves();
+      reloadConversationRef.current();
       setChatSessions(loadChatSessions());
       setAgentConnection(loadAgentConnection());
+      setViewingSession(null);
+      setHistoryOpen(false);
     },
   );
   // 起動時のURL（/<画面>/<年度>）があれば、保存値より優先して初期状態にする。
@@ -97,9 +96,6 @@ export const AppPage = () => {
   );
   const [themeMode, setThemeMode] = useState<ThemeMode>("system");
   const [sendKeyMode, setSendKeyMode] = useState<SendKeyMode>("enter");
-  const [agentConnection, setAgentConnection] = useState<AgentConnectionConfig>(() =>
-    loadAgentConnection(),
-  );
   // エージェントが控除入力を変更したときに、表示中の画面を読み直させる。
   const [viewRefreshKey, setViewRefreshKey] = useState(0);
   // エージェントの変更の影響を受けた画面ごとの読み直し回数。表示中の画面の key に使い、
@@ -111,8 +107,6 @@ export const AppPage = () => {
     authUser?.id ?? null,
     year,
   );
-  const [historyOpen, setHistoryOpen] = useState(false);
-  const [viewingSession, setViewingSession] = useState<ChatSession | null>(null);
   // 初回 API キーのセットアップ表示（サインアップ直後の初回到達でだけ出す）。
   const { setupApiKey, closeSetup } = useInitialApiKeySetup(
     authChecked,
@@ -188,6 +182,10 @@ export const AppPage = () => {
     onUiAction: handleUiAction,
     onArchive: handleArchiveChat,
   });
+
+  useEffect(() => {
+    reloadConversationRef.current = conversation.reloadForAccount;
+  }, [conversation.reloadForAccount]);
 
   const active = appViews.find((view) => view.id === activeView) ?? appViews[0];
   const ActiveComponent = active.Component;

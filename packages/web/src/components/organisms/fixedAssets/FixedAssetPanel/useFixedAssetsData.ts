@@ -47,7 +47,7 @@ export function useFixedAssetsData(year: number) {
       void fetchFixedAssetImages(asset.id).then(
         (fetched) => setImages((prev) => ({ ...prev, [asset.id]: fetched })),
         (e: unknown) => {
-          setImages((prev) => ({ ...prev, [asset.id]: [] }));
+          imagesRequestedRef.current.delete(asset.id);
           setError(e instanceof Error ? e.message : "画像の取得に失敗しました");
         },
       );

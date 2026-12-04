@@ -12,6 +12,7 @@ import {
   ApiError,
   fetchApiKeys,
   fetchReceipts,
+  logoutAccount,
   setUnauthorizedHandler,
 } from "../src/utils/api";
 
@@ -57,5 +58,15 @@ describe("401 の通知", () => {
     respondWith(503);
     expect(await fetchReceipts()).toBeNull();
     expect(notified).toBe(0);
+  });
+
+  test("logoutAccount は 500 で ApiError を投げ、401 は既にログアウト済みとして成功する", async () => {
+    respondWith(500);
+    const err = await logoutAccount().catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ApiError);
+    expect((err as ApiError).status).toBe(500);
+
+    respondWith(401);
+    await expect(logoutAccount()).resolves.toBeUndefined();
   });
 });

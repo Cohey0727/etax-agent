@@ -7,31 +7,39 @@ import { claimInitialApiKey, dismissInitialApiKey, takeInitialApiKey } from "@ut
  * サインアップ直後の初回到達でだけ、MCP セットアップ表示用のキーを返す。
  * サインアップ応答から預けたキーがあればそれを出し、無ければサーバーへ
  * 提示を受けにいく（OAuth 等の応答に平文を載せられない経路の受け口）。
- * 記録は「開いた」ではなく「閉じた」で取る: 表示しただけではサーバー側に
- * 何も残らず、閉じる前の再読み込みではまた表示される。閉じたときに
- * 提示終了（dismiss）を送って初めて記録され、以後は表示されない。
+ * キーは必ず userId と組で保持し、別アカウントへの切り替わり時に前のユーザーの
+ * 平文キーが残らないようにする。
  */
 export function useInitialApiKeySetup(
   authChecked: boolean,
   loginRequired: boolean,
   authUserId: number | null,
 ): { setupApiKey: string | null; closeSetup: () => void } {
-  const [setupApiKey, setSetupApiKey] = useState<string | null>(null);
-  const initialKeyCheckedUserRef = useRef<number | null>(null);
+  const [setupKey, setSetupKey] = useState<{ userId: number; key: string } | null>(null);
+  const completedUserRef = useRef<number | null>(null);
 
   useEffect(() => {
-    if (!authChecked || loginRequired || authUserId === null) return;
-    if (initialKeyCheckedUserRef.current === authUserId) return;
-    initialKeyCheckedUserRef.current = authUserId;
-    const stashed = takeInitialApiKey(authUserId);
-    if (stashed) {
-      setSetupApiKey(stashed);
+    if (!authChecked || loginRequired || authUserId === null) {
+      completedUserRef.current = null;
       return;
     }
+    if (completedUserRef.current === authUserId) return;
     let cancelled = false;
+    const stashed = takeInitialApiKey(authUserId);
+    if (stashed) {
+      completedUserRef.current = authUserId;
+      queueMicrotask(() => {
+        if (!cancelled) setSetupKey({ userId: authUserId, key: stashed });
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
     void claimInitialApiKey()
       .then((created) => {
-        if (!cancelled && created) setSetupApiKey(created.key);
+        if (cancelled) return;
+        completedUserRef.current = authUserId;
+        if (created) setSetupKey({ userId: authUserId, key: created.key });
       })
       .catch(() => {
         // 提示を受けられない場合は通常表示のまま（設定画面が正規経路）
@@ -42,7 +50,7 @@ export function useInitialApiKeySetup(
   }, [authChecked, loginRequired, authUserId]);
 
   const closeSetup = () => {
-    setSetupApiKey(null);
+    setSetupKey(null);
     // 閉じたことをサーバーへ記録する（提示済みになり、平文の保持が消える）。
     // 失敗しても画面は閉じる。その場合は記録が残らないため、次回また表示される。
     void dismissInitialApiKey().catch(() => {
@@ -50,5 +58,7 @@ export function useInitialApiKeySetup(
     });
   };
 
+  const setupApiKey =
+    authUserId !== null && setupKey?.userId === authUserId ? setupKey.key : null;
   return { setupApiKey, closeSetup };
 }

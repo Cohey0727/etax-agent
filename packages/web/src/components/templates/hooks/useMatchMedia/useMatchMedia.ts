@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 
 /**
  * 任意のメディアクエリの一致を購読する（アプリ枠の 900px での縦積みの切り替え用）。
@@ -6,15 +6,18 @@ import { useEffect, useState } from "react";
  * （ブレークポイント指定）とは別に持つ。
  */
 export const useMatchMedia = (query: string): boolean => {
-  const [matches, setMatches] = useState(
-    () => typeof window !== "undefined" && window.matchMedia(query).matches,
+  const subscribe = useCallback(
+    (onStoreChange: () => void) => {
+      if (typeof window === "undefined") return () => {};
+      const media = window.matchMedia(query);
+      media.addEventListener("change", onStoreChange);
+      return () => media.removeEventListener("change", onStoreChange);
+    },
+    [query],
   );
-  useEffect(() => {
-    const media = window.matchMedia(query);
-    const onChange = () => setMatches(media.matches);
-    onChange();
-    media.addEventListener("change", onChange);
-    return () => media.removeEventListener("change", onChange);
-  }, [query]);
-  return matches;
+  const getSnapshot = useCallback(
+    () => (typeof window !== "undefined" ? window.matchMedia(query).matches : false),
+    [query],
+  );
+  return useSyncExternalStore(subscribe, getSnapshot, () => false);
 };

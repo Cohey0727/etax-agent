@@ -7,6 +7,7 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { Button, Card, Col, Input, Row, Text } from "@components/atoms";
+import { cancelPendingDeductionSaves } from "@components/organisms/filing";
 import { AuthUser, BillingPlan } from "@types";
 import {
   clearCurrentUserStorage,
@@ -66,13 +67,21 @@ export const AccountPanel = () => {
   }, [reload]);
 
   const handleLogout = async () => {
-    await logoutAccount();
-    // このユーザーの端末キャッシュを消してから再読み込みする
-    // （別アカウントが同じブラウザで開いても前の値が残らない）
-    clearCurrentUserStorage();
-    clearStoredAgentApiKey();
-    setStorageUserId(null);
-    window.location.reload();
+    setBusy(true);
+    setMessage(null);
+    try {
+      cancelPendingDeductionSaves();
+      await logoutAccount();
+      // このユーザーの端末キャッシュを消してから再読み込みする
+      // （別アカウントが同じブラウザで開いても前の値が残らない）
+      clearCurrentUserStorage();
+      clearStoredAgentApiKey();
+      setStorageUserId(null);
+      window.location.reload();
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : "ログアウトに失敗しました");
+      setBusy(false);
+    }
   };
 
   const handleTotpSetup = async () => {
@@ -231,7 +240,14 @@ export const AccountPanel = () => {
           </Col>
 
           <Row gap="sm">
-            <Button appearance="outline" tone="neutral" size="sm" onClick={handleLogout}>
+            <Button
+              appearance="outline"
+              tone="neutral"
+              size="sm"
+              disabled={busy}
+              disabledReason="処理中です"
+              onClick={() => void handleLogout()}
+            >
               ログアウト
             </Button>
           </Row>

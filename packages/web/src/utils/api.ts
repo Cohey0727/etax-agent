@@ -959,7 +959,11 @@ export async function registerAccount(email: string, secret: string): Promise<Lo
 }
 
 export async function logoutAccount(): Promise<void> {
-  await apiFetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
+  const resp = await apiFetch("/api/auth/logout", { method: "POST" });
+  if (!resp.ok && resp.status !== 401) {
+    const data = (await resp.json().catch(() => ({}))) as { error?: string };
+    throw new ApiError(resp.status, data.error ?? "ログアウトに失敗しました");
+  }
 }
 
 /** TOTP の2段階目（ログイン時のコード検証）。 */

@@ -23,10 +23,10 @@ import {
 } from "@components/atoms";
 import { Tabs } from "@components/molecules";
 import { McpInfo, StatusMessage } from "@types";
-import { fetchMcpInfo, mcpClientGuides } from "@utils";
+import { ApiError, fetchMcpInfo, mcpClientGuides } from "@utils";
 import styles from "./McpConnectionPanel.css";
 
-type LoadState = "loading" | "anonymous" | "ready";
+type LoadState = "loading" | "anonymous" | "error" | "ready";
 
 /** 読み込み中に代わりへ出すスケルトンの行数。 */
 const skeletonRows: readonly number[] = [1, 2, 3];
@@ -37,13 +37,19 @@ export const McpConnectionPanel = () => {
   const [clientId, setClientId] = useState<string>("claudeCode");
   const [message, setMessage] = useState<StatusMessage | null>(null);
 
-  const reload = useCallback(async () => {
+  const reload = useCallback(async (showLoading = false) => {
+    if (showLoading) setLoadState("loading");
     try {
       const data = await fetchMcpInfo();
       setInfo(data);
       setLoadState("ready");
-    } catch {
-      setLoadState("anonymous");
+    } catch (e) {
+      setInfo(null);
+      if (e instanceof ApiError && e.status === 401) {
+        setLoadState("anonymous");
+      } else {
+        setLoadState("error");
+      }
     }
   }, []);
 
@@ -80,6 +86,13 @@ export const McpConnectionPanel = () => {
               <SkeletonBar key={row} height={28} />
             ))}
           </Col>
+        ) : loadState === "error" ? (
+          <Row gap="sm" align="center" wrap>
+            <Text variant="body">接続情報を取得できませんでした。時間をおいて再度お試しください。</Text>
+            <Button appearance="outline" tone="neutral" size="sm" onClick={() => void reload(true)}>
+              再試行
+            </Button>
+          </Row>
         ) : loadState === "anonymous" || !info ? (
           <Text variant="body">
             接続情報の表示にはログインが必要です（認証が有効な運用でのみ使えます）。
