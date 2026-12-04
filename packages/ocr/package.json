@@ -1,0 +1,15 @@
+{
+  "dependencies": {
+    "sharp": "^0.35.6",
+    "tesseract.js": "^7.0.0"
+  },
+  "name": "@etax/ocr",
+  "private": true,
+  "scripts": {
+    "dev": "bun run --watch src/index.ts",
+    "start": "bun run src/index.ts",
+    "test": "bun test"
+  },
+  "type": "module",
+  "version": "0.1.0"
+}
