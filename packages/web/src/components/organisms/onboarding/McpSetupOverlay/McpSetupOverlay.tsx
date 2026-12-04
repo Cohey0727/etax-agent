@@ -28,7 +28,7 @@ export interface McpSetupOverlayProps {
 const introSlides = [
   {
     title: "すべての機能はMCPで利用できます。",
-    body: "帳簿の記録や集計、申告データの生成まで、AIエージェント（MCP）から操作できます。画面を開かなくても、一通りの業務がそのまま完結します。",
+    body: "帳簿の記録や集計、申告データの生成まで、AIエージェント（MCP）から操作できます。すでにご利用のAIが、そのままあなたの経理担当になります。",
     note: null as string | null,
   },
   {
