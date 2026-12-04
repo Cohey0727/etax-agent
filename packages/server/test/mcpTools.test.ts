@@ -9,7 +9,7 @@ import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createTestDb } from "./testDb";
-import { Db } from "../src/lib/db";
+import { closeDb, Db } from "../src/lib/db";
 import { DEFAULT_OWNER_ID, runWithTenant } from "../src/lib/tenantContext";
 import { createUser } from "../src/repositories/userRepository";
 import { listTransactionRows } from "../src/repositories/transactionRepository";
@@ -223,17 +223,23 @@ describe("中核ツールの引数検証", () => {
   });
 
   test("DB のエラーは SQL 文を含めずに返す", async () => {
-    // 固定資産の取得価額が int4 の範囲を超えると DB がエラーを返す
-    // （REST の apiContract と同じ発生方法）。
-    const result = await call("register_fixed_asset", {
-      name: "PC",
-      acquisition_date: "2025-04-01",
-      cost: 3_000_000_000,
-      useful_life_years: 4,
-    });
-    expect(result.isError).toBe(true);
-    expect(text(result)).not.toContain("Failed query");
-    expect(text(result)).toContain("データベース");
+    // 接続先のデータベースが存在しない状態でツールを呼ぶと、入力検証では
+    // 弾けない DB 側の失敗が実接続で発生する。その場合もクライアントへは
+    // SQL 文を含む生のエラーを返さず、汎用の文言だけを返す。
+    const originalUrl = process.env.DATABASE_URL;
+    const missingUrl = new URL(testDatabaseUrl);
+    missingUrl.pathname = "/etaxagent_test_missing";
+    await closeDb();
+    process.env.DATABASE_URL = missingUrl.toString();
+    try {
+      const result = await call("list_transactions", { year: 2026 });
+      expect(result.isError).toBe(true);
+      expect(text(result)).not.toContain("Failed query");
+      expect(text(result)).toContain("データベース");
+    } finally {
+      await closeDb();
+      process.env.DATABASE_URL = originalUrl;
+    }
   });
 });
 
