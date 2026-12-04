@@ -36,6 +36,11 @@ const STEPS: GateStep[] = [
     fatal: true,
   },
   {
+    name: "build (web)",
+    command: ["bun", "run", "build"],
+    fatal: true,
+  },
+  {
     name: "test (bun test)",
     command: ["bun", "run", "test"],
     fatal: true,

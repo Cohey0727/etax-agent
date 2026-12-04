@@ -5,9 +5,17 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 jobs:
   gate:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     services:
       postgres:
         image: postgres:19
@@ -32,11 +40,24 @@ jobs:
       # PDF 生成テスト用に日本語フォント（IPAexゴシック）を配置する。
       # フォントはリポジトリに含めない運用のため、公式配布から取得し
       # ETAX_FONT_PATH で指す（loadJapaneseFont の探索順の先頭）。
+      - name: Cache Japanese font
+        id: cache-font
+        uses: actions/cache@v4
+        with:
+          path: /tmp/ipaex
+          key: ipaex-00401
       - name: Provision Japanese font
         run: |
-          curl -sL -o /tmp/ipaex.zip https://moji.or.jp/wp-content/ipafont/IPAexfont/IPAexfont00401.zip
-          unzip -o -q /tmp/ipaex.zip -d /tmp/ipaex
-          echo "ETAX_FONT_PATH=/tmp/ipaex/IPAexfont00401/ipaexg.ttf" >> "$GITHUB_ENV"
+          FONT_PATH="/tmp/ipaex/IPAexfont00401/ipaexg.ttf"
+          if [ ! -s "$FONT_PATH" ]; then
+            curl -fsSL --retry 3 -o /tmp/ipaex.zip https://moji.or.jp/wp-content/ipafont/IPAexfont/IPAexfont00401.zip
+            unzip -o -q /tmp/ipaex.zip -d /tmp/ipaex
+            rm -f /tmp/ipaex.zip
+          fi
+          test -s "$FONT_PATH"
+          echo "ETAX_FONT_PATH=$FONT_PATH" >> "$GITHUB_ENV"
+      - name: Check OCR Python worker syntax
+        run: python3 -m py_compile packages/ocr/worker/paddle_worker.py
       # ローカルと同じ単一コマンドで判定する（部分実行は代替にならない）
       - name: Gate
         run: bun run gate
