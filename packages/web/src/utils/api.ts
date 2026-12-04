@@ -67,6 +67,7 @@ import {
   XtxTaxpayerInput,
 } from "@types";
 import { fileToBase64 } from "./file";
+import { compressImageForUpload } from "./imageCompression";
 
 /** サーバーAPIの型つきラッパー。 */
 
@@ -145,21 +146,22 @@ async function requestPresignedUpload(
 }
 
 /** 署名付きURLへファイルを直接アップロードする（APIサーバーはバイト列を経由しない）。 */
-async function putToPresignedUrl(file: File, uploadUrl: string): Promise<void> {
+async function putToPresignedUrl(data: Blob, uploadUrl: string): Promise<void> {
   const uploadResp = await fetch(uploadUrl, {
     method: "PUT",
-    headers: { "Content-Type": file.type },
-    body: file,
+    headers: { "Content-Type": data.type },
+    body: data,
   });
   if (!uploadResp.ok) {
     throw new Error(`ファイルのアップロードに失敗しました (HTTP ${uploadResp.status})`);
   }
 }
 
-/** ファイルを署名付きURLでアップロードし、そのファイルIDを返す。 */
+/** ファイルを署名付きURLでアップロードし、そのファイルIDを返す。画像はアップロード前に圧縮する。 */
 async function uploadViaPresignedUrl(file: File, purpose: UploadPurpose): Promise<string> {
-  const presign = await requestPresignedUpload(file.type, purpose);
-  await putToPresignedUrl(file, presign.uploadUrl);
+  const data = await compressImageForUpload(file);
+  const presign = await requestPresignedUpload(data.type, purpose);
+  await putToPresignedUrl(data, presign.uploadUrl);
   return presign.fileId;
 }
 
@@ -419,9 +421,10 @@ export interface AnalyzedReceipt {
  */
 export async function uploadReceiptImage(file: File): Promise<string | null> {
   if (!uploadableImageTypes.includes(file.type)) return null;
-  const presign = await requestPresignedUpload(file.type).catch(() => null);
+  const data = await compressImageForUpload(file);
+  const presign = await requestPresignedUpload(data.type).catch(() => null);
   if (!presign) return null;
-  await putToPresignedUrl(file, presign.uploadUrl);
+  await putToPresignedUrl(data, presign.uploadUrl);
   return presign.fileId;
 }
 
@@ -433,10 +436,11 @@ export async function uploadReceiptImage(file: File): Promise<string | null> {
  * アップロードや解析の失敗では解析し直さない（同じ画像を AI に2回送らない）。
  */
 export async function analyzeReceiptImage(file: File): Promise<AnalyzedReceipt> {
-  if (uploadableImageTypes.includes(file.type)) {
-    const presign = await requestPresignedUpload(file.type).catch(() => null);
+  const data = await compressImageForUpload(file);
+  if (uploadableImageTypes.includes(data.type)) {
+    const presign = await requestPresignedUpload(data.type).catch(() => null);
     if (presign) {
-      await putToPresignedUrl(file, presign.uploadUrl);
+      await putToPresignedUrl(data, presign.uploadUrl);
       const result = await requestJson<AnalyzeReceiptResponse>(
         "/api/receipts/analyze",
         jsonBody("POST", { fileId: presign.fileId }),
@@ -446,7 +450,7 @@ export async function analyzeReceiptImage(file: File): Promise<AnalyzedReceipt> 
   }
   const result = await requestJson<AnalyzeReceiptResponse>(
     "/api/receipts/analyze",
-    jsonBody("POST", { imageBase64: await fileToBase64(file), mimeType: file.type }),
+    jsonBody("POST", { imageBase64: await fileToBase64(data), mimeType: data.type }),
   );
   return { result, fileId: null };
 }
