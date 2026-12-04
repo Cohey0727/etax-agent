@@ -74,15 +74,21 @@ openssl rand -base64 32
 （`RESEND_API_KEY` が未設定だと確認メールが送られず、パスワード登録
 アカウントの確認を完了できません）。
 
-オブジェクトストレージ（Garage）は任意です。未設定ではアップロード
-ファイルはローカルフォルダ（`packages/server/data`）に保存されます。
-Garage を使う場合だけ `garage.toml.example` を `garage.toml` に
-コピーして編集し、`scripts/provision-garage.sh` を実行してください。
+オブジェクトストレージ（Garage）は任意です。未設定（`ETAX_STORAGE_DRIVER` 未指定）では
+アップロードファイルはローカルフォルダ（`packages/server/data`）に保存されます。
+`docker-compose.yml` には `garage` サービスも含まれるため、Garage を使う場合は
+`garage.toml.example` を `garage.toml` にコピーして編集し、起動後に
+`scripts/provision-garage.sh` を実行してください。Garage を使わない場合は
+下の起動コマンドで `app db ocr` だけを指定します。
 
 ### 3. 起動する
 
 ```bash
+# Garage を使う場合（事前に garage.toml を作成済み）
 docker compose up -d --build
+
+# Garage を使わずローカル保存だけで動かす場合
+docker compose up -d --build app db ocr
 ```
 
 アプリは DB のヘルスチェック完了を待って起動します（`depends_on` 設定済み）。

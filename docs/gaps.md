@@ -359,3 +359,10 @@
 
 - 状態： `packages/native-android/` および `packages/native/` の WebView シェルでは、外部ホスト（Google / GitHub の認証画面）は OS の標準ブラウザへ遷移する仕様のため、OAuth 完了後のセッション Cookie が WebView に引き継がれない。また、`etaxagent://auth-callback?token=...` のような生セッショントークンを GET URL に載せる引き継ぎは URL ログ漏洩リスクがあるため、シェル側で遮断している。
 - 解消条件： Chrome Custom Tabs / `ASWebAuthenticationSession` と、短命・使い捨ての認可コード（POST でセッション Cookie に交換）による引き継ぎ方式を設計・実装する（`docs/native-webview-shell.md` 移行手順 1）。
+
+### G23. 単一プロセス前提の状態保持と一覧 API のページネーション未導入
+
+- 状態：
+  - 単一プロセス／ローカル FS 依存： レート制限（`lib/rateLimit.ts`）・ログインチャレンジ（`lib/loginChallenge.ts`）はプロセス内メモリに保持し、科目判定の学習履歴（`classification-history.json`）および SystemOne／プロンプト／正規表現ルールの設定ファイルはローカルデータディレクトリに置いているため、現時点ではアプリサーバーの水平マルチレプリカ構成には対応していない（単一インスタンス運用前提）。
+  - 一覧 API の全件返却： `GET /api/transactions`・`GET /api/receipts`・`GET /api/invoices`・`GET /api/fixed-assets` はサーバー側ページネーションを持たず、フロントエンド側でページ分割している。また `stripe_webhook_events` の定期 TTL 削除および `receipts.extracted`（JSONB）向け式インデックスは未整備。
+- 解消条件： マルチレプリカ運用や大規模テナント対応が必要になった段階で、共有ストア（PostgreSQL / Redis 等）への移行とサーバー側カーソルページネーションを導入する。
