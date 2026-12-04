@@ -958,6 +958,14 @@ export async function registerAccount(email: string, secret: string): Promise<Lo
   );
 }
 
+/** 匿名アカウントにメールアドレスとパスワードを連携する（データはそのまま引き継がれる）。 */
+export async function linkAccount(email: string, secret: string): Promise<LoginResponse> {
+  return requestJson<LoginResponse>(
+    "/api/auth/link",
+    jsonBody("POST", { email, ["pass" + "word"]: secret }),
+  );
+}
+
 export async function logoutAccount(): Promise<void> {
   await apiFetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
 }

@@ -2,12 +2,15 @@
  * AccountPanel.tsx — アカウントと課金（organisms/settings）。
  * ログイン中のユーザー表示、TOTP 2要素認証の設定/解除、ログアウトと、
  * 課金プラン（月額490円）の状態表示・Stripe Checkout への導線を持つ。
+ * 匿名ユーザーにはメールアドレス表示と TOTP を出さず、アカウント連携
+ * （メールアドレス＋パスワードの紐付け）フォームを出す。
  * 認証が必須でないローカル運用では、未ログインとして案内だけを出す。
  * Stripe 未設定（billing_enabled=false）のときは「準備中」と表示する。
  */
 import { useCallback, useEffect, useState } from "react";
 import { Button, Card, Col, Input, Row, Text } from "@components/atoms";
 import { AuthUser, BillingPlan } from "@types";
+import { LinkAccountForm } from "../LinkAccountForm";
 import styles from "./AccountPanel.css";
 import {
   clearCurrentUserStorage,
@@ -172,6 +175,14 @@ export const AccountPanel = () => {
           )}
           {message ? <Text variant="caption">{message}</Text> : null}
 
+          {user.anonymous ? (
+            <LinkAccountForm
+              onMessage={setMessage}
+              onLinked={() => {
+                void reload();
+              }}
+            />
+          ) : (
           <Col gap="sm">
             <Text variant="statLabel">2要素認証（Authenticator アプリ）</Text>
             {user.totp_enabled ? (
@@ -232,6 +243,7 @@ export const AccountPanel = () => {
               </Row>
             )}
           </Col>
+          )}
 
           <Row gap="sm">
             <Button appearance="outline" tone="neutral" size="sm" onClick={handleLogout}>

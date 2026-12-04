@@ -1,4 +1,5 @@
 export * from "./AccountPanel";
+export * from "./LinkAccountForm";
 export * from "./SettingsPanel";
 export * from "./SystemOneSettingsPanel";
 export * from "./AiMemoryPanel";
