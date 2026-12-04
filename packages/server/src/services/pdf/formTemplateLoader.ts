@@ -28,8 +28,9 @@ export function createFormTemplateLoader(
   source: FormTemplateSource,
 ): () => Promise<Uint8Array | null> {
   let cached: Uint8Array | null = null;
-  return async () => {
-    if (cached) return cached;
+  let inflight: Promise<Uint8Array | null> | null = null;
+
+  async function load(): Promise<Uint8Array | null> {
     const envPath = process.env[source.envVar]?.trim();
     const cachePath = join(serverDataDir(), "forms", source.file);
     const candidates = envPath ? [envPath, cachePath] : [cachePath];
@@ -62,5 +63,15 @@ export function createFormTemplateLoader(
     } catch {
       return null;
     }
+  }
+
+  return () => {
+    if (cached) return Promise.resolve(cached);
+    if (!inflight) {
+      inflight = load().finally(() => {
+        inflight = null;
+      });
+    }
+    return inflight;
   };
 }

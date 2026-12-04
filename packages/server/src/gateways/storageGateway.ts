@@ -45,6 +45,11 @@ export interface DownloadedObject {
   mimeType: string;
 }
 
+export interface DownloadedBytes {
+  bytes: Uint8Array;
+  mimeType: string;
+}
+
 /** オブジェクトの実在確認結果（HEAD）。 */
 export interface ObjectHead {
   size: number;
@@ -71,6 +76,8 @@ export interface StorageClient {
   save(key: string, data: Uint8Array, contentType: string): Promise<string>;
   /** ファイルを取得して Base64 で返す。 */
   download(key: string): Promise<DownloadedObject>;
+  /** ファイルを生バイト列で返す（HTTP 配信など Base64 変換が不要な経路向け）。 */
+  downloadBytes(key: string): Promise<DownloadedBytes>;
   /** オブジェクトの実在とメタ情報を返す。無ければ null。 */
   head(key: string): Promise<ObjectHead | null>;
   /** オブジェクトを削除する。無くても失敗にしない。 */
@@ -192,7 +199,7 @@ function createLocalStorageClient(filesDir: string): StorageClient {
       }
       return storedContentType;
     },
-    async download(key) {
+    async downloadBytes(key) {
       const path = resolveKeyPath(filesDir, key);
       let bytes: Buffer;
       try {
@@ -207,7 +214,14 @@ function createLocalStorageClient(filesDir: string): StorageClient {
       } catch {
         // メタが無ければ既定のMIMEを使う。
       }
-      return { dataBase64: bytes.toString("base64"), mimeType };
+      return { bytes: new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength), mimeType };
+    },
+    async download(key) {
+      const { bytes, mimeType } = await this.downloadBytes(key);
+      return {
+        dataBase64: Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString("base64"),
+        mimeType,
+      };
     },
     async head(key) {
       const path = resolveKeyPath(filesDir, key);
@@ -250,11 +264,49 @@ function createS3Client(config: S3StorageConfig, endpoint: string): S3Client {
   });
 }
 
-function createS3StorageClient(config: S3StorageConfig): StorageClient {
+interface CachedS3Pair {
+  publicClient: S3Client;
+  internalClient: S3Client;
+}
+
+const s3ClientPool = new Map<string, CachedS3Pair>();
+
+function s3PoolKey(config: S3StorageConfig): string {
+  return JSON.stringify([
+    config.endpoint,
+    config.internalEndpoint,
+    config.region,
+    config.bucket,
+    config.accessKeyId,
+    config.secretAccessKey,
+  ]);
+}
+
+function getOrCreateS3Pair(config: S3StorageConfig): CachedS3Pair {
+  const key = s3PoolKey(config);
+  const existing = s3ClientPool.get(key);
+  if (existing) return existing;
   // 署名付きURLはブラウザが到達する公開エンドポイントで発行し、
   // サーバー自身の操作は内部エンドポイントで行う。
-  const publicClient = createS3Client(config, config.endpoint);
-  const internalClient = createS3Client(config, config.internalEndpoint);
+  const pair: CachedS3Pair = {
+    publicClient: createS3Client(config, config.endpoint),
+    internalClient: createS3Client(config, config.internalEndpoint),
+  };
+  s3ClientPool.set(key, pair);
+  return pair;
+}
+
+/** 保持している S3 クライアントの HTTP 接続プールを破棄する（プロセス終了時用）。 */
+export function closeStorageClients(): void {
+  for (const pair of s3ClientPool.values()) {
+    pair.publicClient.destroy();
+    pair.internalClient.destroy();
+  }
+  s3ClientPool.clear();
+}
+
+function createS3StorageClient(config: S3StorageConfig): StorageClient {
+  const { publicClient, internalClient } = getOrCreateS3Pair(config);
   const bucket = config.bucket;
   return {
     async presignUpload(key, contentType, expiresInSeconds) {
@@ -309,7 +361,7 @@ function createS3StorageClient(config: S3StorageConfig): StorageClient {
       }
       return storedContentType;
     },
-    async download(key) {
+    async downloadBytes(key) {
       assertValidStorageKey(key);
       try {
         const object = await internalClient.send(
@@ -320,7 +372,7 @@ function createS3StorageClient(config: S3StorageConfig): StorageClient {
         }
         const bytes = await object.Body.transformToByteArray();
         return {
-          dataBase64: Buffer.from(bytes).toString("base64"),
+          bytes,
           mimeType: object.ContentType || "application/octet-stream",
         };
       } catch (e) {
@@ -332,6 +384,13 @@ function createS3StorageClient(config: S3StorageConfig): StorageClient {
           `ファイルの取得に失敗しました: ${e instanceof Error ? e.message : String(e)}`,
         );
       }
+    },
+    async download(key) {
+      const { bytes, mimeType } = await this.downloadBytes(key);
+      return {
+        dataBase64: Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString("base64"),
+        mimeType,
+      };
     },
     async head(key) {
       assertValidStorageKey(key);

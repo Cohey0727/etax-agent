@@ -45,11 +45,10 @@ export const getReceiptContentHandler: RouteHandler<typeof getReceiptContentRout
     if (!row) throw new HTTPException(404, { message: "ファイルが存在しません" });
   }
   const storage = createStorageClient(loadStorageConfig());
-  const downloaded = await storage.download(receiptObjectKey(fileId));
-  const bytes = Buffer.from(downloaded.dataBase64, "base64");
+  const downloaded = await storage.downloadBytes(receiptObjectKey(fileId));
   // 配信タイプはホワイトリストで検証し、nosniff と CSP sandbox で
   // ブラウザ側の解釈を封じる（Stored XSS 対策）。
-  return c.body(bytes, 200, {
+  return c.body(downloaded.bytes as Uint8Array<ArrayBuffer>, 200, {
     "Content-Type": servedContentType(downloaded.mimeType),
     "X-Content-Type-Options": "nosniff",
     "Content-Security-Policy": "default-src 'none'; sandbox",

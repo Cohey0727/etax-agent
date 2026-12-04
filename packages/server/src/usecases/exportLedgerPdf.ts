@@ -49,10 +49,7 @@ export const exportLedgerPdfHandler: RouteHandler<typeof exportLedgerPdfRoute> =
     });
   }
   const pdf = await buildLedgerPdf(yearRows, year, new Date(), fontBytes);
-  // pdf-lib の返り値は ArrayBufferLike 付きの型なので、素の Uint8Array に詰め替えて渡す。
-  const body = new Uint8Array(pdf.byteLength);
-  body.set(pdf);
-  return c.body(body, 200, {
+  return c.body(pdf as Uint8Array<ArrayBuffer>, 200, {
     "Content-Type": "application/pdf",
     "Content-Disposition": `attachment; filename="ledger-${year}.pdf"`,
   });

@@ -16,6 +16,7 @@ import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { createWorker, Worker } from "tesseract.js";
 import { loadOcrServiceConfig } from "../lib/config";
+import { BusinessError } from "../lib/errors";
 import { IMAGE_COMPRESSION_MAX_EDGE_PX } from "../lib/imageCompression";
 
 export interface OcrImage {
@@ -32,9 +33,12 @@ export interface OcrResult {
 
 /** 1回の OCR 実行のタイムアウト（無限ハング・WASM 停止防止）。 */
 const OCR_JOB_TIMEOUT_MS = 30_000;
+/** プロセス内 OCR フォールバックの同時受け付け上限（キュー肥大化・OOM 防止）。 */
+const MAX_LOCAL_OCR_IN_FLIGHT = 8;
 
 let workerPromise: Promise<Worker> | null = null;
 let ocrQueue: Promise<unknown> = Promise.resolve();
+let localOcrInFlight = 0;
 
 async function resetWorker(): Promise<void> {
   const pending = workerPromise;
@@ -46,6 +50,11 @@ async function resetWorker(): Promise<void> {
   } catch {
     // すでに終了・生成失敗しているワーカーは無視する
   }
+}
+
+/** プロセス内 OCR ワーカーを終了する（サーバー終了時用）。 */
+export function closeOcrWorker(): Promise<void> {
+  return resetWorker();
 }
 
 function getWorker(): Promise<Worker> {
@@ -138,8 +147,22 @@ async function recognizeViaService(baseUrl: string, image: OcrImage): Promise<Oc
 export async function recognizeImageText(image: OcrImage): Promise<OcrResult> {
   const { baseUrl } = loadOcrServiceConfig();
   if (baseUrl) return recognizeViaService(baseUrl, image);
-  const buffer = await prepareImageForOcr(image.dataBase64);
-  const job = ocrQueue.then(() => runRecognizeWithTimeout(buffer));
+  if (localOcrInFlight >= MAX_LOCAL_OCR_IN_FLIGHT) {
+    throw new BusinessError(
+      503,
+      "OCR 処理が混み合っています。しばらく待ってから再度お試しください",
+    );
+  }
+  localOcrInFlight += 1;
+  // 画像のデコード・変換もキュー内で実行し、待機中ジョブが大きな PNG バッファを抱え続けないようにする。
+  const job = ocrQueue
+    .then(async () => {
+      const buffer = await prepareImageForOcr(image.dataBase64);
+      return runRecognizeWithTimeout(buffer);
+    })
+    .finally(() => {
+      localOcrInFlight -= 1;
+    });
   // キュー自体は前のジョブ失敗で止まらないようにする
   ocrQueue = job.catch(() => undefined);
   return job;

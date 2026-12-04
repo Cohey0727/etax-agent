@@ -474,6 +474,11 @@ export function ensureTables(): Promise<void> {
 
 let readyPromise: Promise<void> | null = null;
 
+/** テーブル初期化が完了済みかを同期的に返す（完了後の待機タイマー生成を避ける）。 */
+export function areTablesReady(): boolean {
+  return tablesEnsured;
+}
+
 /**
  * テーブル初期化の完了を待つ共有 Promise。初期化はバックグラウンドで
  * 進むため、DB を使う処理はこれを await してから走ると安全になる。

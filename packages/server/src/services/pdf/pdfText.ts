@@ -20,14 +20,20 @@ export function formatAmount(value: number): string {
   return value < 0 ? `-${digits}` : digits;
 }
 
-/** 1行にして、列幅に収まるよう末尾を … で詰める。 */
+/** 1行にして、列幅に収まるよう末尾を … で詰める（二分探索で O(L log L)）。 */
 export function fitText(font: PDFFont, text: string, maxWidth: number, size: number): string {
   const line = toSingleLine(text);
   if (font.widthOfTextAtSize(line, size) <= maxWidth) return line;
   const ellipsis = "…";
-  let trimmed = line;
-  while (trimmed.length > 0 && font.widthOfTextAtSize(trimmed + ellipsis, size) > maxWidth) {
-    trimmed = trimmed.slice(0, -1);
+  let low = 0;
+  let high = line.length;
+  while (low < high) {
+    const mid = Math.ceil((low + high) / 2);
+    if (font.widthOfTextAtSize(line.slice(0, mid) + ellipsis, size) <= maxWidth) {
+      low = mid;
+    } else {
+      high = mid - 1;
+    }
   }
-  return trimmed + ellipsis;
+  return line.slice(0, low) + ellipsis;
 }

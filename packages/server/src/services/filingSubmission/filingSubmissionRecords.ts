@@ -122,12 +122,12 @@ export async function attachFilingReceiptRecord(
   return filingSubmissionToApi(saved);
 }
 
-/** 添付済みの受信通知PDFの実体を返す。 */
-export async function getFilingReceiptBytes(
+/** 添付済みの受信通知PDFの実体を生バイト列で返す（HTTP 配信向け）。 */
+export async function getFilingReceiptBinary(
   db: Db,
   year: number,
   kind: FilingSubmissionKind,
-): Promise<{ filename: string; mimeType: string; dataBase64: string }> {
+): Promise<{ filename: string; mimeType: string; bytes: Uint8Array }> {
   const row = await getFilingSubmissionRow(db, year, kind);
   if (!row?.receiptFileId) {
     throw new FilingSubmissionError(404, "受信通知が添付されていません");
@@ -135,7 +135,7 @@ export async function getFilingReceiptBytes(
   const storage = createStorageClient(loadStorageConfig());
   let downloaded;
   try {
-    downloaded = await storage.download(filingReceiptObjectKey(row.receiptFileId));
+    downloaded = await storage.downloadBytes(filingReceiptObjectKey(row.receiptFileId));
   } catch (e) {
     if (e instanceof StorageObjectNotFoundError) {
       throw new FilingSubmissionError(404, e.message);
@@ -145,6 +145,24 @@ export async function getFilingReceiptBytes(
   return {
     filename: "etax-receipt-notice.pdf",
     mimeType: servedDocumentContentType(row.receiptMimeType),
-    dataBase64: downloaded.dataBase64,
+    bytes: downloaded.bytes,
+  };
+}
+
+/** 添付済みの受信通知PDFの実体を Base64 で返す（MCP 向け）。 */
+export async function getFilingReceiptBytes(
+  db: Db,
+  year: number,
+  kind: FilingSubmissionKind,
+): Promise<{ filename: string; mimeType: string; dataBase64: string }> {
+  const result = await getFilingReceiptBinary(db, year, kind);
+  return {
+    filename: result.filename,
+    mimeType: result.mimeType,
+    dataBase64: Buffer.from(
+      result.bytes.buffer,
+      result.bytes.byteOffset,
+      result.bytes.byteLength,
+    ).toString("base64"),
   };
 }

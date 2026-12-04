@@ -49,7 +49,14 @@ import { cors } from "hono/cors";
 import { HTTPException } from "hono/http-exception";
 import { join } from "node:path";
 import { ACCOUNT_CRITERIA } from "@etax/shared";
-import { closeDb, ensureTables, getDb, isDatabaseConfigured, tablesReady } from "./lib/db";
+import {
+  areTablesReady,
+  closeDb,
+  ensureTables,
+  getDb,
+  isDatabaseConfigured,
+  tablesReady,
+} from "./lib/db";
 import { encryptionEnabled, validateEncryptionKey } from "./lib/encryption";
 import {
   BusinessError,
@@ -66,7 +73,12 @@ import {
   agentChatDenialReason,
   imageAnalysisDenialReason,
 } from "./lib/accessProfile";
-import { StorageError, StorageObjectNotFoundError } from "./gateways/storageGateway";
+import { closeOcrWorker } from "./gateways/ocrGateway";
+import {
+  closeStorageClients,
+  StorageError,
+  StorageObjectNotFoundError,
+} from "./gateways/storageGateway";
 import { hasActivePlan } from "./repositories/subscriptionRepository";
 import { authRequired, runWithTenant } from "./lib/tenantContext";
 import {
@@ -215,11 +227,18 @@ app.use("/mcp", uploadBodyLimit);
 // DB を使う初回リクエストが初期化完了前に走ると失敗する。
 // 完了を短時間だけ待ってから処理する（DB 未設定・疎通確認は待たない）。
 async function waitTablesReady(c: Context, next: Next): Promise<void> {
-  if (c.req.path !== "/api/health" && isDatabaseConfigured()) {
-    await Promise.race([
-      tablesReady(),
-      new Promise((resolve) => setTimeout(resolve, 5000)),
-    ]);
+  if (c.req.path !== "/api/health" && isDatabaseConfigured() && !areTablesReady()) {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      await Promise.race([
+        tablesReady(),
+        new Promise<void>((resolve) => {
+          timer = setTimeout(resolve, 5000);
+        }),
+      ]);
+    } finally {
+      if (timer !== undefined) clearTimeout(timer);
+    }
   }
   await next();
 }
@@ -347,6 +366,13 @@ app.get(OPENAPI_DOCUMENT_PATH, createOpenApiDocumentHandler(app));
 // 画面の配信元。既定はソース配置（packages/web/dist）。
 // デスクトップ同梱時は ETAX_WEB_ROOT で同梱先を指す。
 const webDistRoot = process.env.ETAX_WEB_ROOT || join(import.meta.dir, "../../web/dist");
+// Vite が生成するコンテンツハッシュ付き静的アセットは長期キャッシュ可能。
+app.use("/assets/*", async (c, next) => {
+  await next();
+  if (c.res.status === 200) {
+    c.res.headers.set("Cache-Control", "public, max-age=31536000, immutable");
+  }
+});
 app.use("/*", serveStatic({ root: webDistRoot }));
 
 /**
@@ -493,6 +519,8 @@ void (async () => {
 
 for (const signal of ["SIGTERM", "SIGINT"] as const) {
   process.once(signal, () => {
+    closeStorageClients();
+    void closeOcrWorker();
     void closeDb();
   });
 }

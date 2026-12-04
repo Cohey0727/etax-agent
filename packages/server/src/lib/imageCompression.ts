@@ -13,6 +13,8 @@ import { normalizeContentType } from "./uploadTypes";
 
 /** 圧縮後の長辺の上限（ピクセル）。これ以下には拡大しない。 */
 export const IMAGE_COMPRESSION_MAX_EDGE_PX = 2560;
+/** デコード時のピクセル数上限（圧縮爆弾による OOM 防止）。 */
+export const IMAGE_COMPRESSION_MAX_INPUT_PIXELS = 40_000_000;
 
 /** JPEG 再エンコードの品質。 */
 export const IMAGE_COMPRESSION_JPEG_QUALITY = 80;
@@ -45,7 +47,10 @@ export async function compressImageForStorage(
     return original;
   }
   try {
-    const compressed = await sharp(Buffer.from(data))
+    const compressed = await sharp(data, {
+      limitInputPixels: IMAGE_COMPRESSION_MAX_INPUT_PIXELS,
+      sequentialRead: true,
+    })
       .rotate()
       .resize({
         width: IMAGE_COMPRESSION_MAX_EDGE_PX,

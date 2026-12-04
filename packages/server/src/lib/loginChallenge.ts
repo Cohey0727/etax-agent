@@ -98,9 +98,15 @@ interface ChallengeUse {
 }
 
 const MAX_CHALLENGE_USES = 50_000;
+const CHALLENGE_PRUNE_INTERVAL_MS = 60_000;
 const challengeUses = new Map<string, ChallengeUse>();
+let lastPruneAt = 0;
 
-function pruneChallengeUses(now: number): void {
+function maybePruneChallengeUses(now: number): void {
+  const shouldSweep =
+    now - lastPruneAt >= CHALLENGE_PRUNE_INTERVAL_MS || challengeUses.size >= MAX_CHALLENGE_USES;
+  if (!shouldSweep) return;
+  lastPruneAt = now;
   for (const [jti, use] of challengeUses) {
     if (use.exp < now) challengeUses.delete(jti);
   }
@@ -119,7 +125,7 @@ export function beginChallengeUse(token: string, purpose: string): number | unde
   const parsed = parseChallenge(token, purpose);
   if (!parsed) return undefined;
   const now = Date.now();
-  pruneChallengeUses(now);
+  maybePruneChallengeUses(now);
   const use = challengeUses.get(parsed.jti) ?? { attempts: 0, consumed: false, exp: parsed.exp };
   if (use.consumed || use.attempts >= MAX_CHALLENGE_ATTEMPTS) {
     challengeUses.set(parsed.jti, { ...use, consumed: true });
@@ -134,6 +140,7 @@ export function beginChallengeUse(token: string, purpose: string): number | unde
 export function burnChallenge(token: string, purpose: string): void {
   const parsed = parseChallenge(token, purpose);
   if (!parsed) return;
+  maybePruneChallengeUses(Date.now());
   const use = challengeUses.get(parsed.jti) ?? { attempts: 0, consumed: false, exp: parsed.exp };
   challengeUses.set(parsed.jti, { ...use, consumed: true });
 }

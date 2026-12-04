@@ -9,7 +9,7 @@ import { createRoute, RouteHandler } from "@hono/zod-openapi";
 import { requireDb } from "../lib/errors";
 import { ErrorSchema } from "../schemas/common";
 import { FilingSubmissionKindParamSchema } from "../schemas/filingSubmission";
-import { getFilingReceiptBytes } from "../services/filingSubmission/filingSubmissionRecords";
+import { getFilingReceiptBinary } from "../services/filingSubmission/filingSubmissionRecords";
 
 export const getFilingReceiptContentRoute = createRoute({
   method: "get",
@@ -37,10 +37,8 @@ export const getFilingReceiptContentHandler: RouteHandler<
   const db = requireDb();
   const params = c.req.valid("param");
   const { year } = params;
-  const result: { filename: string; mimeType: string; dataBase64: string } =
-    await getFilingReceiptBytes(db, year, params.kind);
-  const bytes = Buffer.from(result.dataBase64, "base64");
-  return c.body(bytes, 200, {
+  const result = await getFilingReceiptBinary(db, year, params.kind);
+  return c.body(result.bytes as Uint8Array<ArrayBuffer>, 200, {
     "Content-Type": result.mimeType,
     "X-Content-Type-Options": "nosniff",
     "Content-Security-Policy": "default-src 'none'; sandbox",
