@@ -1,11 +1,11 @@
-# eTaxAgent ネイティブアプリ（@etax/native）
+# eTaxAgent ネイティブアプリ（@etax/native・撤去予定）
 
-React Native + Expo の iOS / Android アプリ。計算は Web・サーバーと同一の
-`@etax/shared`（TypeScript 計算コア）を import して行う。
+React Native + Expo の WebView シェル。現在 `app/_layout.tsx` は `WebAppShell`
+のみを表示しており、純ネイティブ版（`packages/native-android/`）の実機検証が
+完了次第、本パッケージは撤去する予定（設計・移行手順は `docs/native-webview-shell.md`）。
 
 - アプリ ID：iOS / Android ともに `jp.co.occam.etaxagent`
-- ルーティング：expo-router（`app/` 配下）
-- API 接続先：環境変数 `EXPO_PUBLIC_API_URL` で差し替え可能。既定は本番
+- 表示先 URL：環境変数 `EXPO_PUBLIC_WEB_URL` で差し替え可能。既定は本番
   （`https://etax-agent.occam.co.jp`）
 
 ## 開発
@@ -55,9 +55,8 @@ JS のみの変更は EAS Update でストア審査なしに配信できる。
 
 ## 備考
 
-- 起動画面はアプリ側のアニメーションスプラッシュのみ。ネイティブ
-  スプラッシュは背景色だけの無地にしてあり、フォント読み込み完了時点で
-  すぐ消える。
-- ログインはパスワード / TOTP / マジックリンク / Google・GitHub OAuth に
-  対応し、セッションは SecureStore に保持される。OAuth の戻りは
-  `etaxagent://auth-callback` で受け取る。
+- 起動画面はアプリ側のスプラッシュと WebView の初回読み込み完了で切り替える。
+  ネイティブスプラッシュは背景色だけの無地にしてあり、フォント読み込み完了
+  （または失敗）時点で閉じる。
+- セッションは WebView 内の Cookie と Web Storage で保持する。外部 OAuth
+  （Google / GitHub）の WebView 引き継ぎは未対応（`docs/gaps.md` G22）。

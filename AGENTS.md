@@ -28,6 +28,7 @@
 - `packages/shared/AGENTS.md` — 計算コアの決定論・年度パラメータ・敵対的入力
 - `packages/server/AGENTS.md` — レイヤー責務・OpenAPI/MCP・実 DB テスト
 - `packages/web/AGENTS.md` — Atomic Design・state・API 型の出所
+- `packages/ocr/AGENTS.md` — 独立 OCR サービス・Python ワーカー分離境界
 
 手順（スキル）：
 

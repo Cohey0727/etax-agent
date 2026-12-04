@@ -106,7 +106,7 @@
 
 | ルール                                       | 件数 | 内容                                       |
 | -------------------------------------------- | ---- | ------------------------------------------ |
-| `@typescript-eslint/consistent-type-imports` | 59   | `import type` の既存使用                   |
+| `@typescript-eslint/consistent-type-imports` | 55   | `import type` の既存使用                   |
 | `react-hooks/set-state-in-effect`            | 11   | effect 内の同期 setState（設計是正が必要） |
 | `no-useless-assignment`                      | 5    | 使われない代入                             |
 | `@typescript-eslint/no-explicit-any`         | 4    | `any` の既存使用                           |
@@ -354,3 +354,8 @@
   - レスポンシブ基準： 規約はモバイルファースト（`min-width`）だが、`AppTemplate`・`LoginPage`・`McpSetupOverlay` 等で `(max-width: 900px)` / `(max-width: 640px)` のデスクトップ基準クエリが残っている。
   - `className` 結合と定数命名： 一部コンポーネントで `clsx` の代わりにテンプレートリテラル結合が使われており、また設定オブジェクト等に `UPPER_SNAKE_CASE` 命名が残っている。
 - 解消条件： それぞれの対象領域ごとに一括移行するか、規約側を現行方針へ整合させて閉じる。
+
+### G22. WebView シェルの外部 OAuth（Google / GitHub）引き継ぎが未実装
+
+- 状態： `packages/native-android/` および `packages/native/` の WebView シェルでは、外部ホスト（Google / GitHub の認証画面）は OS の標準ブラウザへ遷移する仕様のため、OAuth 完了後のセッション Cookie が WebView に引き継がれない。また、`etaxagent://auth-callback?token=...` のような生セッショントークンを GET URL に載せる引き継ぎは URL ログ漏洩リスクがあるため、シェル側で遮断している。
+- 解消条件： Chrome Custom Tabs / `ASWebAuthenticationSession` と、短命・使い捨ての認可コード（POST でセッション Cookie に交換）による引き継ぎ方式を設計・実装する（`docs/native-webview-shell.md` 移行手順 1）。

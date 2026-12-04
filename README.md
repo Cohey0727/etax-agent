@@ -124,15 +124,18 @@ packages/
     src/utils                 APIラッパー・表示用フォーマッタ
   cli/      スタンドアロン計算CLI（サーバー無しで集計・消費税比較・修正差分）
     src/cli.ts       aggregate / consumption / amend の3コマンド
+  ocr/      日本語 OCR サービス（Bun HTTP サーバー + PaddleOCR ワーカー / tesseract エンジン。compose 内専用）
+  native-android/  Android 向け WebView シェル（Kotlin・Gradle）
+  native/   Expo / React Native 向け WebView シェル（`native-android` 検証後に撤去予定）
 examples/   サンプル取引CSVと申告JSON（2024年分の original / corrected）
-docker-compose.yml  アプリ・PostgreSQL 19・Garage のコンテナ構成
+docker-compose.yml  アプリ・OCR・PostgreSQL 19・Garage のコンテナ構成
 ```
 
 ## セットアップ
 
 ### 前提条件
 
-- ランタイムは **Bun のみ**。アプリ本体は Bun + TypeScript で動き、Python は使用していない。XTX の公式 XSD 検証もプロセス内の WebAssembly エンジン（libxml2-wasm）で行う。
+- アプリ本体（`shared` / `server` / `web` / `cli`）のランタイムは **Bun + TypeScript のみ**。XTX の公式 XSD 検証もプロセス内の WebAssembly エンジン（libxml2-wasm）で行う。例外として、領収書の簡易読み取りを担う独立 OCR サービス（`packages/ocr`）のみ、コンテナ内に閉じ込めた Python ワーカー（PaddleOCR）を使う（経緯とベンチマークは `docs/gaps.md` G20）。
 
 ```bash
 bun install
@@ -177,6 +180,8 @@ DATABASE_URL が未設定、または DB に接続できない場合でもサー
 | `RESEND_API_KEY` / `RESEND_FROM`                                  | メール送信（マジックリンク・メール確認）に Resend を使う場合に設定                                                                |
 | `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET` / `STRIPE_PRICE_ID` | 課金（Stripe）を使う場合に設定。未設定だと課金は「準備中」表示                                                                    |
 | `SYSTEMONE_API_KEY` / `SYSTEMONE_BASE_URL` / `SYSTEMONE_MODEL`    | 科目判定AI（外部LLM）の接続上書き。既定はローカルの Ollama（`http://127.0.0.1:11434`）、未接続時は履歴・ルールへフォールバック    |
+| `ETAX_OCR_SERVICE_URL`                                            | 独立 OCR サービス（`packages/ocr`）の接続先 URL（compose では `http://ocr:8371`）。未設定時はサーバー内 tesseract にフォールバック |
+| `OCR_ENGINE` / `OCR_PORT` / `OCR_WORKER_PYTHON`                   | `packages/ocr` 用設定（使用エンジン `paddle`/`tesseract`、待受ポート既定 `8371`、Python 実行パス）                                |
 | `ETAX_CORS_ORIGINS`                                               | 許可する Origin の上書き（カンマ区切り）。未設定時は同一オリジン前提                                                              |
 
 OpenCode Go 等の OpenAI 互換エンドポイントも `AGENT_BASE_URL` 差し替えで使えます。
@@ -279,7 +284,7 @@ API キーは操作範囲（`scope`: `read` = 読み取り専用 / `write` = 読
 操作不可、テナント分離は発行ユーザーの文脈で実行される）。
 サインアップ/ログイン等の認証フロー自体は MCP の対象外で、トークンがそれを代替する。
 API キーの発行・取消と 2 要素認証の設定もトークンからは行えず、設定画面でのみ行う。
-MCP 対象外（全 21 オペレーション、詳細は `docs/gaps.md` G13）: 認証の入口系（13 件）、
+MCP 対象外（全 22 オペレーション、詳細は `docs/gaps.md` G13）: 認証の入口系（14 件）、
 API キー管理（5 件）、課金のチェックアウト／Webhook（2 件）、`getMcpInfo`（1 件）。
 `agent_chat`・`analyze_receipt`・各種様式 PDF 出力（申告書・開業届・青色申請書・
 異動申出書・帳簿・請求書）を含む他の全 API は MCP ツールとして提供している。
