@@ -100,17 +100,17 @@
 
 ### G7. ESLint の warn ルール（既存違反）
 
-2026-12-02 実測の件数。解消は対象ルールごとの専用の変更で行い、
-解消後に error 化する（共通規約「段階導入の状態」）。
+2026-12-05 実測の件数。解消は対象ルールごとの専用の変更で行い、
+解消後に error 化する（共通規約「段階導入の状態」）。`react-hooks/immutability`
+は 0 件になり解消済み。
 
 | ルール                                       | 件数 | 内容                                       |
 | -------------------------------------------- | ---- | ------------------------------------------ |
 | `@typescript-eslint/consistent-type-imports` | 59   | `import type` の既存使用                   |
-| `react-hooks/set-state-in-effect`            | 14   | effect 内の同期 setState（設計是正が必要） |
+| `react-hooks/set-state-in-effect`            | 11   | effect 内の同期 setState（設計是正が必要） |
 | `no-useless-assignment`                      | 5    | 使われない代入                             |
 | `@typescript-eslint/no-explicit-any`         | 4    | `any` の既存使用                           |
-| `preserve-caught-error`                      | 3    | cause なしの再 throw                       |
-| `react-hooks/immutability`                   | 2    | レンダー中の不変性違反                     |
+| `preserve-caught-error`                      | 4    | cause なしの再 throw                       |
 
 ### G8. default export 禁止が機械化されていない
 
@@ -346,3 +346,11 @@
   `OCR_TEST_PADDLE=1` の任意テストと本番実測で確認する。
 - 解消条件： TS/Bun で動く OCR（ONNX ランタイム等）が同等の項目
   抽出精度に達したら、ワーカーを置き換えて例外を外す。
+
+### G21. フロントエンド規約の既存未達（モーダル/ドロワー API・レスポンシブ基準・スタイル結合・定数命名）
+
+- 状態： `CODING_CONVENTIONS.md` と現行 `packages/web` の間に以下の構造的な差分がある。
+  - モーダル／ドロワーの開閉方式： 規約は `modal.open(...)` 型の命令的制御（`open` props を置かない）を想定しているが、現行は `Modal`（呼び出し元の条件描画）と `Drawer`（`open` prop 付き）で運用している。
+  - レスポンシブ基準： 規約はモバイルファースト（`min-width`）だが、`AppTemplate`・`LoginPage`・`McpSetupOverlay` 等で `(max-width: 900px)` / `(max-width: 640px)` のデスクトップ基準クエリが残っている。
+  - `className` 結合と定数命名： 一部コンポーネントで `clsx` の代わりにテンプレートリテラル結合が使われており、また設定オブジェクト等に `UPPER_SNAKE_CASE` 命名が残っている。
+- 解消条件： それぞれの対象領域ごとに一括移行するか、規約側を現行方針へ整合させて閉じる。

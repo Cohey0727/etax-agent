@@ -59,7 +59,7 @@
 - 勘定科目の判定は 過去の傾向（学習履歴）→ 科目判定AI → キーワードルール の順。ユーザーが確定した対応は学習履歴に記録され、次回から優先される。カード明細CSVの未分類行にも同じ判定を一括で効かせる。
 - 「帳簿」画面: DB（Postgres）に保存された取引を年度別に一覧・編集・追加・削除する。CSV取込と領収書の確定内容は帳簿へ自動保存され（年単位の置き換え）、起動時は帳簿があればそれを正として読み込む。申告の数字はこの帳簿から作る。
 - 「確定申告」画面: 総合・収支・控除・消費税のタブで構成する。修正は独立した画面を持たず、「控除・計算」を確定した時点の計算結果（確定スナップショット）と現在の入力を比べて差分を出す。所得税額は計算モジュールが算出する（所得控除・税額控除・復興特別所得税・外国税額控除を反映）。
-- 「設定」画面: 外観（テーマ）、アカウント（ログイン方法・2要素認証・APIキー）、科目判定AIの接続、分類ルール、課金を管理する。
+- 「設定」画面: アカウント・課金、外観（テーマ）、チャット送信キー、外部接続（AI）、科目判定AIの接続、分類ルール（AIメモリ）を管理する。MCP接続とAPIキー管理は独立した「MCP設定」画面で行う。
 
 ## ログイン画面
 
@@ -79,9 +79,9 @@
 
 ## Atomic Design の置き場所
 
-- atoms: `Button` `Card` `Text` `Badge` `Input` `Select` `Textarea` `Table` 系 `Row` `Col` `Icon` `LoadingCircle`。ドメインを持たない。
-- molecules: `Tabs`（横並びのタブ）、`AlertBox`、`Modal`、`Drawer`、`FormField`、`PasswordField`、`MultiSelectFilter`、`HistoryTimeline`、`PageSkeleton`、`TableSkeleton`。
-- organisms: 画面領域ごとの機能部品（dashboard / ledger / import / receipt / filing / settings / agent 配下）。
-- templates: `AppTemplate`（サイドバー＋ヘッダの骨格）。pages: 画面ごとの配線。
+- atoms: `Button` `Card` `Text` `Badge` `Input` `Select` `Textarea` `Table` 系 `Row` `Col` `Icon` `Logo` `LoadingCircle` `SkeletonBar`。ドメインを持たない。
+- molecules: `Tabs`（横並びのタブ）、`AlertBox`、`Modal`、`Drawer`、`FormField`、`PasswordField`、`LabeledAmountField`、`MultiSelectFilter`、`HistoryTimeline`、`RetryNotice`、`PageSkeleton`、`TableSkeleton`。
+- organisms: 画面領域ごとの機能部品（`agent` / `auth` / `dashboard` / `filing` / `fixedAssets` / `import` / `invoices` / `ledger` / `onboarding` / `receipt` / `reports` / `settings` 配下）。
+- templates: `AppTemplate`（左サイドバー＋メイン領域＋右エージェントパネル＋下部アクションバーの骨格）。pages: 画面ごとの配線。
 - スタイルの例外は2つだけ: データ由来の値（バーの幅 % など）のインライン指定と、
   子要素への遅延付けなど親から子を狙う `globalStyle`（vanilla-extract の制約による）。

@@ -111,13 +111,13 @@ packages/
     src/repositories/ Drizzle スキーマとデータアクセス（transactions / imports）
     src/services/    csvImport（自動マッピング・デコード・パース）/ agent（ツール定義・実行ループ）
     src/lib/         DB遅延初期化とスキーマの DDL（起動時に適用）・AGENT_* 設定・エラー文言・バリデーションフック
-  web/      React アプリ（ダッシュボード / 帳簿 / 取込 / 領収書 / 納税者情報 /
-            確定申告 / 設定 / ログイン。修正は独立画面を持たず、確定申告画面の
-            前回確定との差分として出す）
-    src/components/atoms      Row / Col / Button / Input / Select / Textarea / Card / Badge / Text / Table / LoadingCircle など
-    src/components/molecules  Tabs / AlertBox
-    src/components/organisms  dashboard / ledger / import / receipt / filing / settings / agent のドメイン別パネル
-    src/components/templates  AppTemplate（ヘッダー・タブ・フッターの画面骨格）
+  web/      React アプリ（ダッシュボード / 帳簿 / 試算表 / 資金繰り / 固定資産 /
+            請求書 / 取込 / 領収書 / 納税者情報 / 確定申告 / MCP設定 / 設定 / ログイン。
+            修正は独立画面を持たず、確定申告画面の前回確定との差分として出す）
+    src/components/atoms      Row / Col / Button / Input / Select / Textarea / Card / Badge / Text / Table / Logo / LoadingCircle / SkeletonBar など
+    src/components/molecules  Tabs / AlertBox / Modal / Drawer / FormField / PasswordField / MultiSelectFilter / HistoryTimeline など
+    src/components/organisms  agent / auth / dashboard / filing / fixedAssets / import / invoices / ledger / onboarding / receipt / reports / settings のドメイン別パネル
+    src/components/templates  AppTemplate（左サイドバー・右エージェントパネル・下部アクションバーの画面骨格）
     src/components/pages      AppPage（画面切替の対応表）＋ 各画面
     src/configs               theme / mediaquery / global スタイル
     src/types                 AppView enum・API型・画面共通 props
