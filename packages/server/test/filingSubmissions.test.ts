@@ -13,8 +13,9 @@
 import { beforeAll, describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { mkdtempSync } from "node:fs";
+import { mkdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { createTestDb } from "./testDb";
 import { createStorageClient, filingReceiptObjectKey } from "../src/gateways/storageGateway";
 import { loadStorageConfig } from "../src/lib/config";
@@ -268,11 +269,12 @@ describe("HTTP: 受信通知PDFの保管", () => {
     await createTestDb();
     const fileId = crypto.randomUUID();
     const storage = createStorageClient(loadStorageConfig());
-    await storage.save(
-      filingReceiptObjectKey(fileId),
-      new Uint8Array(MAX_UPLOAD_BYTES + 1),
-      "application/pdf",
-    );
+    // 署名付き URL での直アップロードは保存時の上限判定を通らないため、
+    // ストレージへ直接置いた状態を作る。
+    const placedPath = join(dataDir, "files", filingReceiptObjectKey(fileId));
+    await mkdir(dirname(placedPath), { recursive: true });
+    await writeFile(placedPath, new Uint8Array(MAX_UPLOAD_BYTES + 1));
+    await writeFile(`${placedPath}.meta`, "application/pdf", "utf8");
     const attached = await req("/api/filing-submissions/2025/income/receipt", {
       method: "POST",
       json: { file_id: fileId },

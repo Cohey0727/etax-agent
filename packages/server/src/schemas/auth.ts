@@ -11,6 +11,13 @@ export const RegisterRequestSchema = z
   })
   .openapi("RegisterRequest");
 
+export const LinkAccountRequestSchema = z
+  .object({
+    email: z.string().email().openapi({ description: "連携するメールアドレス" }),
+    password: z.string().min(8).openapi({ description: "パスワード（8文字以上）" }),
+  })
+  .openapi("LinkAccountRequest");
+
 export const LoginRequestSchema = z
   .object({
     email: z.string().email().openapi({ description: "メールアドレス" }),

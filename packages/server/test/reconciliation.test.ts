@@ -49,9 +49,13 @@ const lines: InvoiceLineDraft[] = [
   { item_name: "食品サンプル", quantity: 2, unit: "個", unit_price: 500, tax_rate_percent: 8, is_reduced_rate: true },
 ];
 
+// 発行済み番号はテナント内で一意（unique index）のため、テストごとに
+// プロセス内で重ならない番号を使う（同一テストで2枚発行するケースもある）。
+let issuedSeq = 0;
+
 async function issuedInvoice(db: Db, overrides: Partial<InvoiceHeaderDraft> = {}): Promise<DocumentRow> {
   const row = await insertInvoice(db, header(overrides), lines, null);
-  const issued = await markInvoiceIssued(db, row!.id, "2026-0001", {
+  const issued = await markInvoiceIssued(db, row!.id, `2026-${process.pid}-${++issuedSeq}`, {
     name: "山田太郎",
     zip_code: "100-0001",
     address: "東京都千代田区千代田1-1",
@@ -222,7 +226,7 @@ describe("消込リポジトリ", () => {
     expect(feeRow?.amount).toBe(500);
     const feeTx = await getTransactionRow(db, feeRow!.transactionId);
     expect(feeTx).toMatchObject({ amount: -500, category: "支払手数料" });
-    expect(feeTx!.description).toContain("2026-0001");
+    expect(feeTx!.description).toContain(invoice.documentNumber!);
     const { settlement } = await fetchPaymentsResponse(db, invoice);
     expect(settlement.status).toBe("paid");
     // 解除すると自動生成した手数料取引も論理削除される

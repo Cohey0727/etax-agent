@@ -15,7 +15,7 @@ android {
 
         // 表示先 URL は Gradle プロパティ webUrl で差し替えできる。
         // 未指定の場合は本番の Web アプリを使う。
-        val webUrl = (project.findProperty("webUrl") as String?) ?: "https://mini-etax.spaghetti-monster.com"
+        val webUrl = (project.findProperty("webUrl") as String?) ?: "https://etax-agent.occam.co.jp"
         buildConfigField("String", "WEB_URL", "\"$webUrl\"")
     }
 

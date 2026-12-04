@@ -11,6 +11,7 @@
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdtemp, readFile } from "node:fs/promises";
+import sharp from "sharp";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createTestDb } from "./testDb";
@@ -216,6 +217,63 @@ describe("証憑の読み取り結果の登録（MCP）と OCR 候補", () => {
       expect(body.date).toBe("2026-12-01");
       expect(body.amount).toBe(3480);
       expect(body.payee).toContain("テスト商店");
+    },
+    90_000,
+  );
+
+  test(
+    "無料利用の analyze_receipt は OCR が失敗する画像でもエラーにせず抽出なしを返す",
+    async () => {
+      // PNG のマジックバイトだけを持つ破損データ（画像としては復号できない）。
+      // 画像の解決（形式検査・圧縮）は素通りし、OCR の段で初めて失敗する。
+      const corruptBase64 = Buffer.from([
+        0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+        ...new Array(64).fill(0),
+      ]).toString("base64");
+      const result = await asUser(() =>
+        dispatchMcpTool("analyze_receipt", { image_base64: corruptBase64, mime_type: "image/png" }),
+      );
+      expect(result.isError ?? false).toBe(false);
+      const body = JSON.parse(result.content[0]?.text ?? "{}") as {
+        extractionSource: string;
+        date: string | null;
+        amount: number | null;
+        payee: string;
+        description: string;
+      };
+      expect(body.extractionSource).toBe("ocr");
+      expect(body.date).toBeNull();
+      expect(body.amount).toBeNull();
+      expect(body.payee).toBe("");
+      expect(body.description).toBe("");
+    },
+    90_000,
+  );
+
+  test(
+    "無料利用の analyze_receipt は文字のない画像で抽出なしを返す",
+    async () => {
+      const blankBase64 = (
+        await sharp({
+          create: { width: 200, height: 200, channels: 3, background: { r: 255, g: 255, b: 255 } },
+        })
+          .png()
+          .toBuffer()
+      ).toString("base64");
+      const result = await asUser(() =>
+        dispatchMcpTool("analyze_receipt", { image_base64: blankBase64, mime_type: "image/png" }),
+      );
+      expect(result.isError ?? false).toBe(false);
+      const body = JSON.parse(result.content[0]?.text ?? "{}") as {
+        extractionSource: string;
+        date: string | null;
+        amount: number | null;
+        payee: string;
+      };
+      expect(body.extractionSource).toBe("ocr");
+      expect(body.date).toBeNull();
+      expect(body.amount).toBeNull();
+      expect(body.payee).toBe("");
     },
     90_000,
   );

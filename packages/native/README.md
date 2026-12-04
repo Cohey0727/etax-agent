@@ -6,7 +6,7 @@ React Native + Expo の iOS / Android アプリ。計算は Web・サーバー�
 - アプリ ID：iOS / Android ともに `jp.co.occam.etaxagent`
 - ルーティング：expo-router（`app/` 配下）
 - API 接続先：環境変数 `EXPO_PUBLIC_API_URL` で差し替え可能。既定は本番
-  （`https://mini-etaxapi.spaghetti-monster.com`）
+  （`https://etax-agent.occam.co.jp`）
 
 ## 開発
 

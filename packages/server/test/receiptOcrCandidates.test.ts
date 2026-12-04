@@ -79,4 +79,31 @@ describe("receiptCandidatesFromText", () => {
     expect(result.date).toBe("2026-04-15");
     expect(result.amount).toBe(1100);
   });
+
+  test("日付と時刻が連結した表記（空白除去後）でも日付を抽出する", () => {
+    expect(receiptCandidatesFromText("商店\n2026/11/28 08:15\n合計 100円").date).toBe("2026-11-28");
+    expect(receiptCandidatesFromText("商店\n2026-12-02 17:40\n合計 100円").date).toBe("2026-12-02");
+  });
+
+  test("¥ が \\ と読まれた金額も解釈する", () => {
+    const result = receiptCandidatesFromText("商店\n合計 \\1,683");
+    expect(result.amount).toBe(1683);
+  });
+
+  test("領収書では宛名・但し書き・定型文を支払先にせず発行者を選ぶ", () => {
+    const text = [
+      "領収書",
+      "2026年12月1日",
+      "山田花子 様",
+      "領収金額 ¥55,000-",
+      "但し 木工品代として",
+      "上記正に領収いたしました",
+      "合同会社やまびこ工房",
+      "広島県尾道市向東町100番地2",
+    ].join("\n");
+    const result = receiptCandidatesFromText(text);
+    expect(result.date).toBe("2026-12-01");
+    expect(result.amount).toBe(55000);
+    expect(result.payee).toBe("合同会社やまびこ工房");
+  });
 });

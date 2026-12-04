@@ -60,6 +60,14 @@
         "typescript": "~6.0.3",
       },
     },
+    "packages/ocr": {
+      "name": "@etax/ocr",
+      "version": "0.1.0",
+      "dependencies": {
+        "sharp": "^0.35.6",
+        "tesseract.js": "^7.0.0",
+      },
+    },
     "packages/server": {
       "name": "@etax/server",
       "version": "0.1.0",
@@ -392,6 +400,8 @@
     "@etax/cli": ["@etax/cli@workspace:packages/cli"],
 
     "@etax/native": ["@etax/native@workspace:packages/native"],
+
+    "@etax/ocr": ["@etax/ocr@workspace:packages/ocr"],
 
     "@etax/server": ["@etax/server@workspace:packages/server"],
 

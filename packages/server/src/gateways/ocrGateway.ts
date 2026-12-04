@@ -1,20 +1,33 @@
 /**
- * ocrGateway.ts — 軽量 OCR エンジン（tesseract.js）への接続（gateways）。
+ * ocrGateway.ts — OCR への接続（gateways）。
  *
  * 領収書画像からテキストを読み取るだけの境界。読み取ったテキストから
  * 日付・金額などの候補を作る解釈は services/receipts が担う。
- * 日本語の学習データはリポジトリ同梱（assets/tessdata）を使い、
- * 実行時に外部へ取りに行かない。ワーカーの生成は重いため、
- * プロセス内で1つを使い回す。
+ *
+ * 経路は2つ:
+ *   1. ETAX_OCR_SERVICE_URL がある場合: OCR サービス（packages/ocr、
+ *      本番では別コンテナ）へ HTTP で委譲する。
+ *   2. 無い場合: プロセス内の軽量 OCR（tesseract.js）で読み取る。
+ *      日本語の学習データはリポジトリ同梱（assets/tessdata）を使い、
+ *      実行時に外部へ取りに行かない。ワーカーの生成は重いため、
+ *      プロセス内で1つを使い回す。
  */
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { createWorker, Worker } from "tesseract.js";
+import { loadOcrServiceConfig } from "../lib/config";
 import { IMAGE_COMPRESSION_MAX_EDGE_PX } from "../lib/imageCompression";
 
 export interface OcrImage {
   mimeType: string;
   dataBase64: string;
+}
+
+export interface OcrResult {
+  /** 読み取ったテキスト。 */
+  text: string;
+  /** 読み取りの信頼度（0〜100、エンジンの自己評価）。 */
+  confidence: number;
 }
 
 /** 1回の OCR 実行のタイムアウト（無限ハング・WASM 停止防止）。 */
@@ -72,7 +85,7 @@ async function prepareImageForOcr(dataBase64: string): Promise<Buffer> {
     .toBuffer();
 }
 
-async function runRecognizeWithTimeout(buffer: Buffer): Promise<string> {
+async function runRecognizeWithTimeout(buffer: Buffer): Promise<OcrResult> {
   const worker = await getWorker();
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
@@ -85,7 +98,7 @@ async function runRecognizeWithTimeout(buffer: Buffer): Promise<string> {
         );
       }),
     ]);
-    return recognized.data.text;
+    return { text: recognized.data.text, confidence: recognized.data.confidence };
   } catch (e) {
     // タイムアウトや WASM 障害でワーカーが壊れた可能性に備え、次回用に再生成する。
     await resetWorker();
@@ -95,11 +108,36 @@ async function runRecognizeWithTimeout(buffer: Buffer): Promise<string> {
   }
 }
 
+/** OCR サービスへの委譲のタイムアウト（モデルの初回読み込みを含む）。 */
+const OCR_SERVICE_TIMEOUT_MS = 120_000;
+
+/** OCR サービス（packages/ocr）へ HTTP で委譲する。失敗時は例外。 */
+async function recognizeViaService(baseUrl: string, image: OcrImage): Promise<OcrResult> {
+  const response = await fetch(`${baseUrl}/ocr`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ imageBase64: image.dataBase64, mimeType: image.mimeType }),
+    signal: AbortSignal.timeout(OCR_SERVICE_TIMEOUT_MS),
+  });
+  if (!response.ok) {
+    throw new Error(`OCR サービスがエラーを返しました (HTTP ${response.status})`);
+  }
+  const body = (await response.json()) as { text?: unknown; confidence?: unknown };
+  if (typeof body.text !== "string" || typeof body.confidence !== "number") {
+    throw new Error("OCR サービスの応答形式が不正です");
+  }
+  return { text: body.text, confidence: body.confidence };
+}
+
 /**
- * 画像からテキストを読み取る。単一ワーカー上の競合を避けるため直列実行する。
- * 失敗時は例外（呼び出し側で表現に変換する）。
+ * 画像からテキストと信頼度を読み取る。OCR サービスが設定されていれば
+ * そちらへ委譲し、無ければプロセス内の軽量 OCR で読み取る（単一
+ * ワーカー上の競合を避けるため直列実行する）。失敗時は例外
+ * （呼び出し側で表現に変換する）。
  */
-export async function recognizeImageText(image: OcrImage): Promise<string> {
+export async function recognizeImageText(image: OcrImage): Promise<OcrResult> {
+  const { baseUrl } = loadOcrServiceConfig();
+  if (baseUrl) return recognizeViaService(baseUrl, image);
   const buffer = await prepareImageForOcr(image.dataBase64);
   const job = ocrQueue.then(() => runRecognizeWithTimeout(buffer));
   // キュー自体は前のジョブ失敗で止まらないようにする

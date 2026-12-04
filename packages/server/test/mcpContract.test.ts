@@ -128,6 +128,7 @@ const MCP_EXCLUDED_OPERATIONS = [
   "authLogout",
   "authMe",
   "authAnonymous",
+  "authLinkAccount",
   "authConfig",
   "authVerifyEmail",
   "authMagicLinkRequest",

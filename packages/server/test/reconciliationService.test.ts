@@ -37,6 +37,10 @@ import {
   issueInvoiceDocument,
 } from "../src/services/invoice/invoiceDocuments";
 
+// 発行済み番号はテナント内で一意（unique index）のため、テストごとに
+// プロセス内で重ならない番号を使う（同一テストで2枚発行するケースもある）。
+let issuedSeq = 0;
+
 async function makeInvoice(db: Db, totalAmount: number, issue = true): Promise<DocumentRow> {
   const header: InvoiceHeaderDraft = {
     issue_date: "2026-03-01",
@@ -61,7 +65,7 @@ async function makeInvoice(db: Db, totalAmount: number, issue = true): Promise<D
   const created = await insertInvoice(db, header, lines, null);
   if (!created) throw new Error("請求書の作成に失敗");
   if (!issue) return created;
-  const issued = await markInvoiceIssued(db, created.id, "2026-0001", {
+  const issued = await markInvoiceIssued(db, created.id, `2026-${process.pid}-${++issuedSeq}`, {
     name: "山田太郎",
     zip_code: "100-0001",
     address: "東京都千代田区千代田1-1",

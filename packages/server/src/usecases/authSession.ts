@@ -82,13 +82,15 @@ export async function resolveRequestCredential(
 /**
  * セッション（画面からのログイン）でだけ許す操作か。API キーの発行・失効と
  * 2段階認証の設定は、漏れたキーで無期限のキーを作ったり 2FA を外したり
- * できないよう、API キーでは受け付けない。
+ * できないよう、API キーでは受け付けない。アカウント連携も、漏れたキーで
+ * アカウントに資格情報を付けられないようセッションだけに限る。
  */
 export function requiresSessionCredential(path: string): boolean {
   return (
     path === "/api/auth/api-keys" ||
     path.startsWith("/api/auth/api-keys/") ||
     path.startsWith("/api/auth/totp/") ||
+    path === "/api/auth/link" ||
     path === "/api/billing/checkout"
   );
 }

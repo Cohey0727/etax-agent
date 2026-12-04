@@ -28,6 +28,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      ocr:
+        condition: service_started
     # AGENT_API_KEY・ETAX_ENCRYPTION_KEY など秘密はホスト側の .env から読む（Git管理外）。
     # 認証まわりは packages/server/.env で必ず明示すること（未設定だと認証なしで
     # 起動するフェイルオープンになる）:
@@ -39,6 +41,9 @@ services:
       - packages/server/.env
     environment:
       PORT: "43107"
+      # OCR は ocr サービス（別コンテナ）へ委譲する。落ちている場合は
+      # backend 側で「抽出なし」にフォールバックする。
+      ETAX_OCR_SERVICE_URL: "http://ocr:8371"
       # DB は compose 内の db サービスへ。認証情報は db と同じ変数から組み立てる。
       DATABASE_URL: postgres://${POSTGRES_USER:-etax}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-etaxagent}
     # SystemOne（Ollama 等のローカルLLM）はデプロイ構成に含めない（重いため、
@@ -54,6 +59,18 @@ services:
       # アプリは非 root（bun ユーザー、uid 1000）で動くため、このディレクトリは
       # uid 1000 が読み書きできる権限にしておくこと。
       - ./packages/server/data:/app/packages/server/data
+
+  # OCR サービス（packages/ocr）。領収書画像のテキスト読み取り専用。
+  # 公開ポートは持たず、compose の内部ネットワークからのみ到達できる。
+  # PaddleOCR のモデルはイメージに同梱する（Dockerfile 参照）。
+  ocr:
+    build:
+      context: .
+      dockerfile: packages/ocr/Dockerfile
+    container_name: etax-agent-ocr
+    restart: unless-stopped
+    expose:
+      - "8371"
 
   # オブジェクトストレージ（Garage、S3互換）。領収書・固定資産画像の実体置き場。
   # ブラウザは署名付きURLで Garage と直接やり取りし、アプリは署名と

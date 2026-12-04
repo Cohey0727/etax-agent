@@ -22,6 +22,18 @@ export async function requireTotpUser(): Promise<{ db: Db; user: UserRow }> {
   return { db, user };
 }
 
+/**
+ * 匿名ユーザーは 2 要素認証を設定できない。守るべき資格情報（メール
+ * アドレスとパスワード）を持たないためで、先にアカウント連携が必要。
+ */
+export function assertNotAnonymousUser(user: UserRow): void {
+  if (user.isAnonymous) {
+    throw new HTTPException(403, {
+      message: "匿名アカウントでは2要素認証を設定できません。先にアカウント連携をしてください",
+    });
+  }
+}
+
 /** リクエスト本文の code を読む（文字列でなければ空文字）。 */
 export async function readTotpCode(c: Context): Promise<string> {
   const body = (await c.req.json().catch(() => null)) as { code?: unknown } | null;

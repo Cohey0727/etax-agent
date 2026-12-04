@@ -24,22 +24,30 @@ const pad2 = (n: number): string => String(n).padStart(2, "0");
 /** テキストから最初の日付を取り出す（4桁年を優先し、電話・郵便番号行は除外する）。 */
 function extractDate(lines: string[]): string | null {
   const dateLines = lines.filter(
-    (line) => !line.includes("電話") && !line.includes("TEL") && !line.includes("FAX") && !line.includes("〒"),
+    (line) =>
+      !line.includes("電話") &&
+      !line.includes("TEL") &&
+      !line.includes("FAX") &&
+      !line.includes("〒"),
   );
   const fullYearPatterns = [
-    /(?<!\d)(\d{4})年(\d{1,2})月(\d{1,2})日/,
-    /(?<!\d)(\d{4})[/\-.](\d{1,2})[/\-.](\d{1,2})(?!\d)/,
+    /(?<!\d)(\d{4})年(\d{1,2})月(\d{1,2})日/g,
+    /(?<!\d)(\d{4})[/\-.](\d{1,2})[/\-.](\d{1,2})/g,
   ];
-  const shortYearPattern = /(?<!\d)(\d{2})[/\-.](\d{1,2})[/\-.](\d{1,2})(?!\d)/;
+  const shortYearPattern = /(?<!\d)(\d{2})[/\-.](\d{1,2})[/\-.](\d{1,2})/g;
   for (const pattern of [...fullYearPatterns, shortYearPattern]) {
     for (const line of dateLines) {
-      const m = pattern.exec(line);
-      if (!m) continue;
-      const yearRaw = Number(m[1]);
-      const year = yearRaw < 100 ? 2000 + yearRaw : yearRaw;
-      const month = Number(m[2]);
-      const day = Number(m[3]);
-      if (isRealDate(year, month, day)) return `${year}-${pad2(month)}-${pad2(day)}`;
+      for (const m of line.matchAll(pattern)) {
+        // 空白除去で日付と時刻が連結した場合（例: 2026/11/28 08:15 →
+        // 2026/11/2808:15）は、日の直後の数字が時刻のときだけ受理する。
+        const rest = line.slice((m.index ?? 0) + m[0].length);
+        if (/^\d/.test(rest) && !/^\d{1,2}:\d{2}/.test(rest)) continue;
+        const yearRaw = Number(m[1]);
+        const year = yearRaw < 100 ? 2000 + yearRaw : yearRaw;
+        const month = Number(m[2]);
+        const day = Number(m[3]);
+        if (isRealDate(year, month, day)) return `${year}-${pad2(month)}-${pad2(day)}`;
+      }
     }
   }
   return null;
@@ -50,7 +58,8 @@ function parseAmountToken(token: string): number {
   return Number(token.replace(/[,.]/g, ""));
 }
 
-const AMOUNT_RE = /(?:[¥￥](\d{1,3}(?:[,.]\d{3})+|\d+)|(\d{1,3}(?:[,.]\d{3})+|\d+)円)/g;
+// OCR は ¥ を \ と読み違えることがあるため、\ も通貨記号として扱う。
+const AMOUNT_RE = /(?:[¥￥\\](\d{1,3}(?:[,.]\d{3})+|\d+)|(\d{1,3}(?:[,.]\d{3})+|\d+)円)/g;
 
 /** その行に出てくる金額のうち最後のもの（合計は行末に印字されることが多い）。 */
 function lastAmountInLine(line: string): number | null {
@@ -98,6 +107,10 @@ function extractAmount(lines: string[]): number | null {
 /** 支払先の候補にしない行（日付・連絡先・汎用の見出し・金額を含む明細行）。 */
 function isNotPayeeLine(line: string): boolean {
   if (line === "") return true;
+  // 領収書の宛名（〜様）・但し書き・受領の定型文は発行者ではない。
+  if (line.endsWith("様")) return true;
+  if (line.startsWith("但し")) return true;
+  if (line.includes("領収いたしました") || line.includes("領収しました")) return true;
   if (/^(領収書|領収証|レシート|明細書?)$/.test(line)) return true;
   if (extractDate([line]) !== null) return true;
   if (line.includes("電話") || line.includes("TEL") || line.includes("〒")) return true;
@@ -107,7 +120,10 @@ function isNotPayeeLine(line: string): boolean {
 
 /** OCR テキストから領収書の候補値を作る。 */
 export function receiptCandidatesFromText(rawText: string): ExtractedReceipt {
-  const lines = rawText.split(/\r?\n/).map(compact).filter((line) => line !== "");
+  const lines = rawText
+    .split(/\r?\n/)
+    .map(compact)
+    .filter((line) => line !== "");
   const date = extractDate(lines);
   const amount = extractAmount(lines);
   const payee = lines.find((line) => !isNotPayeeLine(line)) ?? "";

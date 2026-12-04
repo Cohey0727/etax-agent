@@ -37,7 +37,7 @@ eTaxAgent のネイティブアプリは、Web アプリを表示する薄いシ
   使わない。スプラッシュにはワードマークとタグライン
   「用意したのは、ルールと箱だけです。」を表示する。
 - 表示先 URL はビルド設定で差し替えでき、既定は本番の Web アプリ
-  （`https://mini-etax.spaghetti-monster.com`）。Android では Gradle
+  （`https://etax-agent.occam.co.jp`）。Android では Gradle
   プロパティ `webUrl` を BuildConfig の `WEB_URL` に渡す。
 - Web アプリと同一ホストへの遷移は WebView 内で開く。それ以外の
   http(s) リンクと `mailto:` / `tel:` 等のスキームは OS の標準

@@ -14,7 +14,9 @@
  *
  * 画像の保存はドライバ共通で lib/imageCompression の圧縮を通す
  * （createStorageClient が save を包む）。どちらのドライバでも、
- * サーバーが受け取った画像は保存前に一律に圧縮される。
+ * サーバーが受け取った画像は保存前に一律に圧縮される。圧縮後の
+ * サイズが上限（lib/uploadTypes の MAX_UPLOAD_BYTES）を超える場合は
+ * 保存せずエラーにする。
  */
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
@@ -30,6 +32,7 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { S3StorageConfig, StorageConfig } from "../lib/config";
 import { compressImageForStorage } from "../lib/imageCompression";
 import { currentUserId } from "../lib/tenantContext";
+import { MAX_UPLOAD_BYTES, UPLOAD_TOO_LARGE_MESSAGE } from "../lib/uploadTypes";
 
 /** ストレージ操作の失敗を表す例外。 */
 export class StorageError extends Error {}
@@ -376,11 +379,16 @@ export function createStorageClient(config: StorageConfig): StorageClient {
   }
   // 保存はドライバ共通で画像圧縮を通す。アップロードの経路
   // （Web の受け口・API・MCP）によらず、サーバーが受け取った画像は
-  // ここで一律に圧縮されてからドライバへ渡る。
+  // ここで一律に圧縮されてからドライバへ渡る。圧縮後のサイズが
+  // 上限を超える場合は保存せずエラーにする（圧縮に失敗して元を
+  // 保った場合も、元が上限を超えていれば同じくエラー）。
   return {
     ...client,
     async save(key, data, contentType) {
       const compressed = await compressImageForStorage(data, contentType);
+      if (compressed.data.length > MAX_UPLOAD_BYTES) {
+        throw new StorageError(UPLOAD_TOO_LARGE_MESSAGE);
+      }
       return client.save(key, compressed.data, compressed.contentType);
     },
   };
