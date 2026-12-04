@@ -13,6 +13,32 @@ export default defineConfig({
       "@utils": fileURLToPath(new URL("./src/utils", import.meta.url)),
     },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes("node_modules/react/") || id.includes("node_modules/react-dom/")) {
+            return "react-vendor";
+          }
+          if (
+            id.includes("node_modules/react-markdown") ||
+            id.includes("node_modules/remark-") ||
+            id.includes("node_modules/rehype-") ||
+            id.includes("node_modules/unified") ||
+            id.includes("node_modules/mdast-") ||
+            id.includes("node_modules/hast-") ||
+            id.includes("node_modules/micromark")
+          ) {
+            return "markdown-vendor";
+          }
+          if (id.includes("/packages/shared/")) {
+            return "shared-core";
+          }
+          return undefined;
+        },
+      },
+    },
+  },
   server: {
     port: 5173,
     proxy: {

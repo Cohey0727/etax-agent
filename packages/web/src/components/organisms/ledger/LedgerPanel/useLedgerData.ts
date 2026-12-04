@@ -46,8 +46,15 @@ export function useLedgerData(
   const [deletingId, setDeletingId] = useState<number | null>(null);
   // 武装した時刻。直後の連打を確定と誤認しないためのガードに使う。
   const deleteArmedAtRef = useRef(0);
+  const deleteTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      if (deleteTimerRef.current !== null) clearTimeout(deleteTimerRef.current);
+    };
+  }, []);
 
   const commit = (next: LedgerRowsState) => {
     stateRef.current = next;
@@ -151,7 +158,9 @@ export function useLedgerData(
       setDeleteArmedId(null);
       // 行はアニメーションで消してから状態へ反映する。
       setDeletingId(row.id);
-      setTimeout(() => {
+      if (deleteTimerRef.current !== null) clearTimeout(deleteTimerRef.current);
+      deleteTimerRef.current = setTimeout(() => {
+        deleteTimerRef.current = null;
         commitRows(ledgerRowDeleted(stateRef.current, row.id));
         setDeletingId(null);
       }, 380);

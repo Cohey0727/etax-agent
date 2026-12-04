@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Button, Card, Col, Input, LoadingCircle, Row, Select, Text } from "@components/atoms";
+import { useEffect, useMemo, useState } from "react";
+import { Button, Card, Col, Input, LoadingCircle, Row, Text } from "@components/atoms";
 import { AlertBox } from "@components/molecules";
 import { LedgerTransaction, ReceiptRecord } from "@types";
 import {
@@ -8,20 +8,20 @@ import {
   fetchReceipts,
   linkReceipt,
   ReceiptSearchFilter,
-  receiptContentUrl,
   unlinkReceipt,
 } from "@utils";
-import styles from "./ReceiptLibraryPanel.css";
-import { ReceiptHistorySection, ReceiptHistoryState } from "./ReceiptHistorySection";
+import { ReceiptHistoryState } from "./ReceiptHistorySection";
+import { ReceiptLibraryRow } from "./ReceiptLibraryRow";
 import {
   FilterDraft,
   draftToFilter,
   emptyFilterDraft,
-  formatAmount,
   hasFilter,
   parseAmountInput,
   transactionLabel,
 } from "./receiptLibraryHelpers";
+
+const RECEIPTS_PAGE_SIZE = 20;
 
 export interface ReceiptLibraryPanelProps {
   /** 紐付け先の候補を出す対象年 */
@@ -33,6 +33,9 @@ export const ReceiptLibraryPanel = ({ year }: ReceiptLibraryPanelProps) => {
   const [receipts, setReceipts] = useState<ReceiptRecord[] | null>(null);
   const [ledger, setLedger] = useState<LedgerTransaction[]>([]);
   const [selected, setSelected] = useState<Record<string, string>>({});
+  // 取引選択ドロップダウンを開いている証憑（全行に全取引分の option を同時描画しない）。
+  const [linkingFileId, setLinkingFileId] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   // 紐付け・解除のあとに一覧を取り直す回数。
@@ -93,6 +96,7 @@ export const ReceiptLibraryPanel = ({ year }: ReceiptLibraryPanelProps) => {
     setError(null);
     try {
       await linkReceipt(receipt.file_id, target);
+      setLinkingFileId((current) => (current === receipt.file_id ? null : current));
       invalidateHistory(receipt.id);
       setReloadCount((count) => count + 1);
     } catch (e) {
@@ -128,11 +132,30 @@ export const ReceiptLibraryPanel = ({ year }: ReceiptLibraryPanelProps) => {
     }
   };
 
+  const ledgerById = useMemo(
+    () => new Map(ledger.map((tx) => [tx.id, tx] as const)),
+    [ledger],
+  );
+
   const linkedLabel = (receipt: ReceiptRecord): string | null => {
     if (receipt.transaction_id === null) return null;
-    const tx = ledger.find((t) => t.id === receipt.transaction_id);
+    const tx = ledgerById.get(receipt.transaction_id);
     return tx ? transactionLabel(tx) : `取引ID ${receipt.transaction_id}`;
   };
+
+  const totalReceipts = receipts?.length ?? 0;
+  const totalPages = Math.max(1, Math.ceil(totalReceipts / RECEIPTS_PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const visibleReceipts = useMemo(
+    () =>
+      receipts
+        ? receipts.slice(
+            (currentPage - 1) * RECEIPTS_PAGE_SIZE,
+            currentPage * RECEIPTS_PAGE_SIZE,
+          )
+        : null,
+    [receipts, currentPage],
+  );
 
   return (
     <Card>
@@ -192,10 +215,18 @@ export const ReceiptLibraryPanel = ({ year }: ReceiptLibraryPanelProps) => {
               placeholder="取引先で検索"
             />
           </Col>
-          <Button onClick={() => setAppliedFilter(draftToFilter(filterDraft))}>検索</Button>
+          <Button
+            onClick={() => {
+              setPage(1);
+              setAppliedFilter(draftToFilter(filterDraft));
+            }}
+          >
+            検索
+          </Button>
           <Button
             appearance="outline" tone="neutral"
             onClick={() => {
+              setPage(1);
               setFilterDraft(emptyFilterDraft);
               setAppliedFilter({});
             }}
@@ -215,76 +246,41 @@ export const ReceiptLibraryPanel = ({ year }: ReceiptLibraryPanelProps) => {
               : "まだ証憑がありません。上の欄から領収書画像を解析すると、ここに残ります。"}
           </Text>
         )}
-        {receipts?.map((receipt) => {
-          const linked = linkedLabel(receipt);
-          return (
-            <Row key={receipt.file_id} gap="md" align="start" wrap className={styles.row}>
-              <img
-                src={receiptContentUrl(receipt.file_id)}
-                alt="証憑のサムネイル"
-                className={styles.thumb}
-              />
-              <Col gap="sm" className={styles.body}>
-                <Text>
-                  {receipt.extracted
-                    ? `${receipt.extracted.date ?? "日付なし"} ${receipt.extracted.payee} ${receipt.extracted.description} ${formatAmount(receipt.extracted.amount)}`
-                    : "未解析の証憑"}
-                </Text>
-                {linked ? (
-                  <Row gap="sm" align="center" wrap>
-                    <Text variant="muted">紐付け先: {linked}</Text>
-                    <Button
-                      disabled={busy}
-                      disabledReason="処理中です"
-                      onClick={() => void handleUnlink(receipt)}
-                    >
-                      紐付けを外す
-                    </Button>
-                  </Row>
-                ) : (
-                  <Row gap="sm" align="center" wrap>
-                    <Select
-                      aria-label="紐付け先の取引"
-                      value={selected[receipt.file_id] ?? ""}
-                      onChange={(e) =>
-                        setSelected({ ...selected, [receipt.file_id]: e.target.value })
-                      }
-                    >
-                      <option value="">紐付け先の取引を選ぶ</option>
-                      {ledger.map((tx) => (
-                        <option key={tx.id} value={tx.id}>
-                          {transactionLabel(tx)}
-                        </option>
-                      ))}
-                    </Select>
-                    <Button
-                      disabled={busy}
-                      disabledReason="処理中です"
-                      onClick={() => void handleLink(receipt)}
-                    >
-                      紐付ける
-                    </Button>
-                  </Row>
-                )}
-                <Row gap="sm" align="center" wrap>
-                  <Button
-                    appearance="outline" tone="neutral"
-                    size="sm"
-                    onClick={() => handleToggleHistory(receipt)}
-                  >
-                    {historyTarget === receipt.id ? "履歴を閉じる" : "履歴"}
-                  </Button>
-                </Row>
-                {historyTarget === receipt.id && (
-                  <ReceiptHistorySection
-                    state={historyById[receipt.id]}
-                    onRetry={() => loadHistory(receipt.id)}
-                  />
-                )}
-              </Col>
+        {visibleReceipts?.map((receipt) => (
+          <ReceiptLibraryRow
+            key={receipt.file_id}
+            receipt={receipt}
+            linkedLabel={linkedLabel(receipt)}
+            linking={linkingFileId === receipt.file_id}
+            selectedTransactionId={selected[receipt.file_id] ?? ""}
+            ledger={ledger}
+            busy={busy}
+            historyOpen={historyTarget === receipt.id}
+            historyState={historyById[receipt.id]}
+            onStartLink={() => setLinkingFileId(receipt.file_id)}
+            onCancelLink={() => setLinkingFileId(null)}
+            onSelectTransaction={(value) =>
+              setSelected((prev) => ({ ...prev, [receipt.file_id]: value }))
+            }
+            onLink={() => void handleLink(receipt)}
+            onUnlink={() => void handleUnlink(receipt)}
+            onToggleHistory={() => handleToggleHistory(receipt)}
+            onRetryHistory={() => loadHistory(receipt.id)}
+          />
+        ))}
+        {totalPages > 1 && (
+          <Row gap="sm" align="center" justify="spaceBetween">
+            <Text variant="muted">全{totalReceipts}件（{currentPage} / {totalPages}ページ）</Text>
+            <Row gap="sm" align="center">
+              <Button appearance="outline" tone="neutral" size="sm" disabled={currentPage <= 1} disabledReason="最初のページです" onClick={() => setPage((p) => Math.max(1, p - 1))}>
+                前へ
+              </Button>
+              <Button appearance="outline" tone="neutral" size="sm" disabled={currentPage >= totalPages} disabledReason="最後のページです" onClick={() => setPage((p) => Math.min(totalPages, p + 1))}>
+                次へ
+              </Button>
             </Row>
-          );
-        })}
+          </Row>
+        )}
       </Col>
     </Card>
   );

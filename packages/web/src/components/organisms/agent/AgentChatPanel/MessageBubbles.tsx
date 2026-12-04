@@ -1,5 +1,6 @@
 import { clsx } from "clsx";
-import ReactMarkdown from "react-markdown";
+import { memo } from "react";
+import ReactMarkdown, { Components } from "react-markdown";
 import rehypeRaw from "rehype-raw";
 import rehypeSanitize from "rehype-sanitize";
 import remarkGfm from "remark-gfm";
@@ -9,8 +10,16 @@ import { ChatMessage, ChatRole } from "@types";
 import { summarizeToolArgs } from "./agentChatHelpers";
 import styles from "./AgentChatPanel.css";
 
+const markdownRemarkPlugins = [remarkGfm];
+const markdownRehypePlugins = [rehypeRaw, rehypeSanitize];
+const markdownComponents: Components = {
+  // 外部画像は読み込まない（読み込み自体がビーコンになり、
+  // 閲覧情報が外部へ漏れるため）。代替テキストだけ出す。
+  img: ({ alt }) => <span>[画像{alt ? `: ${alt}` : ""}]</span>,
+};
+
 /** 会話の吹き出し列。進行中の会話と履歴閲覧で共用する（助手は Markdown で描く）。 */
-export const MessageBubbles = ({ items }: { items: ChatMessage[] }) => {
+export const MessageBubbles = memo(function MessageBubbles({ items }: { items: ChatMessage[] }) {
   return (
     <>
       {items.map((m, i) =>
@@ -19,13 +28,9 @@ export const MessageBubbles = ({ items }: { items: ChatMessage[] }) => {
             <div className={clsx(styles.bubble, styles.role[m.role], styles.assistantBubble)}>
               <div className={styles.markdown}>
                 <ReactMarkdown
-                  remarkPlugins={[remarkGfm]}
-                  rehypePlugins={[rehypeRaw, rehypeSanitize]}
-                  components={{
-                    // 外部画像は読み込まない（読み込み自体がビーコンになり、
-                    // 閲覧情報が外部へ漏れるため）。代替テキストだけ出す。
-                    img: ({ alt }) => <span>[画像{alt ? `: ${alt}` : ""}]</span>,
-                  }}
+                  remarkPlugins={markdownRemarkPlugins}
+                  rehypePlugins={markdownRehypePlugins}
+                  components={markdownComponents}
                 >
                   {m.content}
                 </ReactMarkdown>
@@ -60,4 +65,4 @@ export const MessageBubbles = ({ items }: { items: ChatMessage[] }) => {
       )}
     </>
   );
-};
+});

@@ -1,5 +1,5 @@
 import { AgentUiAction, sampleTransactions } from "@etax/shared";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { PageSkeleton, TableSkeleton } from "@components/molecules";
 import { DashboardSkeleton } from "@components/organisms/dashboard";
 import {
@@ -208,6 +208,15 @@ export const AppPage = () => {
     );
   }
 
+  const viewSkeleton =
+    activeView === AppView.Dashboard ? (
+      <DashboardSkeleton year={year} />
+    ) : activeView === AppView.Ledger ? (
+      <TableSkeleton />
+    ) : (
+      <PageSkeleton />
+    );
+
   return (
     <>
       {setupApiKey ? (
@@ -257,34 +266,30 @@ export const AppPage = () => {
         onNavChildSelect={handleNavChildSelect}
       >
         {ledgerLoading ? (
-          activeView === AppView.Dashboard ? (
-            <DashboardSkeleton year={year} />
-          ) : activeView === AppView.Ledger ? (
-            <TableSkeleton />
-          ) : (
-            <PageSkeleton />
-          )
+          viewSkeleton
         ) : (
-          <ActiveComponent
-            key={`${viewRefreshKey}:${viewReloads[active.id] ?? 0}`}
-            transactions={transactions}
-            year={year}
-            onUseTransactions={handleUseImported}
-            onRegisterTransaction={handleRegisterTransaction}
-            onUseImportedCsv={handleUseCsvImported}
-            onLoadSample={handleLoadSample}
-            onSyncTransactions={handleSyncTransactions}
-            onNavigate={setActiveView}
-            themeMode={themeMode}
-            onThemeModeChange={handleThemeModeChange}
-            sendKeyMode={sendKeyMode}
-            onSendKeyModeChange={handleSendKeyModeChange}
-            agentConnection={agentConnection}
-            onAgentConnectionChange={handleAgentConnectionChange}
-            filingTab={filingTab}
-            onFilingTabChange={setFilingTab}
-            capabilities={authUser?.capabilities}
-          />
+          <Suspense fallback={viewSkeleton}>
+            <ActiveComponent
+              key={`${viewRefreshKey}:${viewReloads[active.id] ?? 0}`}
+              transactions={transactions}
+              year={year}
+              onUseTransactions={handleUseImported}
+              onRegisterTransaction={handleRegisterTransaction}
+              onUseImportedCsv={handleUseCsvImported}
+              onLoadSample={handleLoadSample}
+              onSyncTransactions={handleSyncTransactions}
+              onNavigate={setActiveView}
+              themeMode={themeMode}
+              onThemeModeChange={handleThemeModeChange}
+              sendKeyMode={sendKeyMode}
+              onSendKeyModeChange={handleSendKeyModeChange}
+              agentConnection={agentConnection}
+              onAgentConnectionChange={handleAgentConnectionChange}
+              filingTab={filingTab}
+              onFilingTabChange={setFilingTab}
+              capabilities={authUser?.capabilities}
+            />
+          </Suspense>
         )}
       </AppTemplate>
     </>

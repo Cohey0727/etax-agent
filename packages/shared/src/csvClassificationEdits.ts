@@ -24,20 +24,30 @@ export async function applyCsvClassificationEdits<R extends ClassifiableLedgerRo
   imported: readonly Transaction[],
   saveRow: (edited: R) => Promise<R>,
 ): Promise<R[]> {
-  const used = new Set<number>();
   const result = [...rows];
+  // 日付・金額・摘要・口座ごとのインデックスを O(N) で構築し、同一キーは出現順に消費する。
+  const indexBuckets = new Map<string, number[]>();
+  const keyOf = (item: Pick<ClassifiableLedgerRow, "date" | "amount" | "description" | "account">) =>
+    `${item.date}\0${item.amount}\0${item.description}\0${item.account}`;
+  for (let i = 0; i < result.length; i++) {
+    const row = result[i];
+    if (!row) continue;
+    const key = keyOf(row);
+    const bucket = indexBuckets.get(key);
+    if (bucket) bucket.push(i);
+    else indexBuckets.set(key, [i]);
+  }
+  const bucketOffsets = new Map<string, number>();
   for (const tx of imported) {
-    const index = result.findIndex(
-      (row, i) =>
-        !used.has(i) &&
-        row.date === tx.date &&
-        row.amount === tx.amount &&
-        row.description === tx.description &&
-        row.account === tx.account,
-    );
+    const key = keyOf(tx);
+    const bucket = indexBuckets.get(key);
+    if (!bucket) continue;
+    const offset = bucketOffsets.get(key) ?? 0;
+    const index = bucket[offset];
+    if (index === undefined) continue;
+    bucketOffsets.set(key, offset + 1);
     const row = result[index];
     if (row === undefined) continue;
-    used.add(index);
     if (row.category === tx.category && row.income_type === tx.income_type) continue;
     const edited: R = { ...row, category: tx.category, income_type: tx.income_type };
     result[index] = edited;

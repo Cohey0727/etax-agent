@@ -41,17 +41,31 @@ export function useFixedAssetsData(year: number) {
   const imagesRequestedRef = useRef(new Set<number>());
 
   const loadImagesOnce = useCallback((list: readonly FixedAssetRecord[]) => {
-    for (const asset of list) {
-      if (imagesRequestedRef.current.has(asset.id)) continue;
-      imagesRequestedRef.current.add(asset.id);
-      void fetchFixedAssetImages(asset.id).then(
-        (fetched) => setImages((prev) => ({ ...prev, [asset.id]: fetched })),
-        (e: unknown) => {
-          imagesRequestedRef.current.delete(asset.id);
-          setError(e instanceof Error ? e.message : "画像の取得に失敗しました");
-        },
-      );
-    }
+    const queue = list.filter((asset) => !imagesRequestedRef.current.has(asset.id));
+    if (queue.length === 0) return;
+    for (const asset of queue) imagesRequestedRef.current.add(asset.id);
+    // 同時取得数を制限し、大量の資産で API 接続や状態更新が一斉に輻輳するのを防ぐ。
+    const concurrency = Math.min(4, queue.length);
+    let cursor = 0;
+    const batchUpdates: Record<number, FixedAssetImageRecord[]> = {};
+    void Promise.all(
+      Array.from({ length: concurrency }, async () => {
+        while (cursor < queue.length) {
+          const asset = queue[cursor++];
+          if (!asset) break;
+          try {
+            batchUpdates[asset.id] = await fetchFixedAssetImages(asset.id);
+          } catch (e: unknown) {
+            imagesRequestedRef.current.delete(asset.id);
+            setError(e instanceof Error ? e.message : "画像の取得に失敗しました");
+          }
+        }
+      }),
+    ).then(() => {
+      if (Object.keys(batchUpdates).length > 0) {
+        setImages((prev) => ({ ...prev, ...batchUpdates }));
+      }
+    });
   }, []);
 
   /** 台帳とサマリを読み直す。後から出した読み込みがあれば何も反映せず "stale" を返す。 */

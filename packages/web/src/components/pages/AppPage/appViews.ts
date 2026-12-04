@@ -1,18 +1,33 @@
-import { ComponentType } from "react";
+import { ComponentType, lazy } from "react";
 import { IconName } from "@components/atoms";
 import { AppView, FilingTab, ViewPageProps } from "@types";
-import { CashFlowPage } from "../CashFlowPage";
-import { DashboardPage } from "../DashboardPage";
-import { FilingPage } from "../FilingPage";
-import { FixedAssetsPage } from "../FixedAssetsPage";
-import { InvoicesPage } from "../InvoicesPage";
-import { ImportPage } from "../ImportPage";
-import { LedgerPage } from "../LedgerPage";
-import { McpSettingsPage } from "../McpSettingsPage";
-import { ReceiptPage } from "../ReceiptPage";
-import { ReportsPage } from "../ReportsPage";
-import { SettingsPage } from "../SettingsPage";
-import { TaxpayerPage } from "../TaxpayerPage";
+
+const CashFlowPage = lazy(() =>
+  import("../CashFlowPage").then((m) => ({ default: m.CashFlowPage })),
+);
+const DashboardPage = lazy(() =>
+  import("../DashboardPage").then((m) => ({ default: m.DashboardPage })),
+);
+const FilingPage = lazy(() => import("../FilingPage").then((m) => ({ default: m.FilingPage })));
+const FixedAssetsPage = lazy(() =>
+  import("../FixedAssetsPage").then((m) => ({ default: m.FixedAssetsPage })),
+);
+const InvoicesPage = lazy(() =>
+  import("../InvoicesPage").then((m) => ({ default: m.InvoicesPage })),
+);
+const ImportPage = lazy(() => import("../ImportPage").then((m) => ({ default: m.ImportPage })));
+const LedgerPage = lazy(() => import("../LedgerPage").then((m) => ({ default: m.LedgerPage })));
+const McpSettingsPage = lazy(() =>
+  import("../McpSettingsPage").then((m) => ({ default: m.McpSettingsPage })),
+);
+const ReceiptPage = lazy(() => import("../ReceiptPage").then((m) => ({ default: m.ReceiptPage })));
+const ReportsPage = lazy(() => import("../ReportsPage").then((m) => ({ default: m.ReportsPage })));
+const SettingsPage = lazy(() =>
+  import("../SettingsPage").then((m) => ({ default: m.SettingsPage })),
+);
+const TaxpayerPage = lazy(() =>
+  import("../TaxpayerPage").then((m) => ({ default: m.TaxpayerPage })),
+);
 
 // nav: サイドバーに出す画面。取込・領収書は帳簿の「追加」からの遷移専用
 // （サイドバーには出さない）。設定も通常のメニュー項目として並べる。

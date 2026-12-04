@@ -39,7 +39,14 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith("/api/")) return;
+  if (
+    url.pathname.startsWith("/api/") ||
+    url.pathname === "/openapi.json" ||
+    url.pathname === "/mcp" ||
+    url.pathname.startsWith("/mcp/")
+  ) {
+    return;
+  }
 
   if (request.mode === "navigate") {
     // 画面はネットワーク優先。オフライン時のみキャッシュしたトップを返す。
@@ -59,7 +66,24 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // 静的アセットはキャッシュ優先で返し、裏で最新に差し替える。
+  // コンテンツハッシュ付きのビルド済みアセット（/assets/）は不変なのでキャッシュ優先（無駄な裏フェッチをしない）。
+  if (url.pathname.startsWith("/assets/")) {
+    event.respondWith(
+      caches.match(request).then((cached) => {
+        if (cached) return cached;
+        return fetch(request).then((response) => {
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          }
+          return response;
+        });
+      }),
+    );
+    return;
+  }
+
+  // その他の静的アセットはキャッシュ優先で返し、裏で最新に差し替える。
   event.respondWith(
     caches.match(request).then((cached) => {
       const network = fetch(request)

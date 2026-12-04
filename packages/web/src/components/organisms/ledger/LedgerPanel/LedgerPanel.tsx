@@ -1,5 +1,5 @@
 import { Transaction } from "@etax/shared";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Col, Text } from "@components/atoms";
 import { AlertBox } from "@components/molecules";
 import { AppView } from "@types";
@@ -124,10 +124,40 @@ export const LedgerPanel = ({ onSyncTransactions, onNavigate }: LedgerPanelProps
     }
   };
 
+  // 検索は摘要・取引先・勘定科目・出所・税区分の部分一致（大文字小文字は区別しない）。
+  // 取引先は独立した項目として保持し、取引先名での絞り込みもこの検索で行う。
+  // フィルターは追加した項目すべてに一致するものだけを残す。
+  const visibleRows = useMemo(() => filterRows(rows, query, filters), [rows, query, filters]);
+  // 描画は現在のページの分だけ。集計・CSVは visibleRows 全件が対象で変わらない。
+  const filterSignature = useMemo(() => JSON.stringify({ query, filters }), [query, filters]);
+  const totalPages = Math.max(1, Math.ceil(visibleRows.length / PAGE_SIZE));
+  const currentPage =
+    pageState.signature === filterSignature ? Math.min(pageState.page, totalPages) : 1;
+  const displayedRows = useMemo(
+    () => visibleRows.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE),
+    [visibleRows, currentPage],
+  );
+  // 年度の選択肢はデータにある割り当て年度から作る（新しい順）。
+  const yearOptions = useMemo(
+    () => [...new Set(rows.map((row) => row.fiscal_year))].sort((a, b) => b - a),
+    [rows],
+  );
+  const categoryOptions = useMemo(() => [...new Set(rows.map((row) => row.category))], [rows]);
+  // 統計は表示中（絞り込み後）の取引で集計する。期間を絞れば、その期間の合計が見える。
+  const summary = useMemo(() => {
+    let income = 0;
+    let expense = 0;
+    for (const row of visibleRows) {
+      if (row.amount > 0) income += row.amount;
+      else if (row.amount < 0) expense -= row.amount;
+    }
+    return { count: visibleRows.length, income, expense };
+  }, [visibleRows]);
+
   const handleDownloadCsv = () => {
     try {
       const csvYear = activeYearOf(filters);
-      downloadLedgerCsv(filterRows(rows, query, filters), csvYear ? String(csvYear) : "all");
+      downloadLedgerCsv(visibleRows, csvYear ? String(csvYear) : "all");
     } catch (e) {
       setError(e instanceof Error ? e.message : "CSVのダウンロードに失敗しました");
     }
@@ -147,39 +177,11 @@ export const LedgerPanel = ({ onSyncTransactions, onNavigate }: LedgerPanelProps
     );
   }
 
-  // 検索は摘要・取引先・勘定科目・出所・税区分の部分一致（大文字小文字は区別しない）。
-  // 取引先は独立した項目として保持し、取引先名での絞り込みもこの検索で行う。
-  // フィルターは追加した項目すべてに一致するものだけを残す。
-  const visibleRows = filterRows(rows, query, filters);
-  // 描画は現在のページの分だけ。集計・CSVは visibleRows 全件が対象で変わらない。
-  const filterSignature = JSON.stringify({ query, filters });
-  const totalPages = Math.max(1, Math.ceil(visibleRows.length / PAGE_SIZE));
-  const currentPage =
-    pageState.signature === filterSignature ? Math.min(pageState.page, totalPages) : 1;
-  const displayedRows = visibleRows.slice(
-    (currentPage - 1) * PAGE_SIZE,
-    currentPage * PAGE_SIZE,
-  );
   const goToPage = (page: number) =>
     setPageState({ signature: filterSignature, page: Math.min(Math.max(1, page), totalPages) });
-  // 年度の選択肢はデータにある割り当て年度から作る（新しい順）。
-  const yearOptions = [...new Set(rows.map((row) => row.fiscal_year))].sort((a, b) => b - a);
-  const categoryOptions = [...new Set(rows.map((row) => row.category))];
   // 期間フィルターは常設で、検索の左に置く。それ以外は下の段に並べる。
   const periodFilter = filters.find((f) => f.field === "period");
   const otherFilters = filters.filter((f) => f.field !== "period");
-
-  // 統計は表示中（絞り込み後）の取引で集計する。期間を絞れば、その期間の合計が見える。
-  const incomeTotal = visibleRows.reduce(
-    (sum, row) => (row.amount > 0 ? sum + row.amount : sum),
-    0,
-  );
-  const expenseTotal = visibleRows.reduce(
-    (sum, row) => (row.amount < 0 ? sum - row.amount : sum),
-    0,
-  );
-
-  const summary = { count: visibleRows.length, income: incomeTotal, expense: expenseTotal };
 
   return (
     <Col gap="lg">

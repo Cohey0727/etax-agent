@@ -109,30 +109,89 @@ export interface ReconciliationCandidate {
 
 const corporateMarkers = ["株式会社", "有限会社", "合同会社", "（株）", "(株)", "㈱"];
 
+const normalizedCorporateMarkers = corporateMarkers.map((m) => normalizeSearchText(m));
+
 /** 取引先名の照合用に、法人格の表記を落とした正規化名を作る。 */
-function strippedCounterpartyName(counterpartyName: string): string {
-  let name = normalizeSearchText(counterpartyName);
-  for (const marker of corporateMarkers) {
-    name = name.split(normalizeSearchText(marker)).join("");
+function strippedCounterpartyName(normalizedCounterparty: string): string {
+  let name = normalizedCounterparty;
+  for (const marker of normalizedCorporateMarkers) {
+    name = name.split(marker).join("");
   }
   return name.replace(/\s+/g, "");
 }
 
-function nameMatches(counterpartyName: string, description: string): boolean {
-  const target = normalizeSearchText(description).replace(/\s+/g, "");
-  if (!target) return false;
-  const full = normalizeSearchText(counterpartyName).replace(/\s+/g, "");
-  if (full.length >= 2 && target.includes(full)) return true;
-  const stripped = strippedCounterpartyName(counterpartyName);
-  return stripped.length >= 2 && target.includes(stripped);
+interface PreparedInvoice {
+  remainingAmount: number;
+  fullCounterparty: string;
+  strippedCounterparty: string;
+  issueTimeMs: number;
 }
 
-/** YYYY-MM-DD 同士の日数差（b − a）。形式が不正なら null。 */
-function dayDiff(a: string, b: string): number | null {
-  const aTime = Date.parse(`${a}T00:00:00Z`);
-  const bTime = Date.parse(`${b}T00:00:00Z`);
-  if (Number.isNaN(aTime) || Number.isNaN(bTime)) return null;
+function prepareInvoice(invoice: ReconciliationInvoice): PreparedInvoice {
+  const normalized = normalizeSearchText(invoice.counterpartyName);
+  return {
+    remainingAmount: invoice.remainingAmount,
+    fullCounterparty: normalized.replace(/\s+/g, ""),
+    strippedCounterparty: strippedCounterpartyName(normalized),
+    issueTimeMs: Date.parse(`${invoice.issueDate}T00:00:00Z`),
+  };
+}
+
+function preparedNameMatches(prepared: PreparedInvoice, description: string): boolean {
+  const target = normalizeSearchText(description).replace(/\s+/g, "");
+  if (!target) return false;
+  if (prepared.fullCounterparty.length >= 2 && target.includes(prepared.fullCounterparty)) {
+    return true;
+  }
+  return (
+    prepared.strippedCounterparty.length >= 2 && target.includes(prepared.strippedCounterparty)
+  );
+}
+
+/** 基準日時（ms）と YYYY-MM-DD の日数差（b − a）。形式が不正なら null。 */
+function dayDiffFromMs(aTime: number, bDate: string): number | null {
+  if (Number.isNaN(aTime)) return null;
+  const bTime = Date.parse(`${bDate}T00:00:00Z`);
+  if (Number.isNaN(bTime)) return null;
   return Math.round((bTime - aTime) / 86_400_000);
+}
+
+function scorePreparedCandidate(
+  prepared: PreparedInvoice,
+  transaction: ReconciliationTransaction,
+): ReconciliationCandidate | null {
+  const unappliedAmount = transaction.amount - transaction.appliedAmount;
+  if (unappliedAmount <= 0 || prepared.remainingAmount <= 0) return null;
+  const reasons: ReconciliationReason[] = [];
+  let score = 0;
+  if (unappliedAmount === prepared.remainingAmount) {
+    score += 100;
+    reasons.push(ReconciliationReason.AmountExact);
+  } else if (
+    unappliedAmount < prepared.remainingAmount &&
+    unappliedAmount * 10 >= prepared.remainingAmount
+  ) {
+    // 部分入金とみなすのは残額の1割以上ある場合だけにする
+    // （少額の無関係な入金まで候補にしないため）。
+    score += 40;
+    reasons.push(ReconciliationReason.AmountPartial);
+  }
+  if (preparedNameMatches(prepared, transaction.description)) {
+    score += 50;
+    reasons.push(ReconciliationReason.NameMatch);
+  }
+  const sinceIssue = dayDiffFromMs(prepared.issueTimeMs, transaction.date);
+  if (sinceIssue !== null && sinceIssue >= 0 && sinceIssue <= 62) {
+    score += 10;
+    reasons.push(ReconciliationReason.DateClose);
+  }
+  return {
+    transactionId: transaction.id,
+    unappliedAmount,
+    suggestedAmount: Math.min(unappliedAmount, prepared.remainingAmount),
+    score,
+    reasons,
+  };
 }
 
 /**
@@ -144,38 +203,7 @@ export function scoreReconciliationCandidate(
   invoice: ReconciliationInvoice,
   transaction: ReconciliationTransaction,
 ): ReconciliationCandidate | null {
-  const unappliedAmount = transaction.amount - transaction.appliedAmount;
-  if (unappliedAmount <= 0 || invoice.remainingAmount <= 0) return null;
-  const reasons: ReconciliationReason[] = [];
-  let score = 0;
-  if (unappliedAmount === invoice.remainingAmount) {
-    score += 100;
-    reasons.push(ReconciliationReason.AmountExact);
-  } else if (
-    unappliedAmount < invoice.remainingAmount &&
-    unappliedAmount * 10 >= invoice.remainingAmount
-  ) {
-    // 部分入金とみなすのは残額の1割以上ある場合だけにする
-    // （少額の無関係な入金まで候補にしないため）。
-    score += 40;
-    reasons.push(ReconciliationReason.AmountPartial);
-  }
-  if (nameMatches(invoice.counterpartyName, transaction.description)) {
-    score += 50;
-    reasons.push(ReconciliationReason.NameMatch);
-  }
-  const sinceIssue = dayDiff(invoice.issueDate, transaction.date);
-  if (sinceIssue !== null && sinceIssue >= 0 && sinceIssue <= 62) {
-    score += 10;
-    reasons.push(ReconciliationReason.DateClose);
-  }
-  return {
-    transactionId: transaction.id,
-    unappliedAmount,
-    suggestedAmount: Math.min(unappliedAmount, invoice.remainingAmount),
-    score,
-    reasons,
-  };
+  return scorePreparedCandidate(prepareInvoice(invoice), transaction);
 }
 
 /** 候補として提示する最低スコア（部分一致の金額だけでも提示する）。 */
@@ -189,9 +217,10 @@ export function suggestReconciliations(
   invoice: ReconciliationInvoice,
   transactions: readonly ReconciliationTransaction[],
 ): ReconciliationCandidate[] {
+  const prepared = prepareInvoice(invoice);
   const candidates: ReconciliationCandidate[] = [];
   for (const transaction of transactions) {
-    const candidate = scoreReconciliationCandidate(invoice, transaction);
+    const candidate = scorePreparedCandidate(prepared, transaction);
     if (candidate && candidate.score >= RECONCILIATION_CANDIDATE_MIN_SCORE) {
       candidates.push(candidate);
     }

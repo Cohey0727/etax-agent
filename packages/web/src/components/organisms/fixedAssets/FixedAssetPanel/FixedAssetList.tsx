@@ -4,6 +4,7 @@ import {
   fixedAssetIncomeTypeLabel,
   fixedAssetYearFigures,
 } from "@etax/shared";
+import { useMemo } from "react";
 import { Badge, Card, Col, Icon, Row, Text } from "@components/atoms";
 import { FixedAssetImageRecord, FixedAssetRecord } from "@types";
 import { formatYen } from "@utils/format";
@@ -19,13 +20,24 @@ export interface FixedAssetListProps {
 
 /** 資産カードの一覧。サムネイル・償却の進み具合・当年の償却費を1枚に集約する。 */
 export const FixedAssetList = ({ assets, year, selectedId, images, onSelect }: FixedAssetListProps) => {
-  return (
-    <div className={styles.assetGrid}>
-      {assets.map((asset) => {
-        const firstImage = images[asset.id]?.[0];
+  const computedAssets = useMemo(
+    () =>
+      assets.map((asset) => {
         const disposedYear = disposedYearOf(asset);
         const figures = fixedAssetYearFigures(asset, year);
-        const progress = Math.round(figures.progress * 100);
+        return {
+          asset,
+          disposedYear,
+          figures,
+          progress: Math.round(figures.progress * 100),
+        };
+      }),
+    [assets, year],
+  );
+  return (
+    <div className={styles.assetGrid}>
+      {computedAssets.map(({ asset, disposedYear, figures, progress }) => {
+        const firstImage = images[asset.id]?.[0];
         return (
           <Card
             key={asset.id}
@@ -44,7 +56,7 @@ export const FixedAssetList = ({ assets, year, selectedId, images, onSelect }: F
             <Col gap="sm">
               <Row gap="md" align="start">
                 {firstImage ? (
-                  <img className={styles.thumb} src={firstImage.url} alt="" />
+                  <img className={styles.thumb} src={firstImage.url} alt="" loading="lazy" decoding="async" />
                 ) : (
                   <div className={styles.thumbPlaceholder}>
                     <Icon name="building" size={26} />

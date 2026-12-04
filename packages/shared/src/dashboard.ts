@@ -7,7 +7,6 @@
  * 収支ではないので内訳・推移に混ぜない。
  */
 import { isAgricultureEmpty } from "./agriculture";
-import { filterYear } from "./ledger";
 import {
   aggregateIncome,
   BlueDeduction,
@@ -255,9 +254,15 @@ export interface YearlyIncomeTotals {
 
 /** 取引のある割り当て年度ごとの収入・経費・差引（古い年から順）。 */
 export function yearlyIncomeTotals(transactions: Transaction[]): YearlyIncomeTotals[] {
-  const years = [...new Set(transactions.map((t) => t.year))].sort((a, b) => a - b);
+  const byYear = new Map<number, Transaction[]>();
+  for (const tx of transactions) {
+    const list = byYear.get(tx.year);
+    if (list) list.push(tx);
+    else byYear.set(tx.year, [tx]);
+  }
+  const years = [...byYear.keys()].sort((a, b) => a - b);
   return years.map((year) => {
-    const breakdown = aggregateIncome(filterYear(transactions, year));
+    const breakdown = aggregateIncome(byYear.get(year) ?? []);
     const revenue = breakdown.businessRevenue + breakdown.realEstateRevenue;
     const expenses = breakdown.businessExpenses + breakdown.realEstateExpenses;
     return { year, revenue, expenses, balance: revenue - expenses };
