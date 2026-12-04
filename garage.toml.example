@@ -19,7 +19,7 @@ rpc_secret = "REPLACE_WITH_RANDOM_HEX_64"
 s3_region = "garage"
 api_bind_addr = "[::]:3900"
 # 署名付きURLのホスト検証・仮想ホスト形式のために公開ドメインを宣言する。
-root_domain = ".mini-files.spaghetti-monster.com"
+root_domain = ".files.example.com"
 
 [admin]
 api_bind_addr = "[::]:3903"

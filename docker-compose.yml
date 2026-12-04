@@ -25,10 +25,15 @@ services:
     build: .
     container_name: etax-agent-app
     restart: unless-stopped
+    init: true
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 1g
     depends_on:
       db:
         condition: service_healthy
       ocr:
+        # OCR はウォームアップに時間がかかるため起動のみ待機し、未準備時はフォールバックする。
         condition: service_started
     # AGENT_API_KEY・ETAX_ENCRYPTION_KEY など秘密はホスト側の .env から読む（Git管理外）。
     # 認証まわりは packages/server/.env で必ず明示すること（未設定だと認証なしで
@@ -51,8 +56,20 @@ services:
     # 科目判定は履歴・ルールへフォールバックする。接続先が要る場合だけ
     # packages/server/.env の SYSTEMONE_BASE_URL で指定する。
     ports:
-      # Cloudflare Tunnel の etax サービスがこのポートへ流す。
+      # リバースプロキシ / トンネルがこのループバックポートへ転送する。
       - "127.0.0.1:43107:43107"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "bun",
+          "-e",
+          "const r=await fetch('http://127.0.0.1:43107/api/health');const b=await r.json();process.exit(r.ok&&b.ok&&b.dbReady?0:1)",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
     volumes:
       # サーバー運用データ（アップロードファイル・freee試算表・科目判定の
       # 学習履歴）はホスト側に残す。DB は db サービス側のボリューム。
@@ -69,8 +86,24 @@ services:
       dockerfile: packages/ocr/Dockerfile
     container_name: etax-agent-ocr
     restart: unless-stopped
+    init: true
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 2g
     expose:
       - "8371"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "bun",
+          "-e",
+          "const r=await fetch('http://127.0.0.1:8371/health');process.exit(r.ok?0:1)",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 120s
 
   # オブジェクトストレージ（Garage、S3互換）。領収書・固定資産画像・受信通知の実体置き場。
   # アップロードと固定資産画像の表示は署名付きURLでブラウザと直接やり取りする
@@ -81,14 +114,21 @@ services:
     image: dxflrs/garage:v2.5.0@sha256:23b16d34e0348d9aca9b960a7429a7e6d494974b5288bfb8f6c3ab856895f71e
     container_name: etax-agent-garage
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
     command: ["/garage", "-c", "/etc/garage.toml", "server"]
     volumes:
       - ./garage.toml:/etc/garage.toml:ro
       - garagedata:/var/lib/garage
     ports:
-      # Cloudflare Tunnel の mini-files ホスト名がこのポートへ流す
-      # （署名付きURLの公開エンドポイント）。
+      # リバースプロキシ / トンネルが署名付きURLの公開エンドポイントとして転送する。
       - "127.0.0.1:43108:3900"
+    healthcheck:
+      test: ["CMD", "/garage", "-c", "/etc/garage.toml", "status"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
 
 volumes:
   pgdata:

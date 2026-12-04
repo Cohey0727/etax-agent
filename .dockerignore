@@ -8,11 +8,22 @@ garage.toml
 **/node_modules
 **/dist
 .git
+.github/
+.agents/
+.DS_Store
 *.log
+*.sql
 *.tar.gz
-# テスト・開発用スクリプト・ドキュメントは本番イメージに不要。
+# テスト・開発用スクリプト・ドキュメント・モバイルクライアントは本番イメージに不要。
 packages/*/test
 packages/server/scripts
+packages/native-android/
+packages/native/app
+packages/native/assets
+packages/native/modules
+packages/native/src
 docs/
+examples/
+scripts/
 # サーバー運用データはホスト側ボリューム（bind mount）で渡す。
 packages/server/data

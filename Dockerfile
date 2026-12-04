@@ -25,8 +25,15 @@ RUN cd packages/web && bun run build
 # 画面ソース・devDependencies 等はイメージに含めない。root では動かさない。
 FROM oven/bun:1.4.5 AS runtime
 
+# 申告書・帳簿・請求書 PDF 生成用の日本語フォント（IPAexゴシック）を同梱する。
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends fonts-ipaexfont-gothic \
+  && rm -rf /var/lib/apt/lists/*
+
+ENV ETAX_FONT_PATH=/usr/share/fonts/opentype/ipaexfont-gothic/ipaexg.ttf
+
 WORKDIR /app
-# 実行用依存だけを入れ直す（devDependencies は持ち込まない）。
+# サーバー実行に必要なワークスペースの依存だけを入れる（mobile/web 依存や devDependencies は持ち込まない）。
 COPY package.json bun.lock ./
 COPY packages/shared/package.json packages/shared/
 COPY packages/server/package.json packages/server/
@@ -34,7 +41,7 @@ COPY packages/web/package.json packages/web/
 COPY packages/cli/package.json packages/cli/
 COPY packages/ocr/package.json packages/ocr/
 COPY packages/native/package.json packages/native/
-RUN bun install --frozen-lockfile --production
+RUN bun install --frozen-lockfile --production --filter @etax/server --filter @etax/shared
 COPY --from=builder --chown=bun:bun /app/packages/shared ./packages/shared
 COPY --from=builder --chown=bun:bun /app/packages/server ./packages/server
 COPY --from=builder --chown=bun:bun /app/packages/web/dist ./packages/web/dist
