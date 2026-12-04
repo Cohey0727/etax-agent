@@ -17,6 +17,13 @@ export interface OcrImage {
   dataBase64: string;
 }
 
+export interface OcrResult {
+  /** 読み取ったテキスト。 */
+  text: string;
+  /** 読み取りの信頼度（0〜100、ページ全体に対する tesseract の自己評価）。 */
+  confidence: number;
+}
+
 /** 1回の OCR 実行のタイムアウト（無限ハング・WASM 停止防止）。 */
 const OCR_JOB_TIMEOUT_MS = 30_000;
 
@@ -72,7 +79,7 @@ async function prepareImageForOcr(dataBase64: string): Promise<Buffer> {
     .toBuffer();
 }
 
-async function runRecognizeWithTimeout(buffer: Buffer): Promise<string> {
+async function runRecognizeWithTimeout(buffer: Buffer): Promise<OcrResult> {
   const worker = await getWorker();
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
@@ -85,7 +92,7 @@ async function runRecognizeWithTimeout(buffer: Buffer): Promise<string> {
         );
       }),
     ]);
-    return recognized.data.text;
+    return { text: recognized.data.text, confidence: recognized.data.confidence };
   } catch (e) {
     // タイムアウトや WASM 障害でワーカーが壊れた可能性に備え、次回用に再生成する。
     await resetWorker();
@@ -96,10 +103,10 @@ async function runRecognizeWithTimeout(buffer: Buffer): Promise<string> {
 }
 
 /**
- * 画像からテキストを読み取る。単一ワーカー上の競合を避けるため直列実行する。
- * 失敗時は例外（呼び出し側で表現に変換する）。
+ * 画像からテキストと信頼度を読み取る。単一ワーカー上の競合を避けるため
+ * 直列実行する。失敗時は例外（呼び出し側で表現に変換する）。
  */
-export async function recognizeImageText(image: OcrImage): Promise<string> {
+export async function recognizeImageText(image: OcrImage): Promise<OcrResult> {
   const buffer = await prepareImageForOcr(image.dataBase64);
   const job = ocrQueue.then(() => runRecognizeWithTimeout(buffer));
   // キュー自体は前のジョブ失敗で止まらないようにする
