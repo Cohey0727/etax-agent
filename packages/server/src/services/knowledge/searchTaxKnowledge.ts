@@ -30,14 +30,18 @@ export interface TaxKnowledgeSearchResult {
   hits: TaxKnowledgeHit[];
 }
 
+const MAX_QUERY_LENGTH = 200;
+const MAX_SEARCH_TERMS = 6;
+
 /**
  * クエリを検索語に分解する（空白区切り、句読点や記号は落とす）。
  * 出典の表記「No.2072」「No2072」は番号だけの語にする（本文の表記は
  * 「コード2072」なので、接頭辞つきのままでは番号でも本文でも当たらない）。
  */
-function splitTerms(query: string): string[] {
+export function splitTerms(query: string): string[] {
   // 全角英数（例: ２０７２）や半角カタカナで入力されても本文に当たるよう正規化する。
-  return query
+  const raw = query
+    .slice(0, MAX_QUERY_LENGTH)
     .normalize("NFKC")
     .split(/[\s　]+/)
     .map((term) =>
@@ -47,14 +51,16 @@ function splitTerms(query: string): string[] {
         .trim(),
     )
     .filter((term) => term.length >= 2);
+  return [...new Set(raw)].slice(0, MAX_SEARCH_TERMS);
 }
 
-/** 本文から検索語の周辺を抜粋する（見つからなければ先頭から）。 */
-function makeExcerpt(content: string, terms: string[]): string {
+/** 本文から検索語の周辺を抜粋する（大文字小文字・NFKC 揺れを吸収し、無ければ先頭から）。 */
+export function makeExcerpt(content: string, terms: string[]): string {
   const WIDTH = 320;
+  const normalizedContent = content.normalize("NFKC").toLowerCase();
   let index = -1;
   for (const term of terms) {
-    const found = content.indexOf(term);
+    const found = normalizedContent.indexOf(term.normalize("NFKC").toLowerCase());
     if (found >= 0 && (index < 0 || found < index)) index = found;
   }
   if (index < 0) return content.slice(0, WIDTH);
@@ -62,6 +68,34 @@ function makeExcerpt(content: string, terms: string[]): string {
   const head = start > 0 ? "…" : "";
   const tail = start + WIDTH < content.length ? "…" : "";
   return head + content.slice(start, start + WIDTH) + tail;
+}
+
+/** 複数語検索で全語ヒット（AND 相当）とタイトル一致を優先して並べ替える。 */
+export function rankKnowledgeCandidates(
+  candidates: readonly KnowledgeDocRow[],
+  terms: readonly string[],
+): KnowledgeDocRow[] {
+  const normalizedTerms = terms.map((t) => t.normalize("NFKC").toLowerCase());
+  const scored = candidates.map((row, order) => {
+    const titleNorm = row.title.normalize("NFKC").toLowerCase();
+    const contentNorm = row.content.normalize("NFKC").toLowerCase();
+    let matchedTerms = 0;
+    let titleMatches = 0;
+    for (const term of normalizedTerms) {
+      const inTitle = titleNorm.includes(term);
+      const inContent = contentNorm.includes(term);
+      if (inTitle) titleMatches += 1;
+      if (inTitle || inContent) matchedTerms += 1;
+    }
+    return { row, order, matchedTerms, titleMatches };
+  });
+  scored.sort(
+    (a, b) =>
+      b.matchedTerms - a.matchedTerms ||
+      b.titleMatches - a.titleMatches ||
+      a.order - b.order,
+  );
+  return scored.map((s) => s.row);
 }
 
 function toHit(row: KnowledgeDocRow, terms: string[]): TaxKnowledgeHit {
@@ -100,35 +134,36 @@ export async function searchTaxKnowledge(
     }
   }
 
-  // trigram は3文字以上の語で引く。タイトル一致・出現位置の順に並べる。
-  const trgmTerms = terms.filter((term) => term.length >= 3);
-  if (trgmTerms.length > 0) {
-    try {
-      for (const term of trgmTerms) {
-        if (hits.length >= limit) break;
-        for (const row of await searchKnowledgeTrgm(db, term, limit + hits.length)) {
-          if (seen.has(row.id)) continue;
-          seen.add(row.id);
-          hits.push(toHit(row, terms));
-          if (hits.length >= limit) break;
+  // 全検索語から候補を集め、複数語にヒットするドキュメントを上位へ並べる
+  // （1語目が件数上限を埋め尽くして2語目以降が検索されない問題を防ぐ）。
+  const perTermLimit = Math.max(limit * 3, 15);
+  const candidateRows: KnowledgeDocRow[] = [];
+  const candidateIds = new Set<number>(seen);
+  const addCandidate = (row: KnowledgeDocRow) => {
+    if (candidateIds.has(row.id)) return;
+    candidateIds.add(row.id);
+    candidateRows.push(row);
+  };
+
+  for (const term of terms) {
+    if (term.length >= 3) {
+      try {
+        for (const row of await searchKnowledgeTrgm(db, term, perTermLimit)) {
+          addCandidate(row);
         }
+        continue;
+      } catch {
+        // trigram 検索が使えない環境では ILIKE へフォールバックする。
       }
-    } catch {
-      // trigram 検索が使えない環境では ILIKE に落とす（下で実行される）。
+    }
+    for (const row of await searchKnowledgeLike(db, term, perTermLimit)) {
+      addCandidate(row);
     }
   }
 
-  // trigram で不足する場合は ILIKE で補う（2文字の語はこちらでしか引けない）。
-  if (hits.length < limit) {
-    for (const term of terms) {
-      if (hits.length >= limit) break;
-      for (const row of await searchKnowledgeLike(db, term, limit)) {
-        if (seen.has(row.id)) continue;
-        seen.add(row.id);
-        hits.push(toHit(row, terms));
-        if (hits.length >= limit) break;
-      }
-    }
+  for (const row of rankKnowledgeCandidates(candidateRows, terms)) {
+    if (hits.length >= limit) break;
+    hits.push(toHit(row, terms));
   }
 
   return { ok: true, query, hits: hits.slice(0, limit) };

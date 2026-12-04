@@ -15,9 +15,12 @@ import {
 import { loadStorageConfig } from "../../lib/config";
 import { Db } from "../../lib/db";
 import { BusinessError } from "../../lib/errors";
+import { compressImageForStorage } from "../../lib/imageCompression";
 import {
   ALLOWED_UPLOAD_CONTENT_TYPES,
+  matchesMagicBytes,
   MAX_UPLOAD_BYTES,
+  normalizeContentType,
   UPLOAD_TOO_LARGE_MESSAGE,
 } from "../../lib/uploadTypes";
 import { isReceiptFileOwnedByAnotherTenant } from "../../repositories/receiptRepository";
@@ -30,6 +33,44 @@ export interface ReceiptImageInput {
   fileId?: string;
   imageBase64?: string;
   mimeType?: string;
+}
+
+const STRICT_BASE64_RE = /^[A-Za-z0-9+/]+={0,2}$/;
+
+async function verifyAndNormalizeImage(
+  dataBase64: string,
+  rawMimeType: string,
+): Promise<ReceiptImage> {
+  const mimeType = normalizeContentType(rawMimeType);
+  if (!(ALLOWED_UPLOAD_CONTENT_TYPES as readonly string[]).includes(mimeType)) {
+    throw new ReceiptAnalysisError(400, `対応していない画像形式です: ${rawMimeType}`);
+  }
+  const normalized = dataBase64.replace(/\s+/g, "");
+  if (
+    normalized.length === 0 ||
+    normalized.length % 4 !== 0 ||
+    !STRICT_BASE64_RE.test(normalized)
+  ) {
+    throw new ReceiptAnalysisError(400, "画像データの Base64 形式が不正です");
+  }
+  const decoded = Buffer.from(normalized, "base64");
+  if (decoded.length === 0) {
+    throw new ReceiptAnalysisError(400, "画像データが空です");
+  }
+  if (decoded.length > MAX_UPLOAD_BYTES) {
+    throw new ReceiptAnalysisError(400, UPLOAD_TOO_LARGE_MESSAGE);
+  }
+  if (!matchesMagicBytes(decoded, mimeType)) {
+    throw new ReceiptAnalysisError(400, "ファイルの内容が申告された形式と一致しません");
+  }
+  const compressed = await compressImageForStorage(
+    new Uint8Array(decoded.buffer, decoded.byteOffset, decoded.byteLength),
+    mimeType,
+  );
+  return {
+    mimeType: compressed.contentType,
+    dataBase64: Buffer.from(compressed.data).toString("base64"),
+  };
 }
 
 /** リクエストから解析対象の画像（Base64 + MIME）を解決する。 */
@@ -57,13 +98,7 @@ export async function resolveReceiptImage(
         throw new ReceiptAnalysisError(400, UPLOAD_TOO_LARGE_MESSAGE);
       }
       const downloaded = await storage.download(key);
-      if (!(ALLOWED_UPLOAD_CONTENT_TYPES as readonly string[]).includes(downloaded.mimeType)) {
-        throw new ReceiptAnalysisError(
-          400,
-          `対応していない画像形式です: ${downloaded.mimeType}`,
-        );
-      }
-      return { mimeType: downloaded.mimeType, dataBase64: downloaded.dataBase64 };
+      return await verifyAndNormalizeImage(downloaded.dataBase64, downloaded.mimeType);
     } catch (e) {
       if (e instanceof ReceiptAnalysisError) throw e;
       if (e instanceof StorageObjectNotFoundError) {
@@ -76,7 +111,7 @@ export async function resolveReceiptImage(
     }
   }
   if (input.imageBase64 && input.mimeType) {
-    return { mimeType: input.mimeType, dataBase64: input.imageBase64 };
+    return await verifyAndNormalizeImage(input.imageBase64, input.mimeType);
   }
   throw new ReceiptAnalysisError(
     400,

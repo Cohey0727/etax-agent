@@ -10,7 +10,7 @@ import {
   ClassifyAccountsBatchResponseSchema,
 } from "../schemas/classify";
 import { ErrorSchema } from "../schemas/common";
-import { classifyAccount } from "../services/classification/classifyAccount";
+import { classifyAccountsBatch } from "../services/classification/classifyAccount";
 import { loadClassifyDeps } from "../services/classification/loadClassifyDeps";
 
 export const classifyAccountsBatchRoute = createRoute({
@@ -42,9 +42,10 @@ export const classifyAccountsBatchHandler: RouteHandler<
 > = async (c) => {
   const body = c.req.valid("json");
   const deps = await loadClassifyDeps();
-  const results = [];
-  for (const item of body.items) {
-    results.push(await classifyAccount(item.description, deps));
-  }
+  const results = await classifyAccountsBatch(
+    body.items.map((item) => item.description),
+    deps,
+    c.req.raw.signal,
+  );
   return c.json({ results }, 200);
 };

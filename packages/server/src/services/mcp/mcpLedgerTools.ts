@@ -36,9 +36,14 @@ import {
   transactionHistoryToApi,
   transactionToApi,
 } from "../../repositories/transactionRepository";
+import { RecordClassificationFeedbackRequestSchema } from "../../schemas/classify";
 import { AnalyzeReceiptRequestSchema } from "../../schemas/receipt";
 import { ReplaceYearTransactionsRequestSchema } from "../../schemas/transaction";
-import { MAX_CLASSIFY_BATCH_ITEMS, classifyAccount } from "../classification/classifyAccount";
+import {
+  MAX_CLASSIFY_BATCH_ITEMS,
+  classifyAccount,
+  classifyAccountsBatch,
+} from "../classification/classifyAccount";
 import { loadClassifyDeps } from "../classification/loadClassifyDeps";
 import { buildLedgerPdf } from "../pdf/buildLedgerPdf";
 import { loadJapaneseFont } from "../pdf/loadJapaneseFont";
@@ -508,8 +513,7 @@ export const mcpLedgerTools: McpToolModule = {
       if (items.length > MAX_CLASSIFY_BATCH_ITEMS) {
         throw new Error(`items は${MAX_CLASSIFY_BATCH_ITEMS}件までにしてください`);
       }
-      const deps = await loadClassifyDeps();
-      const results = [];
+      const descriptions: string[] = [];
       for (const item of items) {
         const rec = (typeof item === "object" && item !== null ? item : {}) as Record<
           string,
@@ -519,8 +523,10 @@ export const mcpLedgerTools: McpToolModule = {
         if (typeof description !== "string" || description === "") {
           throw new Error("items の各要素に description（摘要）が必要です");
         }
-        results.push(await classifyAccount(description, deps));
+        descriptions.push(description);
       }
+      const deps = await loadClassifyDeps();
+      const results = await classifyAccountsBatch(descriptions, deps);
       return textResult({ results });
     },
     unlink_receipt: async (args) => {
@@ -653,12 +659,16 @@ export const mcpLedgerTools: McpToolModule = {
       return textResult(await classifyAccount(description, await loadClassifyDeps()));
     },
     classify_feedback: async (args) => {
-      const description = args["description"];
-      const account = args["account"];
-      if (typeof description !== "string" || description === "" || typeof account !== "string" || account === "") {
-        throw new Error("description（摘要）と account（勘定科目）が必要です");
+      const parsed = RecordClassificationFeedbackRequestSchema.safeParse({
+        description: args["description"],
+        account: args["account"],
+      });
+      if (!parsed.success) {
+        const message =
+          parsed.error.issues[0]?.message ?? "description（摘要）と account（勘定科目）が不正です";
+        throw new Error(message);
       }
-      await recordClassification(description, account);
+      await recordClassification(parsed.data.description, parsed.data.account);
       return textResult({ ok: true });
     },
     list_receipts: async (args) => {

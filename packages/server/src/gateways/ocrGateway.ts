@@ -8,14 +8,32 @@
  * プロセス内で1つを使い回す。
  */
 import { fileURLToPath } from "node:url";
+import sharp from "sharp";
 import { createWorker, Worker } from "tesseract.js";
+import { IMAGE_COMPRESSION_MAX_EDGE_PX } from "../lib/imageCompression";
 
 export interface OcrImage {
   mimeType: string;
   dataBase64: string;
 }
 
+/** 1回の OCR 実行のタイムアウト（無限ハング・WASM 停止防止）。 */
+const OCR_JOB_TIMEOUT_MS = 30_000;
+
 let workerPromise: Promise<Worker> | null = null;
+let ocrQueue: Promise<unknown> = Promise.resolve();
+
+async function resetWorker(): Promise<void> {
+  const pending = workerPromise;
+  workerPromise = null;
+  if (!pending) return;
+  try {
+    const worker = await pending;
+    await worker.terminate();
+  } catch {
+    // すでに終了・生成失敗しているワーカーは無視する
+  }
+}
 
 function getWorker(): Promise<Worker> {
   if (!workerPromise) {
@@ -24,6 +42,11 @@ function getWorker(): Promise<Worker> {
       langPath,
       cacheMethod: "none",
       gzip: true,
+      // errorHandler を渡さないと、不正画像でワーカーが reject した際に
+      // tesseract.js が message コールバック内で未捕捉例外を投げプロセスが落ちる。
+      errorHandler: (err: unknown) => {
+        console.warn(`[ocr] ワーカーエラー: ${err instanceof Error ? err.message : String(err)}`);
+      },
     }).catch((e: unknown) => {
       // 生成に失敗したら次回に再試行できるよう保持しない
       workerPromise = null;
@@ -33,9 +56,53 @@ function getWorker(): Promise<Worker> {
   return workerPromise;
 }
 
-/** 画像からテキストを読み取る。失敗時は例外（呼び出し側で表現に変換する）。 */
-export async function recognizeImageText(image: OcrImage): Promise<string> {
+/** OCR 前に画像を安全なサイズ・PNG へ正規化する（巨大画像や不正データでの WASM 異常終了防止）。 */
+async function prepareImageForOcr(dataBase64: string): Promise<Buffer> {
+  const raw = Buffer.from(dataBase64, "base64");
+  if (raw.length === 0) throw new Error("空の画像は OCR できません");
+  return sharp(raw, { limitInputPixels: 40_000_000 })
+    .rotate()
+    .resize({
+      width: IMAGE_COMPRESSION_MAX_EDGE_PX,
+      height: IMAGE_COMPRESSION_MAX_EDGE_PX,
+      fit: "inside",
+      withoutEnlargement: true,
+    })
+    .png()
+    .toBuffer();
+}
+
+async function runRecognizeWithTimeout(buffer: Buffer): Promise<string> {
   const worker = await getWorker();
-  const { data } = await worker.recognize(Buffer.from(image.dataBase64, "base64"));
-  return data.text;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const recognized = await Promise.race([
+      worker.recognize(buffer),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error(`OCR が制限時間（${OCR_JOB_TIMEOUT_MS / 1000}秒）を超えました`)),
+          OCR_JOB_TIMEOUT_MS,
+        );
+      }),
+    ]);
+    return recognized.data.text;
+  } catch (e) {
+    // タイムアウトや WASM 障害でワーカーが壊れた可能性に備え、次回用に再生成する。
+    await resetWorker();
+    throw e;
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+}
+
+/**
+ * 画像からテキストを読み取る。単一ワーカー上の競合を避けるため直列実行する。
+ * 失敗時は例外（呼び出し側で表現に変換する）。
+ */
+export async function recognizeImageText(image: OcrImage): Promise<string> {
+  const buffer = await prepareImageForOcr(image.dataBase64);
+  const job = ocrQueue.then(() => runRecognizeWithTimeout(buffer));
+  // キュー自体は前のジョブ失敗で止まらないようにする
+  ocrQueue = job.catch(() => undefined);
+  return job;
 }

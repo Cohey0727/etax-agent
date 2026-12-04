@@ -6,7 +6,7 @@
  * 高速化した ILIKE で行う。trigram インデックスは3文字未満の語を
  * 引けないため、短い語も同じ ILIKE 検索（逐次スキャン）で補う。
  */
-import { eq, sql } from "drizzle-orm";
+import { and, eq, like, notInArray, sql } from "drizzle-orm";
 import { Db } from "../lib/db";
 import { KnowledgeDocRow, knowledgeDocsTable } from "./schema";
 
@@ -35,6 +35,22 @@ export async function upsertKnowledgeDoc(db: Db, doc: KnowledgeDocInput): Promis
         updatedAt: new Date(),
       },
     });
+}
+
+/** 同梱一覧から外れた nta-* ドキュメントを削除する（起動時再シード用）。 */
+export async function pruneBundledKnowledgeDocs(
+  db: Db,
+  keepSlugs: readonly string[],
+): Promise<void> {
+  if (keepSlugs.length === 0) return;
+  await db
+    .delete(knowledgeDocsTable)
+    .where(
+      and(
+        like(knowledgeDocsTable.slug, "nta-%"),
+        notInArray(knowledgeDocsTable.slug, [...keepSlugs]),
+      ),
+    );
 }
 
 /** 知識ドキュメントの件数を返す。 */

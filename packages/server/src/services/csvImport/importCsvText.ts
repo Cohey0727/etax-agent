@@ -17,7 +17,7 @@
  */
 import { parseCsv } from "@etax/shared";
 import { resolveCapabilities } from "../../lib/accessProfile";
-import { AgentConfig, loadAgentConfig } from "../../lib/config";
+import { AgentConfig } from "../../lib/config";
 import { Db } from "../../lib/db";
 import { BusinessError, errorMessage } from "../../lib/errors";
 import { createImportWithTransactions } from "../../repositories/importRepository";
@@ -80,18 +80,14 @@ const MAPPING_SAMPLE_ROWS = 3;
 
 /**
  * 自動判定に使う実効の AI 接続設定（保存済み BYOK → 環境変数）。
- * 解決に失敗したら環境変数の設定へ落とす（キー無しなら自動判定は
- * ヒューリスティクスになる）。
+ * 解決に失敗した場合はサーバー環境変数へフォールバックせず null を返し、
+ * ローカルのヒューリスティクス判定へ安全に落とす。
  */
 async function resolveMappingAgentConfig(): Promise<AgentConfig | null> {
   try {
     return await resolveAgentConfig(null);
   } catch {
-    try {
-      return loadAgentConfig();
-    } catch {
-      return null;
-    }
+    return null;
   }
 }
 

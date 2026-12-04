@@ -36,6 +36,7 @@ export interface SystemOneClient {
     state: string,
     accounts: readonly AccountCriterion[],
     learnedPrompt?: string,
+    signal?: AbortSignal,
   ): Promise<AccountJudgement>;
 }
 
@@ -74,8 +75,11 @@ const systemOneResponseSchema = z.looseObject({
   answer: z.unknown().optional(),
 });
 
-/** 1つの choice 回答から確率分布を取り出す（フィールド名の揺れを吸収する）。 */
-function extractProbabilities(answer: unknown): Record<string, number> {
+/** 1つの choice 回答から確率分布を取り出す（既知候補かつ 0..1 の有限値のみ採用）。 */
+function extractProbabilities(
+  answer: unknown,
+  allowedAccounts: ReadonlySet<string>,
+): Record<string, number> {
   if (typeof answer !== "object" || answer === null) return {};
   const record = answer as Record<string, unknown>;
   const raw =
@@ -83,18 +87,30 @@ function extractProbabilities(answer: unknown): Record<string, number> {
   if (typeof raw !== "object" || raw === null) return {};
   const probabilities: Record<string, number> = {};
   for (const [name, value] of Object.entries(raw as Record<string, unknown>)) {
-    if (typeof value === "number" && Number.isFinite(value)) probabilities[name] = value;
+    if (
+      allowedAccounts.has(name) &&
+      typeof value === "number" &&
+      Number.isFinite(value) &&
+      value >= 0 &&
+      value <= 1
+    ) {
+      probabilities[name] = value;
+    }
   }
   return probabilities;
 }
 
-/** 1つの choice 回答から最上位の選択肢名を取り出す（無ければ確率最大で決める）。 */
-function extractTop(answer: unknown, probabilities: Record<string, number>): string | null {
+/** 1つの choice 回答から最上位の選択肢名を取り出す（既知候補に無ければ確率最大で決める）。 */
+function extractTop(
+  answer: unknown,
+  probabilities: Record<string, number>,
+  allowedAccounts: ReadonlySet<string>,
+): string | null {
   if (typeof answer === "object" && answer !== null) {
     const record = answer as Record<string, unknown>;
     for (const field of ["choice", "answer", "value", "label"]) {
       const value = record[field];
-      if (typeof value === "string" && value) return value;
+      if (typeof value === "string" && allowedAccounts.has(value)) return value;
     }
   }
   let top: string | null = null;
@@ -115,9 +131,11 @@ class SystemOneHttpClient implements SystemOneClient {
     state: string,
     accounts: readonly AccountCriterion[],
     learnedPrompt?: string,
+    signal?: AbortSignal,
   ): Promise<AccountJudgement> {
     const criteria: Record<string, string> = {};
     for (const { account, criteria: text } of capCandidates(accounts)) criteria[account] = text;
+    const allowedAccounts = new Set(Object.keys(criteria));
     const baseInstructions = `この支出または収入は、どの勘定科目に該当しますか？\n${JUDGE_GUIDANCE}`;
     const instructions = learnedPrompt
       ? `${baseInstructions}\n${learnedPrompt}`
@@ -144,22 +162,23 @@ class SystemOneHttpClient implements SystemOneClient {
     })();
     let resp: Response;
     try {
-      resp = await fetch(url, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "User-Agent": USER_AGENT,
-          ...(this.config.apiKey ? { Authorization: `Bearer ${this.config.apiKey}` } : {}),
-        },
-        body: JSON.stringify(payload),
-        // 接続先は利用者が指定できるため、リダイレクトで検証済みの宛先から
-        // 内部アドレスへ誘導されないよう、リダイレクトは追わずに失敗にする。
-        redirect: "error",
-        // 判定モデル（Ollama の tev1 等）はアイドル後にアンロードされ、
-        // 初回はモデルの読み込み＋24候補の推論で 30 秒を超えることがある。
-        // コールドスタートでも失敗にしないよう長めに取る。
-        signal: AbortSignal.timeout(120_000),
-      });
+        const timeoutSignal = AbortSignal.timeout(120_000);
+        resp = await fetch(url, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "User-Agent": USER_AGENT,
+            ...(this.config.apiKey ? { Authorization: `Bearer ${this.config.apiKey}` } : {}),
+          },
+          body: JSON.stringify(payload),
+          // 接続先は利用者が指定できるため、リダイレクトで検証済みの宛先から
+          // 内部アドレスへ誘導されないよう、リダイレクトは追わずに失敗にする。
+          redirect: "error",
+          // 判定モデル（Ollama の tev1 等）はアイドル後にアンロードされ、
+          // 初回はモデルの読み込み＋24候補の推論で 30 秒を超えることがある。
+          // コールドスタートでも失敗にしないよう長めに取る。
+          signal: signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal,
+        });
     } catch (e) {
       throw new SystemOneError(
         `接続失敗 ${safeUrl}: ${e instanceof Error ? e.message : String(e)}`,
@@ -171,17 +190,27 @@ class SystemOneHttpClient implements SystemOneClient {
       console.warn(`SystemOne 上流エラー HTTP ${resp.status} ${safeUrl}: ${body}`);
       throw new SystemOneError(`HTTP ${resp.status} ${safeUrl}: 上流サービスがエラーを返しました`);
     }
-    const data = (await resp.json()) as Record<string, unknown>;
+    let data: unknown;
+    try {
+      data = await resp.json();
+    } catch (e) {
+      throw new SystemOneError(
+        `応答の JSON 解析に失敗しました ${safeUrl}: ${e instanceof Error ? e.message : String(e)}`,
+      );
+    }
+    if (typeof data !== "object" || data === null || Array.isArray(data)) {
+      throw new SystemOneError(`応答形式が想定外です ${safeUrl}`);
+    }
     const envelope = systemOneResponseSchema.safeParse(data);
     const answers = envelope.success ? envelope.data.answers : undefined;
     const answer = answers?.["account"] ?? (envelope.success ? envelope.data.answer : undefined) ?? data;
-    const probabilities = extractProbabilities(answer);
+    const probabilities = extractProbabilities(answer, allowedAccounts);
     if (Object.keys(probabilities).length === 0) {
       // 応答本文はクライアントへ反射しない。
       console.warn(`SystemOne 応答に確率分布が含まれていません: ${JSON.stringify(data).slice(0, 300)}`);
       throw new SystemOneError("応答に確率分布が含まれていません");
     }
-    return { probabilities, top: extractTop(answer, probabilities) };
+    return { probabilities, top: extractTop(answer, probabilities, allowedAccounts) };
   }
 }
 

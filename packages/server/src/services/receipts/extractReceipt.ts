@@ -31,18 +31,77 @@ const EXTRACT_PROMPT = [
 ].join("\n");
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const MAX_AMOUNT = 2_147_483_647;
+const MAX_PAYEE_LENGTH = 100;
+const MAX_DESCRIPTION_LENGTH = 300;
+const FIRST_NUMBER_RE = /[-+]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?/;
 
-/** モデル応答から最初の JSON オブジェクトを取り出す（コードフェンス等を吸収）。 */
-function parseJsonObject(text: string): Record<string, unknown> | null {
-  const start = text.indexOf("{");
-  const end = text.lastIndexOf("}");
-  if (start < 0 || end <= start) return null;
-  try {
-    const parsed = JSON.parse(text.slice(start, end + 1)) as unknown;
-    return typeof parsed === "object" && parsed !== null ? (parsed as Record<string, unknown>) : null;
-  } catch {
-    return null;
+function isRealCalendarDate(value: string): boolean {
+  if (!DATE_RE.test(value)) return false;
+  const [year, month, day] = value.split("-").map(Number) as [number, number, number];
+  if (year < 1900 || year > 2200) return false;
+  const d = new Date(Date.UTC(year, month - 1, day));
+  return d.getUTCFullYear() === year && d.getUTCMonth() === month - 1 && d.getUTCDate() === day;
+}
+
+/** 金額を安全に解釈する（先頭の数値トークンのみ採用し、0以下や int4 上限超えは null）。 */
+function parseExtractedAmount(raw: unknown): number | null {
+  let num: number | null = null;
+  if (typeof raw === "number" && Number.isFinite(raw)) {
+    num = raw;
+  } else if (typeof raw === "string") {
+    const normalized = raw.normalize("NFKC");
+    const match = FIRST_NUMBER_RE.exec(normalized);
+    if (match) {
+      const candidate = Number(match[0].replace(/,/g, ""));
+      if (Number.isFinite(candidate)) num = candidate;
+    }
   }
+  if (num === null) return null;
+  const truncated = Math.trunc(num);
+  if (truncated <= 0 || truncated > MAX_AMOUNT) return null;
+  return truncated;
+}
+
+/** モデル応答から最初の有効な JSON オブジェクトを取り出す（コードフェンス・前後の波括弧を吸収）。 */
+function parseJsonObject(text: string): Record<string, unknown> | null {
+  const fenced = /```(?:json)?\s*([\s\S]*?)```/i.exec(text);
+  const candidates = fenced?.[1] ? [fenced[1], text] : [text];
+  for (const src of candidates) {
+    let depth = 0;
+    let inString = false;
+    let escaped = false;
+    let start = -1;
+    for (let i = 0; i < src.length; i++) {
+      const ch = src[i];
+      if (inString) {
+        if (escaped) escaped = false;
+        else if (ch === "\\") escaped = true;
+        else if (ch === '"') inString = false;
+        continue;
+      }
+      if (ch === '"') {
+        inString = true;
+      } else if (ch === "{") {
+        if (depth === 0) start = i;
+        depth += 1;
+      } else if (ch === "}" && depth > 0) {
+        depth -= 1;
+        if (depth === 0 && start >= 0) {
+          try {
+            const parsed = JSON.parse(src.slice(start, i + 1)) as unknown;
+            if (typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)) {
+              return parsed as Record<string, unknown>;
+            }
+          } catch {
+            // 次のオブジェクト候補を探す
+          }
+          start = -1;
+        }
+      }
+    }
+  }
+  return null;
 }
 
 /** 画像から領収書の項目を抽出する。依存（LLMクライアント）は引数で受ける。 */
@@ -61,23 +120,15 @@ export async function extractReceipt(
   if (!parsed) {
     throw new Error("領収書の読み取り結果を解釈できませんでした。画像を変えて再試行してください。");
   }
-  const dateRaw = typeof parsed["date"] === "string" ? parsed["date"] : "";
-  const amountRaw = parsed["amount"];
-  // 文字列の金額は数字と符号だけを取り出して解釈する。空文字や数字を
-  // 含まない文字列は Number("") === 0 で「0円」になってしまうため、
-  // 数字が1つも無い場合は「読めなかった（null）」として扱う。
-  const amountText =
-    typeof amountRaw === "string" ? amountRaw.replace(/[^\d.-]/g, "") : "";
-  const amount =
-    typeof amountRaw === "number" && Number.isFinite(amountRaw)
-      ? Math.trunc(Math.abs(amountRaw))
-      : amountText !== "" && /\d/.test(amountText) && Number.isFinite(Number(amountText))
-        ? Math.trunc(Math.abs(Number(amountText)))
-        : null;
+  const dateRaw = typeof parsed["date"] === "string" ? parsed["date"].trim() : "";
+  const amount = parseExtractedAmount(parsed["amount"]);
+  const payeeRaw = typeof parsed["payee"] === "string" ? parsed["payee"].trim() : "";
+  const descriptionRaw =
+    typeof parsed["description"] === "string" ? parsed["description"].trim() : "";
   return {
-    date: DATE_RE.test(dateRaw) ? dateRaw : null,
+    date: isRealCalendarDate(dateRaw) ? dateRaw : null,
     amount,
-    payee: typeof parsed["payee"] === "string" ? parsed["payee"] : "",
-    description: typeof parsed["description"] === "string" ? parsed["description"] : "",
+    payee: payeeRaw.slice(0, MAX_PAYEE_LENGTH),
+    description: descriptionRaw.slice(0, MAX_DESCRIPTION_LENGTH),
   };
 }
