@@ -13,6 +13,8 @@ COPY packages/shared/package.json packages/shared/
 COPY packages/server/package.json packages/server/
 COPY packages/web/package.json packages/web/
 COPY packages/cli/package.json packages/cli/
+COPY packages/ocr/package.json packages/ocr/
+COPY packages/native/package.json packages/native/
 RUN bun install --frozen-lockfile
 
 # ソース一式。画面はイメージ内でビルドする。
@@ -30,6 +32,8 @@ COPY packages/shared/package.json packages/shared/
 COPY packages/server/package.json packages/server/
 COPY packages/web/package.json packages/web/
 COPY packages/cli/package.json packages/cli/
+COPY packages/ocr/package.json packages/ocr/
+COPY packages/native/package.json packages/native/
 RUN bun install --frozen-lockfile --production
 COPY --from=builder --chown=bun:bun /app/packages/shared ./packages/shared
 COPY --from=builder --chown=bun:bun /app/packages/server ./packages/server

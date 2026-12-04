@@ -11,6 +11,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { readFile } from "node:fs/promises";
 import { request } from "node:http";
 import { join } from "node:path";
+import { OcrEngine } from "../src/engines/ocrEngine";
 import { paddleEngine } from "../src/engines/paddleEngine";
 import { tesseractEngine } from "../src/engines/tesseractEngine";
 import { createOcrServer } from "../src/server";
@@ -31,13 +32,18 @@ interface HttpResult {
   body: Record<string, unknown>;
 }
 
-function callHttp(method: string, path: string, jsonBody?: unknown): Promise<HttpResult> {
+function callHttpOn(
+  targetPort: number | undefined,
+  method: string,
+  path: string,
+  jsonBody?: unknown,
+): Promise<HttpResult> {
   return new Promise((resolve, reject) => {
     const data = jsonBody === undefined ? null : Buffer.from(JSON.stringify(jsonBody));
     const req = request(
       {
         host: "127.0.0.1",
-        port,
+        port: targetPort,
         path,
         method,
         headers: data ? { "Content-Type": "application/json", "Content-Length": data.length } : {},
@@ -61,6 +67,10 @@ function callHttp(method: string, path: string, jsonBody?: unknown): Promise<Htt
     if (data) req.write(data);
     req.end();
   });
+}
+
+function callHttp(method: string, path: string, jsonBody?: unknown): Promise<HttpResult> {
+  return callHttpOn(port, method, path, jsonBody);
 }
 
 describe("OCR サービス（tesseract エンジン）", () => {
@@ -87,8 +97,57 @@ describe("OCR サービス（tesseract エンジン）", () => {
   test("POST /ocr は入力不備を 400 で返す", async () => {
     const noBody = await callHttp("POST", "/ocr", { mimeType: "image/png" });
     expect(noBody.status).toBe(400);
+    const nullBody = await callHttp("POST", "/ocr", null);
+    expect(nullBody.status).toBe(400);
+    const arrayBody = await callHttp("POST", "/ocr", []);
+    expect(arrayBody.status).toBe(400);
     const badMime = await callHttp("POST", "/ocr", { imageBase64: fixtureBase64, mimeType: "text/plain" });
     expect(badMime.status).toBe(400);
+    const badBase64 = await callHttp("POST", "/ocr", { imageBase64: "%%%not-base64%%%", mimeType: "image/png" });
+    expect(badBase64.status).toBe(400);
+    const mismatchMagic = await callHttp("POST", "/ocr", {
+      imageBase64: fixtureBase64,
+      mimeType: "image/jpeg",
+    });
+    expect(mismatchMagic.status).toBe(400);
+  });
+
+  test("POST /ocr は同時処理上限を超えると 503 を返し、内部エラー詳細を露出しない", async () => {
+    let releaseFirst = () => {};
+    const firstStarted = new Promise<void>((resolve) => {
+      releaseFirst = resolve;
+    });
+    let unblock = () => {};
+    const gate = new Promise<void>((resolve) => {
+      unblock = resolve;
+    });
+    const slowEngine: OcrEngine = {
+      name: "slow-test",
+      async recognize() {
+        releaseFirst();
+        await gate;
+        throw new Error("internal secret stack trace");
+      },
+    };
+    const busyServer = createOcrServer(slowEngine, 0, { maxInFlight: 1 });
+    try {
+      const firstReq = callHttpOn(busyServer.port, "POST", "/ocr", {
+        imageBase64: fixtureBase64,
+        mimeType: "image/png",
+      });
+      await firstStarted;
+      const secondRes = await callHttpOn(busyServer.port, "POST", "/ocr", {
+        imageBase64: fixtureBase64,
+        mimeType: "image/png",
+      });
+      expect(secondRes.status).toBe(503);
+      unblock();
+      const firstRes = await firstReq;
+      expect(firstRes.status).toBe(500);
+      expect(String(firstRes.body.error)).not.toContain("secret");
+    } finally {
+      busyServer.stop(true);
+    }
   });
 
   test("未知のパスは 404", async () => {

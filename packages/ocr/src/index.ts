@@ -20,13 +20,40 @@ function selectEngine(): OcrEngine {
   throw new Error(`未知の OCR_ENGINE です: ${name}（paddle | tesseract）`);
 }
 
-const port = Number(process.env.OCR_PORT || 8371);
+function parsePort(raw: string | undefined): number {
+  const port = Number(raw || 8371);
+  if (!Number.isInteger(port) || port < 0 || port > 65535) {
+    throw new Error(`OCR_PORT が不正です: ${String(raw)}（0〜65535 の整数）`);
+  }
+  return port;
+}
+
+const port = parsePort(process.env.OCR_PORT);
 const engine = selectEngine();
-createOcrServer(engine, port);
-console.log(`OCR サービスを起動しました: port=${port} engine=${engine.name}`);
+const server = createOcrServer(engine, port);
+console.log(`OCR サービスを起動しました: port=${server.port} engine=${engine.name}`);
 if (engine.warmup) {
   const startedAt = Date.now();
-  void engine.warmup().then(() => {
-    console.log(`OCR エンジンのウォームアップが完了しました: ${Date.now() - startedAt}ms`);
+  void engine
+    .warmup()
+    .then(() => {
+      console.log(`OCR エンジンのウォームアップが完了しました: ${Date.now() - startedAt}ms`);
+    })
+    .catch((error: unknown) => {
+      console.error("[ocr] ウォームアップエラー:", error);
+    });
+}
+
+let shuttingDown = false;
+function shutdown(signal: string): void {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  console.log(`OCR サービスを終了します (${signal})`);
+  server.stop(true);
+  void Promise.resolve(engine.shutdown?.()).finally(() => {
+    process.exit(0);
   });
 }
+
+process.on("SIGTERM", () => shutdown("SIGTERM"));
+process.on("SIGINT", () => shutdown("SIGINT"));

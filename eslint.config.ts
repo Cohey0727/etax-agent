@@ -203,6 +203,7 @@ export default tseslint.config(
       "packages/server/src/**/*.{ts,tsx}",
       "packages/web/src/**/*.{ts,tsx}",
       "packages/cli/src/**/*.{ts,tsx}",
+      "packages/ocr/src/**/*.{ts,tsx}",
     ],
     plugins: { local: localPlugin },
     rules: {

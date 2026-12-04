@@ -13,6 +13,8 @@ import { OcrEngine, OcrEngineResult, OcrImageInput } from "./ocrEngine";
 
 /** 1 回の OCR 実行のタイムアウト（無限ハング・WASM 停止防止）。 */
 const OCR_JOB_TIMEOUT_MS = 30_000;
+/** デコード後のピクセル数上限（圧縮爆弾による OOM 防止）。 */
+const MAX_IMAGE_PIXELS = 40_000_000;
 
 let workerPromise: Promise<Worker> | null = null;
 let ocrQueue: Promise<unknown> = Promise.resolve();
@@ -22,11 +24,19 @@ function tessdataPath(): string {
 }
 
 function getWorker(): Promise<Worker> {
-  workerPromise ??= createWorker("jpn", undefined, {
-    langPath: tessdataPath(),
-    cacheMethod: "none",
-    gzip: true,
-  });
+  if (!workerPromise) {
+    const created = createWorker("jpn", undefined, {
+      langPath: tessdataPath(),
+      cacheMethod: "none",
+      gzip: true,
+      // tesseract.js の内部ワーカーが不正画像で未捕捉例外を投げてもプロセスを落とさない。
+      errorHandler: () => undefined,
+    }).catch((error: unknown) => {
+      if (workerPromise === created) workerPromise = null;
+      throw error;
+    });
+    workerPromise = created;
+  }
   return workerPromise;
 }
 
@@ -46,7 +56,7 @@ async function resetWorker(): Promise<void> {
 /** OCR 向けに画像を整える（回転補正・長辺の上限・PNG 化）。 */
 async function prepareImageForOcr(dataBase64: string): Promise<Buffer> {
   const raw = Buffer.from(dataBase64, "base64");
-  return sharp(raw)
+  return sharp(raw, { limitInputPixels: MAX_IMAGE_PIXELS })
     .rotate()
     .resize({ width: 2560, height: 2560, fit: "inside", withoutEnlargement: true })
     .png()
@@ -84,5 +94,8 @@ export const tesseractEngine: OcrEngine = {
     // キュー自体は前のジョブ失敗で止まらないようにする
     ocrQueue = job.catch(() => undefined);
     return job;
+  },
+  shutdown(): Promise<void> {
+    return resetWorker();
   },
 };

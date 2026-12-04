@@ -22,6 +22,7 @@ COPY packages/server/package.json packages/server/
 COPY packages/web/package.json packages/web/
 COPY packages/cli/package.json packages/cli/
 COPY packages/ocr/package.json packages/ocr/
+COPY packages/native/package.json packages/native/
 RUN bun install --frozen-lockfile --production
 
 COPY --chown=bun:bun packages/ocr ./packages/ocr

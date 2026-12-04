@@ -15,8 +15,11 @@ import sys
 os.environ.setdefault("FLAGS_use_mkldnn", "0")
 
 import numpy as np  # noqa: E402
-from PIL import Image  # noqa: E402
+from PIL import Image, ImageOps  # noqa: E402
 from paddleocr import PaddleOCR  # noqa: E402
+
+Image.MAX_IMAGE_PIXELS = 40_000_000
+MAX_EDGE_PX = 2560
 
 
 def main() -> None:
@@ -38,8 +41,11 @@ def main() -> None:
         try:
             request = json.loads(line)
             request_id = request.get("id")
-            data = base64.b64decode(request["imageBase64"])
-            image = np.array(Image.open(io.BytesIO(data)).convert("RGB"))
+            data = base64.b64decode(request["imageBase64"], validate=True)
+            with Image.open(io.BytesIO(data)) as raw_image:
+                transposed = ImageOps.exif_transpose(raw_image)
+                transposed.thumbnail((MAX_EDGE_PX, MAX_EDGE_PX))
+                image = np.array(transposed.convert("RGB"))
             texts: list[str] = []
             scores: list[float] = []
             for result in ocr.predict(image):
