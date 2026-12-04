@@ -358,6 +358,15 @@ export const usersTable = pgTable("users", {
    */
   isAnonymous: boolean("is_anonymous").notNull().default(false),
   /**
+   * アカウント連携の確認待ちメールアドレス。匿名ユーザーがメールアドレスと
+   * パスワードを紐付けるとき、SaaS 運用では確認メールのリンクを経るまで
+   * 本人のメールアドレスとして確定させない（登録時と同じ Pre-Account
+   * Takeover 対策）。確認が済んだ時点で email へ移し、この列は消す。
+   */
+  pendingEmail: text("pending_email"),
+  /** アカウント連携の確認待ちパスワードハッシュ（Bun.password）。確定時に password_hash へ移す。 */
+  pendingPasswordHash: text("pending_password_hash"),
+  /**
    * 初回 API キー（サインアップ時の自動発行分）の提示を終えた日時。
    * 提示を終えるのは、利用者がセットアップ画面を閉じたときだけであり、
    * 画面を開いた（提示を受けた）だけでは記録しない。この日時が入った

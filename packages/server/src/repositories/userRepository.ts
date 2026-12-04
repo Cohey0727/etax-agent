@@ -109,6 +109,86 @@ export async function markEmailVerified(db: DbOrTx, userId: number): Promise<voi
   await db.update(usersTable).set({ emailVerified: true }).where(eq(usersTable.id, userId));
 }
 
+/** アカウント連携の確認待ちとして、メールアドレスとパスワードを保留する。 */
+export async function setUserPendingLink(
+  db: DbOrTx,
+  userId: number,
+  email: string,
+  password: string,
+): Promise<void> {
+  const pendingPasswordHash = await Bun.password.hash(password);
+  await db
+    .update(usersTable)
+    .set({ pendingEmail: email, pendingPasswordHash })
+    .where(eq(usersTable.id, userId));
+}
+
+/** 確認待ちメールアドレスで保留中のユーザーを引く（連携時の重複判定用）。 */
+export async function getUserByPendingEmail(
+  db: DbOrTx,
+  email: string,
+): Promise<UserRow | undefined> {
+  const [row] = await db.select().from(usersTable).where(eq(usersTable.pendingEmail, email));
+  return row;
+}
+
+/** 保留中の連携を取り消す（確認待ちメールアドレスとパスワードハッシュを消す）。 */
+export async function clearUserPendingLink(db: DbOrTx, userId: number): Promise<void> {
+  await db
+    .update(usersTable)
+    .set({ pendingEmail: null, pendingPasswordHash: null })
+    .where(eq(usersTable.id, userId));
+}
+
+/**
+ * 保留中の連携を確定する。メール確認が済んだ時点で呼び、保留中のメール
+ * アドレスとパスワードを本人のものとして移し、匿名を解除する。
+ * 保留が無ければ undefined。
+ */
+export async function applyUserPendingLink(
+  db: DbOrTx,
+  userId: number,
+): Promise<UserRow | undefined> {
+  const user = await getUserById(db, userId);
+  if (!user?.pendingEmail || !user.pendingPasswordHash) return undefined;
+  const [row] = await db
+    .update(usersTable)
+    .set({
+      email: user.pendingEmail,
+      passwordHash: user.pendingPasswordHash,
+      emailVerified: true,
+      isAnonymous: false,
+      pendingEmail: null,
+      pendingPasswordHash: null,
+    })
+    .where(eq(usersTable.id, userId))
+    .returning();
+  return row;
+}
+
+/** アカウント連携を即時に確定する（自己ホスト運用: メール確認を挟まない）。 */
+export async function linkUserAccount(
+  db: DbOrTx,
+  userId: number,
+  email: string,
+  password: string,
+): Promise<UserRow> {
+  const passwordHash = await Bun.password.hash(password);
+  const [row] = await db
+    .update(usersTable)
+    .set({
+      email,
+      passwordHash,
+      emailVerified: true,
+      isAnonymous: false,
+      pendingEmail: null,
+      pendingPasswordHash: null,
+    })
+    .where(eq(usersTable.id, userId))
+    .returning();
+  return row;
+}
+
 /**
  * パスワード資格情報を消去する（パスワードなしユーザーにする）。
  * 未確認のパスワード登録アカウントをメールボックス所有者が引き継ぐときに
