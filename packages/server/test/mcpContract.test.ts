@@ -99,6 +99,7 @@ const OPERATION_TO_TOOL: Record<string, string> = {
   listTransactions: "list_transactions",
   // REST は署名 URL の発行、ツールは実体のアップロードまで行う別フロー（非等価な対応）
   presignUploadFile: "upload_receipt",
+  registerReceipt: "register_receipt",
   recordClassificationFeedback: "classify_feedback",
   replaceYearTransactions: "replace_year_transactions",
   runAgentChat: "agent_chat",
@@ -241,7 +242,7 @@ const TOOL_ONLY_ARGS: Record<string, string[]> = {
     "business_ratio_basis",
     "counterparty",
   ],
-  importCsv: ["content", "content_base64", "filename", "source_name"],
+  importCsv: ["content", "content_base64", "filename", "source_name", "mapping"],
   linkReceipt: ["transaction_id"],
   presignUploadFile: ["content_base64"],
   replaceYearTransactions: ["year", "transactions"],

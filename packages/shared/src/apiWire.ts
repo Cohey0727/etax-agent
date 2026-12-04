@@ -60,7 +60,7 @@ export interface CsvMapping {
 
 export interface ImportCsvResponse {
   mapping: CsvMapping;
-  mappingSource: "ai" | "heuristic";
+  mappingSource: "ai" | "heuristic" | "manual";
   encoding: string;
   filename: string;
   count: number;
@@ -180,6 +180,8 @@ export interface AnalyzeReceiptResponse {
   payee: string;
   description: string;
   classification: AccountClassification;
+  /** 読み取り値の出所（ai = サーバー側AI、ocr = 軽量OCRの候補、manual = 利用者側で付けた値）。 */
+  extractionSource?: "ai" | "ocr" | "manual";
 }
 
 /** 署名付きアップロードURLの発行結果。ファイルIDで解析を依頼する。 */
@@ -847,8 +849,12 @@ export interface FilingSubmissionHistoryEntry {
 export interface AccessCapabilities {
   /** 画像アップロード（保存・添付）の可否。全プランで true。 */
   image_upload: boolean;
-  /** AI 機能（AI チャット・画像の自動判定）の可否。 */
+  /** AI チャットの可否。 */
   agent_chat: boolean;
+  /** CSV の列マッピングをサーバー側で自動判定できるか。 */
+  csv_auto_mapping: boolean;
+  /** 画像の自動判定（サーバー側 AI による読み取り・科目判定）ができるか。 */
+  image_auto_analysis: boolean;
 }
 
 /** ログインユーザー（/api/auth/me・ログイン応答）。 */

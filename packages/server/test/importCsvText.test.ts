@@ -49,6 +49,58 @@ describe("importCsvText", () => {
     await expect(importCsvText(null, { ...input, text: "" })).rejects.toBeInstanceOf(CsvImportError);
   });
 
+  test("マッピングを明示指定すると、その指定で取り込む（mappingSource は manual）", async () => {
+    const result = await asUser(() =>
+      importCsvText(db, {
+        ...input,
+        mapping: {
+          dateColumn: "日付",
+          descriptionColumn: "摘要",
+          amountColumn: "金額",
+          debitColumn: null,
+          creditColumn: null,
+          balanceColumn: null,
+          accountColumn: null,
+          categoryColumn: null,
+          incomeTypeColumn: null,
+          taxCategoryColumn: null,
+          counterpartyColumn: null,
+          dateFormat: "",
+          amountSign: "as-is",
+        },
+      }),
+    );
+    expect(result.mappingSource).toBe("manual");
+    expect(result.count).toBe(2);
+    expect(result.mapping.dateFormat).toBe("YYYY/MM/DD");
+    expect(result.transactions.map((t) => t.amount)).toEqual([-5000, 50000]);
+  });
+
+  test("明示指定のマッピングがヘッダーと合わなければ入力エラー", async () => {
+    await expect(
+      asUser(() =>
+        importCsvText(db, {
+          ...input,
+          mapping: {
+            dateColumn: "存在しない列",
+            descriptionColumn: null,
+            amountColumn: "金額",
+            debitColumn: null,
+            creditColumn: null,
+            balanceColumn: null,
+            accountColumn: null,
+            categoryColumn: null,
+            incomeTypeColumn: null,
+            taxCategoryColumn: null,
+            counterpartyColumn: null,
+            dateFormat: "",
+            amountSign: "as-is",
+          },
+        }),
+      ),
+    ).rejects.toBeInstanceOf(CsvImportError);
+  });
+
   test("MCP の import_csv も同じ形の結果を返す", async () => {
     const result = await asUser(() =>
       dispatchMcpTool("import_csv", { content_base64: Buffer.from(csv).toString("base64"), filename: "bank.csv" }),

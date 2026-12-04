@@ -1,108 +1,48 @@
 /**
- * analyzeReceiptDraft.ts — 領収書画像の解析（読み取り＋科目判定）の共通処理
- * （services/receipts）。
+ * analyzeReceiptDraft.ts — 領収書画像の解析の振り分け（services/receipts）。
  *
- * REST（usecases）と MCP（services/mcp）の両方から使う。画像対応LLMで
- * 日付・金額・支払先・摘要を読み取り、続けて勘定科目を判定して「帳簿
- * ドラフト」を返す。帳簿への追加は呼び出し側の確定操作で行う（ここでは
- * 追加しない）。fileId 経路では解析結果を証憑台帳へ記録する（失敗しても
- * 解析結果は返す）。
- *
- * 画像の受け取りは2経路:
- *   1. fileId: ストレージへ保存済みのもの（upload_receipt / presign 経由）。
- *   2. imageBase64 + mimeType: 直接渡す経路。
+ * REST（usecases）と MCP（services/mcp）の両方から使う。解析の経路は
+ * 利用可否（lib/accessProfile）で決まる:
+ *   - サーバー側の AI 自動判定が使える使い方: 画像対応LLMで日付・金額・
+ *     支払先・摘要を読み取り、勘定科目まで判定した「帳簿ドラフト」を
+ *     返す（extractionSource: "ai"）。
+ *   - 使えない使い方（無料プラン等）: 軽量 OCR の候補抽出
+ *     （analyzeReceiptByOcr、extractionSource: "ocr"）に振り分ける。
+ * どちらの経路でも、帳簿への追加は呼び出し側の確定操作で行う
+ * （ここでは追加しない）。fileId 経路では解析結果を証憑台帳へ記録する
+ * （失敗しても解析結果は返す）。
  */
 import { createLlmClient } from "../../gateways/llmGateway";
-import {
-  createStorageClient,
-  receiptObjectKey,
-  StorageError,
-  StorageObjectNotFoundError,
-} from "../../gateways/storageGateway";
-import { loadStorageConfig } from "../../lib/config";
+import { imageAnalysisDenialReason, resolveCapabilities } from "../../lib/accessProfile";
 import { Db } from "../../lib/db";
-import { BusinessError, errorMessage } from "../../lib/errors";
-import {
-  ALLOWED_UPLOAD_CONTENT_TYPES,
-  MAX_UPLOAD_BYTES,
-  UPLOAD_TOO_LARGE_MESSAGE,
-} from "../../lib/uploadTypes";
-import {
-  isReceiptFileOwnedByAnotherTenant,
-  upsertReceiptExtraction,
-} from "../../repositories/receiptRepository";
+import { errorMessage } from "../../lib/errors";
+import { currentUserIsAnonymous } from "../../lib/tenantContext";
+import { upsertReceiptExtraction } from "../../repositories/receiptRepository";
 import { AnalyzeReceiptResponse } from "../../schemas/receipt";
 import { resolveAgentConfig } from "../agent/resolveAgentConfig";
 import { classifyAccount } from "../classification/classifyAccount";
 import { loadClassifyDeps } from "../classification/loadClassifyDeps";
-import { extractReceipt, ReceiptImage } from "./extractReceipt";
+import { analyzeReceiptByOcr } from "./analyzeReceiptByOcr";
+import { extractReceipt } from "./extractReceipt";
+import { ReceiptAnalysisError, ReceiptImageInput, resolveReceiptImage } from "./resolveReceiptImage";
 
-/** 領収書解析まわりの業務エラー。status は REST 側の HTTP ステータスに対応する。 */
-export class ReceiptAnalysisError extends BusinessError {}
-
-export interface AnalyzeReceiptDraftInput {
-  fileId?: string;
-  imageBase64?: string;
-  mimeType?: string;
-}
-
-/** リクエストから解析対象の画像（Base64 + MIME）を解決する。 */
-async function resolveReceiptImage(
-  db: Db | null,
-  input: AnalyzeReceiptDraftInput,
-): Promise<ReceiptImage> {
-  if (input.fileId && input.imageBase64) {
-    throw new ReceiptAnalysisError(400, "fileId と imageBase64 は同時に指定できません");
-  }
-  if (input.fileId) {
-    // 他テナント所有の証憑をストレージから取得・LLM 送信させない（IDOR 防止）。
-    if (db && (await isReceiptFileOwnedByAnotherTenant(db, input.fileId))) {
-      throw new ReceiptAnalysisError(404, `ファイルが見つかりません: ${input.fileId}`);
-    }
-    const storageConfig = loadStorageConfig();
-    try {
-      const storage = createStorageClient(storageConfig);
-      const key = receiptObjectKey(input.fileId);
-      const head = await storage.head(key);
-      if (!head) {
-        throw new ReceiptAnalysisError(404, `ファイルが見つかりません: ${key}`);
-      }
-      if (head.size > MAX_UPLOAD_BYTES) {
-        throw new ReceiptAnalysisError(400, UPLOAD_TOO_LARGE_MESSAGE);
-      }
-      const downloaded = await storage.download(key);
-      if (!(ALLOWED_UPLOAD_CONTENT_TYPES as readonly string[]).includes(downloaded.mimeType)) {
-        throw new ReceiptAnalysisError(
-          400,
-          `対応していない画像形式です: ${downloaded.mimeType}`,
-        );
-      }
-      return { mimeType: downloaded.mimeType, dataBase64: downloaded.dataBase64 };
-    } catch (e) {
-      if (e instanceof ReceiptAnalysisError) throw e;
-      if (e instanceof StorageObjectNotFoundError) {
-        throw new ReceiptAnalysisError(404, e.message);
-      }
-      if (e instanceof StorageError) {
-        throw new ReceiptAnalysisError(503, e.message);
-      }
-      throw e;
-    }
-  }
-  if (input.imageBase64 && input.mimeType) {
-    return { mimeType: input.mimeType, dataBase64: input.imageBase64 };
-  }
-  throw new ReceiptAnalysisError(
-    400,
-    "fileId、または imageBase64 と mimeType の組み合わせを指定してください",
-  );
-}
+export { ReceiptAnalysisError } from "./resolveReceiptImage";
+export type { ReceiptImageInput } from "./resolveReceiptImage";
 
 /** 領収書画像を解析して帳簿ドラフト（読み取り結果＋科目判定）を返す。 */
 export async function analyzeReceiptDraft(
   db: Db | null,
-  input: AnalyzeReceiptDraftInput,
+  input: ReceiptImageInput,
 ): Promise<AnalyzeReceiptResponse> {
+  const capabilities = await resolveCapabilities(db);
+  if (!capabilities.imageAutoAnalysis) {
+    // 匿名利用では候補抽出も含め解析自体を行わない（アップロードのみ）。
+    // 通常は外側のゲート（REST のミドルウェア・MCP の検査）で止まる。
+    if (currentUserIsAnonymous()) {
+      throw new Error(imageAnalysisDenialReason() ?? "画像の自動判定は利用できません");
+    }
+    return analyzeReceiptByOcr(db, input);
+  }
   // 接続設定はチャットと同じ合成（保存済み BYOK 設定 → 環境変数）。
   let agentConfig;
   try {
@@ -116,7 +56,7 @@ export async function analyzeReceiptDraft(
       "AGENT_API_KEY が設定されていないため、画像の読み取りができません",
     );
   }
-  const image = await resolveReceiptImage(db, input);
+  const image = await resolveReceiptImage(input, db);
   const llm = createLlmClient(agentConfig);
   let extracted;
   try {
@@ -129,7 +69,7 @@ export async function analyzeReceiptDraft(
     state || extracted.description,
     await loadClassifyDeps(),
   );
-  const result = { ...extracted, classification };
+  const result: AnalyzeReceiptResponse = { ...extracted, classification, extractionSource: "ai" };
   // 証憑と取引の紐付けの土台として、fileId 経路の解析結果を証憑台帳へ
   // 記録する（DB未設定・記録失敗でも解析自体は成功として返す）。
   if (input.fileId && db) {

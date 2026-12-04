@@ -34,6 +34,8 @@ interface ReceiptDraft {
   classification: AccountClassification;
   /** 証憑台帳に記録された証憑。登録した取引へ紐付ける（Base64 で解析した場合は null）。 */
   fileId: string | null;
+  /** 読み取り値の出所。ocr の場合は候補として確認を促す表示にする。 */
+  extractionSource?: "ai" | "ocr" | "manual";
 }
 
 export const ReceiptPanel = ({ onAnalyzed, onRegistered, analyzeDisabled = false }: ReceiptPanelProps) => {
@@ -84,6 +86,7 @@ export const ReceiptPanel = ({ onAnalyzed, onRegistered, analyzeDisabled = false
         account: res.classification.account,
         classification: res.classification,
         fileId,
+        extractionSource: res.extractionSource,
       });
       onAnalyzed();
     } catch (e) {
@@ -134,8 +137,9 @@ export const ReceiptPanel = ({ onAnalyzed, onRegistered, analyzeDisabled = false
         <Col gap="sm">
           <Text variant="sectionTitle">領収書・レシート画像から帳簿付け</Text>
           <Text variant="muted">
-            画像を選ぶと、AIが日付・金額・支払先を読み取り、勘定科目は自動生成ルールと
-            AI判定で提案します。スマホでは「撮影する」からその場で撮影できます。
+            画像を選ぶと、日付・金額・支払先を読み取り、勘定科目を提案します
+            （読み取りはプランに応じてAI判定、または簡易読み取り＝OCRの候補）。
+            スマホでは「撮影する」からその場で撮影できます。
             内容を確認して「帳簿に追加」を押すと取引に加わり、
             確定した科目は学習されて、生成ルールとプロンプトに反映されます。
           </Text>
@@ -209,6 +213,13 @@ export const ReceiptPanel = ({ onAnalyzed, onRegistered, analyzeDisabled = false
         <Card>
           <Col gap="sm">
             <Text variant="sectionTitle">読み取り結果（帳簿ドラフト）</Text>
+            {draft.extractionSource === "ocr" && (
+              <AlertBox variant="notice">
+                簡易読み取り（OCR）による候補です。日付・金額・科目を確認し、必要なら直してから
+                「帳簿に追加」を押してください。お手元のAIをMCPで接続すると、AIが読み取って
+                判定まで行えます。
+              </AlertBox>
+            )}
             <div className={styles.fieldRow}>
               <Text variant="statLabel">日付</Text>
               <Input

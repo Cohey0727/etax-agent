@@ -9,7 +9,7 @@
 
 ### G1. MCP ツールが手書きで、OpenAPI から自動生成されていない
 
-- 状態： MCP ツール 86 件が `packages/server/src/services/mcp/`
+- 状態： MCP ツール 87 件が `packages/server/src/services/mcp/`
   （14 ファイル）で手書き定義されている。ツール名・説明・入力
   スキーマが REST の `createRoute` / Zod スキーマと独立に管理され、
   ツール名の体系も `operationId` と異なる。

@@ -35,6 +35,7 @@ export const MCP_WRITE_TOOLS: ReadonlySet<string> = new Set([
   "issue_invoice",
   "link_receipt",
   "register_fixed_asset",
+  "register_receipt",
   "replace_year_transactions",
   "save_business_start_inputs",
   "save_filing_inputs",

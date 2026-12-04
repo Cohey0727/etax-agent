@@ -256,9 +256,14 @@ export const mcpAssetTools: McpToolModule = {
       }
       const fileId = crypto.randomUUID();
       const storage = createStorageClient(loadStorageConfig());
-      await storage.save(fixedAssetObjectKey(fileId), bytes, mimeType);
+      // 保存時の圧縮で形式が変わることがあるため、実際に保存された形式を台帳へ記録する。
+      const storedContentType = await storage.save(fixedAssetObjectKey(fileId), bytes, mimeType);
       try {
-        const row = await insertFixedAssetImageRow(db, { assetId, fileId, mimeType });
+        const row = await insertFixedAssetImageRow(db, {
+          assetId,
+          fileId,
+          mimeType: storedContentType,
+        });
         if (!row) throw new Error("画像の登録に失敗しました");
         const url = await fixedAssetImageDisplayUrl(storage, fileId);
         return textResult({ image: fixedAssetImageToApi(row, url) });
