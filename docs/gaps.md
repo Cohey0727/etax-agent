@@ -140,6 +140,7 @@
 | `packages/native` / `packages/native-android` | 別ツールチェーン（React Native / Kotlin・Gradle）。native は撤去予定                                                                                                                                                                |
 | Stripe は公式 SDK でなく生 fetch（`gateways/stripeGateway.ts`） | 決済まわりの利用範囲が Checkout セッション作成・署名検証などに限られ、fetch で完結しているための意図的な逸脱。G17 で移行しない判断を確定した |
 | Resend は公式 SDK でなく生 fetch（`gateways/mailGateway.ts`） | メール送信 1 エンドポイントのみの利用で、fetch で完結しているための意図的な逸脱。G17 で移行しない判断を確定した |
+| OCR コンテナ内の Python（PaddleOCR ワーカー） | 日本語領収書の項目抽出精度が、TS で完結する選択肢をベンチマークで大きく上回ったため。Python は OCR コンテナの中だけに閉じ、backend とは HTTP、TS とは JSON Lines で疎結合にする。詳細は G20 |
 
 ## テスト・CI
 
@@ -317,3 +318,31 @@
 - 解消条件： 変換関数のような純粋ロジックを .css.ts と切り離して
   import できる構成（例： ロジック専用の供給口）に移せた時点で
   例外を外す。
+
+## 2026-12-04 の起票
+
+### G20. OCR コンテナ内の Python ランタイム（PaddleOCR）
+
+- 状態： `packages/ocr` の推論ワーカー（`worker/paddle_worker.py`）だけが
+  Python（paddlepaddle / paddleocr）で動く。ツールチェーン統一
+  （Bun + TypeScript のみ）への例外。本番では OCR サービスを別
+  コンテナで起動し、backend が内部ネットワーク経由の HTTP で呼ぶ。
+- 理由（ベンチマーク）： 日本語領収書の合成データ 13 件（生成画像＋
+  正解ラベル、実 OCR を同一の決定的抽出器で採点）で、項目抽出の
+  正解率が PP-OCRv6 small（PaddleOCR）= 日付 100%・金額 100%・
+  支払先 100%（文字誤り率 0.128、ピークメモリ約 960MB）に対し、
+  tesseract.js（TS で完結）= 85%・92%・85%（同 0.176）、
+  RapidOCR の日本語モデル（ONNX）= 100%・8%・62%（同 0.164、
+  ¥ 記号の誤読で金額が崩れた）、EasyOCR = 62%・8%・69%。
+  TS/Bun で完結する選択肢では金額抽出が実用に届かなかった。
+  速度は計測環境（共有 vCPU の開発 VM）で PP-OCRv6 small が
+  約 6.8 秒/枚、tesseract.js が約 0.3 秒/枚。本番（4 vCPU）では
+  前者はより速くなる見込みで、実測はデプロイ時に確認する。
+- 現在の担保： Python は OCR コンテナの中だけに閉じ、HTTP の
+  受け口・エンジン差し替え・候補抽出はすべて TypeScript 側が担う。
+  ワーカーや OCR サービスが落ちた場合、backend は「抽出なし」で
+  手動確認フローへフォールバックする。OCR パッケージの自動テストは
+  TS 側（tesseract エンジン）で担保し、PaddleOCR の実走は
+  `OCR_TEST_PADDLE=1` の任意テストと本番実測で確認する。
+- 解消条件： TS/Bun で動く OCR（ONNX ランタイム等）が同等の項目
+  抽出精度に達したら、ワーカーを置き換えて例外を外す。
