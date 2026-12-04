@@ -8,6 +8,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Button, Card, Col, Input, Row, Text } from "@components/atoms";
 import { AuthUser, BillingPlan } from "@types";
+import styles from "./AccountPanel.css";
 import {
   clearCurrentUserStorage,
   clearStoredAgentApiKey,
@@ -163,10 +164,12 @@ export const AccountPanel = () => {
       <Card>
         <Col gap="md">
           <Text variant="sectionTitle">アカウント</Text>
-          <Row gap="md">
-            <Text variant="statLabel">メールアドレス</Text>
-            <Text>{user.email}</Text>
-          </Row>
+          {user.anonymous ? null : (
+            <Row gap="md">
+              <Text variant="statLabel">メールアドレス</Text>
+              <Text className={styles.longValue}>{user.email}</Text>
+            </Row>
+          )}
           {message ? <Text variant="caption">{message}</Text> : null}
 
           <Col gap="sm">
@@ -195,8 +198,8 @@ export const AccountPanel = () => {
                   Authenticator アプリで次のキーを登録してください（otpauth URL を読み取るか、
                   シークレットを手入力）。
                 </Text>
-                <Text variant="caption">{totpSetup.otpauth_url}</Text>
-                <Text variant="caption">シークレット: {totpSetup.secret}</Text>
+                <Text variant="caption" className={styles.longValue}>{totpSetup.otpauth_url}</Text>
+                <Text variant="caption" className={styles.longValue}>シークレット: {totpSetup.secret}</Text>
                 <Row gap="sm">
                   <Input
                     inputMode="numeric"
