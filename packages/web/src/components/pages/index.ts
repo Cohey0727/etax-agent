@@ -1,14 +1,4 @@
+// 遅延読み込みする各画面は AppPage/appViews.ts から動的 import する。
+// ここで静的 re-export するとエントリチャンクへ巻き込まれてコード分割が無効になるため、
+// エントリポイント（main.tsx）から直接使う AppPage のみを公開する。
 export * from "./AppPage";
-export * from "./DashboardPage";
-export * from "./LoginPage";
-export * from "./ImportPage";
-export * from "./ReceiptPage";
-export * from "./LedgerPage";
-export * from "./ReportsPage";
-export * from "./CashFlowPage";
-export * from "./FixedAssetsPage";
-export * from "./InvoicesPage";
-export * from "./FilingPage";
-export * from "./TaxpayerPage";
-export * from "./SettingsPage";
-export * from "./McpSettingsPage";
