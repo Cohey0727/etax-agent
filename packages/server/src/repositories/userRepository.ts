@@ -3,8 +3,8 @@
  * トークンと API キーは平文を保存せず SHA-256 ハッシュで照合する。
  */
 import { createHash, randomBytes } from "node:crypto";
-import { and, desc, eq, isNull, lt } from "drizzle-orm";
-import { Db } from "../lib/db";
+import { and, desc, eq, isNull, lt, sql } from "drizzle-orm";
+import { Db, DbOrTx } from "../lib/db";
 import { decryptField, encryptField } from "../lib/encryption";
 import {
   ApiKeyRow,
@@ -25,13 +25,13 @@ function hashToken(token: string): string {
 }
 
 /** メールアドレスでユーザーを引く。 */
-export async function getUserByEmail(db: Db, email: string): Promise<UserRow | undefined> {
+export async function getUserByEmail(db: DbOrTx, email: string): Promise<UserRow | undefined> {
   const [row] = await db.select().from(usersTable).where(eq(usersTable.email, email));
   return row;
 }
 
 /** ユーザーIDでユーザーを引く。 */
-export async function getUserById(db: Db, userId: number): Promise<UserRow | undefined> {
+export async function getUserById(db: DbOrTx, userId: number): Promise<UserRow | undefined> {
   const [row] = await db.select().from(usersTable).where(eq(usersTable.id, userId));
   return row;
 }
@@ -58,7 +58,7 @@ export async function createAnonymousUser(db: Db): Promise<UserRow> {
  * それ以外の経路（ローカル運用など）は true。
  */
 export async function createUser(
-  db: Db,
+  db: DbOrTx,
   email: string,
   password: string,
   emailVerified: boolean = true,
@@ -96,7 +96,7 @@ export async function verifyUserPassword(
  * どちらの経路もメールボックス/プロバイダ側で所有確認が済んでいるため
  * emailVerified は true で作る。
  */
-export async function createPasswordlessUser(db: Db, email: string): Promise<UserRow> {
+export async function createPasswordlessUser(db: DbOrTx, email: string): Promise<UserRow> {
   const [row] = await db
     .insert(usersTable)
     .values({ email, passwordHash: "", emailVerified: true })
@@ -105,7 +105,7 @@ export async function createPasswordlessUser(db: Db, email: string): Promise<Use
 }
 
 /** メール確認済みに更新する。 */
-export async function markEmailVerified(db: Db, userId: number): Promise<void> {
+export async function markEmailVerified(db: DbOrTx, userId: number): Promise<void> {
   await db.update(usersTable).set({ emailVerified: true }).where(eq(usersTable.id, userId));
 }
 
@@ -114,8 +114,16 @@ export async function markEmailVerified(db: Db, userId: number): Promise<void> {
  * 未確認のパスワード登録アカウントをメールボックス所有者が引き継ぐときに
  * 使う: 先行登録した第三者のパスワードを残すと乗っ取りになるため。
  */
-export async function clearUserPassword(db: Db, userId: number): Promise<void> {
+export async function clearUserPassword(db: DbOrTx, userId: number): Promise<void> {
   await db.update(usersTable).set({ passwordHash: "" }).where(eq(usersTable.id, userId));
+}
+
+/** 未確認パスワード登録アカウントをメール所有者が引き継ぐ（パスワード消去＋確認済みを1UPDATEで実行）。 */
+export async function claimUnverifiedUserAccount(db: DbOrTx, userId: number): Promise<void> {
+  await db
+    .update(usersTable)
+    .set({ passwordHash: "", emailVerified: true })
+    .where(eq(usersTable.id, userId));
 }
 
 /**
@@ -184,7 +192,7 @@ export async function createMagicLinkToken(db: Db, email: string): Promise<strin
  * usedAt が NULL の行だけを更新し、実際に更新できた場合だけ成功とする
  * （並行した二重消費で片方が0行更新になっても成功扱いにしない TOCTOU 対策）。
  */
-export async function consumeMagicLinkToken(db: Db, token: string): Promise<string | undefined> {
+export async function consumeMagicLinkToken(db: DbOrTx, token: string): Promise<string | undefined> {
   const [row] = await db
     .select()
     .from(magicLinkTokensTable)
@@ -202,7 +210,7 @@ export async function consumeMagicLinkToken(db: Db, token: string): Promise<stri
 const EMAIL_VERIFICATION_TTL_MS = 24 * 60 * 60 * 1000;
 
 /** 登録時のメール確認用トークンを発行し、平文を返す（DBにはハッシュだけを保存）。 */
-export async function createEmailVerificationToken(db: Db, userId: number): Promise<string> {
+export async function createEmailVerificationToken(db: DbOrTx, userId: number): Promise<string> {
   const token = randomBytes(32).toString("base64url");
   await db.insert(emailVerificationTokensTable).values({
     userId,
@@ -217,7 +225,7 @@ export async function createEmailVerificationToken(db: Db, userId: number): Prom
  * 不明・期限切れ・使用済みは undefined。消費は1回限り（原子的に判定）。
  */
 export async function consumeEmailVerificationToken(
-  db: Db,
+  db: DbOrTx,
   token: string,
 ): Promise<number | undefined> {
   const [row] = await db
@@ -246,38 +254,41 @@ export async function findOrCreateOAuthUser(
   providerUserId: string,
   email: string,
 ): Promise<UserRow> {
-  const [identity] = await db
-    .select()
-    .from(userIdentitiesTable)
-    .where(
-      and(
-        eq(userIdentitiesTable.provider, provider),
-        eq(userIdentitiesTable.providerUserId, providerUserId),
-      ),
+  return db.transaction(async (tx) => {
+    const [identity] = await tx
+      .select()
+      .from(userIdentitiesTable)
+      .where(
+        and(
+          eq(userIdentitiesTable.provider, provider),
+          eq(userIdentitiesTable.providerUserId, providerUserId),
+        ),
+      );
+    if (identity) {
+      const [user] = await tx.select().from(usersTable).where(eq(usersTable.id, identity.userId));
+      if (user) return user;
+    }
+    // 同一メールの並行 OAuth/マジックリンク初回作成を直列化する。
+    await tx.execute(
+      sql`SELECT pg_advisory_xact_lock(hashtextextended(${`auth-email:${email}`}, 0))`,
     );
-  if (identity) {
-    const [user] = await db.select().from(usersTable).where(eq(usersTable.id, identity.userId));
-    if (user) return user;
-  }
-  const existing = await getUserByEmail(db, email);
-  if (existing && !existing.emailVerified && existing.passwordHash) {
-    // Pre-Account Takeover 対策: メール未確認のままパスワード登録された
-    // アカウントに OAuth を統合すると、先行登録者のパスワードが残って
-    // 乗っ取られる。メールボックス所有者（この OAuth ログインの本人）が
-    // 引き継ぐ形にし、未確認の資格情報は引き継がない。
-    await clearUserPassword(db, existing.id);
-    await markEmailVerified(db, existing.id);
-    existing.passwordHash = "";
-    existing.emailVerified = true;
-  }
-  const user = existing ?? (await createPasswordlessUser(db, email));
-  if (!identity) {
-    await db
-      .insert(userIdentitiesTable)
-      .values({ userId: user.id, provider, providerUserId })
-      .onConflictDoNothing();
-  }
-  return user;
+    const existing = await getUserByEmail(tx, email);
+    if (existing && !existing.emailVerified && existing.passwordHash) {
+      // Pre-Account Takeover 対策: メール未確認のままパスワード登録された
+      // アカウントをメールボックス所有者が引き継ぐ形にし、未確認パスワードを消す。
+      await claimUnverifiedUserAccount(tx, existing.id);
+      existing.passwordHash = "";
+      existing.emailVerified = true;
+    }
+    const user = existing ?? (await createPasswordlessUser(tx, email));
+    if (!identity) {
+      await tx
+        .insert(userIdentitiesTable)
+        .values({ userId: user.id, provider, providerUserId })
+        .onConflictDoNothing();
+    }
+    return user;
+  });
 }
 
 /** セッションを発行し、平文トークンを返す（DBにはハッシュだけを保存）。 */
@@ -421,6 +432,21 @@ export async function clearInitialApiKeyCiphertext(
   await db
     .update(usersTable)
     .set({ initialApiKeyCiphertext: null })
+    .where(eq(usersTable.id, userId));
+}
+
+/** 初回 API キーの提示完了を1つの UPDATE で記録する（提示済み日時の設定＋平文保持の消去）。 */
+export async function dismissInitialApiKeyRow(
+  db: Db,
+  userId: number,
+  now: Date = new Date(),
+): Promise<void> {
+  await db
+    .update(usersTable)
+    .set({
+      initialApiKeyPresentedAt: sql`COALESCE(${usersTable.initialApiKeyPresentedAt}, ${now})`,
+      initialApiKeyCiphertext: null,
+    })
     .where(eq(usersTable.id, userId));
 }
 

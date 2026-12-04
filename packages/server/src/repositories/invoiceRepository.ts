@@ -174,7 +174,7 @@ export async function lockInvoiceRow(tx: DbOrTx, id: number): Promise<DocumentRo
   return rows[0] ?? null;
 }
 
-export async function listInvoiceLines(db: Db, documentId: number): Promise<DocumentLineRow[]> {
+export async function listInvoiceLines(db: DbOrTx, documentId: number): Promise<DocumentLineRow[]> {
   return db
     .select()
     .from(documentLinesTable)
@@ -426,7 +426,7 @@ export async function issueInvoiceRow(
   issueDate: string,
   issuer: InvoiceIssuer,
 ): Promise<DocumentRow | null> {
-  const lockKey = `invoice-document-number:${currentUserId() ?? "all"}:${issueDate.slice(0, 4)}`;
+  const lockKey = `invoice-document-number:${ownerIdForWrite()}:${issueDate.slice(0, 4)}`;
   return db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`);
     const documentNumber = await nextDocumentNumber(tx, issueDate);

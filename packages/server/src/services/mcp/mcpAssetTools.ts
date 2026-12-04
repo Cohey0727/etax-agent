@@ -19,7 +19,7 @@ import {
   normalizeContentType,
 } from "../../lib/uploadTypes";
 import {
-  deleteFixedAssetRow,
+  deleteFixedAssetWithImages,
   fixedAssetToApi,
   getFixedAssetRow,
   insertFixedAssetRow,
@@ -221,9 +221,7 @@ export const mcpAssetTools: McpToolModule = {
     delete_fixed_asset: async (args) => {
       const db = requireDb();
       const id = idArg(args, "id");
-      const images = await listFixedAssetImageRows(db, id);
-      const imageFileIds = images.map((image) => image.fileId);
-      const deleted = await deleteFixedAssetRow(db, id);
+      const { deleted, imageFileIds } = await deleteFixedAssetWithImages(db, id);
       if (!deleted) throw new Error(`固定資産が見つかりません: id=${id}`);
       const storage = createStorageClient(loadStorageConfig());
       for (const fileId of imageFileIds) {

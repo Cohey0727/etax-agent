@@ -7,8 +7,7 @@ import { HTTPException } from "hono/http-exception";
 import { createStorageClient, fixedAssetObjectKey } from "../gateways/storageGateway";
 import { loadStorageConfig } from "../lib/config";
 import { requireDb } from "../lib/errors";
-import { deleteFixedAssetRow } from "../repositories/fixedAssetRepository";
-import { listFixedAssetImageRows } from "../repositories/fixedAssetImageRepository";
+import { deleteFixedAssetWithImages } from "../repositories/fixedAssetRepository";
 import { ErrorSchema, MessageResponseSchema } from "../schemas/common";
 import { FixedAssetIdParamSchema } from "../schemas/fixedAsset";
 
@@ -38,11 +37,7 @@ export const deleteFixedAssetRoute = createRoute({
 export const deleteFixedAssetHandler: RouteHandler<typeof deleteFixedAssetRoute> = async (c) => {
   const db = requireDb();
   const { id } = c.req.valid("param");
-  // 添付画像の実体も消すため、行が消える前にファイルIDを控える
-  // （画像行は FK の cascade で一緒に消える）。
-  const images = await listFixedAssetImageRows(db, id);
-  const imageFileIds: string[] = images.map((image) => image.fileId);
-  const deleted: boolean = await deleteFixedAssetRow(db, id);
+  const { deleted, imageFileIds } = await deleteFixedAssetWithImages(db, id);
   if (!deleted) throw new HTTPException(404, { message: "固定資産が見つかりません" });
   const storage = createStorageClient(loadStorageConfig());
   for (const fileId of imageFileIds) {
