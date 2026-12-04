@@ -8,7 +8,7 @@ import { HTTPException } from "hono/http-exception";
 import { generateTotpSecret, totpOtpauthUrl } from "../lib/totp";
 import { setUserTotpSecret } from "../repositories/userRepository";
 import { TotpSetupResponseSchema } from "../schemas/auth";
-import { requireTotpUser } from "./authTotpSupport";
+import { assertNotAnonymousUser, requireTotpUser } from "./authTotpSupport";
 
 export const totpSetupRoute = createRoute({
   method: "post",
@@ -26,6 +26,7 @@ export const totpSetupRoute = createRoute({
 
 export const totpSetupHandler: RouteHandler<typeof totpSetupRoute> = async (c) => {
   const { db, user } = await requireTotpUser();
+  assertNotAnonymousUser(user);
   if (user.totpEnabled) {
     // 有効なまま秘密を差し替えると、新しい秘密の登録を確かめる前に
     // 古いコードが使えなくなり、ログインできなくなる。解除してから設定し直す。

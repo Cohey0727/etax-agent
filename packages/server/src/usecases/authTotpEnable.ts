@@ -8,7 +8,7 @@ import { enforceAccountRateLimit } from "../lib/rateLimit";
 import { readUserTotpSecret, setUserTotpEnabled } from "../repositories/userRepository";
 import { TotpCodeRequestSchema, TotpStatusResponseSchema } from "../schemas/auth";
 import { consumeTotpCode } from "../services/auth/totpVerification";
-import { readTotpCode, requireTotpUser } from "./authTotpSupport";
+import { assertNotAnonymousUser, readTotpCode, requireTotpUser } from "./authTotpSupport";
 
 export const totpEnableRoute = createRoute({
   method: "post",
@@ -29,6 +29,7 @@ export const totpEnableRoute = createRoute({
 
 export const totpEnableHandler: RouteHandler<typeof totpEnableRoute> = async (c) => {
   const { db, user } = await requireTotpUser();
+  assertNotAnonymousUser(user);
   enforceAccountRateLimit(`totp-manage:${user.id}`, 10, 5 * 60 * 1000);
   const secret = readUserTotpSecret(user);
   if (!secret) {
