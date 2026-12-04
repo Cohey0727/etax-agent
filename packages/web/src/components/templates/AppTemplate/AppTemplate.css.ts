@@ -1,4 +1,4 @@
-import { keyframes, style } from "@vanilla-extract/css";
+import { globalStyle, keyframes, style } from "@vanilla-extract/css";
 import { theme } from "@configs";
 
 // 画面切替時はバネでふわりと浮き上がる（少し行き過ぎて戻る）。
@@ -222,5 +222,13 @@ const styles = {
     height: "100%",
   }),
 };
+
+// ネイティブシェル内ではシェル側がセーフエリアを確保し WebView をその内側に
+// 置くため、アクションバーへのセーフエリア加算は行わない（二重に効いて
+// バーが太くなる）。ブラウザでは viewport-fit=cover 前提で加算を維持する。
+globalStyle(`:root[data-etax-native="true"] ${styles.actionBar}`, {
+  height: theme.component.actionBarHeight,
+  paddingBottom: 0,
+});
 
 export default styles;

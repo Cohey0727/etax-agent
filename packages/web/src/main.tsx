@@ -3,6 +3,12 @@ import { createRoot } from "react-dom/client";
 import { AppPage } from "@components/pages";
 import "@configs/global.css";
 
+// ネイティブシェル内ではセーフエリアをシェル側が確保するため、
+// Web 側のセーフエリア加算を止める目印を付ける（AppTemplate の CSS が参照）。
+if (window.eTaxNative) {
+  document.documentElement.dataset.etaxNative = "true";
+}
+
 const el = document.getElementById("root");
 if (!el) throw new Error("#root が見つかりません");
 createRoot(el).render(
