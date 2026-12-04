@@ -1,5 +1,5 @@
 /** API の接続先オリジン。EXPO_PUBLIC_API_URL で差し替えでき、既定は本番。 */
-const DEFAULT_API_URL = "https://mini-etaxapi.spaghetti-monster.com";
+const DEFAULT_API_URL = "https://etax-agent.occam.co.jp";
 
 export function resolveApiUrl(): string {
   const configured = process.env.EXPO_PUBLIC_API_URL;
@@ -12,7 +12,7 @@ export function resolveApiUrl(): string {
 export const API_URL = resolveApiUrl();
 
 /** WebView シェルが表示する Web アプリのオリジン。EXPO_PUBLIC_WEB_URL で差し替えでき、既定は本番。 */
-const DEFAULT_WEB_URL = "https://mini-etax.spaghetti-monster.com";
+const DEFAULT_WEB_URL = "https://etax-agent.occam.co.jp";
 
 export function resolveWebUrl(): string {
   const configured = process.env.EXPO_PUBLIC_WEB_URL;
