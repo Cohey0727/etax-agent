@@ -7,7 +7,7 @@
  * 引けないため、短い語も同じ ILIKE 検索（逐次スキャン）で補う。
  */
 import { and, eq, like, notInArray, sql } from "drizzle-orm";
-import { Db } from "../lib/db";
+import { Db, DbOrTx } from "../lib/db";
 import { KnowledgeDocRow, knowledgeDocsTable } from "./schema";
 
 export interface KnowledgeDocInput {
@@ -20,7 +20,7 @@ export interface KnowledgeDocInput {
 }
 
 /** 知識ドキュメントを slug で upsert する（同梱データの起動時シード用）。 */
-export async function upsertKnowledgeDoc(db: Db, doc: KnowledgeDocInput): Promise<void> {
+export async function upsertKnowledgeDoc(db: DbOrTx, doc: KnowledgeDocInput): Promise<void> {
   await db
     .insert(knowledgeDocsTable)
     .values(doc)
@@ -39,7 +39,7 @@ export async function upsertKnowledgeDoc(db: Db, doc: KnowledgeDocInput): Promis
 
 /** 同梱一覧から外れた nta-* ドキュメントを削除する（起動時再シード用）。 */
 export async function pruneBundledKnowledgeDocs(
-  db: Db,
+  db: DbOrTx,
   keepSlugs: readonly string[],
 ): Promise<void> {
   if (keepSlugs.length === 0) return;
@@ -54,7 +54,7 @@ export async function pruneBundledKnowledgeDocs(
 }
 
 /** 知識ドキュメントの件数を返す。 */
-export async function countKnowledgeDocs(db: Db): Promise<number> {
+export async function countKnowledgeDocs(db: DbOrTx): Promise<number> {
   const rows = await db.select({ id: knowledgeDocsTable.id }).from(knowledgeDocsTable);
   return rows.length;
 }

@@ -49,7 +49,7 @@ import { cors } from "hono/cors";
 import { HTTPException } from "hono/http-exception";
 import { join } from "node:path";
 import { ACCOUNT_CRITERIA } from "@etax/shared";
-import { ensureTables, getDb, isDatabaseConfigured, tablesReady } from "./lib/db";
+import { closeDb, ensureTables, getDb, isDatabaseConfigured, tablesReady } from "./lib/db";
 import { encryptionEnabled, validateEncryptionKey } from "./lib/encryption";
 import {
   BusinessError,
@@ -490,6 +490,12 @@ void (async () => {
     );
   }
 })();
+
+for (const signal of ["SIGTERM", "SIGINT"] as const) {
+  process.once(signal, () => {
+    void closeDb();
+  });
+}
 
 export default {
   port,

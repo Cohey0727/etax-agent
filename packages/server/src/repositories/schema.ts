@@ -3,7 +3,9 @@
  *
  * DB は PostgreSQL（DATABASE_URL で接続）。日時カラムは timestamptz
  * （mode: "date"）で持ち、読み出し側では Date として扱う。
- * JSON カラムは jsonb で持ち、読み出し側ではオブジェクトとして扱う。
+ * JSON カラムは原則 jsonb で持ち、読み出し側ではオブジェクトとして扱う
+ * （filing_inputs.state / business_start_inputs.state は画面側スナップショット
+ * 文字列のまま保持する text カラム）。
  *
  * imports           : CSV取込の記録（ファイル名・自動マッピング結果・件数）
  * transactions      : 取引（取込元 imports への参照つき。論理削除）
@@ -467,9 +469,8 @@ export type UserRow = typeof usersTable.$inferSelect;
  * API キーは保存時暗号化して持つ。所有者ごとに1件。
  */
 export const userAgentSettingsTable = pgTable("user_agent_settings", {
-  ownerUserId: integer("owner_user_id")
-    .primaryKey()
-    .references(() => usersTable.id),
+  /** 所有者ID。ローカル運用（認証オフ）では users 行を作らず既定の 1 を使うため FK は置かない。 */
+  ownerUserId: integer("owner_user_id").primaryKey(),
   /** 接続先（OpenAI 互換エンドポイント）の上書き。空文字はサーバー設定を使う。 */
   baseUrl: text("base_url").notNull().default(""),
   /** モデル名の上書き。空文字はサーバー設定を使う。 */
