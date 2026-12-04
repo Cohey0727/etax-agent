@@ -10,7 +10,7 @@ WORKDIR /app
 
 # Python ワーカーの実行環境（PaddleOCR 本体は venv に閉じ込める）。
 RUN apt-get update \
-  && apt-get install -y --no-install-recommends python3 python3-venv libgl1 libglib2.0-0 \
+  && apt-get install -y --no-install-recommends python3 python3-venv libgl1 libglib2.0-0 libgomp1 \
   && rm -rf /var/lib/apt/lists/* \
   && python3 -m venv /opt/ocr-venv \
   && /opt/ocr-venv/bin/pip install --no-cache-dir paddlepaddle==3.3.1 paddleocr==3.8.0
