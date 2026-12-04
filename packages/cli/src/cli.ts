@@ -13,7 +13,7 @@
  *       KIND は簡易課税の事業区分（wholesale/retail/manufacturing/other/
  *       services/real_estate、既定は services=第5種）。
  *   amend       --year YYYY --original ORIG.json [--corrected CORR.json] [--csv FILE]
- *               [--filing-type ...] [--real-estate-business-scale]
+ *               [--filing-type ...] [--business-kind KIND] [--real-estate-business-scale]
  *       申告済みと修正後の差分（項目別＋税額の増減）を表示する。
  *       --csv を渡すと修正後の数値を取引データから計算する
  *       （所得の切り分け→青色申告特別控除→消費税3方式の比較）。
@@ -26,7 +26,11 @@
  * 対話型エージェントは Web 版（packages/server の /api/agent/chat）が担う。
  */
 import {
+  BusinessKind,
+  CorrectedFiguresDetail,
+  FilingType,
   SIMPLIFIED_RATES,
+  Transaction,
   aggregateIncome,
   amendmentDelta,
   blueDeduction,
@@ -34,16 +38,12 @@ import {
   filterYear,
   importCsvText,
   outputTaxFromTaxInclusive,
-  type BusinessKind,
-  type CorrectedFiguresDetail,
-  type FilingType,
-  type Transaction,
 } from "@etax/shared";
 
 const USAGE = `使い方: cli <aggregate|consumption|amend> [オプション]
   aggregate   --year YYYY --csv FILE [--filing-type blue65|blue55|blue10|white] [--real-estate-business-scale]
   consumption --year YYYY --csv FILE [--business-kind wholesale|retail|manufacturing|other|services|real_estate]
-  amend       --year YYYY --original ORIG.json [--corrected CORR.json] [--csv FILE] [--filing-type ...] [--real-estate-business-scale]
+  amend       --year YYYY --original ORIG.json [--corrected CORR.json] [--csv FILE] [--filing-type ...] [--business-kind ...] [--real-estate-business-scale]
   （--key=value 形式も可。--help / -h でこの使い方を表示）`;
 
 class UsageError extends Error {}
@@ -73,14 +73,35 @@ const FILING_TYPE_VALUES: readonly string[] = ["blue65", "blue55", "blue10", "wh
 const FLAG_OPTIONS: readonly string[] = ["real-estate-business-scale"];
 const BUSINESS_KIND_VALUES: readonly string[] = Object.keys(SIMPLIFIED_RATES);
 
-function parseOptions(argv: string[]): CliOptions {
+type CommandName = "aggregate" | "consumption" | "amend";
+
+const ALLOWED_OPTIONS_BY_COMMAND: Record<CommandName, ReadonlySet<string>> = {
+  aggregate: new Set(["year", "csv", "filing-type", "real-estate-business-scale"]),
+  consumption: new Set(["year", "csv", "business-kind"]),
+  amend: new Set([
+    "year",
+    "original",
+    "corrected",
+    "csv",
+    "filing-type",
+    "business-kind",
+    "real-estate-business-scale",
+  ]),
+};
+
+function parseOptions(command: CommandName, argv: string[]): CliOptions {
+  const allowed = ALLOWED_OPTIONS_BY_COMMAND[command];
   const raw: Record<string, string> = {};
   const flags = new Set<string>();
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i] as string;
     if (!a.startsWith("--")) throw new UsageError(`不明な引数です: ${a}`);
     if (FLAG_OPTIONS.includes(a.slice(2))) {
-      flags.add(a.slice(2));
+      const flagName = a.slice(2);
+      if (!allowed.has(flagName)) {
+        throw new UsageError(`${command} では --${flagName} オプションは使えません`);
+      }
+      flags.add(flagName);
       continue;
     }
     // --key=value 形式と --key value 形式の両方を受ける。
@@ -88,6 +109,9 @@ function parseOptions(argv: string[]): CliOptions {
     const key = eq >= 0 ? a.slice(2, eq) : a.slice(2);
     if (!["year", "csv", "original", "corrected", "filing-type", "business-kind"].includes(key)) {
       throw new UsageError(`不明なオプションです: --${key}`);
+    }
+    if (!allowed.has(key)) {
+      throw new UsageError(`${command} では --${key} オプションは使えません`);
     }
     if (eq >= 0) {
       raw[key] = a.slice(eq + 1);
@@ -148,13 +172,23 @@ async function loadYearTransactions(csvPath: string, year: number): Promise<Tran
   return filterYear(importCsvText(text), year);
 }
 
+const FORBIDDEN_JSON_KEYS: ReadonlySet<string> = new Set([
+  "__proto__",
+  "constructor",
+  "prototype",
+]);
+
 async function readJson(path: string): Promise<Record<string, unknown>> {
   const text = await Bun.file(path).text();
   const data: unknown = JSON.parse(text);
   if (typeof data !== "object" || data === null || Array.isArray(data)) {
     throw new Error(`${path}: JSONオブジェクトではありません`);
   }
-  return data as Record<string, unknown>;
+  const safe: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(data as Record<string, unknown>)) {
+    if (!FORBIDDEN_JSON_KEYS.has(k)) safe[k] = v;
+  }
+  return safe;
 }
 
 async function cmdAggregate(opts: CliOptions): Promise<number> {
@@ -178,6 +212,10 @@ async function cmdAggregate(opts: CliOptions): Promise<number> {
   console.log(`不動産収入      : ${yen(b.realEstateRevenue)}`);
   console.log(`不動産経費      : ${yen(b.realEstateExpenses)}`);
   console.log(`不動産所得（控除前）: ${yen(b.realEstateIncome)}`);
+  if (b.otherRevenue !== 0 || b.otherExpenses !== 0) {
+    console.log(`その他収入      : ${yen(b.otherRevenue)}`);
+    console.log(`その他経費      : ${yen(b.otherExpenses)}`);
+  }
   console.log("-- 青色申告特別控除（不動産→事業の順）--");
   console.log(`不動産分        : ${yen(blue.realEstate)}`);
   console.log(`事業分          : ${yen(blue.business)}`);
@@ -236,7 +274,11 @@ async function cmdAmend(opts: CliOptions): Promise<number> {
       realEstateBusinessScale: opts.realEstateBusinessScale,
       businessKind: opts.businessKind,
     });
-    corrected = figs;
+    // CLI は農業所得の入力を受け取らないため、既定の 0 で申告済み値を上書きしないよう外す。
+    const figsRecord: Record<string, unknown> = { ...figs };
+    delete figsRecord.agriculture_revenue;
+    delete figsRecord.agriculture_expenses;
+    corrected = figsRecord;
     detail = figs._detail;
   }
   if (opts.corrected !== undefined) {
@@ -257,7 +299,7 @@ async function cmdAmend(opts: CliOptions): Promise<number> {
     // 申告済みの値を引き継いで差分対象外にする（黙って 0 との差分に
     // してしまうと、存在しない税額の増減が表示されてしまうため）。
     for (const [k, v] of Object.entries(original)) {
-      if (!(k in corrected) && !k.startsWith("_")) {
+      if (!Object.hasOwn(corrected, k) && !k.startsWith("_")) {
         corrected[k] = v;
         carried.push(k);
       }
@@ -335,11 +377,11 @@ async function main(argv: string[]): Promise<number> {
     return 0;
   }
   const [command, ...rest] = argv;
-  if (command === undefined || !["aggregate", "consumption", "amend"].includes(command)) {
+  if (command !== "aggregate" && command !== "consumption" && command !== "amend") {
     console.error(USAGE);
     return 2;
   }
-  const opts = parseOptions(rest);
+  const opts = parseOptions(command, rest);
   if (command === "aggregate") return cmdAggregate(opts);
   if (command === "consumption") return cmdConsumption(opts);
   return cmdAmend(opts);

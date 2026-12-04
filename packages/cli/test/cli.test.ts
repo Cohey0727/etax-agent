@@ -2,8 +2,8 @@
  * cli.test.ts — スタンドアロン CLI の引数パース・出力の回帰テスト。
  * CLI をサブプロセスとして起動し、終了コードと stdout/stderr を検証する。
  */
-import { describe, expect, test } from "bun:test";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { afterAll, describe, expect, test } from "bun:test";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -32,6 +32,10 @@ writeFileSync(
 
 const originalPath = join(dir, "original.json");
 writeFileSync(originalPath, JSON.stringify({ year: 2025, income_tax: 100_000 }), "utf-8");
+
+afterAll(() => {
+  rmSync(dir, { recursive: true, force: true });
+});
 
 describe("cli 引数パース", () => {
   test("--help は使い方を stdout に出して 0 で終わる", async () => {
@@ -118,5 +122,42 @@ describe("cli 引数パース", () => {
     expect(services.stdout).not.toContain("2割特例");
     // 第5種（みなし50%）と第1種（みなし90%）で簡易課税額が異なること
     expect(services.stdout).not.toBe(wholesale.stdout);
+  });
+
+  test("サブコマンドで使えないオプションはエラー（終了コード 2）", async () => {
+    const r = await runCli(["aggregate", "--year", "2025", "--csv", csvPath, "--business-kind", "retail"]);
+    expect(r.code).toBe(2);
+    expect(r.stderr).toContain("--business-kind");
+  });
+
+  test("amend --csv は申告済みJSONの農業所得項目を 0 で潰さず引き継ぐ", async () => {
+    const origAgri = join(dir, "original-agri.json");
+    writeFileSync(
+      origAgri,
+      JSON.stringify({
+        year: 2025,
+        agriculture_revenue: 500_000,
+        agriculture_expenses: 200_000,
+        income_tax: 100_000,
+      }),
+      "utf-8",
+    );
+    const r = await runCli(["amend", "--year", "2025", "--csv", csvPath, "--original", origAgri]);
+    expect(r.code).toBe(0);
+    expect(r.stdout).not.toContain("agriculture_revenue: 500,000円 → 0円");
+    expect(r.stdout).toContain("agriculture_revenue");
+    expect(r.stdout).toContain("引き継ぎました");
+  });
+
+  test("aggregate はその他収入・その他経費があれば表示する", async () => {
+    const otherCsv = join(dir, "other.csv");
+    writeFileSync(
+      otherCsv,
+      "date,description,amount,category,income_type\n2025-04-01,還付金,50000,その他収入,other\n",
+      "utf-8",
+    );
+    const r = await runCli(["aggregate", "--year", "2025", "--csv", otherCsv]);
+    expect(r.code).toBe(0);
+    expect(r.stdout).toContain("その他収入      : 50,000円");
   });
 });
