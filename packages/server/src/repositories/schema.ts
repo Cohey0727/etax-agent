@@ -610,7 +610,7 @@ export type FilingSubmissionHistoryRow = typeof filingSubmissionHistoryTable.$in
  */
 export const documentsTable = pgTable("documents", {
   id: integer("id").primaryKey().generatedByDefaultAsIdentity(),
-  /** 帳票種別。Phase 1 は invoice（請求書）のみ */
+  /** 帳票種別（現行は invoice＝請求書） */
   kind: text("kind").notNull().default("invoice"),
   /** draft（下書き）/ issued（発行済み・不変） */
   status: text("status").notNull().default("draft"),

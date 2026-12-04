@@ -527,7 +527,7 @@ export interface FilingIncomeRow {
 
 /** 所得合計の行・カードのラベル。青色は控除後の金額であることを添える。 */
 export function filingTotalIncomeLabel(isWhite: boolean): string {
-  return isWhite ? "所得合計" : "所得合計（青色控除後）";
+  return isWhite ? "所得合計" : "所得合計（青色申告特別控除後）";
 }
 
 /**

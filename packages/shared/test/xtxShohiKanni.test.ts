@@ -63,7 +63,7 @@ describe("computeSimplifiedConsumptionReturn", () => {
     expect(r.totalPayable).toBe(500_000);
   });
 
-  test("複数事業は原則計算: 区分別税額×みなし率を基礎税額の比率で按分", () => {
+  test("複数事業は原則計算: 区分別税額×みなし仕入率を基礎税額の比率で按分", () => {
     const r = computeSimplifiedConsumptionReturn({
       ...EMPTY_INPUT,
       salesByCategory: {

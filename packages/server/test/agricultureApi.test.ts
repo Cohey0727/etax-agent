@@ -1,5 +1,5 @@
 /**
- * agricultureApi.test.ts — 農業所得（Issue #24 Phase 1）の REST 結合テスト。
+ * agricultureApi.test.ts — 農業所得の REST 結合テスト。
  *
  * 担保すること:
  * - POST /api/etax/export-xtx が agriculture（ワイヤ形式）を受け、

@@ -5,36 +5,25 @@
  *   routes/       ルート登録のみ（usecases を組み合わせる）
  *   usecases/     ルート定義＋ハンドラ（1ファイル1ユースケース）
  *   schemas/      Zod スキーマ（@hono/zod-openapi の .openapi 名つき）
- *   gateways/     外部API接続（LLM）
- *   repositories/ Drizzle データアクセス
+ *   gateways/     外部API接続（LLM / AgentModel / SystemOne / OCR / S3 / Stripe / Resend / OAuth）
+ *   repositories/ Drizzle データアクセスと運用設定ファイル管理
  *   services/     複数ユースケースで共有する業務ロジック（ドメイン別）
- *   lib/          共通インスタンス・設定（DB / AGENT_*）
+ *   lib/          共通インスタンス・設定（DB / AGENT_* / 認証・暗号化）
  *
- * エンドポイント:
- *   GET    /api/health              疎通確認（DB・LLMの設定有無も返す）
- *   POST   /api/calc/aggregate      所得集計＋青色申告特別控除（DB不要・ステートレス）
- *   POST   /api/calc/consumption    消費税3方式比較（DB不要・ステートレス）
- *   POST   /api/calc/amend          修正申告の差分（DB不要・ステートレス）
- *   GET    /api/transactions        取引一覧（DB）
- *   POST   /api/transactions        取引登録（DB）
- *   POST   /api/transactions/replace-year 1年分の取引を置き換え保存（DB）
- *   PUT    /api/transactions/{id}   取引更新（DB）
- *   DELETE /api/transactions/{id}   取引削除（DB）
- *   GET    /api/imports             取込履歴（DB）
- *   POST   /api/import/csv          CSV取込（AI/ヒューリスティクス自動マッピング）
- *   POST   /api/agent/chat          対話エージェント（要 AGENT_API_KEY）
- *   POST   /api/classify/account    勘定科目の判定（履歴→SystemOne→ルール）
- *   POST   /api/classify/batch      勘定科目の一括判定（カード明細等）
- *   POST   /api/classify/feedback   確定した科目を学習履歴に記録
- *   POST   /api/receipts/analyze    領収書画像の読み取り＋科目判定（AIまたはOCR）
- *   POST   /api/files/presign-upload アップロード受け口URLの発行（S3/Garageまたはローカル保存）
- *   GET    /api/freee/trial-balance freee試算表（データディレクトリの取り込み済み実績）
- *   POST   /api/etax/export-xtx     e-Tax 申告等データ（XTX）の出力（DB不要・ステートレス）
- *   GET    /openapi.json            OpenAPI ドキュメント（全ルートのスペック）
- *   ALL    /mcp                     MCP（外部エージェント連携。認証はユーザーごとの
- *                                   APIトークン（設定画面で発行、Bearer）。認証フロー
- *                                   自体は対象外でトークンが代替する。MCP_TOKEN は
- *                                   単一テナントのローカル運用向けのマスタートークン）
+ * 主なルート群（全エンドポイント仕様は GET /openapi.json を正とする）:
+ *   /api/health                疎通・DB初期化状態の確認
+ *   /api/auth/*                認証・APIキー・2要素認証・OAuth・MCP接続情報
+ *   /api/calc/*                所得集計・消費税・所得税・試算表・修正申告の計算（ステートレス）
+ *   /api/transactions/*        帳簿 CRUD・年度置換・履歴・PDF・紐付け証憑
+ *   /api/import/* / /api/imports CSV 取込・取込履歴
+ *   /api/receipts/* / /api/files/* 領収書解析・証憑台帳・ファイルアップロード/配信
+ *   /api/fixed-assets/*        固定資産台帳・減価償却・添付画像
+ *   /api/invoices/* / /api/cash-flow 請求書 CRUD・発行・修正・PDF・入金消込・資金繰り
+ *   /api/taxpayer/* / /api/business-start-inputs / /api/filing-* 納税者情報・開業・申告入力/提出記録
+ *   /api/etax/*                所得税・消費税 XTX 出力、申告書・届出 PDF 出力
+ *   /api/classify/* / /api/settings/* / /api/agent/* 勘定科目判定・設定・対話エージェント
+ *   /api/billing/* / /api/freee/* 課金（Stripe）・freee 試算表
+ *   /openapi.json / /mcp       OpenAPI 仕様・MCP（Streamable HTTP）
  *
  * DB は PostgreSQL（DATABASE_URL）で、起動時にテーブルを自己修復する。
  * 起動時は packages/web のビルド成果物（dist）も同一ポートで配信する

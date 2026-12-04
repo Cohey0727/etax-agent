@@ -128,27 +128,27 @@ export const AppTemplate = <NavChildKey extends string>({
                         {view.id === AppView.Filing ? (
                           <Col gap="sm">
                             <Text variant="statLabel" className={styles.dataLabel}>
-                              年度
+                              対象年
                             </Text>
                             <Select
                               className={styles.yearSelect}
                               value={selectedYear}
                               onChange={(e) => handleYearSelect(e.target.value)}
-                              aria-label="年度"
+                              aria-label="対象年"
                             >
                               {onAddYear ? (
                                 <option value={`add:${yearOptions.nextYear}`}>
-                                  {yearOptions.nextYear}年度を追加
+                                  {yearOptions.nextYear}年分を追加
                                 </option>
                               ) : null}
                               {yearOptions.years.map((year) => (
                                 <option key={year} value={year}>
-                                  {year}年度
+                                  {year}年分
                                 </option>
                               ))}
                               {onAddYear ? (
                                 <option value={`add:${yearOptions.prevYear}`}>
-                                  {yearOptions.prevYear}年度を追加
+                                  {yearOptions.prevYear}年分を追加
                                 </option>
                               ) : null}
                             </Select>

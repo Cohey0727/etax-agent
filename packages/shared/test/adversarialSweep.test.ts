@@ -369,7 +369,7 @@ describe("所得税（computeIncomeTaxFiling / computeComprehensiveIncomeTax）"
     expect(() => amendmentTaxIncreaseOf(NaN, 0)).toThrow(/有限数/);
   });
 
-  test("未知の配偶者区分・範囲外の住宅ローン控除率・未知の分離課税区分は例外になる", () => {
+  test("未知の配偶者区分・範囲外の住宅借入金等特別控除率・未知の分離課税区分は例外になる", () => {
     expect(() => spouseDeduction("bogus" as never, 5_000_000)).toThrow(/配偶者区分/);
     expect(() => housingLoanCredit(10_000_000, 300_000, Infinity)).toThrow(/有限数/);
     expect(() => housingLoanCredit(10_000_000, 300_000, 1.5)).toThrow(/範囲外/);

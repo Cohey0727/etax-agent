@@ -1,5 +1,5 @@
 /**
- * trialBalanceApi.test.ts — POST /api/calc/trial-balance の結合テスト（Issue #18）。
+ * trialBalanceApi.test.ts — POST /api/calc/trial-balance の結合テスト。
  *
  * 試算表は stateless な計算系 API のため DB は使わないが、アプリ本体の
  * import 前にテスト DB を指させる（httpIntegration と同じ前文）。

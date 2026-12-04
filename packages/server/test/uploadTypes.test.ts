@@ -1,5 +1,5 @@
 /**
- * uploadTypes.test.ts — アップロード Content-Type のホワイトリスト検証（Issue #7）。
+ * uploadTypes.test.ts — アップロード Content-Type のホワイトリスト検証。
  * presign スキーマの許可値と lib の許可値が一致することも確認する。
  */
 import { describe, expect, test } from "bun:test";

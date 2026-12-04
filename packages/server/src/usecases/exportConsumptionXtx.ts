@@ -21,7 +21,7 @@ export const exportConsumptionXtxRoute = createRoute({
   path: "/api/etax/export-consumption-xtx",
   operationId: "exportConsumptionXtx",
   tags: ["Etax"],
-  summary: "消費税申告書（本則／簡易課税）の e-Tax 申告等データ（XTX）出力（DB不要）",
+  summary: "消費税申告書（本則課税／簡易課税／2割特例）の e-Tax 申告等データ（XTX）出力（DB不要）",
   request: {
     body: {
       required: true,

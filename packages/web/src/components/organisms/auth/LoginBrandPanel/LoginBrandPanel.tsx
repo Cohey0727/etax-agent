@@ -4,7 +4,7 @@ import styles from "./LoginBrandPanel.css";
 
 // 価値訴求。実装済みの事実の範囲で書く（実績数値などの誇大表示はしない）。
 const valueProps: readonly string[] = [
-  "明細の取り込みから申告データ（XTX）の生成までを備えます",
+  "明細の取込から申告データ（XTX）の生成までを備えます",
   "MCP 連携で、Claude Code など外部の AI エージェントからそのまま操作できます",
   "計算は決定的エンジン。何度でも同じ結果を再現できます",
 ];

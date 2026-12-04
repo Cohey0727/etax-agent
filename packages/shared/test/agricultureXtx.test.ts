@@ -1,5 +1,5 @@
 /**
- * agricultureXtx.test.ts — 農業所得（Issue #24 Phase 1）の XTX 生成の検証。
+ * agricultureXtx.test.ts — 農業所得の XTX 生成の検証。
  *
  * 担保すること:
  * - 青色では青色申告決算書（農業所得用）KOA240、白色では収支内訳書

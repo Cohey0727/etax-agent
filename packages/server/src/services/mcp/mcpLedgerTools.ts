@@ -76,7 +76,7 @@ const transactionItemProperties = {
   income_type: {
     type: "string",
     enum: ["business", "real_estate", "other"],
-    description: "所得区分（任意、既定は other）",
+    description: "収入区分（任意、既定は other）",
   },
   tax_category: { type: "string", description: "消費税の税区分（任意）" },
   fiscal_year: { type: "integer", description: "割り当て年度（任意、既定は置換対象年）" },

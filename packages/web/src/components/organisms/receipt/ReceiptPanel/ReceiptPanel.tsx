@@ -143,7 +143,7 @@ export const ReceiptPanel = ({ onAnalyzed, onRegistered, analyzeDisabled = false
           <Text variant="sectionTitle">領収書・レシート画像から帳簿付け</Text>
           <Text variant="muted">
             画像を選ぶと、日付・金額・支払先を読み取り、勘定科目を提案します
-            （読み取りはプランに応じてAI判定、または簡易読み取り＝OCRの候補）。
+            （読み取りはプランに応じてAI判定、または文字読み取り＝OCRの候補）。
             スマホでは「撮影する」からその場で撮影できます。
             内容を確認して「帳簿に追加」を押すと取引に加わり、
             確定した科目は学習されて、生成ルールとプロンプトに反映されます。
@@ -220,7 +220,7 @@ export const ReceiptPanel = ({ onAnalyzed, onRegistered, analyzeDisabled = false
             <Text variant="sectionTitle">読み取り結果（帳簿ドラフト）</Text>
             {draft.extractionSource === "ocr" && (
               <AlertBox variant="notice">
-                簡易読み取り（OCR）による候補です。日付・金額・科目を確認し、必要なら直してから
+                文字読み取り（OCR）による候補です。日付・金額・科目を確認し、必要なら直してから
                 「帳簿に追加」を押してください。お手元のAIをMCPで接続すると、AIが読み取って
                 判定まで行えます。
               </AlertBox>

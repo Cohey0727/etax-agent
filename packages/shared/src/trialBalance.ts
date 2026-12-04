@@ -193,7 +193,7 @@ function statementExpenseLines(
 /** 事業所得の損益計算書（KOA210 1面と同じ数値）。 */
 function businessPl(yearTx: Transaction[], figures: CorrectedFigures): TrialBalancePl {
   const totals = { ...statementCategoryTotals(yearTx, "business") };
-  // 分類カテゴリの「外注工賃」は決算書の固定行「外注費」に合算する
+  // 勘定科目の「外注工賃」は決算書の固定行「外注費」に合算する
   const outsourcing = totals["外注工賃"] ?? 0;
   if (outsourcing) {
     totals["外注費"] = (totals["外注費"] ?? 0) + outsourcing;

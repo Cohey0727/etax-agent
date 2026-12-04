@@ -761,7 +761,7 @@ export interface ExportBusinessStartPdfResponse {
   pdf_base64: string;
 }
 
-/** 消費税申告書（本則・簡易課税・2割特例）XTX出力のリクエスト。金額は税込・確定値で渡す。 */
+/** 消費税申告書（本則課税・簡易課税・2割特例）XTX出力のリクエスト。金額は税込の申告数値で渡す。 */
 export interface ExportConsumptionXtxRequest {
   taxpayer: XtxTaxpayerInput;
   period_from: string;

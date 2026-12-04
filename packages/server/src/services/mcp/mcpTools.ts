@@ -104,14 +104,14 @@ const CORE_MCP_TOOLS: McpToolDef[] = [
   {
     name: "export_consumption_xtx",
     description:
-      "消費税申告書の e-Tax 申告等データ（XTX）を生成する。method 省略時は一般用・本則（RSH0010）、method=simplified で簡易課税用（RSH0030、SHA020+付表4-3/5-3）、method=special20 で2割特例（SHA010+付表6）。金額は税区分まで確定した税込金額で渡すこと（帳簿の概算は使わない）。本則は課税売上割合95%以上で全額控除、それ以外は一括比例配分。簡易は sales_by_category（事業区分ごとの売上）か、無ければ business_category（省略時5=サービス業）に全売上を寄せる。REST の消費税 XTX 出力と同じ計算・公式 XSD の検証を行い、検証できなければ理由を xsd_warning に入れて返す。生成物は署名なしの下書きで、送信は e-Tax 側で本人が行う。",
+      "消費税申告書の e-Tax 申告等データ（XTX）を生成する。method 省略時は一般用・本則課税（RSH0010）、method=simplified で簡易課税用（RSH0030、SHA020+付表4-3/5-3）、method=special20 で2割特例（SHA010+付表6）。金額は税区分まで確定した税込金額で渡すこと（帳簿の概算は使わない）。本則課税は課税売上割合95%以上で全額控除、それ以外は一括比例配分。簡易課税は sales_by_category（事業区分ごとの売上）か、無ければ business_category（省略時5=サービス業）に全売上を寄せる。REST の消費税 XTX 出力と同じ計算・公式 XSD の検証を行い、検証できなければ理由を xsd_warning に入れて返す。生成物は署名なしの下書きで、送信は e-Tax 側で本人が行う。",
     inputSchema: {
       type: "object",
       properties: {
         method: {
           type: "string",
           enum: ["standard", "simplified", "special20"],
-          description: "計算方式: standard=本則（既定）、simplified=簡易課税、special20=2割特例",
+          description: "計算方式: standard=本則課税（既定）、simplified=簡易課税、special20=2割特例",
         },
         business_category: {
           type: "integer",
@@ -146,7 +146,7 @@ const CORE_MCP_TOOLS: McpToolDef[] = [
         sales_incl_8: { type: "number", description: "課税売上（税込）・軽減税率8%分（任意）" },
         nontaxable_sales: { type: "number", description: "非課税売上（対価の額、任意）" },
         exempt_sales: { type: "number", description: "免税売上（対価の額、任意）" },
-        purchases_incl_10: { type: "number", description: "課税仕入の支払対価（税込）・税率10%分（本則、任意）" },
+        purchases_incl_10: { type: "number", description: "課税仕入の支払対価（税込）・税率10%分（本則課税、任意）" },
         purchases_incl_8: { type: "number", description: "課税仕入の支払対価（税込）・軽減税率8%分（任意）" },
         interim_national: { type: "number", description: "中間納付税額（国税、任意）" },
         interim_local: { type: "number", description: "中間納付譲渡割額（任意）" },

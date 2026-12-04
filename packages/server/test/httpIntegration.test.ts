@@ -1,5 +1,5 @@
 /**
- * httpIntegration.test.ts — Hono アプリ全体を通す HTTP 結合テスト（Issue #14）。
+ * httpIntegration.test.ts — Hono アプリ全体を通す HTTP 結合テスト。
  *
  * これまで結合テストはリポジトリ単位しか無く、ルーティング・認証
  * ミドルウェア・バリデーションを通した検証が無かった。主要 API の

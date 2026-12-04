@@ -422,7 +422,7 @@ describe("所得税額の計算", () => {
     expect(result.finalTax).toBe(2_500);
   });
 
-  test("全計算（令和5年分）: 住宅ローン控除が税額から引かれ、復興税は控除後の額にかかる", () => {
+  test("全計算（令和5年分）: 住宅借入金等特別控除が税額から引かれ、復興税は控除後の額にかかる", () => {
     const result = computeIncomeTax({
       year: 2023,
       totalIncome: 10_444_000,

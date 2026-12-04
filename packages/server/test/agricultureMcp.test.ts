@@ -1,5 +1,5 @@
 /**
- * agricultureMcp.test.ts — 農業所得（Issue #24 Phase 1）の MCP 結合テスト。
+ * agricultureMcp.test.ts — 農業所得の MCP 結合テスト。
  *
  * MCP の income_tax / export_xtx が agriculture 引数（camelCase）で
  * REST と同じ計算・生成を行えること、固定資産台帳に agriculture 区分を

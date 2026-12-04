@@ -1,5 +1,5 @@
 /**
- * expandedIncomeMcp.test.ts — 拡張所得（Issue #27）の MCP 結合テスト。
+ * expandedIncomeMcp.test.ts — 拡張所得の MCP 結合テスト。
  *
  * MCP の income_tax / export_xtx が expanded_income 引数（camelCase）で
  * REST と同じ計算・生成を行えることを担保する（AI自動化対応）。

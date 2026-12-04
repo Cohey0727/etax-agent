@@ -147,7 +147,7 @@ export const BusinessStartPanel = ({ year }: BusinessStartPanelProps) => {
           <Text variant="sectionTitle">開業届・青色申告承認申請書</Text>
           <Text variant="muted">
             開業したときの届出2点を作成します。氏名・住所などは納税者情報（プロフィール）を使い、
-            ここでは様式ごとの項目だけを入力します。入力は自動で保存されます（年度には属しません）。
+            ここでは様式ごとの項目だけを入力します。入力は自動で保存されます（対象年には属しません）。
           </Text>
         </Col>
 

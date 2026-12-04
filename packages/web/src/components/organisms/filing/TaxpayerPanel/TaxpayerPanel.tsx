@@ -241,7 +241,7 @@ export const TaxpayerPanel = ({
         {xsdWarning ? (
           <AlertBox variant="notice">
             e-Tax 形式の自動チェックは行えませんでした: {xsdWarning}
-            XTXは出力されていますが、取り込み時に内容をよく確認してください。
+            XTXは出力されていますが、取込時に内容をよく確認してください。
           </AlertBox>
         ) : null}
         {exportedFilename ? <EtaxImportGuide filename={exportedFilename} /> : null}
@@ -250,7 +250,7 @@ export const TaxpayerPanel = ({
           <Button
             onClick={handleExport}
             disabled={!supported || exporting}
-            disabledReason={exporting ? "出力中です" : "この年度はXTX出力に未対応です"}
+            disabledReason={exporting ? "出力中です" : "この対象年はXTX出力に未対応です"}
           >
             {exporting ? "出力中…" : "e-Tax用データを出力（XTX）"}
           </Button>

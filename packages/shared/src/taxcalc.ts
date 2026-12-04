@@ -469,13 +469,13 @@ return [taxable, rent];
 }
 
 /**
-* 仕入税額の簡易推定で「課税仕入にならない」とする科目。
+* 仕入税額の概算で「課税仕入にならない」とする勘定科目。
 * （租税公課・保険料・給与・減価償却費などは消費税の課税仕入ではない）
 * 青色申告特別控除は経費ではなく所得控除だが、取引の category に
 * 紛れ込んだ場合に課税仕入として数えないよう除外対象に含めている。
 */
 export const NON_TAXABLE_EXPENSE_CATEGORIES: ReadonlySet<string> = new Set([
-  // 科目名は台帳の分類カテゴリ（ledger.ts の ACCOUNT_CRITERIA）と一致させる。
+  // 科目名は台帳の勘定科目（ledger.ts の ACCOUNT_CRITERIA）と一致させる。
   // ずれると課税仕入として数えてしまう。
   "租税公課",
   "損害保険料",
@@ -624,7 +624,7 @@ export function compareConsumptionMethods(
  * 計算できないため含めない（呼び出し側で申告済み値を引き継ぐ等で扱う）。
  * transactions は対象年の分だけを渡すこと（filterYear 済み前提）。
  */
-/** computeCorrectedFigures の計算条件（青色控除の条件＋農業所得の入力）。 */
+/** computeCorrectedFigures の計算条件（青色申告特別控除の条件＋農業所得の入力）。 */
 export interface ComputeCorrectedFiguresOptions extends BlueDeductionOptions {
   /**
    * 農業所得の入力（申告入力として別に保持するもの。帳簿の取引とは

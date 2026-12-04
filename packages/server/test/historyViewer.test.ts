@@ -1,6 +1,6 @@
 /**
  * historyViewer.test.ts — 訂正・削除履歴ビューア用 API の HTTP 結合テスト
- * （Issue #20 Phase 0 の JIIMA 自己点検対応）。
+ * （電子帳簿保存法の訂正・削除履歴の確認用）。
  *
  * 担保すること:
  * - 全取引の変更履歴一覧（GET /api/transactions/history）が、複数取引の

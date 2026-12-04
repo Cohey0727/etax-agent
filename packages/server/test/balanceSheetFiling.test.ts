@@ -1,6 +1,6 @@
 /**
  * balanceSheetFiling.test.ts — 貸借対照表入力の保存→読み出し→試算表→
- * XTX出力の往復テスト（Issue #18 残件：貸借対照表の入力UI）。
+ * XTX出力の往復テスト。
  *
  * 貸借対照表は申告入力（filing_inputs）の年度別 state にドメイン形式
  * （XtxBalanceSheetInput）で保存するのが正で、API へは balanceSheetToWire

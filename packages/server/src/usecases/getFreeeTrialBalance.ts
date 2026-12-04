@@ -19,7 +19,7 @@ export const getFreeeTrialBalanceRoute = createRoute({
   path: "/api/freee/trial-balance",
   operationId: "getFreeeTrialBalance",
   tags: ["Freee"],
-  summary: "freee試算表（取り込み済み実績データ）",
+  summary: "freee試算表（取込済み実績データ）",
   responses: {
     200: {
       content: { "application/json": { schema: FreeeTrialBalanceResponseSchema } },
@@ -27,7 +27,7 @@ export const getFreeeTrialBalanceRoute = createRoute({
     },
     404: {
       content: { "application/json": { schema: ErrorSchema } },
-      description: "試算表データが未取り込み",
+      description: "試算表データが未取込",
     },
     500: {
       content: { "application/json": { schema: ErrorSchema } },

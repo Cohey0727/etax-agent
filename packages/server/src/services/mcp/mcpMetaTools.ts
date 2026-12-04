@@ -192,7 +192,7 @@ export const mcpMetaTools: McpToolModule = {
     {
       name: "get_freee_trial_balance",
       description:
-        "取り込み済みの freee 試算表（損益計算書ベースの実績データ）を返す。未取り込みの場合はエラーになる。",
+        "取込済みの freee 試算表（損益計算書ベースの実績データ）を返す。未取込の場合はエラーになる。",
       inputSchema: { type: "object", properties: {} },
     },
     {

@@ -43,7 +43,7 @@ export const SYSTEM_PROMPT = `あなたは日本の個人事業主（フリー�
 
 進め方:
 1. まず対象年と取引データの有無を確認する（import_csv_info で添付データの概要が分かります）。
-2. aggregate_year → consumption_tax の順で進め、方式（本則/簡易/2割特例）の比較を提示する。
+2. aggregate_year → consumption_tax の順で進め、方式（本則課税/簡易課税/2割特例・3割特例）の比較を提示する。
 3. 修正申告の相談なら申告済みと修正後のJSONを用意してもらい amendment_delta で差分を出す。
 4. 科目の付け替え・取引の追加や削除を頼まれたら、対象を確認してから書き込み系ツール（update_transactions / add_transaction / delete_transaction）で実行する。書き込み後は帳簿が最新状態に更新されるので、続けて集計を頼まれたらそのまま計算してよい。
 
@@ -235,7 +235,7 @@ export function dispatchTool(
           throw new Error(`未知の計算方式です: ${JSON.stringify(method)} (standard / simplified / special20)`);
         }
         if (r === null) {
-          throw new Error(`${year}年分には小規模事業者の特例（2割特例・3割特例）がありません。本則か簡易課税で計算してください。`);
+          throw new Error(`${year}年分には小規模事業者の特例（2割特例・3割特例）がありません。本則課税か簡易課税で計算してください。`);
         }
         return {
           year,
@@ -248,7 +248,7 @@ export function dispatchTool(
           local_payable: r.localPayable,
           payable: r.payable,
           detail: r.detail,
-          note: "仕入税額は経費からの概算です（本則の場合）。正式には請求書等で確定してください。",
+          note: "仕入税額は経費からの概算です（本則課税の場合）。正式には請求書等で確定してください。",
         };
       }
       case "amendment_delta": {

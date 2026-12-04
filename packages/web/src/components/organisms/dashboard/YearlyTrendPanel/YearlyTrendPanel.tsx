@@ -50,7 +50,7 @@ export const YearlyTrendPanel = ({ transactions }: YearlyTrendPanelProps) => {
     <Card>
       <Col gap="md">
         <Row gap="md" align="center" justify="spaceBetween" wrap>
-          <Text variant="sectionTitle">年度ごとの推移</Text>
+          <Text variant="sectionTitle">年ごとの推移</Text>
           <Row gap="md" align="center">
             {SERIES.map((series) => (
               <Row key={series.key} gap="sm" align="center">
@@ -66,7 +66,7 @@ export const YearlyTrendPanel = ({ transactions }: YearlyTrendPanelProps) => {
             height={CHART_HEIGHT}
             viewBox={`0 0 ${width} ${CHART_HEIGHT}`}
             role="img"
-            aria-label="年度ごとの売上・経費・収支の推移"
+            aria-label="年ごとの売上・経費・収支の推移"
           >
             <line className={styles.axis} x1="0" y1={BASELINE_Y} x2={width} y2={BASELINE_Y} />
             {years.map((totals, yearIndex) => {
@@ -123,7 +123,7 @@ export const YearlyTrendPanel = ({ transactions }: YearlyTrendPanelProps) => {
         <table className={styles.table}>
           <thead>
             <tr>
-              <th className={styles.headCell}>年度</th>
+              <th className={styles.headCell}>対象年</th>
               <th className={styles.headCellRight}>売上</th>
               <th className={styles.headCellRight}>経費</th>
               <th className={styles.headCellRight}>収支</th>

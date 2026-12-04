@@ -1,6 +1,6 @@
 /**
- * businessRatio.test.ts — 取引の家事按分（事業割合・按分根拠）の
- * HTTP 結合テスト（Issue #26）。作成・更新・年度置換で割合が往復し、
+ * businessRatio.test.ts — 取引の家事按分（事業専用割合・按分根拠）の
+ * HTTP 結合テスト。作成・更新・年度置換で割合が往復し、
  * 集計APIが事業分で計算されることを担保する。
  */
 import { beforeAll, describe, expect, test } from "bun:test";

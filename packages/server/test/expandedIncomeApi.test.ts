@@ -1,5 +1,5 @@
 /**
- * expandedIncomeApi.test.ts — 拡張所得（配当・一時・株式等譲渡、Issue #27）の
+ * expandedIncomeApi.test.ts — 拡張所得（配当・一時・株式等譲渡）の
  * REST 結合テスト。
  *
  * 担保すること:

@@ -46,7 +46,7 @@ export const EtaxImportGuide = ({ filename }: EtaxImportGuideProps) => {
   ];
   return (
     <Col gap="sm">
-      <Text variant="statLabel">e-Taxソフト（WEB版）での取り込み手順</Text>
+      <Text variant="statLabel">e-Taxソフト（WEB版）での取込手順</Text>
       {steps.map((step, index) => (
         <Row key={step.title} gap="sm" align="start">
           <span className={styles.stepNumber}>{index + 1}</span>

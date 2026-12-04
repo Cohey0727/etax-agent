@@ -34,7 +34,7 @@ export const FreeeTrialBalance = ({ year }: FreeeTrialBalanceProps) => {
       <Col gap="sm">
         <Text variant="sectionTitle">損益計算書（実績）— {year}年</Text>
         <Text variant="muted">
-          取り込み済みの実際の金額です（税込経理）。上の集計（サンプル／取込CSV）とは別の数字です。
+          取込済みの実際の金額です（税込経理）。上の集計（サンプル／取込CSV）とは別の数字です。
         </Text>
         <div className={styles.scroll}>
           <Table>

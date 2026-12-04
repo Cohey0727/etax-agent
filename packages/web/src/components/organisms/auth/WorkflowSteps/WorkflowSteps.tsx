@@ -9,7 +9,7 @@ interface WorkflowStep {
 
 // AI が回す整備ワークフローの流れ（北極星）。実装済みの処理範囲だけを書く。
 const workflowSteps: readonly WorkflowStep[] = [
-  { icon: "receipt", label: "取り込み", caption: "領収書・明細を読み取り" },
+  { icon: "receipt", label: "取込", caption: "領収書・明細を読み取り" },
   { icon: "book", label: "帳簿", caption: "仕訳を自動で記録" },
   { icon: "check", label: "チェック", caption: "漏れや不整合を検出" },
   { icon: "chart", label: "レポート", caption: "試算表・資金繰りを集計" },

@@ -39,7 +39,7 @@ describe("filingIncomeBridgeRows / filingIncomeStatCards", () => {
       },
     );
     const cards = incomeStatCards(figures, false);
-    expect(cards[3]).toEqual({ label: "所得合計（青色控除後）", amount: figures.taxResult.totalIncome });
+    expect(cards[3]).toEqual({ label: "所得合計（青色申告特別控除後）", amount: figures.taxResult.totalIncome });
     const rows = incomeBridgeRows(figures, false);
     expect(rows.reduce((sum, row) => sum + row.amount, 0)).toBe(figures.totalIncome);
     expect(rows.map((row) => row.label)).toContain("農業所得（青色申告特別控除前）");

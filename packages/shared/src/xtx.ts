@@ -518,7 +518,7 @@ interface StatementAmounts {
 /** 一般用（KOA210・KOA110）の収入と経費。 */
 function businessStatementAmounts(data: XtxFilingData): StatementAmounts {
   const totals = { ...data.categoryTotals.business };
-  // 分類カテゴリの「外注工賃」は決算書の固定行「外注費」に合算する
+  // 勘定科目の「外注工賃」は決算書の固定行「外注費」に合算する
   if (totals["外注工賃"]) {
     totals["外注費"] = (totals["外注費"] ?? 0) + totals["外注工賃"];
     totals["外注工賃"] = 0;

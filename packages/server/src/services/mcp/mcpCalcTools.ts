@@ -134,7 +134,7 @@ export const mcpCalcTools: McpToolModule = {
     {
       name: "consumption_tax",
       description:
-        "帳簿DBの指定年の消費税を、本則（standard）・簡易課税（simplified）・小規模事業者の特例（special20。令和8年分までは2割特例、令和9・10年分は3割特例、特例の無い年分は出さない）の3方式で計算して返す。家賃収入は非課税として扱い、本則は課税売上割合95%未満なら仕入税額を按分する。各方式の output_tax は売上税額（国税分）、input_tax は控除する仕入税額（国税分）、national_payable は納付税額の国税分（100円未満切捨て）、local_payable は地方消費税（国税分×22/78）、payable はその合計。",
+        "帳簿DBの指定年の消費税を、本則課税（standard）・簡易課税（simplified）・小規模事業者の特例（special20。令和8年分までは2割特例、令和9・10年分は3割特例、特例の無い年分は出さない）の3方式で計算して返す。家賃収入は非課税として扱い、本則課税は課税売上割合95%未満なら仕入税額を按分する。各方式の output_tax は売上税額（国税分）、input_tax は控除する仕入税額（国税分）、national_payable は納付税額の国税分（100円未満切捨て）、local_payable は地方消費税（国税分×22/78）、payable はその合計。",
       inputSchema: {
         type: "object",
         properties: {
@@ -249,7 +249,7 @@ export const mcpCalcTools: McpToolModule = {
         nontaxable_sales_incl_tax: comparison.nontaxableSalesIncl,
         small_business_special_rate: comparison.smallBusinessSpecialRate,
         methods,
-        note: "本則の仕入税額は経費からの概算です。正式には請求書等で確定してください。",
+        note: "本則課税の仕入税額は経費からの概算です。正式には請求書等で確定してください。",
       });
     },
     income_tax: async (args) => {

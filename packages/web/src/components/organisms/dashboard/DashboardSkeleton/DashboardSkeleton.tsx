@@ -45,7 +45,7 @@ const TrendSkeleton = () => (
   <Card>
     <Col gap="md">
       <Row gap="md" align="center" justify="spaceBetween" wrap>
-        <Text variant="sectionTitle">年度ごとの推移</Text>
+        <Text variant="sectionTitle">年ごとの推移</Text>
         <Row gap="md" align="center">
           {TREND_LEGEND.map((label) => (
             <Row key={label} gap="sm" align="center">

@@ -159,7 +159,7 @@ export const ConsumptionTaxPanel = ({
     <Card>
       <Col gap="md">
         <Col gap="sm">
-          <Text variant="sectionTitle">消費税申告書（本則）の作成</Text>
+          <Text variant="sectionTitle">消費税申告書（本則課税）の作成</Text>
           <Text variant="muted">
             消費税及び地方消費税の確定申告書（一般用）と付表1・2を作成します。売上・仕入の
             金額は帳簿の税区分集計から自動で決まります（帳簿と食い違う入力はできません）。
@@ -250,7 +250,7 @@ export const ConsumptionTaxPanel = ({
         {xsdWarning ? (
           <AlertBox variant="notice">
             e-Tax 形式の自動チェックは行えませんでした: {xsdWarning}
-            XTXは出力されていますが、取り込み時に内容をよく確認してください。
+            XTXは出力されていますが、取込時に内容をよく確認してください。
           </AlertBox>
         ) : null}
 

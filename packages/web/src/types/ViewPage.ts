@@ -4,14 +4,14 @@ import { AppView } from "./AppView";
 import { SendKeyMode } from "./Chat";
 import { ThemeMode } from "./Theme";
 
-/** 確定申告画面のタブ。URL（/accounts/<年度>/final-tax/<タブ>）と連動する。 */
+/** 確定申告画面のタブ。URL（/accounts/<対象年>/final-tax/<タブ>）と連動する。 */
 export type FilingTab = "overview" | "balance" | "deductions" | "consumption";
 
 /**
- * 画面（ビュー）コンポーネント共通の props。
- * ビュー切替の対応表（AppPage の appViews）へ載せるため全ビューで揃える。
- * year は左上の年度切替（AppPage が保持）から配られる。
- * themeMode は設定画面だけが使うが、全ビュー共通の形に揃えて配る。
+ * 画面コンポーネント共通の props。
+ * 画面切替の対応表（AppPage の appViews）へ載せるため全画面で揃える。
+ * year は左上の対象年切替（AppPage が保持）から配られる。
+ * themeMode は設定画面だけが使うが、全画面共通の形に揃えて配る。
  */
 export interface ViewPageProps {
   transactions: Transaction[];
