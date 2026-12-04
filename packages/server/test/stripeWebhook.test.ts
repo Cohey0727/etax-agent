@@ -4,9 +4,7 @@
  * サブスクリプションイベントの適用条件（HTTP）。
  */
 import { createHmac } from "node:crypto";
-import { mkdtemp } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { createTempDir } from "./testEnv";
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { createTestDb } from "./testDb";
 import { verifyWebhookSignature } from "../src/gateways/stripeGateway";
@@ -83,12 +81,17 @@ describe("サブスクリプションイベントの適用（HTTP）", () => {
     ETAX_DATA_DIR: process.env.ETAX_DATA_DIR,
   };
   let appFetch: (req: Request) => Promise<Response>;
+  let cleanupDataDir: (() => void) | null = null;
 
   beforeAll(async () => {
     process.env.DATABASE_URL =
       process.env.TEST_DATABASE_URL ?? "postgres://etax:etax@127.0.0.1:5432/etaxagent_test";
     process.env.STRIPE_WEBHOOK_SECRET = webhookSecret;
-    process.env.ETAX_DATA_DIR ??= await mkdtemp(join(tmpdir(), "etax-webhook-data-"));
+    if (!process.env.ETAX_DATA_DIR) {
+      const tmp = createTempDir("etax-webhook-data-");
+      cleanupDataDir = tmp.cleanup;
+      process.env.ETAX_DATA_DIR = tmp.dir;
+    }
     const mod = await import("../src/index");
     appFetch = mod.default.fetch as (req: Request) => Promise<Response>;
   });
@@ -98,6 +101,7 @@ describe("サブスクリプションイベントの適用（HTTP）", () => {
       if (value === undefined) delete process.env[name];
       else process.env[name] = value;
     }
+    cleanupDataDir?.();
   });
 
   async function deliver(event: Record<string, unknown>): Promise<number> {

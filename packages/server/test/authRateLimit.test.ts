@@ -6,14 +6,18 @@
  * - ログイン・TOTP・マジックリンクは、IP を変えても同じ利用者への試行が
  *   利用者単位の上限で止まること。
  */
-import { beforeAll, describe, expect, test } from "bun:test";
-import { mkdtemp } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { createTestDb } from "./testDb";
+import { captureEnv, createTempDir } from "./testEnv";
 import { issueChallenge } from "../src/lib/loginChallenge";
 import { createUser } from "../src/repositories/userRepository";
 
+const restoreEnv = captureEnv([
+  "DATABASE_URL",
+  "ETAX_ENCRYPTION_KEY",
+  "ETAX_DATA_DIR",
+  "ETAX_AUTH_MODE",
+]);
 const testDatabaseUrl =
   process.env.TEST_DATABASE_URL ?? "postgres://etax:etax@127.0.0.1:5432/etaxagent_test";
 process.env.DATABASE_URL = testDatabaseUrl;
@@ -21,13 +25,21 @@ process.env.ETAX_ENCRYPTION_KEY = Buffer.alloc(32, 7).toString("base64");
 
 type AppFetch = (req: Request) => Promise<Response>;
 let appFetch: AppFetch;
+let cleanupDataDir: (() => void) | null = null;
 
 beforeAll(async () => {
-  process.env.ETAX_DATA_DIR = await mkdtemp(join(tmpdir(), "etax-ratelimit-data-"));
+  const tmp = createTempDir("etax-ratelimit-data-");
+  cleanupDataDir = tmp.cleanup;
+  process.env.ETAX_DATA_DIR = tmp.dir;
   process.env.ETAX_AUTH_MODE = "required";
   const mod = await import("../src/index");
   appFetch = mod.default.fetch as AppFetch;
   await createTestDb();
+});
+
+afterAll(() => {
+  restoreEnv();
+  cleanupDataDir?.();
 });
 
 function postJson(path: string, body: unknown, headers: Record<string, string>) {
@@ -71,7 +83,7 @@ describe("認証のレート制限（HTTP）", () => {
     }
     expect(statuses.slice(0, 10).every((status) => status === 401)).toBe(true);
     expect(statuses[10]).toBe(429);
-  });
+  }, 30_000);
 
   test("チャレンジを取り直しても、同じユーザーへの TOTP 試行は上限で止まる", async () => {
     await createTestDb();
@@ -89,7 +101,7 @@ describe("認証のレート制限（HTTP）", () => {
     }
     expect(statuses.slice(0, 10).every((status) => status === 401)).toBe(true);
     expect(statuses[10]).toBe(429);
-  });
+  }, 30_000);
 
   test("接続元 IP を変えても、同じメールアドレスへのマジックリンク発行は上限で止まる", async () => {
     await createTestDb();

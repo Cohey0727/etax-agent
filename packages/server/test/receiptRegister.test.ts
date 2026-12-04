@@ -10,11 +10,11 @@
  * OCR は同梱の学習データで実走させる（モックにしない）。
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { mkdtemp, readFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import sharp from "sharp";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createTestDb } from "./testDb";
+import { createTempDir } from "./testEnv";
 import { Db } from "../src/lib/db";
 import { runWithTenant } from "../src/lib/tenantContext";
 import { createApiKey, createUser } from "../src/repositories/userRepository";
@@ -37,11 +37,14 @@ process.env.STRIPE_SECRET_KEY = "sk_test_dummy";
 process.env.STRIPE_PRICE_ID = "price_dummy";
 delete process.env.AGENT_API_KEY;
 
+let cleanupDataDir: (() => void) | null = null;
+
 afterAll(() => {
   for (const [key, value] of Object.entries(savedEnv)) {
     if (value === undefined) delete process.env[key];
     else process.env[key] = value;
   }
+  cleanupDataDir?.();
 });
 
 type AppFetch = (req: Request) => Promise<Response>;
@@ -51,7 +54,9 @@ let fixtureBytes: Uint8Array;
 let db: Db;
 
 beforeAll(async () => {
-  process.env.ETAX_DATA_DIR = await mkdtemp(join(tmpdir(), "etax-receipt-register-"));
+  const tmp = createTempDir("etax-receipt-register-");
+  cleanupDataDir = tmp.cleanup;
+  process.env.ETAX_DATA_DIR = tmp.dir;
   const mod = await import("../src/index");
   appFetch = mod.default.fetch as AppFetch;
   const fixture = await readFile(join(import.meta.dir, "fixtures", "receipt-ocr.png"));

@@ -7,12 +7,11 @@
  * 圧縮に失敗しても元がそのまま保存される。圧縮後もサイズの上限を超える
  * 場合は保存されずエラーになる。
  */
-import { describe, expect, test } from "bun:test";
+import { afterAll, describe, expect, test } from "bun:test";
 import { randomFillSync } from "node:crypto";
-import { mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import sharp from "sharp";
+import { createTempDir } from "./testEnv";
 import {
   createStorageClient,
   StorageClient,
@@ -21,7 +20,11 @@ import {
 import { IMAGE_COMPRESSION_MAX_EDGE_PX } from "../src/lib/imageCompression";
 import { MAX_UPLOAD_BYTES, UPLOAD_TOO_LARGE_MESSAGE } from "../src/lib/uploadTypes";
 
-const dataDir = mkdtempSync(join(tmpdir(), "etax-image-compression-"));
+const tempDir = createTempDir("etax-image-compression-");
+const dataDir = tempDir.dir;
+afterAll(() => {
+  tempDir.cleanup();
+});
 
 function createLocalStorage(): StorageClient {
   return createStorageClient({

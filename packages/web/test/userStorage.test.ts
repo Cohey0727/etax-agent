@@ -7,7 +7,7 @@
  * - ログアウト時はそのユーザーの分だけ消える
  * - APIキーを含む一時状態は localStorage / sessionStorage に一切書かれない
  */
-import { beforeEach, describe, expect, test } from "bun:test";
+import { afterAll, beforeEach, describe, expect, test } from "bun:test";
 
 class MemoryStorage {
   private map = new Map<string, string>();
@@ -31,10 +31,23 @@ class MemoryStorage {
   }
 }
 
+const globals = globalThis as Record<string, unknown>;
+const hadLocalStorage = "localStorage" in globals;
+const hadSessionStorage = "sessionStorage" in globals;
+const previousLocalStorage = globals.localStorage;
+const previousSessionStorage = globals.sessionStorage;
+
 const local = new MemoryStorage();
 const session = new MemoryStorage();
-(globalThis as Record<string, unknown>).localStorage = local;
-(globalThis as Record<string, unknown>).sessionStorage = session;
+globals.localStorage = local;
+globals.sessionStorage = session;
+
+afterAll(() => {
+  if (hadLocalStorage) globals.localStorage = previousLocalStorage;
+  else delete globals.localStorage;
+  if (hadSessionStorage) globals.sessionStorage = previousSessionStorage;
+  else delete globals.sessionStorage;
+});
 
 const { setStorageUserId, userScopedKey, clearCurrentUserStorage } = await import(
   "../src/utils/userStorage"

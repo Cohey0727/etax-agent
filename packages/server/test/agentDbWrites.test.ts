@@ -4,12 +4,10 @@
  * 一括変更の安全策（絞り込み条件・変更内容が必須）が空文字で
  * すり抜けられないこと、書き込み後の読み直しが家事按分を保つことを担保する。
  */
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdtemp } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { aggregateIncome } from "@etax/shared";
 import { createTestDb } from "./testDb";
+import { captureEnv, createTempDir } from "./testEnv";
 import { Db } from "../src/lib/db";
 import { runWithTenant } from "../src/lib/tenantContext";
 import { createUser } from "../src/repositories/userRepository";
@@ -23,6 +21,7 @@ import {
   updateTransactionsBulk,
 } from "../src/services/agent/agentDbWrites";
 
+const restoreEnv = captureEnv(["DATABASE_URL", "ETAX_DATA_DIR"]);
 const testDatabaseUrl =
   process.env.TEST_DATABASE_URL ?? "postgres://etax:etax@127.0.0.1:5432/etaxagent_test";
 process.env.DATABASE_URL = testDatabaseUrl;
@@ -51,9 +50,12 @@ async function addRow(values: Partial<Parameters<typeof insertTransactionRow>[1]
 }
 
 const sharedDataDir = process.env.ETAX_DATA_DIR;
+let cleanupDataDir: (() => void) | null = null;
 
 beforeEach(async () => {
-  process.env.ETAX_DATA_DIR = await mkdtemp(join(tmpdir(), "etax-agent-db-writes-"));
+  const tmp = createTempDir("etax-agent-db-writes-");
+  cleanupDataDir = tmp.cleanup;
+  process.env.ETAX_DATA_DIR = tmp.dir;
   db = await createTestDb();
   userId = (await createUser(db, "agent-writes@example.com", "password-123")).id;
 });
@@ -61,7 +63,14 @@ beforeEach(async () => {
 // テストごとの空のデータフォルダから、preload が用意した共通のフォルダへ戻す
 // （後に流れる他のテストファイルが fonts/ などを読めるように）。
 afterEach(() => {
-  process.env.ETAX_DATA_DIR = sharedDataDir;
+  if (sharedDataDir === undefined) delete process.env.ETAX_DATA_DIR;
+  else process.env.ETAX_DATA_DIR = sharedDataDir;
+  cleanupDataDir?.();
+  cleanupDataDir = null;
+});
+
+afterAll(() => {
+  restoreEnv();
 });
 
 describe("updateTransactionsBulk", () => {

@@ -2,11 +2,9 @@
  * agentSettingsTools.test.ts — 対話エージェントの設定系ツールの検証。
  * 設定画面（REST）と同じ入力上限がエージェント経由でも効くことを担保する。
  */
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdtemp } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { createTestDb } from "./testDb";
+import { captureEnv, createTempDir } from "./testEnv";
 import { getJevPromptOverride, setJevPromptOverride } from "../src/lib/config";
 import { runWithTenant } from "../src/lib/tenantContext";
 import {
@@ -22,21 +20,32 @@ import {
   updateTaxpayerProfileForAgent,
 } from "../src/services/agent/agentSettingsTools";
 
+const restoreEnv = captureEnv(["DATABASE_URL", "ETAX_DATA_DIR"]);
 const testDatabaseUrl =
   process.env.TEST_DATABASE_URL ?? "postgres://etax:etax@127.0.0.1:5432/etaxagent_test";
 process.env.DATABASE_URL = testDatabaseUrl;
 
 const sharedDataDir = process.env.ETAX_DATA_DIR;
+let cleanupDataDir: (() => void) | null = null;
 
 beforeEach(async () => {
-  process.env.ETAX_DATA_DIR = await mkdtemp(join(tmpdir(), "etax-agent-settings-"));
+  const tmp = createTempDir("etax-agent-settings-");
+  cleanupDataDir = tmp.cleanup;
+  process.env.ETAX_DATA_DIR = tmp.dir;
   setJevPromptOverride("");
 });
 
 // テストごとの空のデータフォルダから、preload が用意した共通のフォルダへ戻す
 // （後に流れる他のテストファイルが fonts/ などを読めるように）。
 afterEach(() => {
-  process.env.ETAX_DATA_DIR = sharedDataDir;
+  if (sharedDataDir === undefined) delete process.env.ETAX_DATA_DIR;
+  else process.env.ETAX_DATA_DIR = sharedDataDir;
+  cleanupDataDir?.();
+  cleanupDataDir = null;
+});
+
+afterAll(() => {
+  restoreEnv();
 });
 
 describe("エージェントの設定ツールの入力上限", () => {

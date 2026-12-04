@@ -5,12 +5,11 @@
  * ここでは local ドライバで「presign → PUT → 添付 → 一覧 → 配信 → 取り外し」
  * の一連と、未アップロードの添付が弾かれることを担保する。
  */
-import { beforeAll, describe, expect, test } from "bun:test";
-import { mkdtempSync } from "node:fs";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdir, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { createTestDb } from "./testDb";
+import { captureEnv, createTempDir } from "./testEnv";
 import { createStorageClient, fixedAssetObjectKey } from "../src/gateways/storageGateway";
 import { loadStorageConfig } from "../src/lib/config";
 import { MAX_UPLOAD_BYTES } from "../src/lib/uploadTypes";
@@ -22,12 +21,19 @@ import {
   listFixedAssetImageRows,
 } from "../src/repositories/fixedAssetImageRepository";
 
+const restoreEnv = captureEnv(["DATABASE_URL", "ETAX_AUTH_MODE", "ETAX_DATA_DIR"]);
 const testDatabaseUrl =
   process.env.TEST_DATABASE_URL ?? "postgres://etax:etax@127.0.0.1:5432/etaxagent_test";
 process.env.DATABASE_URL = testDatabaseUrl;
 delete process.env.ETAX_AUTH_MODE;
-const dataDir = mkdtempSync(join(tmpdir(), "etax-fixed-asset-images-"));
+const tempDir = createTempDir("etax-fixed-asset-images-");
+const dataDir = tempDir.dir;
 process.env.ETAX_DATA_DIR = dataDir;
+
+afterAll(() => {
+  restoreEnv();
+  tempDir.cleanup();
+});
 
 // 1x1 PNG
 const PNG_BYTES = new Uint8Array(

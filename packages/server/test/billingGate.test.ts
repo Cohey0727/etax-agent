@@ -1,5 +1,5 @@
 /**
- * billingGate.test.ts — 課金まわりの検証（Issue #8）。
+ * billingGate.test.ts — 課金まわりの検証。
  * hasActivePlan の期限チェックと、MCP の XTX 出力ツールのプランゲート
  * （REST の planGate と同じ条件）を確認する。
  */

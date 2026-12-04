@@ -5,10 +5,8 @@
  * どの経路でも接続先の SSRF 検証と長さの上限が効くこと、MCP とエージェントでは
  * 渡さなかった項目が保存値のまま残ることを担保する。
  */
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdtemp } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { captureEnv, createTempDir } from "./testEnv";
 import { getSystemOneOverrides, setSystemOneOverrides } from "../src/lib/config";
 import { updateSystemOneSettingsForAgent } from "../src/services/agent/agentSettingsTools";
 import {
@@ -19,17 +17,28 @@ import { dispatchMcpTool } from "../src/services/mcp/mcpTools";
 
 const privateUrl = "http://169.254.169.254/latest";
 
+const restoreEnv = captureEnv(["ETAX_AUTH_MODE", "ETAX_DATA_DIR"]);
 const sharedDataDir = process.env.ETAX_DATA_DIR;
+let cleanupDataDir: (() => void) | null = null;
 
 beforeEach(async () => {
-  process.env.ETAX_DATA_DIR = await mkdtemp(join(tmpdir(), "etax-systemone-settings-"));
+  const tmp = createTempDir("etax-systemone-settings-");
+  cleanupDataDir = tmp.cleanup;
+  process.env.ETAX_DATA_DIR = tmp.dir;
   setSystemOneOverrides({});
 });
 
 afterEach(() => {
   delete process.env.ETAX_AUTH_MODE;
   // preload が用意した共通のデータフォルダへ戻す（後に流れるテストファイルのため）。
-  process.env.ETAX_DATA_DIR = sharedDataDir;
+  if (sharedDataDir === undefined) delete process.env.ETAX_DATA_DIR;
+  else process.env.ETAX_DATA_DIR = sharedDataDir;
+  cleanupDataDir?.();
+  cleanupDataDir = null;
+});
+
+afterAll(() => {
+  restoreEnv();
 });
 
 describe("updateSystemOneSettings", () => {

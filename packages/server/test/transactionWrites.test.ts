@@ -4,11 +4,11 @@
  * 既定値（収入区分の推定・未分類）、入力の検証、学習履歴の記録の規則と、
  * 記録に失敗しても取引の保存は失敗にしないことを、3経路で同じに担保する。
  */
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdtemp, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createTestDb } from "./testDb";
+import { captureEnv, createTempDir } from "./testEnv";
 import { Db } from "../src/lib/db";
 import { runWithTenant } from "../src/lib/tenantContext";
 import { loadClassificationHistory } from "../src/repositories/classificationHistoryRepository";
@@ -23,6 +23,7 @@ import {
   updateTransaction,
 } from "../src/services/transactions/transactionWrites";
 
+const restoreEnv = captureEnv(["DATABASE_URL", "ETAX_DATA_DIR"]);
 const testDatabaseUrl =
   process.env.TEST_DATABASE_URL ?? "postgres://etax:etax@127.0.0.1:5432/etaxagent_test";
 process.env.DATABASE_URL = testDatabaseUrl;
@@ -45,17 +46,27 @@ async function blockLearning(): Promise<void> {
 }
 
 const sharedDataDir = process.env.ETAX_DATA_DIR;
+let cleanupDataDir: (() => void) | null = null;
 
 beforeEach(async () => {
   // 学習履歴はデータフォルダのファイルに残るため、テストごとに空のフォルダを使う。
-  dataDir = await mkdtemp(join(tmpdir(), "etax-transaction-writes-"));
+  const tmp = createTempDir("etax-transaction-writes-");
+  cleanupDataDir = tmp.cleanup;
+  dataDir = tmp.dir;
   process.env.ETAX_DATA_DIR = dataDir;
   db = await createTestDb();
   userId = (await createUser(db, "transaction-writes@example.com", "password-123")).id;
 });
 
 afterEach(() => {
-  process.env.ETAX_DATA_DIR = sharedDataDir;
+  if (sharedDataDir === undefined) delete process.env.ETAX_DATA_DIR;
+  else process.env.ETAX_DATA_DIR = sharedDataDir;
+  cleanupDataDir?.();
+  cleanupDataDir = null;
+});
+
+afterAll(() => {
+  restoreEnv();
 });
 
 describe("createTransaction の既定値と検証", () => {

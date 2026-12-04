@@ -51,10 +51,14 @@ const transaction = (overrides: Partial<TransactionResponse>): TransactionRespon
   ...overrides,
 });
 
+const fontBytes = await loadJapaneseFont();
+if (!fontBytes && (process.env.CI === "true" || Boolean(process.env.ETAX_FONT_PATH))) {
+  throw new Error("日本語フォントを読み込めませんでした（CI または ETAX_FONT_PATH 指定時は必須）");
+}
+
 describe("表の行は1行で描く", () => {
-  test("帳簿: 改行を含む摘要を1行で描く", async () => {
-    const font = await loadJapaneseFont();
-    if (!font) return;
+  test.skipIf(!fontBytes)("帳簿: 改行を含む摘要を1行で描く", async () => {
+    const font = fontBytes!;
     const pdf = await buildLedgerPdf(
       [
         transaction({ id: 1, description: "振込 カ）テスト\n請求書No.123 1月分", amount: 300000 }),
@@ -67,9 +71,8 @@ describe("表の行は1行で描く", () => {
     expect(countMultiLineTexts(pdf)).toBe(0);
   });
 
-  test("請求書: 改行を含む品目・交付先を1行で描く", async () => {
-    const font = await loadJapaneseFont();
-    if (!font) return;
+  test.skipIf(!fontBytes)("請求書: 改行を含む品目・交付先を1行で描く", async () => {
+    const font = fontBytes!;
     const invoice: InvoiceResponse = {
       id: 1,
       kind: "invoice",

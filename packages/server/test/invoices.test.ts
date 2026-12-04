@@ -215,10 +215,14 @@ describe("発行バリデーション（適格請求書の記載事項）", () =
   });
 });
 
+const invoiceFontBytes = await loadJapaneseFont();
+if (!invoiceFontBytes && (process.env.CI === "true" || Boolean(process.env.ETAX_FONT_PATH))) {
+  throw new Error("日本語フォントを読み込めませんでした（CI または ETAX_FONT_PATH 指定時は必須）");
+}
+
 describe("請求書PDF", () => {
-  test("発行済み帳票からPDFを生成できる", async () => {
-    const fontBytes = await loadJapaneseFont();
-    if (!fontBytes) return; // フォントの無い環境ではスキップ
+  test.skipIf(!invoiceFontBytes)("発行済み帳票からPDFを生成できる", async () => {
+    const fontBytes = invoiceFontBytes!;
     const db = await createTestDb();
     const row = await insertInvoice(db, header(), lines, null);
     await markInvoiceIssued(db, row!.id, "2026-0001", buildIssuerSnapshot(dummyProfile(), true));

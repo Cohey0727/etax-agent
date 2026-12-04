@@ -61,10 +61,14 @@ const LONG_KANA = "ハセガワグチアレクサンダージョナサンウィ�
 const LONG_ADDRESS = "東京都千代田区千代田一丁目1番1号 千代田パークサイドマンション1001号室";
 const LONG_OFFICE = "東京上野税務";
 
+const fontBytes = await loadJapaneseFont();
+if (!fontBytes && (process.env.CI === "true" || Boolean(process.env.ETAX_FONT_PATH))) {
+  throw new Error("日本語フォントを読み込めませんでした（CI または ETAX_FONT_PATH 指定時は必須）");
+}
+
 describe("1行の欄は枠の幅に収める", () => {
-  test("申告書（第一表・第二表）", async () => {
-    const font = await loadJapaneseFont();
-    if (!font) return;
+  test.skipIf(!fontBytes)("申告書（第一表・第二表）", async () => {
+    const font = fontBytes!;
     calls.length = 0;
     const values: ReturnFormValues = {
       year: 2025,
@@ -102,9 +106,8 @@ describe("1行の欄は枠の幅に収める", () => {
     }
   });
 
-  test("青色申告承認申請書", async () => {
-    const font = await loadJapaneseFont();
-    if (!font) return;
+  test.skipIf(!fontBytes)("青色申告承認申請書", async () => {
+    const font = fontBytes!;
     calls.length = 0;
     const values: BlueReturnFormValues = {
       taxOfficeName: LONG_OFFICE,
@@ -146,9 +149,8 @@ describe("1行の欄は枠の幅に収める", () => {
     expect(callFor(LONG_KANA + "ショウテン").right).toBeLessThanOrEqual(0.98);
   });
 
-  test("納税地の異動申出書", async () => {
-    const font = await loadJapaneseFont();
-    if (!font) return;
+  test.skipIf(!fontBytes)("納税地の異動申出書", async () => {
+    const font = fontBytes!;
     calls.length = 0;
     const values: DomicileFormValues = {
       taxOfficeName: LONG_OFFICE,
@@ -173,9 +175,8 @@ describe("1行の欄は枠の幅に収める", () => {
     expect(callFor(LONG_NAME).right).toBeLessThanOrEqual(0.71);
   });
 
-  test("請求書: 交付先名と発行者名が重ならない", async () => {
-    const font = await loadJapaneseFont();
-    if (!font) return;
+  test.skipIf(!fontBytes)("請求書: 交付先名と発行者名が重ならない", async () => {
+    const font = fontBytes!;
     calls.length = 0;
     const counterparty = "株式会社ロングネームホールディングスジャパン東日本営業本部";
     const issuer = "ヤマダシステムズ・ソフトウェアエンジニアリング事務所";

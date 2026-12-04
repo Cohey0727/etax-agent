@@ -7,13 +7,13 @@
  * - 備付帳簿名カタログ（shared）と builder の○位置のキー一致
  * - HTTP: 専用入力の保存→取得と、両様式の PDF 出力（合成テンプレート）
  */
-import { beforeAll, describe, expect, test } from "bun:test";
-import { mkdtemp, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { PDFDocument, rgb } from "pdf-lib";
 import { BLUE_BOOK_OPTIONS } from "@etax/shared";
 import { createTestDb } from "./testDb";
+import { captureEnv, createTempDir } from "./testEnv";
 import { runWithTenant } from "../src/lib/tenantContext";
 import {
   getBusinessStartInputRow,
@@ -179,8 +179,16 @@ const CHECKBOX_NAMES = [
   "Check Box73", "Check Box74", "Check Box75", "Check Box76", "Check Box77",
 ] as const;
 
+const restoreBusinessStartEnv = captureEnv([
+  "ETAX_OPENING_FORM_PDF_PATH",
+  "ETAX_BLUE_FORM_PDF_PATH",
+]);
+let cleanupBusinessStartDir: (() => void) | null = null;
+
 beforeAll(async () => {
-  const dir = await mkdtemp(join(tmpdir(), "etax-business-start-"));
+  const tmp = createTempDir("etax-business-start-");
+  cleanupBusinessStartDir = tmp.cleanup;
+  const dir = tmp.dir;
   // 開業届の合成テンプレート（実様式と同じチェックボックス名を持つ）
   const opening = await PDFDocument.create();
   const page = opening.addPage([2481, 3508]);
@@ -210,6 +218,11 @@ beforeAll(async () => {
 
   const mod = await import("../src/index");
   appFetch = mod.default.fetch as AppFetch;
+});
+
+afterAll(() => {
+  restoreBusinessStartEnv();
+  cleanupBusinessStartDir?.();
 });
 
 async function request(

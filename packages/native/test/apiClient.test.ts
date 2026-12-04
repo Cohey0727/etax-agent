@@ -1,8 +1,18 @@
-import { json, stubFetch } from "./nativeMocks";
-import { beforeEach, describe, expect, test } from "bun:test";
+import { json, restoreFetch, secureStore, stubFetch } from "./nativeMocks";
+import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:test";
 
 const { apiJson, apiJsonOrNull, ApiError } = await import("../src/api/client");
-const { currentSessionToken, saveSessionToken, subscribeSessionToken } = await import("../src/api/session");
+const { clearSessionToken, currentSessionToken, saveSessionToken, subscribeSessionToken } =
+  await import("../src/api/session");
+
+afterEach(() => {
+  restoreFetch();
+});
+
+afterAll(async () => {
+  await clearSessionToken();
+  secureStore.clear();
+});
 
 describe("apiRaw の期限", () => {
   test("期限までに応答が無ければ ApiError(0) で打ち切る", async () => {

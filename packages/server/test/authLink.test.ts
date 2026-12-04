@@ -8,11 +8,9 @@
  * - API キーでは連携できない（セッション専用）。
  * - 匿名ユーザーは TOTP を設定できない（先に連携が必要）。
  */
-import { beforeAll, describe, expect, test } from "bun:test";
-import { mkdtemp } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { createTestDb } from "./testDb";
+import { captureEnv, createTempDir } from "./testEnv";
 import {
   createEmailVerificationToken,
   createSession,
@@ -21,6 +19,13 @@ import {
   getUserById,
 } from "../src/repositories/userRepository";
 
+const restoreEnv = captureEnv([
+  "DATABASE_URL",
+  "ETAX_ENCRYPTION_KEY",
+  "ETAX_PUBLIC_URL",
+  "ETAX_DATA_DIR",
+  "ETAX_AUTH_MODE",
+]);
 const testDatabaseUrl =
   process.env.TEST_DATABASE_URL ?? "postgres://etax:etax@127.0.0.1:5432/etaxagent_test";
 process.env.DATABASE_URL = testDatabaseUrl;
@@ -29,13 +34,21 @@ process.env.ETAX_PUBLIC_URL = "http://localhost";
 
 type AppFetch = (req: Request) => Promise<Response>;
 let appFetch: AppFetch;
+let cleanupDataDir: (() => void) | null = null;
 
 beforeAll(async () => {
-  process.env.ETAX_DATA_DIR = await mkdtemp(join(tmpdir(), "etax-link-data-"));
+  const tmp = createTempDir("etax-link-data-");
+  cleanupDataDir = tmp.cleanup;
+  process.env.ETAX_DATA_DIR = tmp.dir;
   process.env.ETAX_AUTH_MODE = "required";
   const mod = await import("../src/index");
   appFetch = mod.default.fetch as AppFetch;
   await createTestDb();
+});
+
+afterAll(() => {
+  restoreEnv();
+  cleanupDataDir?.();
 });
 
 function postJson(path: string, body: unknown, token?: string): Promise<Response> {

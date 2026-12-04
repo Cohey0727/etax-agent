@@ -1,7 +1,16 @@
-import { describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { formatDate, formatDateTime } from "../src/utils/format";
 
-process.env.TZ = "Asia/Tokyo";
+const previousTz = process.env.TZ;
+
+beforeAll(() => {
+  process.env.TZ = "Asia/Tokyo";
+});
+
+afterAll(() => {
+  if (previousTz === undefined) delete process.env.TZ;
+  else process.env.TZ = previousTz;
+});
 
 describe("formatDate", () => {
   test("UTC の日時を現地（日本時間）の日付にする", () => {

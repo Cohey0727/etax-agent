@@ -10,25 +10,36 @@
  * - 受信通知PDFの presign → アップロード → 添付 → 配信 → 差し替え →
  *   削除の一連と、PDF以外の添付が弾かれること
  */
-import { beforeAll, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
-import { mkdtempSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { createTestDb } from "./testDb";
+import { captureEnv, createTempDir } from "./testEnv";
 import { createStorageClient, filingReceiptObjectKey } from "../src/gateways/storageGateway";
 import { loadStorageConfig } from "../src/lib/config";
 import { MAX_UPLOAD_BYTES } from "../src/lib/uploadTypes";
 import { filingSubmissionHistoryTable } from "../src/repositories/schema";
 
+const restoreEnv = captureEnv([
+  "DATABASE_URL",
+  "TEST_DATABASE_URL",
+  "ETAX_AUTH_MODE",
+  "ETAX_DATA_DIR",
+]);
 process.env.DATABASE_URL =
   process.env.TEST_DATABASE_URL ?? "postgres://etax:etax@127.0.0.1:5432/etaxagent_test";
 process.env.TEST_DATABASE_URL =
   process.env.TEST_DATABASE_URL ?? "postgres://etax:etax@127.0.0.1:5432/etaxagent_test";
 delete process.env.ETAX_AUTH_MODE;
-const dataDir = mkdtempSync(join(tmpdir(), "etax-filing-submissions-"));
+const tempDir = createTempDir("etax-filing-submissions-");
+const dataDir = tempDir.dir;
 process.env.ETAX_DATA_DIR = dataDir;
+
+afterAll(() => {
+  restoreEnv();
+  tempDir.cleanup();
+});
 
 const PDF_BYTES = new Uint8Array(
   Buffer.from("%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n"),

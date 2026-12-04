@@ -11,10 +11,11 @@
  * 検証エンジンはプロセス内で動くため、検証結果のアサーションは
  * 環境によらず常時有効。
  */
-import { afterEach, beforeAll, describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { captureEnv, createTempDir } from "./testEnv";
 import {
   EMPTY_DEDUCTION_INPUTS,
   EMPTY_TAX_CREDIT_INPUTS,
@@ -23,6 +24,9 @@ import {
   etaxSchemaRelativePath,
   validateXtxWithOfficialXsd,
 } from "../src/services/etax/xsdValidator";
+
+const restoreEnv = captureEnv(["DATABASE_URL", "ETAX_AUTH_MODE", "ETAX_XSD_DIR"]);
+const tempCleanups: (() => void)[] = [];
 
 process.env.DATABASE_URL =
   process.env.TEST_DATABASE_URL ?? "postgres://etax:etax@127.0.0.1:5432/etaxagent_test";
@@ -39,6 +43,11 @@ beforeAll(async () => {
 
 afterEach(() => {
   delete process.env.ETAX_XSD_DIR;
+  while (tempCleanups.length > 0) tempCleanups.pop()?.();
+});
+
+afterAll(() => {
+  restoreEnv();
 });
 
 async function requestJson(
@@ -103,7 +112,9 @@ function exportIncomeRequest(year: number): Record<string, unknown> {
 
 /** RKO0010-250.xsd を「別のルート要素しか許さない」最小スキーマに差し替えた検証用ディレクトリ。 */
 function makeRejectingXsdDir(): string {
-  const dir = mkdtempSync(join(tmpdir(), "etax-xsd-reject-"));
+  const tmp = createTempDir("etax-xsd-reject-");
+  tempCleanups.push(tmp.cleanup);
+  const dir = tmp.dir;
   mkdirSync(join(dir, "shotoku"), { recursive: true });
   writeFileSync(
     join(dir, "shotoku/RKO0010-250.xsd"),

@@ -4,7 +4,7 @@
  * TEST_DATABASE_URL（既定: postgres://etax:etax@127.0.0.1:5432/etaxagent_test）
  * が指す専用テストDBに、本番と同じ DDL（applySchema）で全テーブルを用意する。
  * createTestDb の呼び出しごとに全テーブルを空にして返すため、各テストは
- * 空の DB から始められる（旧インメモリ SQLite の置き換え）。
+ * 空の DB から始められる。
  * テストDBは使い捨て前提で、実データのDBを指してはいけない。
  */
 import { sql } from "drizzle-orm";
@@ -101,7 +101,7 @@ export async function createTestDb(): Promise<Db> {
     await applySchema(shared);
   }
   // 初回も必ず空にする。前回実行がクラッシュして残ったデータが
-  // 次の実行を不安定にしないため（Issue #14）。
+  // 次の実行を不安定にしないため。
   await resetTables(shared);
   return shared;
 }

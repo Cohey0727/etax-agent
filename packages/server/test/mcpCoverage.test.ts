@@ -15,16 +15,26 @@
  *     含まれ、REST と同じ本体で応答すること（未設定環境では ok=false /
  *     AGENT_API_KEY 未設定エラー）
  *   - /api/auth/mcp-info のツール件数が tools/list と一致すること
- *   - GET /openapi.json が全ルート（106 オペレーション）のスペックを返すこと
+ *   - GET /openapi.json が全ルート（107 オペレーション）のスペックを返すこと
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { mkdtemp, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { PDFDocument, rgb } from "pdf-lib";
 import { createTestDb } from "./testDb";
+import { captureEnv, createTempDir } from "./testEnv";
 import { createApiKey, createUser } from "../src/repositories/userRepository";
 
+const restoreEnv = captureEnv([
+  "DATABASE_URL",
+  "ETAX_ENCRYPTION_KEY",
+  "ETAX_OPENING_FORM_PDF_PATH",
+  "ETAX_BLUE_FORM_PDF_PATH",
+  "ETAX_AUTH_MODE",
+  "AGENT_API_KEY",
+  "SYSTEMONE_API_KEY",
+  "SYSTEMONE_BASE_URL",
+]);
 const testDatabaseUrl =
   process.env.TEST_DATABASE_URL ?? "postgres://etax:etax@127.0.0.1:5432/etaxagent_test";
 process.env.DATABASE_URL = testDatabaseUrl;
@@ -32,9 +42,7 @@ process.env.ETAX_ENCRYPTION_KEY = Buffer.alloc(32, 7).toString("base64");
 
 type AppFetch = (req: Request) => Promise<Response>;
 let appFetch: AppFetch;
-
-const CONNECTION_ENV_KEYS = ["AGENT_API_KEY", "SYSTEMONE_API_KEY", "SYSTEMONE_BASE_URL"] as const;
-const savedConnectionEnv: Partial<Record<(typeof CONNECTION_ENV_KEYS)[number], string>> = {};
+let cleanupTempDir: (() => void) | null = null;
 
 const CHECKBOX_NAMES = [
   "Check Box63",
@@ -56,7 +64,9 @@ const CHECKBOX_NAMES = [
 
 beforeAll(async () => {
   // 様式 PDF の合成テンプレートとフォント（businessStart.test.ts と同じ流儀）
-  const dir = await mkdtemp(join(tmpdir(), "etax-mcp-coverage-"));
+  const tmp = createTempDir("etax-mcp-coverage-");
+  cleanupTempDir = tmp.cleanup;
+  const dir = tmp.dir;
   const opening = await PDFDocument.create();
   const page = opening.addPage([2481, 3508]);
   const form = opening.getForm();
@@ -83,7 +93,6 @@ beforeAll(async () => {
   // 接続テストと agent_chat は「AI の接続先が未設定」の環境を前提にする。
   // 開発機の .env や手元で動く判定モデルに結果が左右されないよう、
   // キーを外し、判定モデルの接続先を到達できないポートに向ける。
-  for (const key of CONNECTION_ENV_KEYS) savedConnectionEnv[key] = process.env[key];
   delete process.env.AGENT_API_KEY;
   delete process.env.SYSTEMONE_API_KEY;
   process.env.SYSTEMONE_BASE_URL = "http://127.0.0.1:9";
@@ -95,12 +104,8 @@ beforeAll(async () => {
 });
 
 afterAll(() => {
-  delete process.env.ETAX_AUTH_MODE;
-  for (const key of CONNECTION_ENV_KEYS) {
-    const value = savedConnectionEnv[key];
-    if (value === undefined) delete process.env[key];
-    else process.env[key] = value;
-  }
+  restoreEnv();
+  cleanupTempDir?.();
 });
 
 interface McpResponse {
@@ -555,7 +560,7 @@ describe("MCP の接続テスト・エージェントと OpenAPI", () => {
     expect(res.body.result?.content?.[0]?.text ?? "").toContain("AGENT_API_KEY");
   });
 
-  test("GET /openapi.json が全ルートのスペックを返す（106 オペレーション）", async () => {
+  test("GET /openapi.json が全ルートのスペックを返す（107 オペレーション）", async () => {
     const res = await appFetch(new Request("http://localhost/openapi.json"));
     expect(res.status).toBe(200);
     const doc = (await res.json()) as {

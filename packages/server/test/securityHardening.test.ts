@@ -2,10 +2,10 @@
  * securityHardening.test.ts — セキュリティ・プライバシー・マルチテナント分離の単体・HTTP 検証（DB不要）。
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { mkdtempSync, readFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { buildLedgerCsv } from "@etax/shared";
+import { captureEnv, createTempDir } from "./testEnv";
 import { createLlmClient } from "../src/gateways/llmGateway";
 import {
   assertValidStorageKey,
@@ -25,9 +25,15 @@ import { dispatchMcpTool } from "../src/services/mcp/mcpTools";
 import { requiresSessionCredential } from "../src/usecases/authSession";
 import { isAllowedCheckoutRedirectUrl } from "../src/usecases/createBillingCheckout";
 
-const savedDatabaseUrl = process.env.DATABASE_URL;
+const restoreEnv = captureEnv([
+  "DATABASE_URL",
+  "ETAX_ENCRYPTION_KEY",
+  "ETAX_DATA_DIR",
+  "ETAX_AUTH_MODE",
+]);
+const tempDir = createTempDir("etax-sec-test-");
 process.env.ETAX_ENCRYPTION_KEY = Buffer.alloc(32, 7).toString("base64");
-process.env.ETAX_DATA_DIR = mkdtempSync(join(tmpdir(), "etax-sec-test-"));
+process.env.ETAX_DATA_DIR = tempDir.dir;
 delete process.env.ETAX_AUTH_MODE;
 
 const PNG_BYTES = new Uint8Array([
@@ -45,8 +51,8 @@ beforeAll(async () => {
 });
 
 afterAll(() => {
-  if (savedDatabaseUrl === undefined) delete process.env.DATABASE_URL;
-  else process.env.DATABASE_URL = savedDatabaseUrl;
+  restoreEnv();
+  tempDir.cleanup();
 });
 
 describe("ストレージ署名・上書き禁止・キー検証・マジックバイト", () => {

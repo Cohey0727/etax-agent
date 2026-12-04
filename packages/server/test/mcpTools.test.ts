@@ -4,11 +4,11 @@
  * HTTP を介さず、テナント文脈を載せて dispatchMcpTool を直接呼ぶ。
  * 引数の検証・REST と揃えるべき既定の挙動・失敗時の結果の形を担保する。
  */
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdtemp, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createTestDb } from "./testDb";
+import { captureEnv, createTempDir } from "./testEnv";
 import { closeDb, Db } from "../src/lib/db";
 import { DEFAULT_OWNER_ID, runWithTenant } from "../src/lib/tenantContext";
 import { createUser } from "../src/repositories/userRepository";
@@ -16,6 +16,7 @@ import { listTransactionRows } from "../src/repositories/transactionRepository";
 import { McpToolResult } from "../src/services/mcp/mcpToolKit";
 import { dispatchMcpTool } from "../src/services/mcp/mcpTools";
 
+const restoreEnv = captureEnv(["DATABASE_URL", "ETAX_DATA_DIR"]);
 const testDatabaseUrl =
   process.env.TEST_DATABASE_URL ?? "postgres://etax:etax@127.0.0.1:5432/etaxagent_test";
 process.env.DATABASE_URL = testDatabaseUrl;
@@ -36,9 +37,12 @@ function json(result: McpToolResult): Record<string, unknown> {
 }
 
 const sharedDataDir = process.env.ETAX_DATA_DIR;
+let cleanupDataDir: (() => void) | null = null;
 
 beforeEach(async () => {
-  process.env.ETAX_DATA_DIR = await mkdtemp(join(tmpdir(), "etax-mcp-tools-"));
+  const tmp = createTempDir("etax-mcp-tools-");
+  cleanupDataDir = tmp.cleanup;
+  process.env.ETAX_DATA_DIR = tmp.dir;
   db = await createTestDb();
   userId = (await createUser(db, "mcp-tools@example.com", "password-123")).id;
 });
@@ -46,7 +50,14 @@ beforeEach(async () => {
 // テストごとの空のデータフォルダから、preload が用意した共通のフォルダへ戻す
 // （後に流れる他のテストファイルが fonts/ などを読めるように）。
 afterEach(() => {
-  process.env.ETAX_DATA_DIR = sharedDataDir;
+  if (sharedDataDir === undefined) delete process.env.ETAX_DATA_DIR;
+  else process.env.ETAX_DATA_DIR = sharedDataDir;
+  cleanupDataDir?.();
+  cleanupDataDir = null;
+});
+
+afterAll(() => {
+  restoreEnv();
 });
 
 describe("add_transaction / update_transaction の学習の記録", () => {

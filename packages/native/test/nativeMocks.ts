@@ -2,7 +2,17 @@
  * native のモジュールを bun で読み込むための差し替え（端末の保存領域・ファイル）。
  * テストファイル間で同じ差し替えを共有するため、各テストはこのモジュールを最初に import する。
  */
-import { mock } from "bun:test";
+import { afterEach, mock } from "bun:test";
+
+const originalFetch = globalThis.fetch;
+
+export function restoreFetch(): void {
+  globalThis.fetch = originalFetch;
+}
+
+afterEach(() => {
+  restoreFetch();
+});
 
 export const secureStore = new Map<string, string>();
 export const asyncStorage = new Map<string, string>();

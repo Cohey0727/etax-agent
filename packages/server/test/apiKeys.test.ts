@@ -6,11 +6,9 @@
  * HTTP 層: 発行（平文は発行時だけ）・一覧（平文を含まない）・失効の往復と、
  * 失効したキーが REST 認証でも拒否されること、MCP 接続情報の取得。
  */
-import { beforeAll, describe, expect, test } from "bun:test";
-import { mkdtemp } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { createTestDb } from "./testDb";
+import { captureEnv, createTempDir } from "./testEnv";
 import {
   apiKeyStatus,
   createApiKey,
@@ -21,6 +19,12 @@ import {
   revokeApiKeyRow,
 } from "../src/repositories/userRepository";
 
+const restoreEnv = captureEnv([
+  "DATABASE_URL",
+  "ETAX_ENCRYPTION_KEY",
+  "ETAX_DATA_DIR",
+  "ETAX_AUTH_MODE",
+]);
 const testDatabaseUrl =
   process.env.TEST_DATABASE_URL ?? "postgres://etax:etax@127.0.0.1:5432/etaxagent_test";
 process.env.DATABASE_URL = testDatabaseUrl;
@@ -28,13 +32,21 @@ process.env.ETAX_ENCRYPTION_KEY = Buffer.alloc(32, 7).toString("base64");
 
 type AppFetch = (req: Request) => Promise<Response>;
 let appFetch: AppFetch;
+let cleanupDataDir: (() => void) | null = null;
 
 beforeAll(async () => {
-  process.env.ETAX_DATA_DIR = await mkdtemp(join(tmpdir(), "etax-apikeys-data-"));
+  const tmp = createTempDir("etax-apikeys-data-");
+  cleanupDataDir = tmp.cleanup;
+  process.env.ETAX_DATA_DIR = tmp.dir;
   process.env.ETAX_AUTH_MODE = "required";
   const mod = await import("../src/index");
   appFetch = mod.default.fetch as AppFetch;
   await createTestDb();
+});
+
+afterAll(() => {
+  restoreEnv();
+  cleanupDataDir?.();
 });
 
 describe("APIキーの有効期限（リポジトリ）", () => {
