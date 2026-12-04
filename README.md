@@ -84,10 +84,10 @@ orval 生成ではなく `src/utils/api.ts` の手書きラッパー。グロー
 - エラーは `HTTPException` で投げ、レスポンスは従来互換の `{ error: string }` 形式に統一する
 - 数値は常に `number`（文字列で届く値は受け取り時に変換）、`any` 禁止、`import type` は使わない
 
-本プロジェクトでの運用方針: ORM は **Drizzle ORM** を使用する。LLM エンドポイント
-（OpenCode Zen 等）には公式SDK・OpenAPIスキーマが無いため、規約の第3選択肢どおり
-`gateways/llmGateway.ts` の raw fetch + Zod 検証を使う。検証順序の互換性
-（DB未設定・キー未設定の 503 を入力検証の 400 より先に返す）を保つため、
+本プロジェクトでの運用方針: ORM は **Drizzle ORM** を使用する。外部 LLM 接続は、
+CSV マッピング・領収書抽出向けの `gateways/llmGateway.ts`（raw fetch + Zod 検証）と、
+対話エージェント向けの `gateways/agentModelGateway.ts`（Vercel AI SDK）の2系統を使う。
+検証順序の互換性（DB未設定・キー未設定の 503 を入力検証の 400 より先に返す）を保つため、
 一部エンドポイントはボディ検証をハンドラ側で行う。
 
 ## 構成
@@ -107,7 +107,7 @@ packages/
                      fixed-assets / freee / mcp）
     src/usecases/    ルート定義＋ハンドラ（getHealth / calculateAggregate / importCsv / runAgentChat 等）
     src/schemas/     Zod スキーマ（.openapi 名つき。ErrorSchema は互換のため { error } 形式）
-    src/gateways/    llmGateway（OpenAI互換 / Anthropic。raw fetch + Zod検証、UA・セッションヘッダー要件つき）
+    src/gateways/    llmGateway（raw fetch + Zod検証）/ agentModelGateway（対話エージェント用AI SDK）/ systemOneGateway / ocrGateway / storageGateway 等
     src/repositories/ Drizzle スキーマとデータアクセス（transactions / imports）
     src/services/    csvImport（自動マッピング・デコード・パース）/ agent（ツール定義・実行ループ）
     src/lib/         DB遅延初期化とスキーマの DDL（起動時に適用）・AGENT_* 設定・エラー文言・バリデーションフック
@@ -125,7 +125,7 @@ packages/
   cli/      スタンドアロン計算CLI（サーバー無しで集計・消費税比較・修正差分）
     src/cli.ts       aggregate / consumption / amend の3コマンド
 examples/   サンプル取引CSVと申告JSON（2024年分の original / corrected）
-docker-compose.yml  PostgreSQL 19（ユーザーの Mac 上で使用）
+docker-compose.yml  アプリ・PostgreSQL 19・Garage のコンテナ構成
 ```
 
 ## セットアップ
@@ -204,26 +204,23 @@ bun run cli -- amend --year 2024 --original examples/original_2024.json --correc
 `amend` で `--csv` を使う場合、所得税額・住宅借入金等特別控除など取引データから
 計算できない項目は申告済みの値を引き継いで差分対象外とし、その旨を出力に明記します。
 
-## CSV取込の自動マッピング
+## CSV取込の列マッピング
 
-銀行・カード会社ごとにバラバラなCSVの列構成を、ユーザーが手で対応付ける必要はありません。
-`POST /api/import/csv` が自動で処理します（列マッピングは自動判定）:
+`POST /api/import/csv` は銀行・カード会社ごとに異なる CSV の列構成をマッピングして取り込みます:
 
 1. **デコード**: バイト列を UTF-8 で厳密に試し、失敗したら Shift_JIS で読みます
    （日本の銀行CSVは Shift_JIS が多いため）。JSON で `contentBase64` を渡す形式にも対応。
-2. **マッピング判定**:
-   - `AGENT_API_KEY` があれば、ヘッダー＋先頭10行を LLM に渡し、
-     「どの列が日付/摘要/金額（または出金・入金）/残高/口座か、日付書式、金額の符号の約束」を
-     JSON で返させます。返答は実ヘッダーと照合して検証し、不正なら採用しません。
-   - キーが無い／AIが失敗した場合は、キーワード・ヒューリスティクス
-     （日付/取引日/お取引日、摘要/内容/ご利用内容、金額/お支払金額/出金、お預入金額/入金、残高 など）
-     で自動判定します。どちらでも**ユーザー操作は不要**で、応答の `mappingSource` に
-     `"ai"` / `"heuristic"` のどちらで決まったかが入ります。
+2. **マッピング決定**:
+   - リクエストに `mapping` を明示指定した場合は、その対応付けを実ヘッダーと照合して使います（`mappingSource: "manual"`）。
+   - `mapping` 省略時は、自動判定が有効なプラン／構成（セルフホスト・ローカル・Pro・BYOK キー登録済み）で自動判定します:
+     - AI API キーがあれば、ヘッダー＋先頭10行を LLM に渡して JSON で列対応付けを得て、実ヘッダーとサンプル行で検証します（`mappingSource: "ai"`）。
+     - キーが無い／AI が失敗した場合は、キーワード・ヒューリスティクスで自動判定します（`mappingSource: "heuristic"`）。
+   - 匿名利用や自動判定対象外の SaaS 無料プランで `mapping` を省略した場合は HTTP 422 でヘッダーと先頭行サンプルを返し、画面や MCP からの明示指定（`"manual"`）を促します。
 3. **パース・正規化**: 日付（YYYY/MM/DD・YYYYMMDD・和暦など）を ISO 形式へ、
    金額（全角・カンマ・括弧マイナス・▲など）を符号つき整数へ正規化。
    出金/入金が分かれた形式は 入金 − 出金 で合成します。
    勘定科目はキーワードルールで推定し、収入区分（事業/不動産）も推定します。
-   完全重複行は除外します。
+   同一 CSV 内の同日・同額・同摘要の複数行は維持しつつ、DB 登録済みの取引とは件数ベースの指紋照合で再取込時の重複登録を防ぎます。
 4. **保存**: DBがあれば `imports`（マッピング結果つき）と `transactions` に保存します。
    無ければパース結果をプレビューとして返します。
 

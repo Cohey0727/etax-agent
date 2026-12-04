@@ -1,5 +1,6 @@
 /**
- * llmGateway.ts — LLM API（外部サービス）への唯一の接続点（gateways）。
+ * llmGateway.ts — CSV マッピング・領収書抽出向けの LLM API 接続点（gateways）。
+ * （対話エージェントのツール呼び出しループは agentModelGateway.ts を使う。）
  *
  * 接続先は AGENT_BASE_URL で差し替え可能な任意の OpenAI互換エンドポイント
  * （OpenRouter / OpenCode Zen 等）と Anthropic Messages API の2系統。
