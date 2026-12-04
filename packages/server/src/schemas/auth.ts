@@ -7,14 +7,14 @@ import { IdSchema } from "./common";
 export const RegisterRequestSchema = z
   .object({
     email: z.string().email().openapi({ description: "メールアドレス" }),
-    password: z.string().min(8).openapi({ description: "パスワード（8文字以上）" }),
+    password: z.string().min(8).max(1024).openapi({ description: "パスワード（8〜1024文字）" }),
   })
   .openapi("RegisterRequest");
 
 export const LoginRequestSchema = z
   .object({
     email: z.string().email().openapi({ description: "メールアドレス" }),
-    password: z.string().min(1).openapi({ description: "パスワード" }),
+    password: z.string().min(1).max(1024).openapi({ description: "パスワード" }),
   })
   .openapi("LoginRequest");
 

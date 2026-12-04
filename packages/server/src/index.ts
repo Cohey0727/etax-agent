@@ -58,7 +58,7 @@ import {
   databaseInputErrorMessage,
   databaseUnavailableMessage,
 } from "./lib/errors";
-import { publicBaseUrl } from "./lib/publicUrl";
+import { isSecureDeployment, publicBaseUrl } from "./lib/publicUrl";
 import { defaultValidationHook } from "./lib/validationHook";
 import { MAX_UPLOAD_BYTES } from "./lib/uploadTypes";
 import { billingEnabled } from "./gateways/stripeGateway";
@@ -128,6 +128,40 @@ function isAllowedOrigin(origin: string): boolean {
   return !authRequired() && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
 }
 
+/** 共有キャッシュやブラウザ履歴に機微応答を残さない対象パスか。 */
+function isSensitiveNoStorePath(path: string): boolean {
+  return (
+    path.startsWith("/api/auth/") ||
+    path.startsWith("/api/taxpayer/") ||
+    path.startsWith("/api/etax/") ||
+    path.startsWith("/api/receipts/") ||
+    path.startsWith("/api/fixed-assets/images/") ||
+    path.startsWith("/api/filing-submissions/") ||
+    path.startsWith("/api/invoices/") ||
+    path === "/api/transactions/pdf"
+  );
+}
+
+// 全応答に基本セキュリティヘッダを付与し、機微データ・認証応答のキャッシュを禁止する。
+app.use("*", async (c, next) => {
+  await next();
+  if (!c.res.headers.has("X-Content-Type-Options")) {
+    c.res.headers.set("X-Content-Type-Options", "nosniff");
+  }
+  if (!c.res.headers.has("X-Frame-Options")) {
+    c.res.headers.set("X-Frame-Options", "DENY");
+  }
+  if (!c.res.headers.has("Referrer-Policy")) {
+    c.res.headers.set("Referrer-Policy", "no-referrer");
+  }
+  if (isSecureDeployment(c) && !c.res.headers.has("Strict-Transport-Security")) {
+    c.res.headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+  }
+  if (isSensitiveNoStorePath(c.req.path) && !c.res.headers.has("Cache-Control")) {
+    c.res.headers.set("Cache-Control", "private, no-store");
+  }
+});
+
 // セッション Cookie を使うため credentials は true（ワイルドカードとは併用不可）。
 app.use(
   "/api/*",
@@ -149,20 +183,24 @@ const safeMethods = new Set(["GET", "HEAD", "OPTIONS"]);
 
 function isSameOriginRequest(c: Context, origin: string): boolean {
   const fetchSite = c.req.header("sec-fetch-site");
-  if (fetchSite === "same-origin" || fetchSite === "none") return true;
+  if (fetchSite === "same-origin") return true;
   try {
-    return new URL(origin).host === c.req.header("host");
+    const parsed = new URL(origin);
+    if (isSecureDeployment(c) && parsed.protocol !== "https:") return false;
+    return parsed.host === c.req.header("host");
   } catch {
     return false;
   }
 }
 
-app.use("/api/*", async (c, next) => {
+async function csrfOriginGuard(c: Context, next: Next): Promise<Response | void> {
   const origin = c.req.header("origin");
   if (safeMethods.has(c.req.method) || origin === undefined) return next();
   if (isSameOriginRequest(c, origin) || isAllowedOrigin(origin)) return next();
   return c.json({ error: "許可されていない送信元からのリクエストです" }, 403);
-});
+}
+app.use("/api/*", csrfOriginGuard);
+app.use("/mcp", csrfOriginGuard);
 
 // リクエストボディの上限（巨大ボディでのメモリ枯渇を防ぐ）。
 // CSV 取込・領収書画像の PUT・MCP 経由の Base64 アップロードも同じ上限に揃える。

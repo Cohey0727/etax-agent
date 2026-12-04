@@ -70,12 +70,17 @@ export const stripeWebhookHandler: RouteHandler<typeof stripeWebhookRoute> = asy
   if (!verifyWebhookSignature(payload, c.req.header("stripe-signature"), secret)) {
     throw new HTTPException(400, { message: "署名が不正です" });
   }
-  const event = JSON.parse(payload) as {
+  let event: {
     id?: string;
     type?: string;
     created?: number;
     data?: { object?: StripeObject };
   };
+  try {
+    event = JSON.parse(payload) as typeof event;
+  } catch {
+    throw new HTTPException(400, { message: "Webhook の JSON が不正です" });
+  }
   const obj = event.data?.object ?? {};
   const customerId = typeof obj.customer === "string" ? obj.customer : "";
   const eventCreated = eventCreatedDate(event.created);

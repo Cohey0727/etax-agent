@@ -4,6 +4,7 @@
  */
 import { createRoute, RouteHandler } from "@hono/zod-openapi";
 import { HTTPException } from "hono/http-exception";
+import { enforceAccountRateLimit } from "../lib/rateLimit";
 import { readUserTotpSecret, setUserTotpEnabled } from "../repositories/userRepository";
 import { TotpCodeRequestSchema, TotpStatusResponseSchema } from "../schemas/auth";
 import { consumeTotpCode } from "../services/auth/totpVerification";
@@ -28,6 +29,7 @@ export const totpEnableRoute = createRoute({
 
 export const totpEnableHandler: RouteHandler<typeof totpEnableRoute> = async (c) => {
   const { db, user } = await requireTotpUser();
+  enforceAccountRateLimit(`totp-manage:${user.id}`, 10, 5 * 60 * 1000);
   const secret = readUserTotpSecret(user);
   if (!secret) {
     throw new HTTPException(400, { message: "先に TOTP の設定を開始してください" });

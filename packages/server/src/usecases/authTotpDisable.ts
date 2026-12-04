@@ -4,6 +4,7 @@
  */
 import { createRoute, RouteHandler } from "@hono/zod-openapi";
 import { HTTPException } from "hono/http-exception";
+import { enforceAccountRateLimit } from "../lib/rateLimit";
 import { readUserTotpSecret, setUserTotpEnabled } from "../repositories/userRepository";
 import { TotpCodeRequestSchema, TotpStatusResponseSchema } from "../schemas/auth";
 import { consumeTotpCode } from "../services/auth/totpVerification";
@@ -28,6 +29,7 @@ export const totpDisableRoute = createRoute({
 
 export const totpDisableHandler: RouteHandler<typeof totpDisableRoute> = async (c) => {
   const { db, user } = await requireTotpUser();
+  enforceAccountRateLimit(`totp-manage:${user.id}`, 10, 5 * 60 * 1000);
   const code = await readTotpCode(c);
   if (!(await consumeTotpCode(db, user.id, readUserTotpSecret(user), code))) {
     throw new HTTPException(400, { message: "コードが違います" });

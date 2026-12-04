@@ -88,7 +88,8 @@ export function requiresSessionCredential(path: string): boolean {
   return (
     path === "/api/auth/api-keys" ||
     path.startsWith("/api/auth/api-keys/") ||
-    path.startsWith("/api/auth/totp/")
+    path.startsWith("/api/auth/totp/") ||
+    path === "/api/billing/checkout"
   );
 }
 

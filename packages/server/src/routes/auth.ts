@@ -46,6 +46,7 @@ app.use("/api/auth/magic-link", rateLimitMiddleware("magic-link", 10, 10 * 60 * 
 app.use("/api/auth/magic-link/consume", rateLimitMiddleware("magic-consume", 30, 5 * 60 * 1000));
 app.use("/api/auth/verify-email", rateLimitMiddleware("verify-email", 30, 5 * 60 * 1000));
 app.use("/api/auth/totp/*", rateLimitMiddleware("totp", 30, 5 * 60 * 1000));
+app.use("/api/auth/oauth/*", rateLimitMiddleware("oauth", 60, 5 * 60 * 1000));
 app.openapi(registerRoute, registerHandler);
 app.openapi(anonymousStartRoute, anonymousStartHandler);
 app.openapi(loginRoute, loginHandler);

@@ -13,6 +13,8 @@ interface Bucket {
   resetAt: number;
 }
 
+/** バケットの上限件数（ランダム IP / メール送り付けによるメモリ枯渇を防ぐ）。 */
+const MAX_RATE_LIMIT_BUCKETS = 50_000;
 const buckets = new Map<string, Bucket>();
 
 /** 期限切れバケットを掃除する間隔（ミリ秒）。 */
@@ -52,6 +54,14 @@ export function rateLimitExceeded(
   }
   const bucket = buckets.get(key);
   if (!bucket || bucket.resetAt <= now) {
+    if (!bucket && buckets.size >= MAX_RATE_LIMIT_BUCKETS) {
+      pruneExpiredRateLimitBuckets(now);
+      while (buckets.size >= MAX_RATE_LIMIT_BUCKETS) {
+        const oldest = buckets.keys().next().value;
+        if (oldest === undefined) break;
+        buckets.delete(oldest);
+      }
+    }
     buckets.set(key, { count: 1, resetAt: now + windowMs });
     return false;
   }

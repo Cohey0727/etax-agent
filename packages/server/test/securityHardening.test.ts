@@ -20,7 +20,10 @@ import {
   readStoredSystemOneSettings,
   saveSystemOneSettings,
 } from "../src/repositories/systemOneSettingsRepository";
+import { RegisterRequestSchema } from "../src/schemas/auth";
 import { dispatchMcpTool } from "../src/services/mcp/mcpTools";
+import { requiresSessionCredential } from "../src/usecases/authSession";
+import { isAllowedCheckoutRedirectUrl } from "../src/usecases/createBillingCheckout";
 
 const savedDatabaseUrl = process.env.DATABASE_URL;
 process.env.ETAX_ENCRYPTION_KEY = Buffer.alloc(32, 7).toString("base64");
@@ -223,5 +226,46 @@ describe("SSRF・暗号化・秘密情報・CSV インジェクション対策",
     ]);
     expect(csv).toContain(`"'\n=CMD()"`);
     expect(csv).toContain(",' =1+1,");
+  });
+});
+
+describe("認証・課金・CSRF・セキュリティヘッダ強化", () => {
+  test("全応答に基本セキュリティヘッダが付与され、機微エンドポイントには Cache-Control: no-store が付く", async () => {
+    const health = await appFetch(new Request("http://localhost/api/health"));
+    expect(health.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(health.headers.get("x-frame-options")).toBe("DENY");
+    expect(health.headers.get("referrer-policy")).toBe("no-referrer");
+
+    const authCfg = await appFetch(new Request("http://localhost/api/auth/config"));
+    expect(authCfg.headers.get("cache-control")).toContain("no-store");
+  });
+
+  test("/mcp も他オリジンからの更新系ブラウザリクエストを CSRF 対策で 403 拒否する", async () => {
+    const res = await appFetch(
+      new Request("http://localhost/mcp", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Origin: "https://evil.example",
+        },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} }),
+      }),
+    );
+    expect(res.status).toBe(403);
+  });
+
+  test("Checkout リダイレクト URL は同一オリジンのみ許可し外部ドメインを拒否する", () => {
+    expect(isAllowedCheckoutRedirectUrl("https://app.example.com/settings?ok=1", "https://app.example.com")).toBe(true);
+    expect(isAllowedCheckoutRedirectUrl("https://evil.example.com/phish", "https://app.example.com")).toBe(false);
+    expect(isAllowedCheckoutRedirectUrl("javascript:alert(1)", "https://app.example.com")).toBe(false);
+    expect(requiresSessionCredential("/api/billing/checkout")).toBe(true);
+  });
+
+  test("パスワード長の上限（1024文字）を超える登録入力を拒否する", () => {
+    const tooLong = RegisterRequestSchema.safeParse({
+      email: "user@example.com",
+      password: "a".repeat(1025),
+    });
+    expect(tooLong.success).toBe(false);
   });
 });

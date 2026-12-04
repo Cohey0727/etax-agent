@@ -19,11 +19,18 @@
  * のローカル運用向け）。ETAX_AUTH_MODE=required のときは、どちらの方法でも
  * 認証できないリクエストを 401 にする（ミドルウェアでも拒否する二重化）。
  */
+import { createHash, timingSafeEqual } from "node:crypto";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { Handler } from "hono";
 import { loadMcpConfig } from "../lib/config";
 import { authRequired, currentUserId } from "../lib/tenantContext";
 import { createMcpServer } from "../services/mcp/mcpServer";
+
+function safeTokenEquals(actual: string, expected: string): boolean {
+  const actualHash = createHash("sha256").update(actual).digest();
+  const expectedHash = createHash("sha256").update(expected).digest();
+  return timingSafeEqual(actualHash, expectedHash);
+}
 
 export const handleMcpRequest: Handler = async (c) => {
   // ミドルウェアが API トークン（またはセッション）からユーザーを解決して
@@ -31,7 +38,7 @@ export const handleMcpRequest: Handler = async (c) => {
   if (currentUserId() === undefined) {
     const { token } = loadMcpConfig();
     const authorization = c.req.header("authorization") ?? "";
-    const masterTokenOk = token !== "" && authorization === `Bearer ${token}`;
+    const masterTokenOk = token !== "" && safeTokenEquals(authorization, `Bearer ${token}`);
     if (!masterTokenOk && (token !== "" || authRequired())) {
       return c.json({ error: "unauthorized" }, 401);
     }
