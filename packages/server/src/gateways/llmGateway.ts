@@ -86,19 +86,45 @@ const openAiChatCompletionSchema = z.looseObject({
 
 /** Anthropic Messages 応答のエンベロープ（使う部分だけを検証する）。 */
 const anthropicMessagesSchema = z.looseObject({
-  content: z
-    .array(
-      z.looseObject({
-        // type を欠くブロックは空文字として読み、後段の分岐で読み飛ばす
-        type: z.string().catch(""),
-        text: z.unknown().optional(),
-        id: z.unknown().optional(),
-        name: z.unknown().optional(),
-        input: z.unknown().optional(),
-      }),
-    )
-    .catch([]),
+  content: z.array(
+    z.looseObject({
+      // type を欠くブロックは空文字として読み、後段の分岐で読み飛ばす
+      type: z.string().catch(""),
+      text: z.unknown().optional(),
+      id: z.unknown().optional(),
+      name: z.unknown().optional(),
+      input: z.unknown().optional(),
+    }),
+  ),
 });
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function normalizeToolArguments(raw: unknown): Record<string, unknown> {
+  if (typeof raw === "string") {
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      return isPlainObject(parsed) ? parsed : { _raw: raw };
+    } catch {
+      return { _raw: raw };
+    }
+  }
+  return isPlainObject(raw) ? raw : {};
+}
+
+function extractOpenAiContentText(content: unknown): string {
+  if (typeof content === "string") return content;
+  if (!Array.isArray(content)) return "";
+  return content
+    .map((part) =>
+      isPlainObject(part) && part["type"] === "text" && typeof part["text"] === "string"
+        ? part["text"]
+        : "",
+    )
+    .join("");
+}
 
 /** ログ・エラー文言用に URL からクエリ文字列と資格情報を除去する。 */
 function sanitizeUrlForLog(rawUrl: string): string {
@@ -141,7 +167,18 @@ async function httpPostJson(
     console.warn(`LLM 上流エラー HTTP ${resp.status} ${safeUrl}: ${body}`);
     throw new LLMError(`HTTP ${resp.status} ${safeUrl}: 上流サービスがエラーを返しました`);
   }
-  return (await resp.json()) as Record<string, unknown>;
+  let parsed: unknown;
+  try {
+    parsed = await resp.json();
+  } catch (e) {
+    throw new LLMError(
+      `応答の JSON 解析に失敗しました ${safeUrl}: ${e instanceof Error ? e.message : String(e)}`,
+    );
+  }
+  if (!isPlainObject(parsed)) {
+    throw new LLMError(`応答形式が想定外です ${safeUrl}`);
+  }
+  return parsed;
 }
 
 // ---------------------------------------------------------------------------
@@ -199,27 +236,18 @@ class OpenAICompatibleLLM implements LLMClient {
       throw new LLMError("応答形式が想定外です");
     }
     const toolCalls: ToolCall[] = [];
-    const rawCalls = (msg.tool_calls as Array<Record<string, unknown>> | undefined) ?? [];
+    const rawCalls = Array.isArray(msg.tool_calls) ? msg.tool_calls : [];
     for (const tc of rawCalls) {
-      const fn = (tc["function"] as Record<string, unknown> | undefined) ?? {};
-      const argsRaw = fn["arguments"] ?? "{}";
-      let args: Record<string, unknown>;
-      if (typeof argsRaw === "string") {
-        try {
-          args = JSON.parse(argsRaw) as Record<string, unknown>;
-        } catch {
-          args = { _raw: argsRaw };
-        }
-      } else {
-        args = argsRaw as Record<string, unknown>;
-      }
+      if (!isPlainObject(tc)) continue;
+      const fn = isPlainObject(tc["function"]) ? tc["function"] : {};
+      const args = normalizeToolArguments(fn["arguments"] ?? "{}");
       toolCalls.push({
         id: typeof tc["id"] === "string" ? tc["id"] : "",
         name: typeof fn["name"] === "string" ? fn["name"] : "",
         arguments: args,
       });
     }
-    return { content: typeof msg.content === "string" ? msg.content : "", toolCalls };
+    return { content: extractOpenAiContentText(msg.content), toolCalls };
   }
 }
 
@@ -259,14 +287,21 @@ class ClaudeLLM implements LLMClient {
         for (const tc of m.tool_calls ?? []) {
           blocks.push({ type: "tool_use", id: tc.id, name: tc.name, input: tc.arguments ?? {} });
         }
-        conv.push({ role: "assistant", content: blocks.length > 0 ? blocks : "" });
+        if (blocks.length > 0) conv.push({ role: "assistant", content: blocks });
       } else if (m.role === "tool") {
-        conv.push({
-          role: "user",
-          content: [
-            { type: "tool_result", tool_use_id: m.tool_call_id ?? "", content: m.content },
-          ],
-        });
+        const block = {
+          type: "tool_result",
+          tool_use_id: m.tool_call_id ?? "",
+          content: m.content,
+        };
+        const prev = conv[conv.length - 1];
+        // Anthropic Messages API は連続する user メッセージを拒否するため、
+        // 連続する tool 結果は同一の user メッセージへまとめる。
+        if (prev && prev["role"] === "user" && Array.isArray(prev["content"])) {
+          (prev["content"] as Array<Record<string, unknown>>).push(block);
+        } else {
+          conv.push({ role: "user", content: [block] });
+        }
       }
     }
     const anthropicTools = tools
@@ -290,25 +325,27 @@ class ClaudeLLM implements LLMClient {
     };
     if (system) payload["system"] = system;
     if (anthropicTools) payload["tools"] = anthropicTools;
+    const baseWithoutV1 = this.config.baseUrl.replace(/\/v1\/?$/, "");
     const data = await httpPostJson(
-      `${this.config.baseUrl}/v1/messages`,
+      `${baseWithoutV1}/v1/messages`,
       { "x-api-key": apiKey, "anthropic-version": ClaudeLLM.ANTHROPIC_VERSION },
       payload,
     );
     const envelope = anthropicMessagesSchema.safeParse(data);
-    const content = envelope.success
-      ? envelope.data.content
-      : (data["content"] as Array<Record<string, unknown>> | undefined) ?? [];
+    if (!envelope.success) {
+      console.warn(`LLM 応答形式が想定外です: ${JSON.stringify(data).slice(0, 500)}`);
+      throw new LLMError("応答形式が想定外です");
+    }
     const textParts: string[] = [];
     const toolCalls: ToolCall[] = [];
-    for (const block of content) {
+    for (const block of envelope.data.content) {
       if (block.type === "text") {
         textParts.push(typeof block.text === "string" ? block.text : "");
       } else if (block.type === "tool_use") {
         toolCalls.push({
           id: typeof block.id === "string" ? block.id : "",
           name: typeof block.name === "string" ? block.name : "",
-          arguments: (block.input as Record<string, unknown> | undefined) ?? {},
+          arguments: normalizeToolArguments(block.input),
         });
       }
     }

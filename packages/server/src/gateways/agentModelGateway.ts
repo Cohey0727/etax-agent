@@ -36,7 +36,12 @@ export function createAgentModel(config: AgentConfig): LanguageModel {
   if (config.schema === "claude") {
     // Anthropic プロバイダは /v1 まで含めたベースURLを期待する。
     const baseURL = config.baseUrl.endsWith("/v1") ? config.baseUrl : `${config.baseUrl}/v1`;
-    const provider = createAnthropic({ apiKey, baseURL, fetch: fetchWithoutRedirect });
+    const provider = createAnthropic({
+      apiKey,
+      baseURL,
+      headers: { "User-Agent": USER_AGENT },
+      fetch: fetchWithoutRedirect,
+    });
     return provider(config.model);
   }
   const provider = createOpenAICompatible({

@@ -16,6 +16,12 @@ import {
 import { loadStorageConfig } from "../../lib/config";
 import { Db } from "../../lib/db";
 import {
+  ALLOWED_UPLOAD_CONTENT_TYPES,
+  MAX_UPLOAD_BYTES,
+  normalizeContentType,
+  UPLOAD_TOO_LARGE_MESSAGE,
+} from "../../lib/uploadTypes";
+import {
   isReceiptFileOwnedByAnotherTenant,
   receiptToApi,
   upsertReceiptExtraction,
@@ -62,14 +68,25 @@ export async function registerReceipt(
     throw new ReceiptAnalysisError(404, "証憑が見つかりません");
   }
 
-  // 画像の実在と MIME タイプはストレージから確認する（他人の fileId や
-  // 未アップロードの ID を台帳に作らない）。
+  // 画像の実在とサイズ・MIME タイプはストレージの HEAD で確認する
+  // （ファイル本体をメモリへ読み込まずに検証し、未アップロードの ID を台帳に作らない）。
   let mimeType: string;
   try {
     const storage = createStorageClient(loadStorageConfig());
-    const downloaded = await storage.download(receiptObjectKey(input.fileId));
-    mimeType = downloaded.mimeType;
+    const key = receiptObjectKey(input.fileId);
+    const head = await storage.head(key);
+    if (!head) {
+      throw new ReceiptAnalysisError(404, `ファイルが見つかりません: ${key}`);
+    }
+    if (head.size > MAX_UPLOAD_BYTES) {
+      throw new ReceiptAnalysisError(400, UPLOAD_TOO_LARGE_MESSAGE);
+    }
+    mimeType = normalizeContentType(head.contentType);
+    if (!(ALLOWED_UPLOAD_CONTENT_TYPES as readonly string[]).includes(mimeType)) {
+      throw new ReceiptAnalysisError(400, `対応していない画像形式です: ${head.contentType}`);
+    }
   } catch (e) {
+    if (e instanceof ReceiptAnalysisError) throw e;
     if (e instanceof StorageObjectNotFoundError) {
       throw new ReceiptAnalysisError(404, e.message);
     }

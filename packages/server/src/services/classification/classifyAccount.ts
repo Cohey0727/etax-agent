@@ -130,10 +130,21 @@ export function guardStoreRent(account: string, description: string): string {
   return account;
 }
 
+/** SystemOne へ渡す摘要テキストの最大文字数。 */
+const MAX_STATE_DESCRIPTION_LENGTH = 500;
+
+/** 一括判定で SystemOne を打ち切る連続失敗回数（サーキットブレーカー）。 */
+const MAX_CONSECUTIVE_SYSTEMONE_FAILURES = 2;
+
+const ALLOWED_ACCOUNT_NAMES: ReadonlySet<string> = new Set(
+  ACCOUNT_CRITERIA.map((item) => item.account),
+);
+
 /** 1件の摘要について勘定科目を判定する。 */
 export async function classifyAccount(
   description: string,
   deps: ClassifyAccountDeps,
+  options?: { signal?: AbortSignal; onSystemOneError?: () => void; onSystemOneSuccess?: () => void },
 ): Promise<AccountClassification> {
   // 学習履歴から適用ルールを自動生成する（正規表現ルール＋jev用プロンプト）。
   // 履歴が変われば生成結果も変わるため、判定のたびに作り直す。
@@ -150,30 +161,49 @@ export async function classifyAccount(
       candidates: [],
     };
   }
-  if (deps.systemOne) {
+  if (deps.systemOne && !options?.signal?.aborted) {
     try {
-      const state = deps.stateHint ? `【${deps.stateHint}】${description}` : description;
+      const clipped = description.slice(0, MAX_STATE_DESCRIPTION_LENGTH);
+      const state = deps.stateHint ? `【${deps.stateHint}】${clipped}` : clipped;
       // 手編集されたプロンプトがあれば、自動生成よりそちらを優先する。
       const jevPrompt = deps.jevPromptOverride?.trim() ? deps.jevPromptOverride : generated.jevPrompt;
       const judgement = await deps.systemOne.judgeAccount(
         state,
         ACCOUNT_CRITERIA,
         jevPrompt || undefined,
+        options?.signal,
       );
+      options?.onSystemOneSuccess?.();
       const candidates = Object.entries(judgement.probabilities)
+        .filter(([account, probability]) =>
+          ALLOWED_ACCOUNT_NAMES.has(account) &&
+          Number.isFinite(probability) &&
+          probability >= 0 &&
+          probability <= 1,
+        )
         .map(([account, probability]) => ({ account, probability }))
         .sort((a, b) => b.probability - a.probability)
         .slice(0, 5);
       const top = candidates[0];
       if (top) {
+        const chosen =
+          judgement.top && ALLOWED_ACCOUNT_NAMES.has(judgement.top)
+            ? judgement.top
+            : top.account;
+        const confidence =
+          judgement.probabilities[chosen] !== undefined &&
+          Number.isFinite(judgement.probabilities[chosen])
+            ? judgement.probabilities[chosen]
+            : top.probability;
         return {
-          account: guardStoreRent(judgement.top ?? top.account, description),
-          confidence: top.probability,
+          account: guardStoreRent(chosen, description),
+          confidence,
           source: "systemone",
           candidates,
         };
       }
     } catch (e) {
+      options?.onSystemOneError?.();
       // SystemOne に繋がらない環境ではキーワードルールへフォールバックする。
       // ただし理由はサーバーログに残す（無言だと設定ミスに気づけないため）。
       console.warn(
@@ -186,4 +216,43 @@ export async function classifyAccount(
     return { account: ruled, confidence: null, source: "rules", candidates: [] };
   }
   return { account: "未分類", confidence: null, source: "none", candidates: [] };
+}
+
+/**
+ * 複数摘要を一括判定する（REST / MCP 共用）。
+ * - 正規化済み摘要でバッチ内重複排除し、同じ店舗名の重複問い合わせを避ける。
+ * - SystemOne が連続失敗した場合はサーキットブレーカーで残りをルール判定へ即座に切り替える。
+ */
+export async function classifyAccountsBatch(
+  descriptions: readonly string[],
+  deps: ClassifyAccountDeps,
+  signal?: AbortSignal,
+): Promise<AccountClassification[]> {
+  let consecutiveFailures = 0;
+  const activeDeps: ClassifyAccountDeps = { ...deps };
+  const cache = new Map<string, AccountClassification>();
+  const results: AccountClassification[] = [];
+  for (const description of descriptions) {
+    const cacheKey = normalizeSearchText(description);
+    const cached = cache.get(cacheKey);
+    if (cached) {
+      results.push(cached);
+      continue;
+    }
+    const result = await classifyAccount(description, activeDeps, {
+      signal,
+      onSystemOneSuccess: () => {
+        consecutiveFailures = 0;
+      },
+      onSystemOneError: () => {
+        consecutiveFailures += 1;
+        if (consecutiveFailures >= MAX_CONSECUTIVE_SYSTEMONE_FAILURES) {
+          activeDeps.systemOne = null;
+        }
+      },
+    });
+    cache.set(cacheKey, result);
+    results.push(result);
+  }
+  return results;
 }
