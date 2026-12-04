@@ -7,7 +7,10 @@
  * 検証（登録番号の自動生成・補完はしない）といった業務ルールをここへ
  * 集約し、呼び出し経路で結果がずれないようにする。
  */
+import { computeInvoiceTotals, invoiceLineAmount } from "@etax/shared";
+import { sql } from "drizzle-orm";
 import { Db } from "../../lib/db";
+import { ownerIdForWrite } from "../../lib/tenantContext";
 import {
   deleteInvoice,
   fetchInvoiceResponse,
@@ -16,10 +19,13 @@ import {
   InvoiceHeaderDraft,
   invoiceTaxRoundingOf,
   InvoiceLineDraft,
-  issueInvoiceRow,
   listInvoiceLines,
+  lockInvoiceRow,
+  markInvoiceIssued,
+  nextDocumentNumber,
   updateInvoice,
 } from "../../repositories/invoiceRepository";
+import { MAX_INT4 } from "../../schemas/common";
 import {
   CreateInvoiceRequest,
   InvoiceResponse,
@@ -36,12 +42,34 @@ import { todayInTokyo } from "../../lib/todayInTokyo";
 /** 請求書まわりの業務エラー。status は REST 側の HTTP ステータスに対応する。 */
 export class InvoiceDocumentError extends BusinessError {}
 
+function assertInvoiceAmountsInInt4(header: InvoiceHeaderDraft, lines: InvoiceLineDraft[]): void {
+  const sharedLines = lines.map((line) => ({
+    itemName: line.item_name,
+    quantity: line.quantity,
+    unit: line.unit,
+    unitPrice: line.unit_price,
+    taxRatePercent: line.tax_rate_percent,
+    isReducedRate: line.is_reduced_rate,
+  }));
+  for (const line of sharedLines) {
+    const amount = invoiceLineAmount(line);
+    if (!Number.isFinite(amount) || amount < 0 || amount > MAX_INT4) {
+      throw new InvoiceDocumentError(400, "明細の金額が保存できる数値の範囲を超えています");
+    }
+  }
+  const totals = computeInvoiceTotals(sharedLines, header.tax_rounding);
+  if (!Number.isFinite(totals.total) || totals.total < 0 || totals.total > MAX_INT4) {
+    throw new InvoiceDocumentError(400, "請求書の合計金額が保存できる数値の範囲を超えています");
+  }
+}
+
 /** 請求書（下書き）を作成する。 */
 export async function createInvoiceDocument(
   db: Db,
   request: CreateInvoiceRequest,
 ): Promise<InvoiceResponse | null> {
   const { header, lines } = toInvoiceDrafts(request);
+  assertInvoiceAmountsInInt4(header, lines);
   const row = await insertInvoice(db, header, lines, null);
   return row ? fetchInvoiceResponse(db, row) : null;
 }
@@ -64,6 +92,7 @@ export async function updateInvoiceDocument(
     );
   }
   const { header, lines } = toInvoiceDrafts(request);
+  assertInvoiceAmountsInInt4(header, lines);
   const row = await updateInvoice(db, id, header, lines);
   if (!row) throw new InvoiceDocumentError(404, "請求書が見つかりません");
   return fetchInvoiceResponse(db, row);
@@ -93,36 +122,43 @@ export async function deleteInvoiceDocument(db: Db, id: number): Promise<void> {
  * そのまま使い、自動生成・補完はしない）。
  */
 export async function issueInvoiceDocument(db: Db, id: number): Promise<InvoiceResponse> {
-  const row = await getInvoiceRow(db, id);
-  if (!row) throw new InvoiceDocumentError(404, "請求書が見つかりません");
-  if (row.status === "issued") {
-    throw new InvoiceDocumentError(400, "すでに発行済みです");
-  }
-  const lines = await listInvoiceLines(db, id);
-  const year = Number(row.issueDate.slice(0, 4));
-  const profile = await resolveIssuerProfile(
-    db,
-    Number.isInteger(year) ? year : new Date().getFullYear(),
-  );
-  const problems = validateInvoiceIssue(
-    {
-      is_qualified: row.isQualified,
-      counterparty_name: row.counterpartyName,
-      issue_date: row.issueDate,
-      lines: lines.map((line) => ({
-        item_name: line.itemName,
-        tax_rate_percent: line.taxRatePercent,
-        is_reduced_rate: line.isReducedRate,
-      })),
-    },
-    profile,
-  );
-  if (problems.length > 0) {
-    throw new InvoiceDocumentError(400, problems.join("／"));
-  }
-  const issuer = buildIssuerSnapshot(profile, row.isQualified);
-  const issued = await issueInvoiceRow(db, id, row.issueDate, issuer);
-  if (!issued) throw new InvoiceDocumentError(400, "すでに発行済みです");
+  const ownerUserId = ownerIdForWrite();
+  const issued = await db.transaction(async (tx) => {
+    const row = await lockInvoiceRow(tx, id);
+    if (!row) throw new InvoiceDocumentError(404, "請求書が見つかりません");
+    if (row.status === "issued") {
+      throw new InvoiceDocumentError(400, "すでに発行済みです");
+    }
+    const lines = await listInvoiceLines(tx, id);
+    const year = Number(row.issueDate.slice(0, 4));
+    const profile = await resolveIssuerProfile(
+      tx,
+      Number.isInteger(year) ? year : new Date().getFullYear(),
+    );
+    const problems = validateInvoiceIssue(
+      {
+        is_qualified: row.isQualified,
+        counterparty_name: row.counterpartyName,
+        issue_date: row.issueDate,
+        lines: lines.map((line) => ({
+          item_name: line.itemName,
+          tax_rate_percent: line.taxRatePercent,
+          is_reduced_rate: line.isReducedRate,
+        })),
+      },
+      profile,
+    );
+    if (problems.length > 0) {
+      throw new InvoiceDocumentError(400, problems.join("／"));
+    }
+    const lockKey = `invoice-document-number:${ownerUserId}:${row.issueDate.slice(0, 4)}`;
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`);
+    const issuer = buildIssuerSnapshot(profile, row.isQualified);
+    const documentNumber = await nextDocumentNumber(tx, row.issueDate);
+    const updated = await markInvoiceIssued(tx, id, documentNumber, issuer);
+    if (!updated) throw new InvoiceDocumentError(400, "すでに発行済みです");
+    return updated;
+  });
   return fetchInvoiceResponse(db, issued);
 }
 

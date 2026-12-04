@@ -20,12 +20,9 @@ import {
   filingSubmissionToApi,
   getFilingSubmissionRow,
   getFilingSubmissionRowByFileId,
-  upsertFilingSubmissionRow,
+  upsertFilingSubmissionRowWith,
 } from "../../repositories/filingSubmissionRepository";
-import {
-  listFilingStatusRows,
-  upsertFilingStatusRow,
-} from "../../repositories/filingStatusRepository";
+import { markFilingSubmittedIfUnset } from "../../repositories/filingStatusRepository";
 import {
   FilingSubmissionKind,
   FilingSubmissionResponse,
@@ -51,14 +48,16 @@ export async function saveFilingSubmissionRecord(
 ): Promise<FilingSubmissionResponse> {
   const acceptanceNumber = request.acceptance_number.trim();
   const submittedDate = request.submitted_date ?? null;
-  const row = await upsertFilingSubmissionRow(db, year, kind, {
-    acceptanceNumber,
-    submittedDate,
+  const row = await db.transaction(async (tx) => {
+    const { row: saved } = await upsertFilingSubmissionRowWith(tx, year, kind, {
+      acceptanceNumber,
+      submittedDate,
+    });
+    if (acceptanceNumber !== "") {
+      await markFilingSubmittedIfUnset(tx, year);
+    }
+    return saved;
   });
-  if (acceptanceNumber !== "") {
-    const status = (await listFilingStatusRows(db)).find((row) => row.year === year);
-    if (!status?.submittedAt) await upsertFilingStatusRow(db, year, { submitted: true });
-  }
   return filingSubmissionToApi(row);
 }
 
@@ -97,18 +96,30 @@ export async function attachFilingReceiptRecord(
   if (existing) {
     throw new FilingSubmissionError(409, "このファイルは添付済みです");
   }
-  const before = await getFilingSubmissionRow(db, year, kind);
-  const row = await upsertFilingSubmissionRow(db, year, kind, {
-    receiptFileId: fileId,
-    receiptMimeType: mimeType,
-  });
+  let saved;
+  let before;
+  try {
+    ({ row: saved, before } = await db.transaction((tx) =>
+      upsertFilingSubmissionRowWith(tx, year, kind, {
+        receiptFileId: fileId,
+        receiptMimeType: mimeType,
+      }),
+    ));
+  } catch (e) {
+    const cause = (e as { cause?: { code?: unknown } } | null)?.cause;
+    const code = (e as { code?: unknown } | null)?.code ?? cause?.code;
+    if (code === "23505") {
+      throw new FilingSubmissionError(409, "このファイルは添付済みです");
+    }
+    throw e;
+  }
   if (before?.receiptFileId && before.receiptFileId !== fileId) {
     const storage = createStorageClient(loadStorageConfig());
     await storage
       .deleteObject(filingReceiptObjectKey(before.receiptFileId))
       .catch(() => undefined);
   }
-  return filingSubmissionToApi(row);
+  return filingSubmissionToApi(saved);
 }
 
 /** 添付済みの受信通知PDFの実体を返す。 */

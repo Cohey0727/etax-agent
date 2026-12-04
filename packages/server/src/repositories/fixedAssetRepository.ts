@@ -12,7 +12,12 @@ import { DepreciationDetailRow, DepreciationMethod, FixedAssetInput, depreciatio
 import { Db } from "../lib/db";
 import { currentUserId, ownerIdForWrite } from "../lib/tenantContext";
 import { FixedAssetResponse } from "../schemas/fixedAsset";
-import { FixedAssetRow, NewFixedAssetRow, fixedAssetsTable } from "./schema";
+import {
+  FixedAssetRow,
+  NewFixedAssetRow,
+  fixedAssetImagesTable,
+  fixedAssetsTable,
+} from "./schema";
 
 /** DB行を API レスポンス形式（snake_case）に変換する。 */
 export function fixedAssetToApi(row: FixedAssetRow): FixedAssetResponse {
@@ -105,6 +110,39 @@ export async function deleteFixedAssetRow(db: Db, id: number): Promise<boolean> 
     .where(fixedAssetIdCondition(id))
     .returning();
   return deleted.length > 0;
+}
+
+/**
+ * 固定資産と添付画像行を1トランザクションで削除し、ストレージから消すべき
+ * ファイルID一覧を返す（削除直前の並行添付による孤児オブジェクトを防ぐ）。
+ */
+export async function deleteFixedAssetWithImages(
+  db: Db,
+  id: number,
+): Promise<{ deleted: boolean; imageFileIds: string[] }> {
+  return db.transaction(async (tx) => {
+    const [asset] = await tx
+      .select({ id: fixedAssetsTable.id })
+      .from(fixedAssetsTable)
+      .where(fixedAssetIdCondition(id))
+      .for("update");
+    if (!asset) return { deleted: false, imageFileIds: [] };
+    const imageConditions = [eq(fixedAssetImagesTable.assetId, id)];
+    const owner = currentUserId();
+    if (owner !== undefined) imageConditions.push(eq(fixedAssetImagesTable.ownerUserId, owner));
+    const removedImages = await tx
+      .delete(fixedAssetImagesTable)
+      .where(and(...imageConditions))
+      .returning({ fileId: fixedAssetImagesTable.fileId });
+    const deleted = await tx
+      .delete(fixedAssetsTable)
+      .where(fixedAssetIdCondition(id))
+      .returning({ id: fixedAssetsTable.id });
+    return {
+      deleted: deleted.length > 0,
+      imageFileIds: removedImages.map((img) => img.fileId),
+    };
+  });
 }
 
 /**

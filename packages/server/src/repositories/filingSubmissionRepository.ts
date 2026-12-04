@@ -83,11 +83,13 @@ export async function getFilingSubmissionRow(
   db: DbOrTx,
   year: number,
   kind: FilingSubmissionKind,
+  options?: { forUpdate?: boolean },
 ): Promise<FilingSubmissionRow | null> {
-  const rows = await db
+  const query = db
     .select()
     .from(filingSubmissionsTable)
     .where(targetConditions(year, kind));
+  const rows = await (options?.forUpdate ? query.for("update") : query);
   return rows[0] ?? null;
 }
 
@@ -129,6 +131,62 @@ export interface FilingSubmissionPatch {
 }
 
 /**
+ * 提出記録を作成または部分更新し、変更履歴を1行残す（executor 版）。
+ * 変更前の行も返すため、呼び出し側が差し替え前の添付ファイルIDを安全に参照できる。
+ */
+export async function upsertFilingSubmissionRowWith(
+  tx: DbOrTx,
+  year: number,
+  kind: FilingSubmissionKind,
+  patch: FilingSubmissionPatch,
+): Promise<{ row: FilingSubmissionRow; before: FilingSubmissionRow | null }> {
+  const before = await getFilingSubmissionRow(tx, year, kind, { forUpdate: true });
+  const now = new Date();
+  const [row] = await tx
+    .insert(filingSubmissionsTable)
+    .values({
+      year,
+      kind,
+      ownerUserId: ownerIdForWrite(),
+      acceptanceNumber: patch.acceptanceNumber ?? "",
+      submittedDate: patch.submittedDate ?? null,
+      receiptFileId: patch.receiptFileId ?? null,
+      receiptMimeType: patch.receiptMimeType ?? "",
+      createdAt: now,
+      updatedAt: now,
+    })
+    .onConflictDoUpdate({
+      target: [
+        filingSubmissionsTable.ownerUserId,
+        filingSubmissionsTable.year,
+        filingSubmissionsTable.kind,
+      ],
+      set: {
+        ...(patch.acceptanceNumber !== undefined
+          ? { acceptanceNumber: patch.acceptanceNumber }
+          : {}),
+        ...(patch.submittedDate !== undefined ? { submittedDate: patch.submittedDate } : {}),
+        ...(patch.receiptFileId !== undefined ? { receiptFileId: patch.receiptFileId } : {}),
+        ...(patch.receiptMimeType !== undefined
+          ? { receiptMimeType: patch.receiptMimeType }
+          : {}),
+        updatedAt: now,
+      },
+    })
+    .returning();
+  await tx.insert(filingSubmissionHistoryTable).values({
+    year,
+    kind,
+    ownerUserId: ownerIdForWrite(),
+    action: before ? "updated" : "created",
+    before: before ? filingSubmissionToApi(before) : null,
+    after: row ? filingSubmissionToApi(row) : null,
+    createdAt: now,
+  });
+  return { row: row!, before };
+}
+
+/**
  * 提出記録を作成または部分更新し、変更履歴を1行残す。
  * patch で指定された項目だけを書き換える。
  */
@@ -138,52 +196,8 @@ export async function upsertFilingSubmissionRow(
   kind: FilingSubmissionKind,
   patch: FilingSubmissionPatch,
 ): Promise<FilingSubmissionRow> {
-  return db.transaction(async (tx) => {
-    const before = await getFilingSubmissionRow(tx, year, kind);
-    const now = new Date();
-    const [row] = await tx
-      .insert(filingSubmissionsTable)
-      .values({
-        year,
-        kind,
-        ownerUserId: ownerIdForWrite(),
-        acceptanceNumber: patch.acceptanceNumber ?? "",
-        submittedDate: patch.submittedDate ?? null,
-        receiptFileId: patch.receiptFileId ?? null,
-        receiptMimeType: patch.receiptMimeType ?? "",
-        createdAt: now,
-        updatedAt: now,
-      })
-      .onConflictDoUpdate({
-        target: [
-          filingSubmissionsTable.ownerUserId,
-          filingSubmissionsTable.year,
-          filingSubmissionsTable.kind,
-        ],
-        set: {
-          ...(patch.acceptanceNumber !== undefined
-            ? { acceptanceNumber: patch.acceptanceNumber }
-            : {}),
-          ...(patch.submittedDate !== undefined ? { submittedDate: patch.submittedDate } : {}),
-          ...(patch.receiptFileId !== undefined ? { receiptFileId: patch.receiptFileId } : {}),
-          ...(patch.receiptMimeType !== undefined
-            ? { receiptMimeType: patch.receiptMimeType }
-            : {}),
-          updatedAt: now,
-        },
-      })
-      .returning();
-    await tx.insert(filingSubmissionHistoryTable).values({
-      year,
-      kind,
-      ownerUserId: ownerIdForWrite(),
-      action: before ? "updated" : "created",
-      before: before ? filingSubmissionToApi(before) : null,
-      after: row ? filingSubmissionToApi(row) : null,
-      createdAt: now,
-    });
-    return row!;
-  });
+  const { row } = await db.transaction((tx) => upsertFilingSubmissionRowWith(tx, year, kind, patch));
+  return row;
 }
 
 /**
@@ -196,9 +210,11 @@ export async function deleteFilingSubmissionRow(
   kind: FilingSubmissionKind,
 ): Promise<FilingSubmissionRow | null> {
   return db.transaction(async (tx) => {
-    const before = await getFilingSubmissionRow(tx, year, kind);
+    const [before] = await tx
+      .delete(filingSubmissionsTable)
+      .where(targetConditions(year, kind))
+      .returning();
     if (!before) return null;
-    await tx.delete(filingSubmissionsTable).where(targetConditions(year, kind));
     await tx.insert(filingSubmissionHistoryTable).values({
       year,
       kind,

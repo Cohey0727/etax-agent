@@ -45,15 +45,17 @@ export const verifyEmailHandler: RouteHandler<typeof verifyEmailRoute> = async (
   const db = requireAuthDb();
   const body = (await c.req.json().catch(() => null)) as { token?: unknown } | null;
   const token = typeof body?.token === "string" ? body.token : "";
-  const userId = token ? await consumeEmailVerificationToken(db, token) : undefined;
-  if (userId === undefined) {
-    throw new HTTPException(401, { message: "確認リンクが無効か期限切れです" });
-  }
-  const user = await getUserById(db, userId);
+  const user = await db.transaction(async (tx) => {
+    const userId = token ? await consumeEmailVerificationToken(tx, token) : undefined;
+    if (userId === undefined) return undefined;
+    const found = await getUserById(tx, userId);
+    if (!found) return undefined;
+    await markEmailVerified(tx, found.id);
+    return found;
+  });
   if (!user) {
     throw new HTTPException(401, { message: "確認リンクが無効か期限切れです" });
   }
-  await markEmailVerified(db, user.id);
   if (user.totpEnabled) {
     return c.json({
       totp_required: true as const,

@@ -23,9 +23,9 @@ import {
   apiKeyStatus,
   clearInitialApiKeyCiphertext,
   createApiKey,
+  dismissInitialApiKeyRow,
   getUserById,
   listApiKeyRows,
-  markInitialApiKeyPresented,
   revokeApiKeyRow,
   storeInitialApiKeyCiphertext,
 } from "../../repositories/userRepository";
@@ -116,6 +116,5 @@ export async function claimInitialApiKey(
  * 平文の保持を消す。以後は claim しても何も返らない。冪等。
  */
 export async function dismissInitialApiKey(db: Db, userId: number): Promise<void> {
-  await markInitialApiKeyPresented(db, userId);
-  await clearInitialApiKeyCiphertext(db, userId);
+  await dismissInitialApiKeyRow(db, userId);
 }

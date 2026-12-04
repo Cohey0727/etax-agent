@@ -4,14 +4,14 @@
  * （パスワードレス登録）。TOTP 有効なユーザーは2段階目を必須にする。
  */
 import { createRoute, RouteHandler } from "@hono/zod-openapi";
+import { sql } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 import { issueChallenge } from "../lib/loginChallenge";
 import {
-  clearUserPassword,
+  claimUnverifiedUserAccount,
   consumeMagicLinkToken,
   createPasswordlessUser,
   getUserByEmail,
-  markEmailVerified,
 } from "../repositories/userRepository";
 import {
   AuthSessionResponseSchema,
@@ -49,21 +49,28 @@ export const magicLinkConsumeHandler: RouteHandler<typeof magicLinkConsumeRoute>
   const db = requireAuthDb();
   const body = (await c.req.json().catch(() => null)) as { token?: unknown } | null;
   const token = typeof body?.token === "string" ? body.token : "";
-  const email = token ? await consumeMagicLinkToken(db, token) : undefined;
-  if (!email) {
+  const consumed = await db.transaction(async (tx) => {
+    const email = token ? await consumeMagicLinkToken(tx, token) : undefined;
+    if (!email) return undefined;
+    await tx.execute(
+      sql`SELECT pg_advisory_xact_lock(hashtextextended(${`auth-email:${email}`}, 0))`,
+    );
+    const existing = await getUserByEmail(tx, email);
+    if (existing && !existing.emailVerified && existing.passwordHash) {
+      // リンクを開けた = メールボックス所有者。未確認のパスワード登録が
+      // 先行していた場合は資格情報を引き継がない（OAuth 統合と同じ扱い）。
+      await claimUnverifiedUserAccount(tx, existing.id);
+      existing.passwordHash = "";
+      existing.emailVerified = true;
+    }
+    const isNewUser = !existing;
+    const user = existing ?? (await createPasswordlessUser(tx, email));
+    return { user, isNewUser };
+  });
+  if (!consumed) {
     throw new HTTPException(401, { message: "リンクが無効か期限切れです" });
   }
-  const existing = await getUserByEmail(db, email);
-  if (existing && !existing.emailVerified && existing.passwordHash) {
-    // リンクを開けた = メールボックス所有者。未確認のパスワード登録が
-    // 先行していた場合は資格情報を引き継がない（OAuth 統合と同じ扱い）。
-    await clearUserPassword(db, existing.id);
-    await markEmailVerified(db, existing.id);
-    existing.passwordHash = "";
-    existing.emailVerified = true;
-  }
-  const isNewUser = !existing;
-  const user = existing ?? (await createPasswordlessUser(db, email));
+  const { user, isNewUser } = consumed;
   // TOTP 有効なユーザーはパスワード経路と同じく2段階目を必須にする
   // （マジックリンクだけで 2FA を迂回させない）。
   if (user.totpEnabled) {

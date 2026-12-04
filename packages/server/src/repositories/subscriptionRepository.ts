@@ -2,8 +2,8 @@
  * subscriptionRepository.ts — 課金状態（Stripe サブスクリプション）の
  * 読み書き（repositories）。所有者ごとに1件。
  */
-import { eq } from "drizzle-orm";
-import { Db } from "../lib/db";
+import { eq, sql } from "drizzle-orm";
+import { Db, DbOrTx } from "../lib/db";
 import { ownerIdForWrite } from "../lib/tenantContext";
 import { SubscriptionRow, stripeWebhookEventsTable, subscriptionsTable } from "./schema";
 
@@ -12,7 +12,7 @@ export const ACTIVE_PLAN_STATUSES: ReadonlySet<string> = new Set(["active", "tri
 
 /** 現在の所有者の課金状態を取得する。無ければ undefined。 */
 export async function getSubscriptionRow(
-  db: Db,
+  db: DbOrTx,
   ownerUserId: number = ownerIdForWrite(),
 ): Promise<SubscriptionRow | undefined> {
   const [row] = await db
@@ -24,7 +24,7 @@ export async function getSubscriptionRow(
 
 /** Stripe の顧客IDから所有者を引く（Webhook の解決用）。 */
 export async function getSubscriptionByCustomerId(
-  db: Db,
+  db: DbOrTx,
   customerId: string,
 ): Promise<SubscriptionRow | undefined> {
   const [row] = await db
@@ -36,7 +36,7 @@ export async function getSubscriptionByCustomerId(
 
 /** 課金状態を保存（作成または更新）する。 */
 export async function upsertSubscriptionRow(
-  db: Db,
+  db: DbOrTx,
   ownerUserId: number,
   values: {
     stripeCustomerId?: string;
@@ -45,7 +45,7 @@ export async function upsertSubscriptionRow(
     currentPeriodEnd?: Date | null;
     lastEventCreatedAt?: Date;
   },
-): Promise<SubscriptionRow> {
+): Promise<SubscriptionRow | undefined> {
   const insert = {
     ownerUserId,
     stripeCustomerId: values.stripeCustomerId ?? "",
@@ -79,6 +79,12 @@ export async function upsertSubscriptionRow(
           : {}),
         updatedAt: new Date(),
       },
+      // 並行した古いイベントが新しい状態を巻き戻さないよう DB レベルで時刻順序を保証する。
+      ...(values.lastEventCreatedAt !== undefined
+        ? {
+            setWhere: sql`${subscriptionsTable.lastEventCreatedAt} IS NULL OR ${subscriptionsTable.lastEventCreatedAt} <= ${values.lastEventCreatedAt}`,
+          }
+        : {}),
     })
     .returning();
   return row;
@@ -87,11 +93,10 @@ export async function upsertSubscriptionRow(
 /**
  * Webhook イベントを処理済みとして記録する。新規なら true、
  * 記録済み（再送）なら false を返す（冪等性）。
- * 記録は処理の成功後に行う: 先に記録すると、処理が失敗したイベントが
- * Stripe の再送でも二度と適用されなくなってしまうため。
+ * トランザクション内で呼べば、後続の更新が失敗した際にイベント記録ごとロールバックされる。
  */
 export async function recordStripeEventIfNew(
-  db: Db,
+  db: DbOrTx,
   eventId: string,
   type: string,
 ): Promise<boolean> {

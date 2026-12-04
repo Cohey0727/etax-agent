@@ -53,6 +53,13 @@ export async function applyInvoicePayment(
     if (invoice.status !== "issued") {
       throw new ReconciliationError(400, "発行済みの請求書にだけ消込できます");
     }
+    const corrected = await listCorrectedInvoiceIds(tx, [invoice.id]);
+    if (corrected.has(invoice.id)) {
+      throw new ReconciliationError(
+        400,
+        "修正した請求書が発行済みのため、当初の請求書には消込できません（修正後の請求書へ消込してください）",
+      );
+    }
     const transaction = await lockPaymentTransactionRow(tx, input.transaction_id);
     if (!transaction || transaction.amount <= 0) {
       throw new ReconciliationError(400, "入金取引（プラスの取引）を指定してください");

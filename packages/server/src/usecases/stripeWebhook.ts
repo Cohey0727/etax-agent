@@ -10,7 +10,6 @@ import { getDb } from "../lib/db";
 import {
   getSubscriptionByCustomerId,
   getSubscriptionRow,
-  isStripeEventRecorded,
   recordStripeEventIfNew,
   upsertSubscriptionRow,
 } from "../repositories/subscriptionRepository";
@@ -85,12 +84,9 @@ export const stripeWebhookHandler: RouteHandler<typeof stripeWebhookRoute> = asy
   const customerId = typeof obj.customer === "string" ? obj.customer : "";
   const eventCreated = eventCreatedDate(event.created);
 
-  // 冪等性: 処理済みのイベントの再送は何もしない。
-  // 記録は処理の成功後に行う（失敗したイベントは再送で回復できるように）。
+  // 冪等性と状態更新を1トランザクションに収める（重複再送の並行処理と、
+  // 更新成功後のイベント未記録・途中失敗での誤記録の両方を防ぐ）。
   const eventId = typeof event.id === "string" && event.id !== "" ? event.id : null;
-  if (eventId && (await isStripeEventRecorded(db, eventId))) {
-    return c.json({ received: true });
-  }
 
   // 順序逆転への耐性: 適用済みのイベントより古いイベントでは上書きしない。
   const isStale = (lastEventCreatedAt: Date | null | undefined): boolean =>
@@ -100,57 +96,61 @@ export const stripeWebhookHandler: RouteHandler<typeof stripeWebhookRoute> = asy
         eventCreated.getTime() < lastEventCreatedAt.getTime(),
     );
 
-  if (event.type === "checkout.session.completed") {
-    // 支払いが完了していないセッション（payment_status が unpaid 等）では
-    // プランを有効化しない。トライアル等で支払い不要な場合は
-    // no_payment_required が来るので、それは有効化してよい。
-    const paymentStatus = obj.payment_status;
-    const userId = Number(obj.client_reference_id ?? obj.metadata?.user_id);
-    if (
-      (paymentStatus === "paid" || paymentStatus === "no_payment_required") &&
-      Number.isInteger(userId) &&
-      userId > 0
+  await db.transaction(async (tx) => {
+    if (eventId) {
+      const inserted = await recordStripeEventIfNew(tx, eventId, event.type ?? "");
+      if (!inserted) return;
+    }
+    if (event.type === "checkout.session.completed") {
+      // 支払いが完了していないセッション（payment_status が unpaid 等）では
+      // プランを有効化しない。トライアル等で支払い不要な場合は
+      // no_payment_required が来るので、それは有効化してよい。
+      const paymentStatus = obj.payment_status;
+      const userId = Number(obj.client_reference_id ?? obj.metadata?.user_id);
+      if (
+        (paymentStatus === "paid" || paymentStatus === "no_payment_required") &&
+        Number.isInteger(userId) &&
+        userId > 0
+      ) {
+        const existing = await getSubscriptionRow(tx, userId);
+        if (!isStale(existing?.lastEventCreatedAt)) {
+          await upsertSubscriptionRow(tx, userId, {
+            stripeCustomerId: customerId,
+            stripeSubscriptionId: typeof obj.subscription === "string" ? obj.subscription : "",
+            status: "active",
+            ...(eventCreated ? { lastEventCreatedAt: eventCreated } : {}),
+          });
+        }
+      }
+    } else if (
+      event.type === "customer.subscription.updated" ||
+      event.type === "customer.subscription.deleted"
     ) {
-      const existing = await getSubscriptionRow(db, userId);
-      if (!isStale(existing?.lastEventCreatedAt)) {
-        await upsertSubscriptionRow(db, userId, {
-          stripeCustomerId: customerId,
-          stripeSubscriptionId: typeof obj.subscription === "string" ? obj.subscription : "",
-          status: "active",
+      const existing = customerId ? await getSubscriptionByCustomerId(tx, customerId) : undefined;
+      const userId = existing?.ownerUserId ?? Number(obj.metadata?.user_id);
+      const subscriptionId = typeof obj.id === "string" ? obj.id : undefined;
+      // 同じ顧客に別のサブスクリプション（解約前の古い契約など）があっても、
+      // 記録中の契約以外のイベントで状態を上書きしない。
+      const isTrackedSubscription =
+        !existing?.stripeSubscriptionId || existing.stripeSubscriptionId === subscriptionId;
+      if (
+        Number.isInteger(userId) &&
+        userId > 0 &&
+        isTrackedSubscription &&
+        !isStale(existing?.lastEventCreatedAt)
+      ) {
+        await upsertSubscriptionRow(tx, userId, {
+          stripeCustomerId: customerId || undefined,
+          stripeSubscriptionId: subscriptionId,
+          status:
+            event.type === "customer.subscription.deleted"
+              ? "canceled"
+              : (obj.status ?? "active"),
+          currentPeriodEnd: periodEnd(obj),
           ...(eventCreated ? { lastEventCreatedAt: eventCreated } : {}),
         });
       }
     }
-  } else if (
-    event.type === "customer.subscription.updated" ||
-    event.type === "customer.subscription.deleted"
-  ) {
-    const existing = customerId ? await getSubscriptionByCustomerId(db, customerId) : undefined;
-    const userId = existing?.ownerUserId ?? Number(obj.metadata?.user_id);
-    const subscriptionId = typeof obj.id === "string" ? obj.id : undefined;
-    // 同じ顧客に別のサブスクリプション（解約前の古い契約など）があっても、
-    // 記録中の契約以外のイベントで状態を上書きしない。
-    const isTrackedSubscription =
-      !existing?.stripeSubscriptionId || existing.stripeSubscriptionId === subscriptionId;
-    if (
-      Number.isInteger(userId) &&
-      userId > 0 &&
-      isTrackedSubscription &&
-      !isStale(existing?.lastEventCreatedAt)
-    ) {
-      await upsertSubscriptionRow(db, userId, {
-        stripeCustomerId: customerId || undefined,
-        stripeSubscriptionId: subscriptionId,
-        status:
-          event.type === "customer.subscription.deleted"
-            ? "canceled"
-            : (obj.status ?? "active"),
-        currentPeriodEnd: periodEnd(obj),
-        ...(eventCreated ? { lastEventCreatedAt: eventCreated } : {}),
-      });
-    }
-  }
-  // 処理が済んだイベントとして記録する（再送の冪等性）。
-  if (eventId) await recordStripeEventIfNew(db, eventId, event.type ?? "");
+  });
   return c.json({ received: true });
 };

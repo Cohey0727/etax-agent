@@ -6,7 +6,7 @@
  * （snake_case）への変換もここで行う。
  */
 import { and, desc, eq, gte, lt } from "drizzle-orm";
-import { Db } from "../lib/db";
+import { Db, DbOrTx } from "../lib/db";
 import { decryptField, encryptField } from "../lib/encryption";
 import { currentUserId, ownerIdForWrite } from "../lib/tenantContext";
 import { TaxpayerProfile } from "../schemas/taxpayer";
@@ -63,7 +63,7 @@ export function taxpayerProfileToApi(row: TaxpayerProfileRow): TaxpayerProfile {
 
 /** 対象年のプロフィール行を取得する。無ければ undefined。 */
 export async function getTaxpayerProfileRow(
-  db: Db,
+  db: DbOrTx,
   year: number,
 ): Promise<TaxpayerProfileRow | undefined> {
   const owner = currentUserId();
@@ -78,7 +78,7 @@ export async function getTaxpayerProfileRow(
 
 /** 引き継ぎ元になる直近の過去年の行を取得する。無ければ undefined。 */
 export async function findTaxpayerCarryRow(
-  db: Db,
+  db: DbOrTx,
   year: number,
 ): Promise<TaxpayerProfileRow | undefined> {
   const owner = currentUserId();
