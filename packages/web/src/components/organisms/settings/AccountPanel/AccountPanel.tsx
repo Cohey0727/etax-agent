@@ -11,6 +11,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Button, Card, Col, Input, Row, Text } from "@components/atoms";
 import { cancelPendingDeductionSaves } from "@components/organisms/filing";
 import { AuthUser, BillingPlan } from "@types";
+import { BillingPlanCard } from "../BillingPlanCard";
 import { LinkAccountForm } from "../LinkAccountForm";
 import styles from "./AccountPanel.css";
 import {
@@ -21,26 +22,12 @@ import {
   enableTotp,
   fetchBillingPlan,
   fetchMe,
-  formatDate,
   logoutAccount,
   setStorageUserId,
   setupTotp,
 } from "@utils";
 
 type LoadState = "loading" | "anonymous" | "ready";
-
-/** 課金の状態ごとの表示名と、契約中（申し込みのボタンを出さない）として扱うか。 */
-const billingStatuses = {
-  none: { label: "未契約", subscribed: false },
-  active: { label: "契約中", subscribed: true },
-  trialing: { label: "トライアル中", subscribed: true },
-  past_due: { label: "支払い確認中", subscribed: false },
-  canceled: { label: "解約済み", subscribed: false },
-  incomplete: { label: "手続き未完了", subscribed: false },
-  unpaid: { label: "未払い", subscribed: false },
-} as const satisfies Record<string, { label: string; subscribed: boolean }>;
-
-type BillingStatus = keyof typeof billingStatuses;
 
 export const AccountPanel = () => {
   const [loadState, setLoadState] = useState<LoadState>("loading");
@@ -166,11 +153,6 @@ export const AccountPanel = () => {
     );
   }
 
-  // 課金の状態はサーバーが決済サービスの値をそのまま返すので、知っている値だけを状態として扱う。
-  const status = billing && isBillingStatus(billing.status) ? billingStatuses[billing.status] : null;
-  const billingLabel = billing ? (status?.label ?? billing.status) : "取得できませんでした";
-  const subscribed = status?.subscribed ?? false;
-
   return (
     <Col gap="lg">
       <Card>
@@ -269,41 +251,7 @@ export const AccountPanel = () => {
         </Col>
       </Card>
 
-      <Card>
-        <Col gap="md">
-          <Text variant="sectionTitle">課金プラン</Text>
-          <Text variant="caption">
-            有料は Pro プラン（月額490円・税込）だけです。税務シーズンだけの利用もでき、月単位で解約できます。
-          </Text>
-          {!billing || !billing.billing_enabled ? (
-            <Text variant="caption">課金は現在準備中です。</Text>
-          ) : (
-            <Col gap="sm">
-              <Row gap="md">
-                <Text variant="statLabel">現在のプラン</Text>
-                <Text>{billingLabel}</Text>
-              </Row>
-              {billing.current_period_end ? (
-                <Row gap="md">
-                  <Text variant="statLabel">次回更新日</Text>
-                  <Text>{formatDate(billing.current_period_end)}</Text>
-                </Row>
-              ) : null}
-              {!subscribed ? (
-                <Row gap="sm">
-                  <Button size="sm" onClick={handleCheckout} disabled={busy} disabledReason="処理中です" >
-                    月額490円で始める
-                  </Button>
-                </Row>
-              ) : null}
-            </Col>
-          )}
-        </Col>
-      </Card>
+      <BillingPlanCard billing={billing} busy={busy} onCheckout={handleCheckout} />
     </Col>
   );
 };
-
-function isBillingStatus(value: string): value is BillingStatus {
-  return Object.hasOwn(billingStatuses, value);
-}
