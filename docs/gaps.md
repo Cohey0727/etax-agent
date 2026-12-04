@@ -32,7 +32,7 @@
     （`services/mcp/mcpMetaTools.ts`）。
   - 非等価対応： `presignUploadFile` ↔ `upload_receipt` は
     署名付き URL 発行と実体アップロードでフローが異なる。
-  - MCP 除外の operationId： 全 21 件（認証の入口 13 件・API キー
+  - MCP 除外の operationId： 全 22 件（認証の入口 14 件・API キー
     管理 5 件・課金 2 件・`getMcpInfo` 1 件。内訳は G13 を参照）。
 - 解消条件： OpenAPI 定義から MCP ツールを自動生成する仕組みを
   導入し、手書き定義を置き換える（専用の変更で行う）。
@@ -193,7 +193,8 @@
   MCP で提供しない operationId の除外リストは次のとおりで、
   これ以外は全て MCP ツールとして提供する。
   - 認証の入口系（`authRegister`、`authLogin`、`authLogout`、
-    `authMe`、`authAnonymous`、`authConfig`、`authVerifyEmail`、
+    `authMe`、`authAnonymous`、`authLinkAccount`、`authConfig`、
+    `authVerifyEmail`、
     `authMagicLinkRequest`、`authMagicLinkConsume`、
     `authTotpSetup`、`authTotpEnable`、`authTotpDisable`、
     `authLoginTotp`）： セッションの確立と本人の操作のための
