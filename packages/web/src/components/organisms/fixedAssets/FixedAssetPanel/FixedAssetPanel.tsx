@@ -56,7 +56,7 @@ export const FixedAssetPanel = ({ year, imageUploadDisabled = false }: FixedAsse
   if (status === "unavailable") {
     return (
       <AlertBox variant="notice">
-        帳簿データベースに接続できません。サーバー側のデータベースが起動していない可能性があります。
+        台帳の保存先に接続できません。しばらく待ってから再読み込みしてください。
         接続されると、この画面で固定資産の保存・編集ができるようになります。
       </AlertBox>
     );
@@ -97,8 +97,7 @@ export const FixedAssetPanel = ({ year, imageUploadDisabled = false }: FixedAsse
 
   return (
     <Col gap="lg">
-      <Row justify="spaceBetween" align="center" wrap>
-        <Text variant="title">固定資産台帳</Text>
+      <Row justify="end" align="center" wrap>
         <Button onClick={openCreate} disabled={busy}>
           <Icon name="plus" size={16} /> 資産を登録
         </Button>

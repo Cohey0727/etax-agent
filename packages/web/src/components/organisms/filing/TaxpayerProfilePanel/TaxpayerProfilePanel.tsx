@@ -137,8 +137,7 @@ export const TaxpayerProfilePanel = ({ year }: TaxpayerProfilePanelProps) => {
         <Col gap="sm">
           <Text variant="sectionTitle">納税者情報</Text>
           <Text variant="muted">
-            申告書の見出しに入る情報です。プロフィールは年度別にサーバー（この
-            アプリのDB）へ保存されます。
+            申告書の見出しに入る情報です。プロフィールは年度別にサーバーへ保存されます。
           </Text>
           {loaded.carriedFrom !== null ? (
             <Text variant="muted">

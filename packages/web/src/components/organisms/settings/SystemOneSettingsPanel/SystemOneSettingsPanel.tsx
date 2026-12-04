@@ -121,7 +121,7 @@ export const SystemOneSettingsPanel = () => {
             aria-label="科目判定AIのベースURL"
             value={baseUrl}
             onChange={(e) => setBaseUrl(e.target.value)}
-            placeholder="http://127.0.0.1:11434"
+            placeholder="AIサービスのベースURL"
             autoComplete="off"
           />
           {settings && !baseUrl ? (

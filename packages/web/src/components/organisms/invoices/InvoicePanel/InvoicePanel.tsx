@@ -67,7 +67,7 @@ export const InvoicePanel = () => {
   if (status === "unavailable") {
     return (
       <AlertBox variant="notice">
-        帳簿データベースに接続できません。サーバー側のデータベースが起動していない可能性があります。
+        帳票の保存先に接続できません。しばらく待ってから再読み込みしてください。
         接続されると、この画面で請求書の作成・発行ができるようになります。
       </AlertBox>
     );
@@ -121,8 +121,7 @@ export const InvoicePanel = () => {
 
   return (
     <Col gap="lg">
-      <Row justify="spaceBetween" align="center" wrap>
-        <Text variant="title">請求書</Text>
+      <Row justify="end" align="center" wrap>
         <Button onClick={openCreate} disabled={busy}>
           <Icon name="plus" size={16} /> 請求書を作成
         </Button>

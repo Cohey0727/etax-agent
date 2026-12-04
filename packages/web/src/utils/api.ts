@@ -107,7 +107,7 @@ const jsonBody = (method: "POST" | "PUT", body: unknown): RequestInit => ({
 async function parseJson<T>(resp: Response): Promise<T> {
   const data = (await resp.json().catch(() => ({}))) as T & { error?: string };
   if (!resp.ok) {
-    throw new ApiError(resp.status, data.error ?? `HTTP ${resp.status}`);
+    throw new ApiError(resp.status, data.error ?? "通信に失敗しました。時間をおいて再度お試しください");
   }
   return data;
 }
@@ -153,7 +153,7 @@ async function putToPresignedUrl(data: Blob, uploadUrl: string): Promise<void> {
     body: data,
   });
   if (!uploadResp.ok) {
-    throw new Error(`ファイルのアップロードに失敗しました (HTTP ${uploadResp.status})`);
+    throw new Error("ファイルのアップロードに失敗しました。時間をおいて再度お試しください");
   }
 }
 
@@ -176,7 +176,7 @@ async function downloadFile(path: string, filename: string): Promise<void> {
   const resp = await apiFetch(path);
   if (!resp.ok) {
     const data = (await resp.json().catch(() => ({}))) as { error?: string };
-    throw new ApiError(resp.status, data.error ?? `HTTP ${resp.status}`);
+    throw new ApiError(resp.status, data.error ?? "ファイルの取得に失敗しました。時間をおいて再度お試しください");
   }
   const blob = await resp.blob();
   const url = URL.createObjectURL(blob);
@@ -225,7 +225,7 @@ export async function importCsvFile(
         sampleRows: Array.isArray(data.sampleRows) ? (data.sampleRows as string[][]) : [],
       };
     }
-    throw new ApiError(422, data.error ?? "HTTP 422");
+    throw new ApiError(422, data.error ?? "入力内容を確認してください");
   }
   const result = await parseJson<ImportCsvResponse>(resp);
   return { status: "imported", result };

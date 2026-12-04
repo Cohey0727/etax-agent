@@ -249,7 +249,7 @@ export const ConsumptionTaxPanel = ({
         {message ? <AlertBox>{message}</AlertBox> : null}
         {xsdWarning ? (
           <AlertBox variant="notice">
-            公式XMLスキーマでの検証は行えませんでした: {xsdWarning}
+            e-Tax 形式の自動チェックは行えませんでした: {xsdWarning}
             XTXは出力されていますが、取り込み時に内容をよく確認してください。
           </AlertBox>
         ) : null}

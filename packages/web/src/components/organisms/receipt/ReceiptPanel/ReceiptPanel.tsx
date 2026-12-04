@@ -74,7 +74,7 @@ export const ReceiptPanel = ({ onAnalyzed, onRegistered, analyzeDisabled = false
         // AI の自動判定が使えない使い方では、画像は証憑として保存だけ行う。
         const fileId = await uploadReceiptImage(file);
         if (!fileId) {
-          setError("画像を保存できませんでした（ストレージ未設定の可能性があります）");
+          setError("画像を保存できませんでした。保存先の設定を確認してください");
           return;
         }
         setUploaded(true);

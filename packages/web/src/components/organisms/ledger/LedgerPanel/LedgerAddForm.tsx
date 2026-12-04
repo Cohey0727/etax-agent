@@ -193,7 +193,7 @@ export const LedgerAddForm = ({
             <Button size="sm" disabled={busy} disabledReason="処理中です" onClick={onAdd} >
               帳簿に追加
             </Button>
-            <Text variant="caption">追加・保存・削除はそのまま帳簿データベースに記録されます。</Text>
+            <Text variant="caption">追加・保存・削除はそのまま帳簿に記録されます。</Text>
           </Row>
         </Col>
       </Card>

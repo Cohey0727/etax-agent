@@ -206,7 +206,7 @@ export const ReceiptLibraryPanel = ({ year }: ReceiptLibraryPanelProps) => {
         {error && <AlertBox variant="error">{error}</AlertBox>}
         {!loaded && <LoadingCircle />}
         {loaded && receipts === null && (
-          <Text variant="muted">帳簿DBに接続できないため、証憑の一覧を表示できません。</Text>
+          <Text variant="muted">帳簿の保存先に接続できないため、証憑の一覧を表示できません。</Text>
         )}
         {receipts !== null && receipts.length === 0 && (
           <Text variant="muted">

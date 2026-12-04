@@ -66,8 +66,8 @@ export const MappingSummary = ({ result, onUseTransactions }: MappingSummaryProp
           {result.skippedRows > 0 && <> ／ 読めずスキップ {result.skippedRows} 件</>}
           {result.duplicatesSkipped > 0 && <> ／ 重複除外 {result.duplicatesSkipped} 件</>}
           {result.persisted
-            ? " ／ DBに保存しました"
-            : " ／ DB未接続のためプレビューのみ（保存されていません）"}
+            ? " ／ 帳簿に保存しました"
+            : " ／ 保存先へ接続できないためプレビューのみ（保存されていません）"}
         </Text>
         {result.persistWarning && <AlertBox>{result.persistWarning}</AlertBox>}
         <Row gap="sm">

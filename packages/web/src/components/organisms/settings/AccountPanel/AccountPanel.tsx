@@ -198,8 +198,8 @@ export const AccountPanel = () => {
             ) : totpSetup ? (
               <Col gap="sm">
                 <Text variant="caption">
-                  Authenticator アプリで次のキーを登録してください（otpauth URL を読み取るか、
-                  シークレットを手入力）。
+                  認証アプリで次のキーを登録してください（登録用リンクを読み込むか、
+                  セットアップキーを手入力）。
                 </Text>
                 <Text variant="caption" className={styles.longValue}>{totpSetup.otpauth_url}</Text>
                 <Text variant="caption" className={styles.longValue}>シークレット: {totpSetup.secret}</Text>
