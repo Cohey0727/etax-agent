@@ -568,7 +568,7 @@ describe("MCP の接続テスト・エージェントと OpenAPI", () => {
     for (const methods of Object.values(doc.paths)) {
       operations += Object.keys(methods).length;
     }
-    expect(operations).toBe(106);
+    expect(operations).toBe(107);
     // 代表パス（今回ツール化した3件と、手書きオブジェクト定義の試算表を含む）
     for (const path of [
       "/api/settings/systemone/test",
