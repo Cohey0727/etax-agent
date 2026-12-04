@@ -62,8 +62,7 @@ services:
 
   # OCR サービス（packages/ocr）。領収書画像のテキスト読み取り専用。
   # 公開ポートは持たず、compose の内部ネットワークからのみ到達できる。
-  # PaddleOCR のモデルは名前付きボリュームに保持し、再作成時の
-  # 再ダウンロードを避ける。
+  # PaddleOCR のモデルはイメージに同梱する（Dockerfile 参照）。
   ocr:
     build:
       context: .
