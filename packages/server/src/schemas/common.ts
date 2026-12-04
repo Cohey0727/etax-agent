@@ -33,11 +33,12 @@ export const CalendarDateSchema = z.iso.date().openapi("CalendarDate");
 /** 取引の収入区分。 */
 export const IncomeTypeSchema = z.enum(["business", "real_estate", "other"]).openapi("IncomeType");
 
-/** PostgreSQL の integer 列の上限。ID をこの範囲で受け、範囲外を DB エラーにしない。 */
-const maxInt4 = 2_147_483_647;
+/** PostgreSQL の integer 列の範囲。ID や金額をこの範囲で受け、範囲外を DB エラーにしない。 */
+export const MIN_INT4 = -2_147_483_648;
+export const MAX_INT4 = 2_147_483_647;
 
 /** パスで受ける数値 ID（文字列で届くので受け取り時に数値にする）。 */
-export const IdSchema = z.coerce.number().int().positive().max(maxInt4).openapi("Id");
+export const IdSchema = z.coerce.number().int().positive().max(MAX_INT4).openapi("Id");
 
 /** パスで受ける対象年（西暦）。申告ステータス・提出の記録・納税者情報などの年度別の保存に使う。 */
 export const YearSchema = z.coerce.number().int().min(1900).max(2200).openapi("Year");

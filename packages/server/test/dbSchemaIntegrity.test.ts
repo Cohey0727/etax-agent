@@ -3,6 +3,10 @@
  */
 import { describe, expect, test } from "bun:test";
 import { schemaDdl } from "../src/lib/db";
+import { CreateFixedAssetRequestSchema } from "../src/schemas/fixedAsset";
+import { InvoiceLineInputSchema } from "../src/schemas/invoice";
+import { CreateInvoicePaymentRequestSchema } from "../src/schemas/reconciliation";
+import { parseAmountCell } from "../src/services/csvImport/csvCellParsing";
 
 describe("schemaDdl のデータモデリング整合性", () => {
   const allDdl = schemaDdl.join("\n");
@@ -40,5 +44,37 @@ describe("schemaDdl のデータモデリング整合性", () => {
     for (const name of expectedIndexes) {
       expect(allDdl).toContain(name);
     }
+  });
+});
+
+describe("INT4 範囲検証（integer オーバーフロー防止）", () => {
+  test("固定資産・請求書明細・消込のスキーマが INT4 上限を超える金額や ID を拒否する", () => {
+    expect(
+      CreateFixedAssetRequestSchema.safeParse({
+        name: "テスト資産",
+        acquisition_date: "2025-01-01",
+        cost: 3_000_000_000,
+        useful_life_years: 5,
+      }).success,
+    ).toBe(false);
+    expect(
+      InvoiceLineInputSchema.safeParse({
+        item_name: "テスト",
+        quantity: 1,
+        unit_price: 3_000_000_000,
+        tax_rate_percent: 10,
+      }).success,
+    ).toBe(false);
+    expect(
+      CreateInvoicePaymentRequestSchema.safeParse({
+        transaction_id: 3_000_000_000,
+      }).success,
+    ).toBe(false);
+  });
+
+  test("parseAmountCell は INT4 の範囲を超える金額セルを null にする", () => {
+    expect(parseAmountCell("3000000000")).toBeNull();
+    expect(parseAmountCell("-3000000000")).toBeNull();
+    expect(parseAmountCell("2147483647")).toBe(2_147_483_647);
   });
 });

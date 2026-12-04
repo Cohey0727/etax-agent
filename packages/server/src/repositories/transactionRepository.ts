@@ -8,7 +8,7 @@
  * 論理削除（deleted_at）にし、登録・更新・削除のたびに変更前後の値を
  * transaction_history へ残す。通常の読み取りは削除済みを返さない。
  */
-import { and, asc, desc, eq, isNull, like, or } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, like, or, sql } from "drizzle-orm";
 import { Db, DbOrTx } from "../lib/db";
 
 /**
@@ -30,6 +30,9 @@ import {
   TransactionResponse,
 } from "../schemas/transaction";
 import {
+  ReceiptRow,
+  receiptHistoryTable,
+  receiptsTable,
   TransactionHistoryRow,
   TransactionRow,
   transactionHistoryTable,
@@ -100,15 +103,59 @@ async function recordTransactionHistory(
 async function getActiveTransactionRow(
   db: DbOrTx,
   id: number,
+  options?: { forUpdate?: boolean },
 ): Promise<TransactionRow | undefined> {
   const owner = currentUserId();
   const conditions = [eq(transactionsTable.id, id), isNull(transactionsTable.deletedAt)];
   if (owner !== undefined) conditions.push(eq(transactionsTable.ownerUserId, owner));
-  const [row] = await db
+  const query = db
     .select()
     .from(transactionsTable)
     .where(and(...conditions));
+  const [row] = await (options?.forUpdate ? query.for("update") : query);
   return row;
+}
+
+/** 論理削除された取引に紐付いていた証憑の紐付けを外し、証憑変更履歴へ残す。 */
+async function unlinkReceiptsForDeletedTransactions(
+  executor: DbOrTx,
+  transactionIds: readonly number[],
+  ownerUserId: number | undefined,
+  now: Date,
+): Promise<void> {
+  if (transactionIds.length === 0) return;
+  const conditions = [inArray(receiptsTable.transactionId, [...transactionIds])];
+  if (ownerUserId !== undefined) conditions.push(eq(receiptsTable.ownerUserId, ownerUserId));
+  const linked: ReceiptRow[] = await executor
+    .select()
+    .from(receiptsTable)
+    .where(and(...conditions))
+    .for("update");
+  if (linked.length === 0) return;
+  const receiptIds = linked.map((r) => r.id);
+  await executor
+    .update(receiptsTable)
+    .set({ transactionId: null, updatedAt: now })
+    .where(inArray(receiptsTable.id, receiptIds));
+  const toSnapshot = (r: ReceiptRow, transactionId: number | null, updatedAt: Date) => ({
+    id: r.id,
+    file_id: r.fileId,
+    mime_type: r.mimeType,
+    extracted: r.extracted ?? null,
+    transaction_id: transactionId,
+    created_at: r.createdAt.toISOString(),
+    updated_at: updatedAt.toISOString(),
+  });
+  for (const chunk of chunkArray(linked, BULK_INSERT_CHUNK_SIZE)) {
+    await executor.insert(receiptHistoryTable).values(
+      chunk.map((r) => ({
+        receiptId: r.id,
+        action: "unlinked",
+        before: toSnapshot(r, r.transactionId, r.updatedAt) as unknown as Record<string, unknown>,
+        after: toSnapshot(r, null, now) as unknown as Record<string, unknown>,
+      })),
+    );
+  }
 }
 
 /** 削除されていない取引を1件取得する（他リポジトリ・ユースケース用）。無ければ null。 */
@@ -251,7 +298,7 @@ export async function updateTransactionRowWith(
   id: number,
   patch: Omit<Partial<TransactionRow>, "id" | "ownerUserId">,
 ): Promise<TransactionRow | undefined> {
-  const before = await getActiveTransactionRow(executor, id);
+  const before = await getActiveTransactionRow(executor, id, { forUpdate: true });
   if (!before) return undefined;
   const [row] = await executor
     .update(transactionsTable)
@@ -260,6 +307,7 @@ export async function updateTransactionRowWith(
       and(
         eq(transactionsTable.id, id),
         eq(transactionsTable.ownerUserId, before.ownerUserId),
+        isNull(transactionsTable.deletedAt),
       ),
     )
     .returning();
@@ -284,12 +332,12 @@ export async function updateTransactionRow(
   return db.transaction((tx) => updateTransactionRowWith(tx, id, patch));
 }
 
-/** 取引を論理削除する（executor 版）。変更履歴（削除）も同じ実行単位で残す。 */
+/** 取引を論理削除する（executor 版）。変更履歴（削除）と証憑の紐付け解除も同じ実行単位で行う。 */
 export async function deleteTransactionRowWith(
   executor: DbOrTx,
   id: number,
 ): Promise<TransactionRow | undefined> {
-  const before = await getActiveTransactionRow(executor, id);
+  const before = await getActiveTransactionRow(executor, id, { forUpdate: true });
   if (!before) return undefined;
   const now = new Date();
   const [row] = await executor
@@ -299,6 +347,7 @@ export async function deleteTransactionRowWith(
       and(
         eq(transactionsTable.id, id),
         eq(transactionsTable.ownerUserId, before.ownerUserId),
+        isNull(transactionsTable.deletedAt),
       ),
     )
     .returning();
@@ -310,6 +359,7 @@ export async function deleteTransactionRowWith(
       transactionToApi(before),
       transactionToApi(row),
     );
+    await unlinkReceiptsForDeletedTransactions(executor, [id], before.ownerUserId, now);
   }
   return row;
 }
@@ -330,7 +380,7 @@ export async function deleteTransactionRow(
  * 科目や収入区分は後から変わるため含めない。削除済みの取引も含める:
  * 削除した取引が再取込で勝手に復活しないようにするため。
  */
-export async function listTransactionFingerprintRows(db: Db): Promise<
+export async function listTransactionFingerprintRows(db: DbOrTx): Promise<
   {
     date: string;
     amount: number;
@@ -385,16 +435,28 @@ export async function replaceYearTransactionRows(
   return db.transaction(async (tx) => {
     const now = new Date();
     const owner = currentUserId();
+    const ownerUserId = ownerIdForWrite();
+    // 同一テナント×年度の並行置き換えを直列化し、二重登録・履歴重複を防ぐ。
+    await tx.execute(
+      sql`SELECT pg_advisory_xact_lock(hashtextextended(${`replace-year:${ownerUserId}:${year}`}, 0))`,
+    );
     const yearConditions = [fiscalYearCondition(year), isNull(transactionsTable.deletedAt)];
     if (owner !== undefined) yearConditions.push(eq(transactionsTable.ownerUserId, owner));
     const beforeRows = await tx
       .select()
       .from(transactionsTable)
-      .where(and(...yearConditions));
-    await tx
-      .update(transactionsTable)
-      .set({ deletedAt: now, updatedAt: now })
-      .where(and(...yearConditions));
+      .where(and(...yearConditions))
+      .for("update");
+    const beforeIds = beforeRows.map((r) => r.id);
+    if (beforeIds.length > 0) {
+      for (const chunk of chunkArray(beforeIds, BULK_INSERT_CHUNK_SIZE)) {
+        await tx
+          .update(transactionsTable)
+          .set({ deletedAt: now, updatedAt: now })
+          .where(and(inArray(transactionsTable.id, chunk), isNull(transactionsTable.deletedAt)));
+      }
+      await unlinkReceiptsForDeletedTransactions(tx, beforeIds, owner, now);
+    }
     // 履歴は1行ずつでなくまとめて書く（N+1 解消）。大量件数でも
     // パラメータ上限に達しないようチャンクに分ける。
     for (const chunk of chunkArray(beforeRows, BULK_INSERT_CHUNK_SIZE)) {
@@ -412,7 +474,6 @@ export async function replaceYearTransactionRows(
       );
     }
     if (values.length === 0) return [];
-    const ownerUserId = ownerIdForWrite();
     const inserted: TransactionRow[] = [];
     for (const chunk of chunkArray(values, BULK_INSERT_CHUNK_SIZE)) {
       const rows = await tx

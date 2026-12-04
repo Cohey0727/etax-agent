@@ -14,7 +14,7 @@
  * 解除時は、自動生成した調整取引も一緒に論理削除し、帳簿に残骸を残さない
  * （入金取引そのものは利用者の記録なので消さない）。
  */
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import {
   computeInvoiceSettlement,
   InvoicePaymentKind,
@@ -47,12 +47,14 @@ function paymentOwnerCondition() {
 }
 
 /**
- * 消込レコードのうち、紐付く取引が論理削除されていないものだけを返す条件。
- * 帳簿側で取引が削除された消込は、集計・表示の対象から外す（帳簿の状態に
- * 消込を追随させる。レコード自体は残り、解除で掃除できる）。
+ * 消込レコードのうち、紐付く取引（および差額調整・過入金の対になる取引）が
+ * 論理削除されていないものだけを返す条件。
  */
 function activePaymentCondition() {
-  return isNull(transactionsTable.deletedAt);
+  return and(
+    isNull(transactionsTable.deletedAt),
+    sql`(${invoicePaymentsTable.adjustmentTransactionId} IS NULL OR EXISTS (SELECT 1 FROM transactions t_adj WHERE t_adj.id = ${invoicePaymentsTable.adjustmentTransactionId} AND t_adj.deleted_at IS NULL))`,
+  );
 }
 
 /** 請求書の消込レコードを作成順に取得する（削除済み取引に紐付く分は除く）。 */
@@ -357,11 +359,10 @@ export async function deleteReconciliation(
     const ownerCondition = paymentOwnerCondition();
     if (ownerCondition) conditions.push(ownerCondition);
     const [row] = await tx
-      .select()
-      .from(invoicePaymentsTable)
-      .where(and(...conditions));
+      .delete(invoicePaymentsTable)
+      .where(and(...conditions))
+      .returning();
     if (!row) return false;
-    await tx.delete(invoicePaymentsTable).where(and(...conditions));
     if (
       (row.kind === InvoicePaymentKind.Fee || row.kind === InvoicePaymentKind.Discount) &&
       row.transactionId

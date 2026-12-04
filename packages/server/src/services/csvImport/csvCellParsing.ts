@@ -83,5 +83,7 @@ export function parseAmountCell(raw: string): number | null {
   if (!s || s === "-") return null;
   const n = Number(s);
   if (!Number.isFinite(n)) return null;
-  return Math.trunc(neg ? -Math.abs(n) : n);
+  const truncated = Math.trunc(neg ? -Math.abs(n) : n);
+  if (truncated < -2_147_483_648 || truncated > 2_147_483_647) return null;
+  return truncated;
 }

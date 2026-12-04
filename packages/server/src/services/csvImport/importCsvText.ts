@@ -20,8 +20,7 @@ import { resolveCapabilities } from "../../lib/accessProfile";
 import { AgentConfig } from "../../lib/config";
 import { Db } from "../../lib/db";
 import { BusinessError, errorMessage } from "../../lib/errors";
-import { createImportWithTransactions } from "../../repositories/importRepository";
-import { listTransactionFingerprintRows } from "../../repositories/transactionRepository";
+import { createImportWithDeduplicatedTransactions } from "../../repositories/importRepository";
 import { CsvMapping, ImportCsvResponse, MappingSource } from "../../schemas/importCsv";
 import { resolveAgentConfig } from "../agent/resolveAgentConfig";
 import { resolveMapping, validateManualMapping } from "./csvMapping";
@@ -140,17 +139,16 @@ export async function importCsvText(db: Db | null, input: CsvImportInput): Promi
   let duplicatesSkipped = 0;
   if (db) {
     try {
-      const existing = await listTransactionFingerprintRows(db);
-      const deduped = excludeImportedTransactions(parsed.transactions, existing, mapping);
-      importId =
-        (await createImportWithTransactions(db, {
-          filename: input.filename,
-          sourceName,
-          mapping,
-          transactions: deduped.fresh,
-        })) ?? null;
-      transactions = deduped.fresh;
-      duplicatesSkipped = deduped.duplicates;
+      const saved = await createImportWithDeduplicatedTransactions(db, {
+        filename: input.filename,
+        sourceName,
+        mapping,
+        transactions: parsed.transactions,
+        dedupe: (incoming, existing) => excludeImportedTransactions(incoming, existing, mapping),
+      });
+      importId = saved.importId ?? null;
+      transactions = saved.fresh;
+      duplicatesSkipped = saved.duplicates;
       persisted = true;
     } catch (e) {
       // 例外の文面には SQL 文とバインド値が入るので、応答には載せずログにだけ残す。

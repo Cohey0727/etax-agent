@@ -1,7 +1,7 @@
 /**
  * importRepository.ts — 取込履歴（imports）テーブルへのデータアクセス（repositories）。
  */
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, sql } from "drizzle-orm";
 import { Transaction, normalizeBusinessRatio } from "@etax/shared";
 import { Db } from "../lib/db";
 import { currentUserId, ownerIdForWrite } from "../lib/tenantContext";
@@ -11,6 +11,7 @@ import { ImportRow, importsTable, transactionHistoryTable, transactionsTable } f
 import {
   BULK_INSERT_CHUNK_SIZE,
   chunkArray,
+  listTransactionFingerprintRows,
   transactionToApi,
 } from "./transactionRepository";
 
@@ -33,6 +34,87 @@ export async function listImportRows(db: Db): Promise<ImportRow[]> {
   const filtered =
     owner !== undefined ? query.where(eq(importsTable.ownerUserId, owner)) : query;
   return filtered.orderBy(desc(importsTable.id)).limit(100);
+}
+
+export interface DeduplicatedImportResult {
+  importId: number | undefined;
+  fresh: Transaction[];
+  duplicates: number;
+}
+
+/**
+ * 同一テナントの並行 CSV 取込を直列化し、重複判定と登録を1トランザクションで行う。
+ * 二重クリックや同時実行での二重計上を防ぐ。
+ */
+export async function createImportWithDeduplicatedTransactions(
+  db: Db,
+  input: {
+    filename: string;
+    sourceName: string;
+    mapping: CsvMapping;
+    transactions: Transaction[];
+    dedupe: (
+      incoming: Transaction[],
+      existing: Awaited<ReturnType<typeof listTransactionFingerprintRows>>,
+    ) => { fresh: Transaction[]; duplicates: number };
+  },
+): Promise<DeduplicatedImportResult> {
+  const ownerUserId = ownerIdForWrite();
+  return db.transaction(async (tx) => {
+    await tx.execute(
+      sql`SELECT pg_advisory_xact_lock(hashtextextended(${`csv-import:${ownerUserId}`}, 0))`,
+    );
+    const existing = await listTransactionFingerprintRows(tx);
+    const { fresh, duplicates } = input.dedupe(input.transactions, existing);
+    const [imp] = await tx
+      .insert(importsTable)
+      .values({
+        filename: input.filename,
+        sourceName: input.sourceName,
+        mapping: input.mapping as unknown as Record<string, unknown>,
+        rowCount: fresh.length,
+        ownerUserId,
+      })
+      .returning({ id: importsTable.id });
+    const importId = imp?.id;
+    if (fresh.length > 0 && importId !== undefined) {
+      const inserted: (typeof transactionsTable.$inferSelect)[] = [];
+      for (const chunk of chunkArray(fresh, BULK_INSERT_CHUNK_SIZE)) {
+        const rows = await tx
+          .insert(transactionsTable)
+          .values(
+            chunk.map((t) => ({
+              date: t.date,
+              fiscalYear: t.year || Number(t.date.slice(0, 4)) || 0,
+              description: t.description,
+              amount: t.amount,
+              account: t.account,
+              category: t.category,
+              incomeType: t.income_type,
+              taxCategory: t.tax_category,
+              businessRatioPercent: normalizeBusinessRatio(t.business_ratio_percent),
+              businessRatioBasis: t.business_ratio_basis ?? "",
+              counterparty: t.counterparty ?? "",
+              importId,
+              ownerUserId,
+            })),
+          )
+          .returning();
+        inserted.push(...rows);
+      }
+      for (const chunk of chunkArray(inserted, BULK_INSERT_CHUNK_SIZE)) {
+        await tx.insert(transactionHistoryTable).values(
+          chunk.map((row) => ({
+            transactionId: row.id,
+            action: "created",
+            before: null,
+            after: transactionToApi(row) as unknown as Record<string, unknown>,
+          })),
+        );
+      }
+    }
+    return { importId, fresh, duplicates };
+  });
 }
 
 /**

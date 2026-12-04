@@ -9,6 +9,7 @@ import { normalizeBusinessRatio } from "@etax/shared";
 import { Db } from "../../lib/db";
 import { TransactionRow } from "../../repositories/schema";
 import { replaceYearTransactionRows } from "../../repositories/transactionRepository";
+import { MAX_INT4, MIN_INT4 } from "../../schemas/common";
 import { ReplaceYearTransactionsRequest } from "../../schemas/transaction";
 import { TransactionInputError } from "./transactionWrites";
 
@@ -32,6 +33,10 @@ export async function replaceYearTransactions(
     if (typeof body.amount !== "number" || !Number.isFinite(body.amount)) {
       throw new TransactionInputError(400, "amount は数値で指定してください");
     }
+    const amount = Math.trunc(body.amount);
+    if (amount < MIN_INT4 || amount > MAX_INT4) {
+      throw new TransactionInputError(400, "amount が保存できる数値の範囲を超えています");
+    }
     return {
       date,
       // 割り当て年度は各取引の指定があればそれ、無ければ置き換え対象の年。
@@ -44,7 +49,7 @@ export async function replaceYearTransactions(
           ? body.fiscal_year
           : year,
       description: body.description ?? "",
-      amount: Math.trunc(body.amount),
+      amount,
       account: body.account ?? "",
       category: body.category ? body.category : "未分類",
       incomeType: body.income_type ?? "other",

@@ -5,7 +5,7 @@
  * 紐付け先の取引を持つ。解析のたびに fileId で upsert し、紐付けは
  * link / unlink で付け替える。行 → API 形式への変換もここで行う。
  */
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { Db, DbOrTx } from "../lib/db";
 import { currentUserId, ownerIdForWrite } from "../lib/tenantContext";
 import {
@@ -18,6 +18,7 @@ import {
   receiptHistoryTable,
   ReceiptRow,
   receiptsTable,
+  transactionsTable,
 } from "./schema";
 import { getTransactionRow } from "./transactionRepository";
 
@@ -83,8 +84,10 @@ export async function listReceiptHistoryRows(
 async function getReceiptRowByFileIdUnscoped(
   db: DbOrTx,
   fileId: string,
+  options?: { forUpdate?: boolean },
 ): Promise<ReceiptRow | null> {
-  const rows = await db.select().from(receiptsTable).where(eq(receiptsTable.fileId, fileId));
+  const query = db.select().from(receiptsTable).where(eq(receiptsTable.fileId, fileId));
+  const rows = await (options?.forUpdate ? query.for("update") : query);
   return rows[0] ?? null;
 }
 
@@ -105,7 +108,7 @@ export async function upsertReceiptExtraction(
   extracted: AnalyzeReceiptResponse,
 ): Promise<ReceiptRow | null> {
   return db.transaction(async (tx) => {
-    const existing = await getReceiptRowByFileIdUnscoped(tx, fileId);
+    const existing = await getReceiptRowByFileIdUnscoped(tx, fileId, { forUpdate: true });
     if (existing) {
       // 他テナントの証憑は上書きしない（解析結果の横取り・改竄を防ぐ）。
       if (!isReceiptAccessible(existing)) return null;
@@ -207,13 +210,21 @@ export async function listReceiptRowsForTransaction(
   transactionId: number,
 ): Promise<ReceiptRow[]> {
   const owner = currentUserId();
-  const conditions = [eq(receiptsTable.transactionId, transactionId)];
-  if (owner !== undefined) conditions.push(eq(receiptsTable.ownerUserId, owner));
-  return db
-    .select()
+  const conditions = [
+    eq(receiptsTable.transactionId, transactionId),
+    isNull(transactionsTable.deletedAt),
+  ];
+  if (owner !== undefined) {
+    conditions.push(eq(receiptsTable.ownerUserId, owner));
+    conditions.push(eq(transactionsTable.ownerUserId, owner));
+  }
+  const rows = await db
+    .select({ receipt: receiptsTable })
     .from(receiptsTable)
+    .innerJoin(transactionsTable, eq(receiptsTable.transactionId, transactionsTable.id))
     .where(and(...conditions))
     .orderBy(desc(receiptsTable.createdAt));
+  return rows.map((r) => r.receipt);
 }
 
 /**
@@ -227,7 +238,7 @@ export async function linkReceiptRowWith(
   transactionId: number,
 ): Promise<ReceiptRow | null> {
   if (!(await getTransactionRow(executor, transactionId))) return null;
-  const existing = await getReceiptRowByFileIdUnscoped(executor, fileId);
+  const existing = await getReceiptRowByFileIdUnscoped(executor, fileId, { forUpdate: true });
   if (!existing) {
     const inserted = await executor
       .insert(receiptsTable)
@@ -270,7 +281,7 @@ export async function linkReceiptRow(
 /** 紐付けを外す。証憑レコードが無ければ null。他テナントの証憑も null。変更履歴も残す。 */
 export async function unlinkReceiptRow(db: Db, fileId: string): Promise<ReceiptRow | null> {
   return db.transaction(async (tx) => {
-    const existing = await getReceiptRowByFileIdUnscoped(tx, fileId);
+    const existing = await getReceiptRowByFileIdUnscoped(tx, fileId, { forUpdate: true });
     if (!existing || !isReceiptAccessible(existing)) return null;
     const updated = await tx
       .update(receiptsTable)

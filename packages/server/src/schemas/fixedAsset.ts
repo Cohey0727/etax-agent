@@ -2,7 +2,7 @@
  * fixedAsset.ts — 固定資産台帳エンドポイントのスキーマ（schemas）。
  */
 import { z } from "@hono/zod-openapi";
-import { CalendarDateSchema, FileIdSchema, IdSchema } from "./common";
+import { CalendarDateSchema, FileIdSchema, IdSchema, MAX_INT4 } from "./common";
 
 export const DepreciationMethodSchema = z
   .enum(["straight_line", "declining_balance", "lump_sum", "small_special"])
@@ -39,8 +39,8 @@ export const CreateFixedAssetRequestSchema = z
     income_type: z.enum(["business", "real_estate", "agriculture"]).optional(),
     acquisition_date: CalendarDateSchema,
     service_start_date: CalendarDateSchema.nullable().optional(),
-    cost: z.number().int().positive(),
-    useful_life_years: z.number().int().min(1),
+    cost: z.number().int().positive().max(MAX_INT4),
+    useful_life_years: z.number().int().min(1).max(100),
     method: DepreciationMethodSchema.optional(),
     // DB 列は integer。小数を許すと保存時に型エラー（503）になるため、
     // ここで整数として検証して 400 で返す。

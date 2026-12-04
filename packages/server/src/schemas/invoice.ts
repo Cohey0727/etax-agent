@@ -2,7 +2,7 @@
  * invoice.ts — 請求書（帳票）エンドポイントのスキーマ（schemas）。
  */
 import { z } from "@hono/zod-openapi";
-import { IdSchema } from "./common";
+import { IdSchema, MAX_INT4 } from "./common";
 
 export const InvoiceTaxRoundingSchema = z
   .enum(["floor", "round", "ceil"])
@@ -95,9 +95,9 @@ const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 export const InvoiceLineInputSchema = z
   .object({
     item_name: z.string(),
-    quantity: z.number().positive(),
+    quantity: z.number().positive().max(1_000_000_000),
     unit: z.string().optional(),
-    unit_price: z.number().int().min(0),
+    unit_price: z.number().int().min(0).max(MAX_INT4),
     tax_rate_percent: z.number().int().min(0).max(100),
     is_reduced_rate: z.boolean().optional(),
   })
@@ -146,8 +146,8 @@ export const ListInvoicesQuerySchema = z
     from: z.string().regex(datePattern).optional(),
     to: z.string().regex(datePattern).optional(),
     /** 整数でない値は条件なしとして扱う。 */
-    min_total: z.coerce.number().int().optional().catch(undefined).openapi({ type: "integer" }),
-    max_total: z.coerce.number().int().optional().catch(undefined).openapi({ type: "integer" }),
+    min_total: z.coerce.number().int().min(0).max(MAX_INT4).optional().catch(undefined).openapi({ type: "integer" }),
+    max_total: z.coerce.number().int().min(0).max(MAX_INT4).optional().catch(undefined).openapi({ type: "integer" }),
     status: z.enum(["draft", "issued"]).optional(),
   })
   .openapi("ListInvoicesQuery");

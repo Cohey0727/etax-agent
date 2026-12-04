@@ -7,7 +7,7 @@
  * 承認操作でのみ行う。
  */
 import { z } from "@hono/zod-openapi";
-import { IdSchema } from "./common";
+import { IdSchema, MAX_INT4 } from "./common";
 import { TransactionSchema } from "./transaction";
 
 export const InvoicePaymentKindSchema = z
@@ -67,10 +67,10 @@ export type InvoicePaymentsResponse = z.infer<typeof InvoicePaymentsResponseSche
  */
 export const CreateInvoicePaymentRequestSchema = z
   .object({
-    transaction_id: z.number().int().positive(),
-    amount: z.number().int().positive().optional(),
-    fee_amount: z.number().int().min(0).optional(),
-    discount_amount: z.number().int().min(0).optional(),
+    transaction_id: z.number().int().positive().max(MAX_INT4),
+    amount: z.number().int().positive().max(MAX_INT4).optional(),
+    fee_amount: z.number().int().min(0).max(MAX_INT4).optional(),
+    discount_amount: z.number().int().min(0).max(MAX_INT4).optional(),
     treat_excess_as_deposit: z.boolean().optional(),
   })
   .openapi("CreateInvoicePaymentRequest");
