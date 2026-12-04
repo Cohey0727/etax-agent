@@ -96,7 +96,8 @@ export async function oauthStartHandler(c: Context): Promise<Response> {
     maxAge: 10 * 60,
     secure: isSecureDeployment(c),
   });
-  // ネイティブアプリからの開始なら戻り先を Cookie に控え、通常 Web 開始時は古い Cookie を消す。
+  // ネイティブアプリからの開始なら戻り先を Cookie に控え、通常 Web 開始時は
+  // 古い Cookie が残っている場合だけ消す（無いときに削除ヘッダは出さない）。
   if (c.req.query("native_return") === NATIVE_APP_RETURN_URL) {
     setCookie(c, OAUTH_APP_RETURN_COOKIE, "1", {
       httpOnly: true,
@@ -105,7 +106,7 @@ export async function oauthStartHandler(c: Context): Promise<Response> {
       maxAge: 10 * 60,
       secure: isSecureDeployment(c),
     });
-  } else {
+  } else if (getCookie(c, OAUTH_APP_RETURN_COOKIE) !== undefined) {
     deleteCookie(c, OAUTH_APP_RETURN_COOKIE, { path: "/api/auth/oauth" });
   }
   const params = new URLSearchParams({

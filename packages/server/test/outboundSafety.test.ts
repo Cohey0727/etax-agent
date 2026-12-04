@@ -119,7 +119,9 @@ describe("assertSafeUserBaseUrl", () => {
     await expect(assertSafeUserBaseUrl("http://192.168.0.10:8080")).rejects.toBeInstanceOf(
       UnsafeUrlError,
     );
-    await expect(assertSafeUserBaseUrl("https://openrouter.ai/api/v1")).resolves.toBeUndefined();
+    // 許可側は公開 IP リテラルで確認する（ホスト名の解決結果は実行環境の
+    // DNS に依存し、環境によっては予約レンジへ解決されるため）。
+    await expect(assertSafeUserBaseUrl("https://8.8.8.8/v1")).resolves.toBeUndefined();
   });
 
   test("SaaS モードでは IPv4 を埋め込んだ IPv6 リテラル（URL 上で16進表記に正規化される）も拒否する", async () => {

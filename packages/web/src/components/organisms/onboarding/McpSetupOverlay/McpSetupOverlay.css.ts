@@ -71,6 +71,9 @@ const styles = {
     backdropFilter: "blur(24px) saturate(180%)",
   }),
   // スクロールは画面（パネル）全体で受け持つ。本文側にスクロール領域は作らない。
+  // 広い画面では左右のページングレールの分だけ内側に空ける。狭い画面では
+  // レールを下部のボタンに変えるため、余白は通常の画面余白まで詰め、
+  // 本文の幅を画面いっぱいに使う。
   body: style({
     flex: "1 0 auto",
     width: "min(720px, 100%)",
@@ -78,6 +81,11 @@ const styles = {
     padding: `${theme.space.lg} calc(76px + ${theme.space.lg}) ${theme.space.lg} calc(76px + ${theme.space.lg})`,
     display: "flex",
     flexDirection: "column",
+    "@media": {
+      "(max-width: 640px)": {
+        padding: `${theme.space.lg} ${theme.space.md} 104px ${theme.space.md}`,
+      },
+    },
   }),
   slideNext: style({
     flex: "1 1 auto",
@@ -201,6 +209,10 @@ const styles = {
     pointerEvents: "none",
     animation: `${fadeIn} 0.25s ease both`,
     zIndex: 1,
+    "@media": {
+      // 狭い画面では下部のページングボタンと重ならないよう少し上に置く。
+      "(max-width: 640px)": { bottom: "88px" },
+    },
   }),
   fieldCopyButton: style({
     position: "absolute",
@@ -220,7 +232,8 @@ const styles = {
     },
   }),
   // 左右両端いっぱいのページング。本の小口のように、左端が前のページ、
-  // 右端が次のページで、帯全体がめくる操作を受け持つ。
+  // 右端が次のページで、帯全体がめくる操作を受け持つ。狭い画面では帯を
+  // やめ、下部の左右に置く丸ボタンにする（本文の幅を奪わないため）。
   railPrev: style({
     position: "absolute",
     top: 0,
@@ -239,6 +252,19 @@ const styles = {
     transition: "background 0.25s ease",
     selectors: {
       "&:disabled": { opacity: 0.35, cursor: "default" },
+    },
+    "@media": {
+      "(max-width: 640px)": {
+        top: "auto",
+        left: theme.space.md,
+        bottom: "24px",
+        width: "48px",
+        height: "48px",
+        borderRadius: theme.borderRadius.pill,
+        background: "rgba(24, 18, 77, 0.38)",
+        border: "1px solid rgba(255, 255, 255, 0.35)",
+        backdropFilter: "blur(8px)",
+      },
     },
   }),
   railNext: style({
@@ -260,6 +286,46 @@ const styles = {
     selectors: {
       "&:disabled": { opacity: 0.35, cursor: "default" },
     },
+    "@media": {
+      "(max-width: 640px)": {
+        top: "auto",
+        right: theme.space.md,
+        bottom: "24px",
+        width: "48px",
+        height: "48px",
+        borderRadius: theme.borderRadius.pill,
+        background: "rgba(24, 18, 77, 0.38)",
+        border: "1px solid rgba(255, 255, 255, 0.35)",
+        backdropFilter: "blur(8px)",
+      },
+    },
+  }),
+  // 現在のページ位置を示すドット。狭い画面でのみ、下部中央に出す。
+  pageDots: style({
+    display: "none",
+    "@media": {
+      "(max-width: 640px)": {
+        display: "flex",
+        position: "absolute",
+        left: "50%",
+        bottom: "44px",
+        transform: "translateX(-50%)",
+        alignItems: "center",
+        gap: theme.space.sm,
+      },
+    },
+  }),
+  pageDot: style({
+    width: "7px",
+    height: "7px",
+    borderRadius: theme.borderRadius.pill,
+    background: "rgba(255, 255, 255, 0.45)",
+  }),
+  pageDotActive: style({
+    width: "20px",
+    height: "7px",
+    borderRadius: theme.borderRadius.pill,
+    background: "#ffffff",
   }),
   chevronPrev: style({
     display: "flex",

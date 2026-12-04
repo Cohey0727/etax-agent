@@ -270,6 +270,14 @@ export const McpSetupOverlay = ({ apiKey, onClose }: McpSetupOverlayProps) => {
           <Icon name="chevronDown" size={22} />
         </span>
       </button>
+      <div className={styles.pageDots} aria-hidden="true">
+        {Array.from({ length: pageCount }, (_, index) => (
+          <span
+            key={index}
+            className={index === slide ? styles.pageDotActive : styles.pageDot}
+          />
+        ))}
+      </div>
       {message ? (
         <div className={styles.toast} role="status">
           {message.ok ? "✓ " : "⚠ "}
