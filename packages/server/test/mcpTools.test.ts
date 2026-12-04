@@ -223,14 +223,14 @@ describe("中核ツールの引数検証", () => {
   });
 
   test("DB のエラーは SQL 文を含めずに返す", async () => {
-    const added = await call("add_transaction", {
-      date: "2025-02-01",
-      description: "DBエラー確認用",
-      amount: -1000,
+    // 固定資産の取得価額が int4 の範囲を超えると DB がエラーを返す
+    // （REST の apiContract と同じ発生方法）。
+    const result = await call("register_fixed_asset", {
+      name: "PC",
+      acquisition_date: "2025-04-01",
+      cost: 3_000_000_000,
+      useful_life_years: 4,
     });
-    const transaction = json(added)["transaction"] as { id: number };
-    // 金額が int4 の範囲を超えると DB がエラーを返す（ID は事前検証される）。
-    const result = await call("update_transaction", { id: transaction.id, amount: 10_000_000_000 });
     expect(result.isError).toBe(true);
     expect(text(result)).not.toContain("Failed query");
     expect(text(result)).toContain("データベース");
