@@ -32,8 +32,8 @@ services:
     # 認証まわりは packages/server/.env で必ず明示すること（未設定だと認証なしで
     # 起動するフェイルオープンになる）:
     #   ETAX_AUTH_MODE=required   … 公開（SaaS）運用では必須。未設定は単一ユーザー無認証
-    #   ETAX_ENCRYPTION_KEY       … 納税者情報の暗号化鍵（required 時は未設定で起動エラー）
-    #   ETAX_AUTH_SECRET          … セッション署名鍵
+    #   ETAX_ENCRYPTION_KEY       … 機微項目（マイナンバー・TOTP秘密・保存済みAPIキー等）の暗号化鍵（required 時は未設定で起動エラー）
+    #   ETAX_AUTH_SECRET          … TOTPチャレンジ・OAuth state・ローカル署名付きアップロードURLのHMAC署名鍵（セッションはDBのハッシュで管理）
     #   ETAX_PUBLIC_URL           … メール内リンクの生成元オリジン
     env_file:
       - packages/server/.env

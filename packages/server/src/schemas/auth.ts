@@ -48,7 +48,8 @@ export const AuthSessionResponseSchema = z
     token: z.string(),
     /**
      * サインアップ完了時に自動発行した初回 API キーの平文。
-     * 発行した応答でだけ返る（以後は再表示できない）。
+     * 初回セットアップ画面を閉じる（dismiss）まで暗号化して一時保持し、
+     * 閉じた時点で消去する（以後は再表示できない）。
      */
     initial_api_key: z.string().optional(),
   })

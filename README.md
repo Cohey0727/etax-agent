@@ -164,19 +164,19 @@ DATABASE_URL が未設定、または DB に接続できない場合でもサー
 | `ETAX_DATA_DIR`                                                   | 運用データ（アップロードファイル・学習履歴）の置き場。既定は `packages/server/data`                                               |
 | `PORT`                                                            | APIサーバーのポート（既定 3001）                                                                                                  |
 | `AGENT_SCHEMA`                                                    | `openai`（OpenAI互換）または `claude`（Anthropic）。既定は `openai`                                                               |
-| `AGENT_API_KEY`                                                   | APIキー。CSVのAIマッピングと対話エージェントでのみ使用                                                                            |
+| `AGENT_API_KEY`                                                   | APIキー。CSVのAIマッピング・対話エージェント・領収書画像のAI解析（`/api/receipts/analyze`）で使用                                 |
 | `AGENT_BASE_URL`                                                  | 任意。エンドポイントの上書き（既定: OpenRouter `https://openrouter.ai/api/v1` ／ claude 時は `https://api.anthropic.com`）        |
 | `AGENT_MODEL`                                                     | 任意。モデル名の上書き（既定: openai `openai/gpt-4o-mini` ／ claude `claude-sonnet-4-5`）                                         |
 | `MCP_TOKEN`                                                       | 任意。`/mcp`（MCP連携）の従来互換マスタートークン。通常は設定画面で発行するユーザーごとの API キーを使う                          |
 | `ETAX_AUTH_MODE`                                                  | `required` でログイン必須（SaaS運用）。未設定はローカル運用（認証なし）                                                           |
-| `ETAX_AUTH_SECRET`                                                | ログイン・チャレンジの署名鍵。未設定時は `ETAX_ENCRYPTION_KEY` を使う                                                             |
-| `ETAX_ENCRYPTION_KEY`                                             | 機微項目（マイナンバー・TOTP秘密）の保存時暗号化キー。未設定だと平文保存になるため、公開運用では必ず設定                          |
+| `ETAX_AUTH_SECRET`                                                | TOTPチャレンジ・OAuth state・ローカル署名付きアップロードURLのHMAC署名鍵。未設定時は `ETAX_ENCRYPTION_KEY` から派生した鍵を使う   |
+| `ETAX_ENCRYPTION_KEY`                                             | 機微項目（マイナンバー・TOTP秘密・保存済み外部AI/SystemOne APIキー・初回APIキーの一時保持）の保存時暗号化キー。公開運用では必須   |
 | `ETAX_PUBLIC_URL`                                                 | メールリンクや OAuth 戻り先の生成に使う公開URL（Host/Origin には依存しない）                                                      |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`                       | Google ログインを使う場合に設定                                                                                                   |
 | `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET`                       | GitHub ログインを使う場合に設定                                                                                                   |
 | `RESEND_API_KEY` / `RESEND_FROM`                                  | メール送信（マジックリンク・メール確認）に Resend を使う場合に設定                                                                |
 | `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET` / `STRIPE_PRICE_ID` | 課金（Stripe）を使う場合に設定。未設定だと課金は「準備中」表示                                                                    |
-| `SYSTEMONE_API_KEY` / `SYSTEMONE_BASE_URL` / `SYSTEMONE_MODEL`    | 科目判定AI（外部LLM）の接続上書き。未設定時は内蔵の接続設定を使う                                                                 |
+| `SYSTEMONE_API_KEY` / `SYSTEMONE_BASE_URL` / `SYSTEMONE_MODEL`    | 科目判定AI（外部LLM）の接続上書き。既定はローカルの Ollama（`http://127.0.0.1:11434`）、未接続時は履歴・ルールへフォールバック    |
 | `ETAX_CORS_ORIGINS`                                               | 許可する Origin の上書き（カンマ区切り）。未設定時は同一オリジン前提                                                              |
 
 OpenCode Go 等の OpenAI 互換エンドポイントも `AGENT_BASE_URL` 差し替えで使えます。
@@ -274,7 +274,9 @@ get/update_classify_settings）・freee試算表（get_freee_trial_balance）・
 数字の計算は REST API と同じ決定的な関数のみで行う。e-Tax への提出は行わない。
 
 認証はユーザーごとの API トークン（Bearer）。トークンはログイン後の設定画面
-「外部エージェント連携（MCP）」で発行し、DB にはハッシュのみを保存する。
+「外部エージェント連携（MCP）」で発行し、DB にはハッシュのみを保存する
+（サインアップ時に自動発行する初回 API キーのみ、初回セットアップ画面を閉じるまで
+平文を暗号化して一時保持し、閉じた時点で消去する）。
 API キーは操作範囲（`scope`: `read` = 読み取り専用 / `write` = 読み書き）を持ち、
 `/mcp` と REST API（`/api/*`）の双方で同じ権限境界を強制する（スコープ未指定のキーは
 操作不可、テナント分離は発行ユーザーの文脈で実行される）。

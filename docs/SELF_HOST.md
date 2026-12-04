@@ -68,8 +68,11 @@ openssl rand -base64 32
 
 認証について: セルフホストは単一ユーザー運用が前提で、既定では
 ログインなしで使えます（`ETAX_AUTH_MODE` は設定しません）。
-複数人で使う場合は `ETAX_AUTH_MODE=required` と `ETAX_PUBLIC_URL` を
-設定してください。
+複数人で使う場合は `ETAX_AUTH_MODE=required`・`ETAX_ENCRYPTION_KEY`・
+`ETAX_PUBLIC_URL` に加え、メール確認用の `RESEND_API_KEY`（および
+`RESEND_FROM`）または OAuth 設定（Google / GitHub）を設定してください
+（`RESEND_API_KEY` が未設定だと確認メールが送られず、パスワード登録
+アカウントの確認を完了できません）。
 
 オブジェクトストレージ（Garage）は任意です。未設定ではアップロード
 ファイルはローカルフォルダ（`packages/server/data`）に保存されます。
@@ -99,7 +102,8 @@ curl http://127.0.0.1:43107/api/health
 `AGENT_API_KEY` を設定していれば、対話エージェントと領収書の読み取りが
 そのまま使えます。環境変数ではなく画面から設定する場合は、設定画面の
 「外部接続（AI）」に自分の接続先・モデル・APIキーを入力し、
-「サーバーに保存（自分のキーで使う）」で保存します（キーは暗号化して
+「サーバーに保存（自分のキーで使う）」で保存します（外部 AI および
+SystemOne の保存済み API キーは `ETAX_ENCRYPTION_KEY` で暗号化して
 サーバーに保管されます）。
 
 ### 6. MCP で外部エージェントから使う場合
