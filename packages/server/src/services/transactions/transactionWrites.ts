@@ -8,7 +8,10 @@
 import { IncomeType, guessIncomeType, normalizeBusinessRatio } from "@etax/shared";
 import { Db } from "../../lib/db";
 import { BusinessError, errorMessage } from "../../lib/errors";
-import { recordClassification } from "../../repositories/classificationHistoryRepository";
+import {
+  recordClassification,
+  recordClassificationsBatch,
+} from "../../repositories/classificationHistoryRepository";
 import { linkReceiptRowWith } from "../../repositories/receiptRepository";
 import { TransactionRow } from "../../repositories/schema";
 import {
@@ -101,6 +104,21 @@ export async function recordClassificationAfterSave(
 ): Promise<string | null> {
   try {
     await recordClassification(description, category);
+    return null;
+  } catch (e) {
+    console.warn(`[transactions] 分類の学習履歴に記録できませんでした: ${errorMessage(e)}`);
+    return `取引は保存しましたが、分類の学習履歴には記録できませんでした: ${errorMessage(e)}`;
+  }
+}
+
+/** 複数摘要の科目確定を1回のファイル読み書きでまとめて学習履歴へ記録する。 */
+export async function recordClassificationsAfterSave(
+  descriptions: readonly string[],
+  category: string,
+): Promise<string | null> {
+  if (descriptions.length === 0) return null;
+  try {
+    await recordClassificationsBatch(descriptions.map((description) => ({ description, account: category })));
     return null;
   } catch (e) {
     console.warn(`[transactions] 分類の学習履歴に記録できませんでした: ${errorMessage(e)}`);

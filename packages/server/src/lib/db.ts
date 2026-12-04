@@ -389,8 +389,12 @@ export const schemaDdl: readonly string[] = [
      ON document_lines (document_id, line_order)`,
   `CREATE INDEX IF NOT EXISTS invoice_payments_document_idx
      ON invoice_payments (document_id)`,
+  `CREATE INDEX IF NOT EXISTS invoice_payments_owner_document_idx
+     ON invoice_payments (owner_user_id, document_id)`,
   `CREATE INDEX IF NOT EXISTS invoice_payments_transaction_idx
      ON invoice_payments (transaction_id)`,
+  `CREATE INDEX IF NOT EXISTS users_pending_email_idx
+     ON users (pending_email) WHERE pending_email IS NOT NULL`,
   `CREATE INDEX IF NOT EXISTS imports_owner_idx
      ON imports (owner_user_id)`,
   `CREATE INDEX IF NOT EXISTS subscriptions_stripe_customer_idx

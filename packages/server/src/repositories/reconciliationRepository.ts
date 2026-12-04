@@ -35,6 +35,8 @@ import {
   transactionsTable,
 } from "./schema";
 import {
+  BULK_INSERT_CHUNK_SIZE,
+  chunkArray,
   deleteTransactionRowWith,
   getTransactionRow,
   insertTransactionRowWith,
@@ -57,29 +59,35 @@ function activePaymentCondition() {
   );
 }
 
+/** 請求書の消込レコードと紐付く取引を1クエリで作成順に取得する（削除済み取引分は除く）。 */
+async function listInvoicePaymentRowsWithTransaction(
+  db: Db,
+  documentId: number,
+): Promise<{ payment: InvoicePaymentRow; transaction: TransactionRow }[]> {
+  const conditions = [eq(invoicePaymentsTable.documentId, documentId), activePaymentCondition()];
+  const ownerCondition = paymentOwnerCondition();
+  if (ownerCondition) conditions.push(ownerCondition);
+  return db
+    .select({ payment: invoicePaymentsTable, transaction: transactionsTable })
+    .from(invoicePaymentsTable)
+    .innerJoin(transactionsTable, eq(invoicePaymentsTable.transactionId, transactionsTable.id))
+    .where(and(...conditions))
+    .orderBy(invoicePaymentsTable.id);
+}
+
 /** 請求書の消込レコードを作成順に取得する（削除済み取引に紐付く分は除く）。 */
 export async function listInvoicePaymentRows(
   db: Db,
   documentId: number,
 ): Promise<InvoicePaymentRow[]> {
-  const conditions = [eq(invoicePaymentsTable.documentId, documentId), activePaymentCondition()];
-  const ownerCondition = paymentOwnerCondition();
-  if (ownerCondition) conditions.push(ownerCondition);
-  const rows = await db
-    .select({ payment: invoicePaymentsTable })
-    .from(invoicePaymentsTable)
-    .innerJoin(transactionsTable, eq(invoicePaymentsTable.transactionId, transactionsTable.id))
-    .where(and(...conditions))
-    .orderBy(invoicePaymentsTable.id);
+  const rows = await listInvoicePaymentRowsWithTransaction(db, documentId);
   return rows.map((row) => row.payment);
 }
 
-/** 消込レコードを API 形式へ変換する（紐付く取引を添える）。 */
-export async function paymentToApi(
-  db: Db,
+function mapPaymentToApi(
   row: InvoicePaymentRow,
-): Promise<InvoicePaymentResponse> {
-  const transaction = await getTransactionRow(db, row.transactionId);
+  transaction: TransactionRow | null,
+): InvoicePaymentResponse {
   return {
     id: row.id,
     document_id: row.documentId,
@@ -92,16 +100,25 @@ export async function paymentToApi(
   };
 }
 
-/** 請求書の消込一覧＋サマリの API レスポンスを組み立てる。 */
+/** 消込レコードを API 形式へ変換する（紐付く取引を添える）。 */
+export async function paymentToApi(
+  db: Db,
+  row: InvoicePaymentRow,
+): Promise<InvoicePaymentResponse> {
+  const transaction = await getTransactionRow(db, row.transactionId);
+  return mapPaymentToApi(row, transaction);
+}
+
+/** 請求書の消込一覧＋サマリの API レスポンスを組み立てる（結合結果を使い N+1 クエリを発生させない）。 */
 export async function fetchPaymentsResponse(
   db: Db,
   document: DocumentRow,
 ): Promise<InvoicePaymentsResponse> {
-  const rows = await listInvoicePaymentRows(db, document.id);
-  const payments = await Promise.all(rows.map((row) => paymentToApi(db, row)));
+  const rows = await listInvoicePaymentRowsWithTransaction(db, document.id);
+  const payments = rows.map(({ payment, transaction }) => mapPaymentToApi(payment, transaction));
   const settlement = computeInvoiceSettlement(
     document.totalAmount,
-    rows.map((row) => ({ kind: row.kind as InvoicePaymentKind, amount: row.amount })),
+    rows.map(({ payment }) => ({ kind: payment.kind as InvoicePaymentKind, amount: payment.amount })),
   );
   return { payments, settlement: settlementToApi(document.totalAmount, settlement) };
 }
@@ -130,18 +147,21 @@ export async function settlementSummaries(
   const result = new Map<number, InvoiceSettlement>();
   const documentIds = [...totals.keys()];
   if (documentIds.length === 0) return result;
-  const conditions = [
-    inArray(invoicePaymentsTable.documentId, documentIds),
-    activePaymentCondition(),
-  ];
   const ownerCondition = paymentOwnerCondition();
-  if (ownerCondition) conditions.push(ownerCondition);
-  const joined = await db
-    .select({ payment: invoicePaymentsTable })
-    .from(invoicePaymentsTable)
-    .innerJoin(transactionsTable, eq(invoicePaymentsTable.transactionId, transactionsTable.id))
-    .where(and(...conditions));
-  const rows = joined.map((row) => row.payment);
+  const rows: InvoicePaymentRow[] = [];
+  for (const idChunk of chunkArray(documentIds, BULK_INSERT_CHUNK_SIZE)) {
+    const conditions = [
+      inArray(invoicePaymentsTable.documentId, idChunk),
+      activePaymentCondition(),
+    ];
+    if (ownerCondition) conditions.push(ownerCondition);
+    const joined = await db
+      .select({ payment: invoicePaymentsTable })
+      .from(invoicePaymentsTable)
+      .innerJoin(transactionsTable, eq(invoicePaymentsTable.transactionId, transactionsTable.id))
+      .where(and(...conditions));
+    for (const row of joined) rows.push(row.payment);
+  }
   const byDocument = new Map<number, InvoicePaymentRow[]>();
   for (const row of rows) {
     const list = byDocument.get(row.documentId) ?? [];
@@ -165,18 +185,21 @@ export async function appliedAmountsByTransaction(
 ): Promise<Map<number, number>> {
   const result = new Map<number, number>();
   if (transactionIds.length === 0) return result;
-  const conditions = [
-    inArray(invoicePaymentsTable.transactionId, [...transactionIds]),
-    activePaymentCondition(),
-  ];
   const ownerCondition = paymentOwnerCondition();
-  if (ownerCondition) conditions.push(ownerCondition);
-  const joined = await db
-    .select({ payment: invoicePaymentsTable })
-    .from(invoicePaymentsTable)
-    .innerJoin(transactionsTable, eq(invoicePaymentsTable.transactionId, transactionsTable.id))
-    .where(and(...conditions));
-  const rows = joined.map((row) => row.payment);
+  const rows: InvoicePaymentRow[] = [];
+  for (const idChunk of chunkArray(transactionIds, BULK_INSERT_CHUNK_SIZE)) {
+    const conditions = [
+      inArray(invoicePaymentsTable.transactionId, idChunk),
+      activePaymentCondition(),
+    ];
+    if (ownerCondition) conditions.push(ownerCondition);
+    const joined = await db
+      .select({ payment: invoicePaymentsTable })
+      .from(invoicePaymentsTable)
+      .innerJoin(transactionsTable, eq(invoicePaymentsTable.transactionId, transactionsTable.id))
+      .where(and(...conditions));
+    for (const row of joined) rows.push(row.payment);
+  }
   for (const row of rows) {
     // 入金取引を使い切るのは payment（充当）と overpayment（預り金化）の2種。
     // fee / discount の transaction_id は自動生成取引で、入金取引とは別物。

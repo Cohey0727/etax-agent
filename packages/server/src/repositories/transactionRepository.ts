@@ -8,7 +8,7 @@
  * 論理削除（deleted_at）にし、登録・更新・削除のたびに変更前後の値を
  * transaction_history へ残す。通常の読み取りは削除済みを返さない。
  */
-import { and, asc, desc, eq, inArray, isNull, like, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNull, like, lte, or, sql } from "drizzle-orm";
 import { Db, DbOrTx } from "../lib/db";
 
 /**
@@ -124,19 +124,25 @@ async function unlinkReceiptsForDeletedTransactions(
   now: Date,
 ): Promise<void> {
   if (transactionIds.length === 0) return;
-  const conditions = [inArray(receiptsTable.transactionId, [...transactionIds])];
-  if (ownerUserId !== undefined) conditions.push(eq(receiptsTable.ownerUserId, ownerUserId));
-  const linked: ReceiptRow[] = await executor
-    .select()
-    .from(receiptsTable)
-    .where(and(...conditions))
-    .for("update");
+  const linked: ReceiptRow[] = [];
+  for (const idChunk of chunkArray(transactionIds, BULK_INSERT_CHUNK_SIZE)) {
+    const conditions = [inArray(receiptsTable.transactionId, idChunk)];
+    if (ownerUserId !== undefined) conditions.push(eq(receiptsTable.ownerUserId, ownerUserId));
+    const rows: ReceiptRow[] = await executor
+      .select()
+      .from(receiptsTable)
+      .where(and(...conditions))
+      .for("update");
+    linked.push(...rows);
+  }
   if (linked.length === 0) return;
   const receiptIds = linked.map((r) => r.id);
-  await executor
-    .update(receiptsTable)
-    .set({ transactionId: null, updatedAt: now })
-    .where(inArray(receiptsTable.id, receiptIds));
+  for (const idChunk of chunkArray(receiptIds, BULK_INSERT_CHUNK_SIZE)) {
+    await executor
+      .update(receiptsTable)
+      .set({ transactionId: null, updatedAt: now })
+      .where(inArray(receiptsTable.id, idChunk));
+  }
   const toSnapshot = (r: ReceiptRow, transactionId: number | null, updatedAt: Date) => ({
     id: r.id,
     file_id: r.fileId,
@@ -173,6 +179,22 @@ function fiscalYearCondition(year: number) {
     eq(transactionsTable.fiscalYear, year),
     and(eq(transactionsTable.fiscalYear, 0), like(transactionsTable.date, `${year}-%`)),
   )!;
+}
+
+/** 日付・摘要・金額が完全一致するアクティブ取引を検索する（最大2件で重複判定可）。 */
+export async function findActiveTransactionsExact(
+  db: Db,
+  match: { date: string; description: string; amount: number },
+): Promise<TransactionRow[]> {
+  const owner = currentUserId();
+  const conditions = [
+    isNull(transactionsTable.deletedAt),
+    eq(transactionsTable.date, match.date),
+    eq(transactionsTable.description, match.description),
+    eq(transactionsTable.amount, match.amount),
+  ];
+  if (owner !== undefined) conditions.push(eq(transactionsTable.ownerUserId, owner));
+  return db.select().from(transactionsTable).where(and(...conditions)).orderBy(asc(transactionsTable.id));
 }
 
 /**
@@ -380,7 +402,10 @@ export async function deleteTransactionRow(
  * 科目や収入区分は後から変わるため含めない。削除済みの取引も含める:
  * 削除した取引が再取込で勝手に復活しないようにするため。
  */
-export async function listTransactionFingerprintRows(db: DbOrTx): Promise<
+export async function listTransactionFingerprintRows(
+  db: DbOrTx,
+  dateRange?: { minDate: string; maxDate: string },
+): Promise<
   {
     date: string;
     amount: number;
@@ -392,6 +417,12 @@ export async function listTransactionFingerprintRows(db: DbOrTx): Promise<
   // テナント文脈がある場合は自テナントの行だけで判定する
   // （他テナントの同一取引で自テナントの取込が「重複」扱いになるのを防ぐ）。
   const owner = currentUserId();
+  const conditions = [];
+  if (owner !== undefined) conditions.push(eq(transactionsTable.ownerUserId, owner));
+  if (dateRange) {
+    conditions.push(gte(transactionsTable.date, dateRange.minDate));
+    conditions.push(lte(transactionsTable.date, dateRange.maxDate));
+  }
   const query = db
     .select({
       date: transactionsTable.date,
@@ -401,9 +432,7 @@ export async function listTransactionFingerprintRows(db: DbOrTx): Promise<
       taxCategory: transactionsTable.taxCategory,
     })
     .from(transactionsTable);
-  return owner !== undefined
-    ? query.where(eq(transactionsTable.ownerUserId, owner))
-    : query;
+  return conditions.length > 0 ? query.where(and(...conditions)) : query;
 }
 
 /**

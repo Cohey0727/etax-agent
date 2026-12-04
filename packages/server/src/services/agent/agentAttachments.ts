@@ -39,6 +39,7 @@ const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024; // 10MB
 const MAX_DATA_BASE64_LENGTH = 14_000_000; // バイナリで約10MB
 const MAX_TEXT_LENGTH = 1_000_000;
 const STRICT_BASE64_RE = /^[A-Za-z0-9+/]+={0,2}$/;
+const verifiedAttachmentBytes = new WeakMap<AgentChatAttachment, Uint8Array>();
 
 /**
  * 添付の Base64 を厳密に検証してバイト列へ復号する。
@@ -47,6 +48,8 @@ const STRICT_BASE64_RE = /^[A-Za-z0-9+/]+={0,2}$/;
  * バイト列へ展開し、マジックバイトまで検証する。
  */
 function decodeAndVerifyAttachment(attachment: AgentChatAttachment): Uint8Array {
+  const cached = verifiedAttachmentBytes.get(attachment);
+  if (cached) return cached;
   if (!attachment.dataBase64) {
     throw new Error(`ファイルの内容を読み取れませんでした: ${attachment.name}`);
   }
@@ -71,7 +74,9 @@ function decodeAndVerifyAttachment(attachment: AgentChatAttachment): Uint8Array 
   if (!matchesMagicBytes(bytes, attachment.mimeType)) {
     throw new Error(`ファイルの内容が申告された形式と一致しません: ${attachment.name}`);
   }
-  return new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const decoded = new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  verifiedAttachmentBytes.set(attachment, decoded);
+  return decoded;
 }
 
 /** 添付の検証。不正なら理由を Error で投げる（usecases が 400 に変換する）。 */

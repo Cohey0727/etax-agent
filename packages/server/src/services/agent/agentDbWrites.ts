@@ -19,6 +19,7 @@ import { getDb } from "../../lib/db";
 import {
   deleteTransactionRow,
   effectiveFiscalYear,
+  findActiveTransactionsExact,
   listTransactionRows,
   transactionToApi,
   updateTransactionRowWith,
@@ -27,7 +28,7 @@ import { TransactionRow } from "../../repositories/schema";
 import { rowToTransaction } from "../mcp/mcpToolKit";
 import {
   createTransaction,
-  recordClassificationAfterSave,
+  recordClassificationsAfterSave,
 } from "../transactions/transactionWrites";
 
 /** 一括変更の上限件数（誤った条件での大量変更を防ぐ）。 */
@@ -107,7 +108,7 @@ export async function updateTransactionsBulk(rawArgs: UpdateTransactionsArgs) {
   if (Object.keys(patch).length === 0) {
     throw new Error("変更内容（set_category / set_income_type / set_tax_category）が最低1つ必要です");
   }
-  const rows = await listTransactionRows(db);
+  const rows = await listTransactionRows(db, args.incomeType, args.year);
   const matched = matchRows(rows, args);
   if (matched.length === 0) {
     throw new Error(
@@ -133,9 +134,7 @@ export async function updateTransactionsBulk(rawArgs: UpdateTransactionsArgs) {
   let warning: string | null = null;
   if (args.setCategory !== undefined && args.setCategory !== "未分類") {
     const descriptions = [...new Set(matched.map((row) => row.description))].slice(0, 20);
-    for (const description of descriptions) {
-      warning ??= await recordClassificationAfterSave(description, args.setCategory);
-    }
+    warning = await recordClassificationsAfterSave(descriptions, args.setCategory);
   }
   return {
     ok: true as const,
@@ -205,10 +204,11 @@ export interface DeleteTransactionArgs {
 export async function deleteTransactionExact(args: DeleteTransactionArgs) {
   const db = getDb();
   if (!db) throw new Error("帳簿DBが利用できないため、取引を削除できませんでした");
-  const rows = await listTransactionRows(db);
-  const matched = rows.filter(
-    (row) => row.date === args.date && row.description === args.description && row.amount === args.amount,
-  );
+  const matched = await findActiveTransactionsExact(db, {
+    date: args.date,
+    description: args.description,
+    amount: args.amount,
+  });
   if (matched.length === 0) {
     throw new Error("日付・摘要・金額が完全一致する取引が帳簿DBに見つかりませんでした");
   }

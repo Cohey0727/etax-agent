@@ -145,18 +145,20 @@ export async function searchTaxKnowledge(
     candidateRows.push(row);
   };
 
-  for (const term of terms) {
-    if (term.length >= 3) {
-      try {
-        for (const row of await searchKnowledgeTrgm(db, term, perTermLimit)) {
-          addCandidate(row);
+  const perTermResults = await Promise.all(
+    terms.map(async (term) => {
+      if (term.length >= 3) {
+        try {
+          return await searchKnowledgeTrgm(db, term, perTermLimit);
+        } catch {
+          // trigram 検索が使えない環境では ILIKE へフォールバックする。
         }
-        continue;
-      } catch {
-        // trigram 検索が使えない環境では ILIKE へフォールバックする。
       }
-    }
-    for (const row of await searchKnowledgeLike(db, term, perTermLimit)) {
+      return searchKnowledgeLike(db, term, perTermLimit);
+    }),
+  );
+  for (const rows of perTermResults) {
+    for (const row of rows) {
       addCandidate(row);
     }
   }

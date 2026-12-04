@@ -7,7 +7,7 @@
  * データディレクトリの JSON ファイルに保存する（Git管理外）。
  * マルチテナント分離のため、ファイルは所有者ごとに分ける（settingsFiles 参照）。
  */
-import { mkdir, readFile } from "node:fs/promises";
+import { mkdir, readFile, stat } from "node:fs/promises";
 import { serializeFileUpdate, writeFileAtomic } from "../lib/atomicFile";
 import { normalizeSearchText } from "@etax/shared";
 import { serverDataDir } from "../lib/config";
@@ -30,6 +30,23 @@ export interface ClassificationHistoryRecord {
 const HISTORY_FILENAME = "classification-history.json";
 const MAX_HISTORY_RECORDS = 2000;
 const MAX_HISTORY_DESCRIPTION_LENGTH = 200;
+const MAX_CACHED_HISTORY_FILES = 500;
+
+interface CachedHistoryFile {
+  mtimeMs: number;
+  size: number;
+  records: ClassificationHistoryRecord[];
+}
+
+const historyFileCache = new Map<string, CachedHistoryFile>();
+
+function setHistoryCache(path: string, entry: CachedHistoryFile): void {
+  if (historyFileCache.size >= MAX_CACHED_HISTORY_FILES && !historyFileCache.has(path)) {
+    const oldest = historyFileCache.keys().next().value;
+    if (oldest !== undefined) historyFileCache.delete(oldest);
+  }
+  historyFileCache.set(path, entry);
+}
 
 /**
  * 摘要の照合キーを作る（全角半角・半角カタカナ・英字大小・空白の揺れを吸収する）。
@@ -59,17 +76,25 @@ export async function loadClassificationHistory(): Promise<ClassificationHistory
 
 async function readClassificationHistory(path: string): Promise<ClassificationHistoryRecord[]> {
   try {
+    const fileInfo = await stat(path);
+    const cached = historyFileCache.get(path);
+    if (cached && cached.mtimeMs === fileInfo.mtimeMs && cached.size === fileInfo.size) {
+      return cached.records;
+    }
     const text = await readFile(path, "utf-8");
     const parsed = JSON.parse(text) as unknown;
     if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
+    const records = parsed.filter(
       (v): v is ClassificationHistoryRecord =>
         typeof v === "object" &&
         v !== null &&
         typeof (v as ClassificationHistoryRecord).key === "string" &&
         typeof (v as ClassificationHistoryRecord).account === "string",
     );
+    setHistoryCache(path, { mtimeMs: fileInfo.mtimeMs, size: fileInfo.size, records });
+    return records;
   } catch {
+    historyFileCache.delete(path);
     return [];
   }
 }
@@ -88,6 +113,51 @@ function findRecord(
 }
 
 /**
+ * 確定した対応を複数件まとめて1回の読み書きで記録する（同じ摘要×科目は回数を増やす）。
+ * 読み→変更→書きは所有者のファイル単位で直列にする（並行に記録しても消えない）。
+ */
+export async function recordClassificationsBatch(
+  entries: readonly { description: string; account: string }[],
+): Promise<ClassificationHistoryRecord[]> {
+  const path = historyPath();
+  if (entries.length === 0) return readClassificationHistory(path);
+  return serializeFileUpdate(path, async () => {
+    // キャッシュ配列を直接破壊しないよう shallow clone してから更新する。
+    let records = (await readClassificationHistory(path)).map((r) => ({ ...r }));
+    const now = new Date().toISOString();
+    for (const entry of entries) {
+      const cleanDescription = sanitizeHistoryDescription(entry.description);
+      const key = normalizeDescriptionKey(cleanDescription);
+      const existing = findRecord(records, cleanDescription, entry.account);
+      if (existing) {
+        existing.key = key;
+        existing.count += 1;
+        existing.updatedAt = now;
+        existing.description = cleanDescription;
+      } else {
+        records.push({
+          key,
+          description: cleanDescription,
+          account: entry.account,
+          count: 1,
+          updatedAt: now,
+        });
+      }
+    }
+    if (records.length > MAX_HISTORY_RECORDS) {
+      // 確定回数が多いもの・新しいものを優先して上限件数に収める
+      records = [...records]
+        .sort((a, b) => b.count - a.count || b.updatedAt.localeCompare(a.updatedAt))
+        .slice(0, MAX_HISTORY_RECORDS);
+    }
+    await mkdir(serverDataDir(), { recursive: true });
+    await writeFileAtomic(path, JSON.stringify(records, null, 2));
+    historyFileCache.delete(path);
+    return records;
+  });
+}
+
+/**
  * 確定した対応を1件記録する（同じ摘要×科目は回数を増やす）。
  * 読み→変更→書きは所有者のファイル単位で直列にする（並行に記録しても消えない）。
  */
@@ -95,29 +165,5 @@ export async function recordClassification(
   description: string,
   account: string,
 ): Promise<ClassificationHistoryRecord[]> {
-  const cleanDescription = sanitizeHistoryDescription(description);
-  const path = historyPath();
-  return serializeFileUpdate(path, async () => {
-    let records = await readClassificationHistory(path);
-    const key = normalizeDescriptionKey(cleanDescription);
-    const now = new Date().toISOString();
-    const existing = findRecord(records, cleanDescription, account);
-    if (existing) {
-      existing.key = key;
-      existing.count += 1;
-      existing.updatedAt = now;
-      existing.description = cleanDescription;
-    } else {
-      records.push({ key, description: cleanDescription, account, count: 1, updatedAt: now });
-      if (records.length > MAX_HISTORY_RECORDS) {
-        // 確定回数が多いもの・新しいものを優先して上限件数に収める
-        records = [...records]
-          .sort((a, b) => b.count - a.count || b.updatedAt.localeCompare(a.updatedAt))
-          .slice(0, MAX_HISTORY_RECORDS);
-      }
-    }
-    await mkdir(serverDataDir(), { recursive: true });
-    await writeFileAtomic(path, JSON.stringify(records, null, 2));
-    return records;
-  });
+  return recordClassificationsBatch([{ description, account }]);
 }

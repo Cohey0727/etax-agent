@@ -335,8 +335,11 @@ export async function nextDocumentNumber(db: DbOrTx, issueDate: string): Promise
   const owner = currentUserId();
   const conditions = [eq(documentsTable.status, "issued"), gte(documentsTable.issueDate, `${year}-01-01`), lte(documentsTable.issueDate, `${year}-12-31`)];
   if (owner !== undefined) conditions.push(eq(documentsTable.ownerUserId, owner));
-  const rows = await db.select({ id: documentsTable.id }).from(documentsTable).where(and(...conditions));
-  return `${year}-${String(rows.length + 1).padStart(4, "0")}`;
+  const [row] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(documentsTable)
+    .where(and(...conditions));
+  return `${year}-${String((row?.count ?? 0) + 1).padStart(4, "0")}`;
 }
 
 /**

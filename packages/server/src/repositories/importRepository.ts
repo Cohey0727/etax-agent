@@ -64,7 +64,20 @@ export async function createImportWithDeduplicatedTransactions(
     await tx.execute(
       sql`SELECT pg_advisory_xact_lock(hashtextextended(${`csv-import:${ownerUserId}`}, 0))`,
     );
-    const existing = await listTransactionFingerprintRows(tx);
+    let dateRange: { minDate: string; maxDate: string } | undefined;
+    for (const t of input.transactions) {
+      if (!t.date) continue;
+      if (!dateRange) {
+        dateRange = { minDate: t.date, maxDate: t.date };
+      } else {
+        if (t.date < dateRange.minDate) dateRange.minDate = t.date;
+        if (t.date > dateRange.maxDate) dateRange.maxDate = t.date;
+      }
+    }
+    const existing =
+      input.transactions.length > 0
+        ? await listTransactionFingerprintRows(tx, dateRange)
+        : [];
     const { fresh, duplicates } = input.dedupe(input.transactions, existing);
     const [imp] = await tx
       .insert(importsTable)

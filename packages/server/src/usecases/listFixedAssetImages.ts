@@ -60,10 +60,11 @@ export const listFixedAssetImagesHandler: RouteHandler<typeof listFixedAssetImag
     throw new HTTPException(404, { message: "対象の固定資産が見つかりません" });
   }
   const rows = await listFixedAssetImageRows(db, id);
-  const images = [];
-  for (const row of rows) {
-    images.push(fixedAssetImageToApi(row, await fixedAssetImageDisplayUrl(storage, row.fileId)));
-  }
+  const images = await Promise.all(
+    rows.map(async (row) =>
+      fixedAssetImageToApi(row, await fixedAssetImageDisplayUrl(storage, row.fileId)),
+    ),
+  );
   const response: FixedAssetImageListResponse = { images };
   return c.json(response, 200);
 };

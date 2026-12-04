@@ -431,6 +431,9 @@ export async function createApiKey(
   return { row, key };
 }
 
+/** API キーの最終利用日時（last_used_at）を更新する最小間隔（並行読取での行ロック競合を抑える）。 */
+const API_KEY_LAST_USED_UPDATE_INTERVAL_MS = 60_000;
+
 /**
  * API キーからキー行を解決する。失効済み・期限切れは undefined
  * （最終利用日時も更新しない）。有効な場合だけ最終利用日時を更新する。
@@ -446,7 +449,12 @@ export async function resolveApiKeyRow(
     .where(eq(apiKeysTable.keyHash, hashToken(key)));
   if (!row) return undefined;
   if (apiKeyStatus(row, now) !== "active") return undefined;
-  await db.update(apiKeysTable).set({ lastUsedAt: now }).where(eq(apiKeysTable.id, row.id));
+  const shouldUpdateLastUsed =
+    !row.lastUsedAt ||
+    now.getTime() - row.lastUsedAt.getTime() >= API_KEY_LAST_USED_UPDATE_INTERVAL_MS;
+  if (shouldUpdateLastUsed) {
+    await db.update(apiKeysTable).set({ lastUsedAt: now }).where(eq(apiKeysTable.id, row.id));
+  }
   return row;
 }
 

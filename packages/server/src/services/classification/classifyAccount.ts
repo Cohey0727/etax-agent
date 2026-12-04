@@ -218,9 +218,13 @@ export async function classifyAccount(
   return { account: "未分類", confidence: null, source: "none", candidates: [] };
 }
 
+/** バッチ判定で SystemOne へ並列に投げる最大同時実行数。 */
+const CLASSIFY_BATCH_CONCURRENCY = 4;
+
 /**
  * 複数摘要を一括判定する（REST / MCP 共用）。
  * - 正規化済み摘要でバッチ内重複排除し、同じ店舗名の重複問い合わせを避ける。
+ * - 一意な摘要は上限付きで並列実行し、待ち時間を抑える。
  * - SystemOne が連続失敗した場合はサーキットブレーカーで残りをルール判定へ即座に切り替える。
  */
 export async function classifyAccountsBatch(
@@ -230,29 +234,43 @@ export async function classifyAccountsBatch(
 ): Promise<AccountClassification[]> {
   let consecutiveFailures = 0;
   const activeDeps: ClassifyAccountDeps = { ...deps };
-  const cache = new Map<string, AccountClassification>();
-  const results: AccountClassification[] = [];
+  const uniqueKeys: { key: string; description: string }[] = [];
+  const keyOrder: string[] = [];
+  const seen = new Set<string>();
   for (const description of descriptions) {
-    const cacheKey = normalizeSearchText(description);
-    const cached = cache.get(cacheKey);
-    if (cached) {
-      results.push(cached);
-      continue;
+    const key = normalizeSearchText(description);
+    keyOrder.push(key);
+    if (!seen.has(key)) {
+      seen.add(key);
+      uniqueKeys.push({ key, description });
     }
-    const result = await classifyAccount(description, activeDeps, {
-      signal,
-      onSystemOneSuccess: () => {
-        consecutiveFailures = 0;
-      },
-      onSystemOneError: () => {
-        consecutiveFailures += 1;
-        if (consecutiveFailures >= MAX_CONSECUTIVE_SYSTEMONE_FAILURES) {
-          activeDeps.systemOne = null;
-        }
-      },
-    });
-    cache.set(cacheKey, result);
-    results.push(result);
   }
-  return results;
+  const cache = new Map<string, AccountClassification>();
+  let cursor = 0;
+  const workerCount = Math.min(CLASSIFY_BATCH_CONCURRENCY, uniqueKeys.length);
+  await Promise.all(
+    Array.from({ length: workerCount }, async () => {
+      while (cursor < uniqueKeys.length) {
+        const current = uniqueKeys[cursor++];
+        if (!current) break;
+        const result = await classifyAccount(current.description, activeDeps, {
+          signal,
+          onSystemOneSuccess: () => {
+            consecutiveFailures = 0;
+          },
+          onSystemOneError: () => {
+            consecutiveFailures += 1;
+            if (consecutiveFailures >= MAX_CONSECUTIVE_SYSTEMONE_FAILURES) {
+              activeDeps.systemOne = null;
+            }
+          },
+        });
+        cache.set(current.key, result);
+      }
+    }),
+  );
+  return keyOrder.map(
+    (key) =>
+      cache.get(key) ?? { account: "未分類", confidence: null, source: "none", candidates: [] },
+  );
 }
