@@ -12,9 +12,11 @@ import { describe, expect, test } from "bun:test";
 import {
   AgentScreen,
   agentToolLabel,
+  applyDeductionPatch,
   chatSessionExcerpt,
   deriveUiActions,
   formatChatSessionDate,
+  freshDeductionState,
 } from "../src/index";
 
 describe("deriveUiActions", () => {
@@ -84,6 +86,33 @@ describe("deriveUiActions（遷移と年度）", () => {
       { type: "setTheme", mode: "dark" },
     ]);
     expect(deriveUiActions([{ name: "set_theme", arguments: { mode: "sepia" } }])).toEqual([]);
+  });
+
+  test("エラーを返した計算ツール・不正な年度では画面状態を変えない", () => {
+    expect(
+      deriveUiActions([
+        { name: "aggregate_year", arguments: { year: 2025 }, result: { error: "取引なし" } },
+        { name: "consumption_tax", arguments: { year: 2025 }, result: { error: "特例なし" } },
+        { name: "amendment_delta", arguments: {}, result: { error: "不正" } },
+      ]),
+    ).toEqual([]);
+    expect(deriveUiActions([{ name: "aggregate_year", arguments: { year: 999999 } }])).toEqual([
+      { type: "navigate", screen: AgentScreen.Dashboard },
+    ]);
+  });
+
+  test("applyDeductionPatch は LLM 由来の型崩れで状態を壊さない", () => {
+    const base = freshDeductionState();
+    const patched = applyDeductionPatch(base, {
+      deductions: {
+        socialInsurancePaid: "140080" as unknown as number,
+        lifeInsurance: "50000" as unknown as typeof base.deductions.lifeInsurance,
+        donationsTotal: 47000,
+      },
+    });
+    expect(patched.deductions.socialInsurancePaid).toBe(0);
+    expect(patched.deductions.donationsTotal).toBe(47000);
+    expect(patched.deductions.lifeInsurance).toEqual(base.deductions.lifeInsurance);
   });
 });
 

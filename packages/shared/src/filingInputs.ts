@@ -309,24 +309,80 @@ function parseConsumptionFiling(raw: unknown): ConsumptionFilingInputs {
   };
 }
 
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** 既存オブジェクトと同じ型のフィールドだけを取り込む（LLM 出力の型崩れを吸収）。 */
+function mergeTypedObject<T extends object>(base: T, patch: unknown): T {
+  if (!isPlainRecord(patch)) return { ...base };
+  const result = { ...base } as Record<string, unknown>;
+  for (const key of Object.keys(base)) {
+    const incoming = patch[key];
+    if (incoming === undefined) continue;
+    const expected = result[key];
+    if (typeof expected === "number") {
+      if (typeof incoming === "number" && Number.isFinite(incoming)) result[key] = incoming;
+    } else if (typeof expected === "boolean") {
+      if (typeof incoming === "boolean") result[key] = incoming;
+    } else if (typeof expected === "string") {
+      if (typeof incoming === "string") result[key] = incoming;
+    }
+  }
+  return result as T;
+}
+
+function mergeNullableNumber(base: number | null, incoming: unknown): number | null {
+  if (incoming === undefined) return base;
+  if (incoming === null) return null;
+  return typeof incoming === "number" && Number.isFinite(incoming) ? incoming : base;
+}
+
+function mergeDeductionInputs(base: DeductionInputs, patch: unknown): DeductionInputs {
+  if (!isPlainRecord(patch)) return base;
+  const merged = mergeTypedObject(base, patch);
+  const d = patch as Partial<DeductionInputs>;
+  return {
+    ...merged,
+    lifeInsurance: mergeTypedObject(base.lifeInsurance, d.lifeInsurance),
+    earthquakeInsurance: mergeTypedObject(base.earthquakeInsurance, d.earthquakeInsurance),
+    dependents: mergeTypedObject(base.dependents, d.dependents),
+    disability: mergeTypedObject(base.disability, d.disability),
+    casualtyLoss:
+      d.casualtyLoss === null
+        ? null
+        : isPlainRecord(d.casualtyLoss)
+          ? mergeTypedObject(
+              {
+                damageAmount: 0,
+                disasterRelatedExpenses: 0,
+                otherRelatedExpenses: 0,
+                compensation: 0,
+              },
+              d.casualtyLoss,
+            )
+          : base.casualtyLoss,
+    spouseTotalIncome: mergeNullableNumber(base.spouseTotalIncome, d.spouseTotalIncome),
+    specialRelativeTotalIncome: mergeNullableNumber(
+      base.specialRelativeTotalIncome,
+      d.specialRelativeTotalIncome,
+    ),
+    spouseCategory:
+      d.spouseCategory === "general" ||
+      d.spouseCategory === "elderly" ||
+      d.spouseCategory === "none"
+        ? d.spouseCategory
+        : base.spouseCategory,
+  };
+}
+
 /** パース済みの保存値を検証して DeductionState にする。欠けた項目は空の入力で補う。 */
 export function parseDeductionState(parsed: Partial<DeductionState>): DeductionState {
   const base = freshDeductionState();
-  const d = (parsed.deductions ?? {}) as Partial<DeductionInputs>;
-  const deductions: DeductionInputs = {
-    ...base.deductions,
-    ...d,
-    lifeInsurance: { ...base.deductions.lifeInsurance, ...d.lifeInsurance },
-    earthquakeInsurance: { ...base.deductions.earthquakeInsurance, ...d.earthquakeInsurance },
-    dependents: { ...base.deductions.dependents, ...d.dependents },
-    disability: { ...base.deductions.disability, ...d.disability },
-    casualtyLoss: d.casualtyLoss ?? null,
-    spouseCategory:
-      d.spouseCategory === "general" || d.spouseCategory === "elderly" ? d.spouseCategory : "none",
-  };
+  const deductions = mergeDeductionInputs(base.deductions, parsed.deductions);
   return {
     deductions,
-    taxCredits: { ...base.taxCredits, ...parsed.taxCredits },
+    taxCredits: mergeTypedObject(base.taxCredits, parsed.taxCredits),
     miscIncome: parseMiscIncome(parsed.miscIncome),
     salaryIncome: parseSalaryIncome(parsed.salaryIncome),
     expandedIncome: normalizeExpandedIncomeInput(parsed.expandedIncome),
@@ -367,42 +423,46 @@ export function applyBreakdownEntries(
 export function applyDeductionPatch(state: DeductionState, patch: DeductionPatch): DeductionState {
   let next = state;
   if (patch.deductions) {
-    const d = patch.deductions;
     next = {
       ...next,
-      deductions: {
-        ...next.deductions,
-        ...d,
-        lifeInsurance: { ...next.deductions.lifeInsurance, ...d.lifeInsurance },
-        earthquakeInsurance: { ...next.deductions.earthquakeInsurance, ...d.earthquakeInsurance },
-        dependents: { ...next.deductions.dependents, ...d.dependents },
-        disability: { ...next.deductions.disability, ...d.disability },
-      },
+      deductions: mergeDeductionInputs(next.deductions, patch.deductions),
     };
   }
-  if (patch.taxCredits) next = { ...next, taxCredits: { ...next.taxCredits, ...patch.taxCredits } };
-  if (patch.agriculture) {
+  if (patch.taxCredits) {
+    next = { ...next, taxCredits: mergeTypedObject(next.taxCredits, patch.taxCredits) };
+  }
+  if (patch.agriculture && isPlainRecord(patch.agriculture)) {
     next = {
       ...next,
       agriculture: normalizeAgricultureInput({ ...next.agriculture, ...patch.agriculture }),
     };
   }
-  if (patch.filingType) next = { ...next, filingType: patch.filingType };
-  if (patch.miscIncome) next = { ...next, miscIncome: { ...next.miscIncome, ...patch.miscIncome } };
-  if (patch.expandedIncome) {
+  if (patch.filingType && FILING_TYPES.includes(patch.filingType)) {
+    next = { ...next, filingType: patch.filingType };
+  }
+  if (patch.miscIncome && isPlainRecord(patch.miscIncome)) {
+    next = { ...next, miscIncome: parseMiscIncome({ ...next.miscIncome, ...patch.miscIncome }) };
+  }
+  if (patch.expandedIncome && isPlainRecord(patch.expandedIncome)) {
     const p = patch.expandedIncome;
     const cur = next.expandedIncome;
     next = {
       ...next,
       expandedIncome: normalizeExpandedIncomeInput({
-        temp: { ...cur.temp, ...p.temp },
-        dividend: { ...cur.dividend, ...p.dividend },
-        stocks: {
-          ...cur.stocks,
-          ...p.stocks,
-          general: { ...cur.stocks.general, ...p.stocks?.general },
-          listed: { ...cur.stocks.listed, ...p.stocks?.listed },
-        },
+        temp: isPlainRecord(p.temp) ? { ...cur.temp, ...p.temp } : cur.temp,
+        dividend: isPlainRecord(p.dividend) ? { ...cur.dividend, ...p.dividend } : cur.dividend,
+        stocks: isPlainRecord(p.stocks)
+          ? {
+              ...cur.stocks,
+              ...p.stocks,
+              general: isPlainRecord(p.stocks.general)
+                ? { ...cur.stocks.general, ...p.stocks.general }
+                : cur.stocks.general,
+              listed: isPlainRecord(p.stocks.listed)
+                ? { ...cur.stocks.listed, ...p.stocks.listed }
+                : cur.stocks.listed,
+            }
+          : cur.stocks,
       }),
     };
   }

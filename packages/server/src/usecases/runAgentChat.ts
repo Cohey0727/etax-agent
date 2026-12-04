@@ -44,5 +44,5 @@ export const runAgentChatRoute = createRoute({
 
 export const runAgentChatHandler: RouteHandler<typeof runAgentChatRoute> = async (c) => {
   const raw = await readJsonBody(c);
-  return c.json(await executeAgentChat(raw), 200);
+  return c.json(await executeAgentChat(raw, c.req.raw.signal), 200);
 };

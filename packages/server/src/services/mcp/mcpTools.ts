@@ -217,7 +217,7 @@ export async function dispatchMcpTool(
     // AI 機能の制約（REST の capabilityGate と対応）: AI チャットと画像の
     // 自動判定は匿名では不可。画像のアップロード・添付そのもの
     // （upload_receipt / attach_fixed_asset_image）は全プランで可能。
-    if (name === "agent_chat") assertAgentChatAllowed();
+    if (name === "agent_chat" || name === "test_agent_connection") assertAgentChatAllowed();
     if (name === "analyze_receipt") assertImageAnalysisAllowed();
     await assertPlanForGatedTool(name);
     switch (name) {

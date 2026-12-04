@@ -5,9 +5,25 @@
  * 委ねる。ここでは入力スキーマ（zod）と説明文を持ち、実行結果を
  * ToolCallLog に積んで呼び出し側（画面操作の導出用）へ渡す。
  */
-import { BUSINESS_KINDS } from "@etax/shared";
+import {
+  BUSINESS_KINDS,
+  DeductionPatch,
+  DeductionState,
+  applyDeductionPatch,
+  parseDeductionState,
+} from "@etax/shared";
 import { tool } from "ai";
 import { z } from "zod";
+import { getDb } from "../../lib/db";
+import {
+  databaseErrorKind,
+  databaseFailureMessage,
+  databaseInputErrorMessage,
+} from "../../lib/errors";
+import {
+  getFilingInputRow,
+  upsertFilingInputRow,
+} from "../../repositories/filingInputRepository";
 import { TaxpayerProfile } from "../../schemas/taxpayer";
 import { classifyAccount } from "../classification/classifyAccount";
 import { loadClassifyDeps } from "../classification/loadClassifyDeps";
@@ -32,9 +48,33 @@ import {
 } from "./agentSettingsTools";
 import { AgentContext, ToolCallLog, dispatchTool } from "./agentTools";
 
+/** 1ターン内で許可するツール実行回数の上限（並列ツール大量実行の防止）。 */
+export const MAX_TOTAL_TOOL_CALLS = 30;
+
+const YearSchema = z.number().int().min(1900).max(2200);
+
+function sanitizeToolError(toolName: string, e: unknown): string {
+  const dbKind = databaseErrorKind(e);
+  if (dbKind === "input") return databaseInputErrorMessage;
+  if (dbKind === "unavailable") {
+    console.warn(`[agent] ${toolName} DB 処理に失敗しました`);
+    return databaseFailureMessage;
+  }
+  return e instanceof Error ? e.message : String(e);
+}
+
 /** エージェントのツール一式を生成する。実行のたびに log へ記録が追加される。 */
 export function createAgentTools(ctx: AgentContext, log: ToolCallLog[]) {
+  const budgetExceeded = (name: string, args: Record<string, unknown>) => {
+    const result = {
+      ok: false,
+      error: `ツール実行回数が1ターンの上限（${MAX_TOTAL_TOOL_CALLS}回）に達しました`,
+    };
+    log.push({ name, arguments: args, result });
+    return result;
+  };
   const run = (name: string, args: Record<string, unknown>) => {
+    if (log.length >= MAX_TOTAL_TOOL_CALLS) return budgetExceeded(name, args);
     const result = dispatchTool(name, args, ctx);
     log.push({ name, arguments: args, result });
     return result;
@@ -47,12 +87,13 @@ export function createAgentTools(ctx: AgentContext, log: ToolCallLog[]) {
     args: Record<string, unknown>,
     write: () => Promise<{ ok: true } & Record<string, unknown>>,
   ) => {
+    if (log.length >= MAX_TOTAL_TOOL_CALLS) return budgetExceeded(name, args);
     let result: { ok: boolean } & Record<string, unknown>;
     try {
       result = await write();
       ctx.transactions = await loadAllTransactionsForAgent();
     } catch (e) {
-      result = { ok: false, error: e instanceof Error ? e.message : String(e) };
+      result = { ok: false, error: sanitizeToolError(name, e) };
     }
     log.push({ name, arguments: args, result });
     return result;
@@ -63,11 +104,12 @@ export function createAgentTools(ctx: AgentContext, log: ToolCallLog[]) {
     args: Record<string, unknown>,
     work: () => Promise<unknown>,
   ) => {
+    if (log.length >= MAX_TOTAL_TOOL_CALLS) return budgetExceeded(name, args);
     let result: unknown;
     try {
       result = { ok: true, ...(await work()) as Record<string, unknown> };
     } catch (e) {
-      result = { ok: false, error: e instanceof Error ? e.message : String(e) };
+      result = { ok: false, error: sanitizeToolError(name, e) };
     }
     log.push({ name, arguments: args, result });
     return result;
@@ -84,7 +126,7 @@ export function createAgentTools(ctx: AgentContext, log: ToolCallLog[]) {
         "取引をキーワードで検索し、件数・合計金額・年別/科目別の内訳・明細サンプルを返す。キーワードは摘要・口座名・科目への部分一致（全角半角は吸収）。「ファミリーマートの支出はどのくらい？」「Amazonへの支払い合計は？」のような店舗名・取引先名・キーワードでの質問には必ずこれを使う。year を省略すると全年度を検索する（年別内訳も返る）。direction は expense（支出のみ）/ income（収入のみ）/ all（両方）。",
       inputSchema: z.object({
         keyword: z.string().describe("検索キーワード（例: ファミリーマート、Amazon）"),
-        year: z.number().int().optional().describe("対象年（西暦）。省略時は全年度"),
+        year: YearSchema.optional().describe("対象年（西暦）。省略時は全年度"),
         direction: z.enum(["expense", "income", "all"]).optional().describe("支出/収入の絞り込み"),
       }),
       execute: async ({ keyword, year, direction }) =>
@@ -94,7 +136,7 @@ export function createAgentTools(ctx: AgentContext, log: ToolCallLog[]) {
       description:
         "指定年の事業所得・不動産所得を集計し、青色申告特別控除も計算する。控除は申告の種類と不動産の事業的規模で変わり、省略時は画面の申告入力（無ければ青色65万円・事業的規模でない）を使う。",
       inputSchema: z.object({
-        year: z.number().int().describe("対象年（西暦）"),
+        year: YearSchema.describe("対象年（西暦）"),
         filing_type: z
           .enum(["blue65", "blue55", "blue10", "white"])
           .optional()
@@ -111,7 +153,7 @@ export function createAgentTools(ctx: AgentContext, log: ToolCallLog[]) {
       description:
         "指定年の消費税を計算する。method は standard（本則。課税売上割合95%未満なら仕入税額を按分）/ simplified（簡易課税）/ special20（小規模事業者の特例。令和8年分までは2割特例、令和9・10年分は3割特例。特例の無い年分はエラー）。output_tax は売上税額（国税分）、input_tax は控除する仕入税額（国税分）、national_payable は納付税額の国税分、local_payable は地方消費税、payable はその合計。",
       inputSchema: z.object({
-        year: z.number().int(),
+        year: YearSchema,
         method: z.enum(["standard", "simplified", "special20"]),
         business_kind: z
           .enum(BUSINESS_KINDS)
@@ -147,13 +189,26 @@ export function createAgentTools(ctx: AgentContext, log: ToolCallLog[]) {
           .describe("返す件数（既定5）"),
       }),
       execute: async ({ query, limit }) => {
-        const result = await searchTaxKnowledge(query, limit ?? 5);
-        log.push({
-          name: "search_tax_knowledge",
-          arguments: { query, limit: limit ?? 5 },
-          result,
-        });
-        return result;
+        if (log.length >= MAX_TOTAL_TOOL_CALLS) {
+          return budgetExceeded("search_tax_knowledge", { query, limit: limit ?? 5 });
+        }
+        try {
+          const result = await searchTaxKnowledge(query, limit ?? 5);
+          log.push({
+            name: "search_tax_knowledge",
+            arguments: { query, limit: limit ?? 5 },
+            result,
+          });
+          return result;
+        } catch (e) {
+          const result = { ok: false, error: sanitizeToolError("search_tax_knowledge", e) };
+          log.push({
+            name: "search_tax_knowledge",
+            arguments: { query, limit: limit ?? 5 },
+            result,
+          });
+          return result;
+        }
       },
     }),
     update_transactions: tool({
@@ -164,7 +219,7 @@ export function createAgentTools(ctx: AgentContext, log: ToolCallLog[]) {
           .string()
           .optional()
           .describe("摘要・口座名・科目への部分一致キーワード（例: ＣａＳｙ、Amazon）"),
-        year: z.number().int().optional().describe("割り当て年度（西暦）での絞り込み"),
+        year: YearSchema.optional().describe("割り当て年度（西暦）での絞り込み"),
         category: z.string().optional().describe("現在の科目（完全一致）での絞り込み"),
         income_type: z
           .enum(["business", "real_estate", "other"])
@@ -204,7 +259,7 @@ export function createAgentTools(ctx: AgentContext, log: ToolCallLog[]) {
           .optional()
           .describe("区分（省略時は摘要と勘定科目から推定）"),
         tax_category: z.string().optional().describe("税区分（例: 課対仕入10%）"),
-        year: z.number().int().optional().describe("割り当て年度（西暦）。省略時は日付の年"),
+        year: YearSchema.optional().describe("割り当て年度（西暦）。省略時は日付の年"),
       }),
       execute: async (args) =>
         runWrite("add_transaction", { ...args }, () =>
@@ -308,7 +363,7 @@ export function createAgentTools(ctx: AgentContext, log: ToolCallLog[]) {
       description:
         "申告ステータス（帳簿の確認 confirmed / 控除・計算 calculated / 提出 submitted の済み状態）を返す。year を省略すると全年度分を返す。",
       inputSchema: z.object({
-        year: z.number().int().optional().describe("対象年（西暦）。省略時は全年度"),
+        year: YearSchema.optional().describe("対象年（西暦）。省略時は全年度"),
       }),
       execute: async ({ year }) =>
         runSettings("get_filing_status", { year }, () => getFilingStatusForAgent(year)),
@@ -317,7 +372,7 @@ export function createAgentTools(ctx: AgentContext, log: ToolCallLog[]) {
       description:
         "指定年の申告ステータスを更新する。指定した項目だけが変わる（true で済み、false で未了に戻す）。提出（submitted）は e-Tax での送信を本人が終えた場合にだけ true にすること。",
       inputSchema: z.object({
-        year: z.number().int().describe("対象年（西暦）"),
+        year: YearSchema.describe("対象年（西暦）"),
         confirmed: z.boolean().optional().describe("帳簿の確認"),
         calculated: z.boolean().optional().describe("控除・計算の確定"),
         submitted: z.boolean().optional().describe("提出"),
@@ -331,16 +386,16 @@ export function createAgentTools(ctx: AgentContext, log: ToolCallLog[]) {
       description:
         "指定年の納税者情報（氏名・住所・税務署・インボイス番号など）を返す。対象年に保存が無ければ過去年からの引き継ぎ（carried_from に年が入る）。マイナンバーと利用者識別番号は外部へ出さない方針のため値は返らず、my_number_registered / user_id_registered で登録有無だけが分かる。",
       inputSchema: z.object({
-        year: z.number().int().describe("対象年（西暦）"),
+        year: YearSchema.describe("対象年（西暦）"),
       }),
       execute: async ({ year }) =>
         runSettings("get_taxpayer_profile", { year }, () => getTaxpayerProfileForAgent(year)),
     }),
     update_taxpayer_profile: tool({
       description:
-        "指定年の納税者情報を更新する。profile には変更する項目だけを snake_case のキーで渡す（name / name_kana / zip_code / address / address_line2 / birth_date / phone / tax_office_name / tax_office_code / my_number / user_id / occupation / shop_name / jan1_address / invoice_number / previous_zip_code / previous_address）。未指定の項目は現在の値を維持する。my_number / user_id は空文字を渡しても消えない。結果の my_number / user_id はマスクされ、登録有無だけが返る。",
+        "指定年の納税者情報を更新する。profile には変更する項目だけを snake_case のキーで渡す（name / name_kana / zip_code / address / address_line2 / birth_date / phone / tax_office_name / tax_office_code / occupation / shop_name / jan1_address / invoice_number / previous_zip_code / previous_address）。未指定の項目は現在の値を維持する。マイナンバー（my_number）と利用者識別番号（user_id）は外部 LLM を経由させない方針のためこのツールでは変更できず、納税者情報画面またはローカル MCP から入力してもらう。",
       inputSchema: z.object({
-        year: z.number().int().describe("対象年（西暦）"),
+        year: YearSchema.describe("対象年（西暦）"),
         profile: z
           .record(z.string(), z.string())
           .describe("変更する項目（snake_case のキーと値）"),
@@ -374,7 +429,7 @@ export function createAgentTools(ctx: AgentContext, log: ToolCallLog[]) {
       description:
         "控除入力を変更する（画面側の保存値へ反映される）。deductions は DeductionInputs の部分JSON（例: {\"socialInsurancePaid\": 140080, \"donationsTotal\": 47000}。23歳未満の扶養親族がいる場合は {\"hasDependentUnder23\": true}。内訳がある控除は *_entries で明細を渡すと合計も自動で合う）。filing_type は blue65 / blue55 / blue10 / white。misc_income は雑所得（revenue / income / kubun）。expanded_income は配当・一時・株式等譲渡の入力。agriculture は農業所得の入力。",
       inputSchema: z.object({
-        year: z.number().int().describe("対象年（西暦）"),
+        year: YearSchema.describe("対象年（西暦）"),
         deductions: z
           .record(z.string(), z.unknown())
           .optional()
@@ -420,7 +475,47 @@ export function createAgentTools(ctx: AgentContext, log: ToolCallLog[]) {
           .optional()
           .describe("医療費の内訳"),
       }),
-      execute: async (args) => run("set_deductions", { ...args }),
+      execute: async (args) => {
+        if (log.length >= MAX_TOTAL_TOOL_CALLS) return budgetExceeded("set_deductions", { ...args });
+        const result = dispatchTool("set_deductions", { ...args }, ctx);
+        const rec = result as {
+          ok?: unknown;
+          applied?: unknown;
+          year?: unknown;
+          patch?: unknown;
+        };
+        if (rec?.ok === true && rec.applied === "deductions" && typeof rec.year === "number") {
+          const patch = (rec.patch ?? {}) as DeductionPatch;
+          const db = getDb();
+          let baseState: DeductionState = parseDeductionState(
+            ctx.deductions?.year === rec.year &&
+              typeof ctx.deductions.state === "object" &&
+              ctx.deductions.state !== null
+              ? (ctx.deductions.state as Partial<DeductionState>)
+              : {},
+          );
+          if (db) {
+            try {
+              const existingRow = await getFilingInputRow(db, rec.year);
+              if (existingRow) {
+                const parsedRow = JSON.parse(existingRow.state) as Partial<DeductionState>;
+                baseState = parseDeductionState(parsedRow);
+              }
+              const merged = applyDeductionPatch(baseState, patch);
+              await upsertFilingInputRow(db, rec.year, merged);
+              ctx.deductions = { year: rec.year, state: merged };
+            } catch (e) {
+              const errResult = { ok: false, error: sanitizeToolError("set_deductions", e) };
+              log.push({ name: "set_deductions", arguments: { ...args }, result: errResult });
+              return errResult;
+            }
+          } else {
+            ctx.deductions = { year: rec.year, state: applyDeductionPatch(baseState, patch) };
+          }
+        }
+        log.push({ name: "set_deductions", arguments: { ...args }, result });
+        return result;
+      },
     }),
     amendment_delta: tool({
       description:

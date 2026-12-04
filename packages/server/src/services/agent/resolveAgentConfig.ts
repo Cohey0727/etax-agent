@@ -8,6 +8,7 @@
  * カスタム宛先へサーバー環境変数のキーは送らない。カスタム宛先は SSRF
  * 検証（assertSafeUserBaseUrl）を通す。
  */
+import { billingEnabled } from "../../gateways/stripeGateway";
 import {
   AgentConfig,
   loadAgentConfig,
@@ -15,8 +16,9 @@ import {
 } from "../../lib/config";
 import { getDb } from "../../lib/db";
 import { assertSafeUserBaseUrl } from "../../lib/ssrfGuard";
-import { currentUserId } from "../../lib/tenantContext";
+import { authRequired, currentUserId } from "../../lib/tenantContext";
 import { readStoredAgentSettings } from "../../repositories/agentSettingsRepository";
+import { hasActivePlan } from "../../repositories/subscriptionRepository";
 
 /** リクエスト等から渡される接続情報の上書き（検証前の生値）。 */
 export interface AgentConfigOverrideInput {
@@ -61,9 +63,15 @@ export async function resolveAgentConfig(
   override?: AgentConfigOverrideInput | null,
 ): Promise<AgentConfig> {
   let cfg = loadAgentConfig();
+  const db = getDb();
+  // SaaS 課金有効時、有効な有料プランに加入していないユーザーにはサーバーの
+  // AGENT_API_KEY を付与しない（自分の BYOK キーまたはリクエスト指定キーのみ許可）。
+  if (authRequired() && billingEnabled()) {
+    const paid = db ? await hasActivePlan(db) : false;
+    if (!paid) cfg = { ...cfg, apiKey: null };
+  }
   // サーバー保存済みのユーザー設定（BYOK）。テナント文脈が無い
   // （認証オフのローカル運用）場合は既定ユーザーとして読む。
-  const db = getDb();
   if (db) {
     const stored = await readStoredAgentSettings(db, currentUserId());
     if (stored.baseUrl || stored.model || stored.apiKey) {

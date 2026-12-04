@@ -2,6 +2,7 @@
  * settings.ts — 設定系ルートの登録（routes: 登録のみ）。
  */
 import { OpenAPIHono } from "@hono/zod-openapi";
+import { rateLimitMiddleware } from "../lib/rateLimit";
 import { validationHook } from "../lib/validationHook";
 import {
   getSystemOneSettingsHandler,
@@ -29,6 +30,7 @@ import {
 } from "../usecases/updateSystemOneSettings";
 
 const app = new OpenAPIHono();
+app.use("/api/settings/agent/test", rateLimitMiddleware("agent-test", 10, 60 * 1000));
 app.openapi(getSystemOneSettingsRoute, getSystemOneSettingsHandler);
 app.openapi(
   updateSystemOneSettingsRoute,

@@ -27,9 +27,9 @@ export function isDatabaseConfigured(): boolean {
 
 /** DBインスタンスを返す。DATABASE_URL 未設定なら null（接続プールはここで初めて作る）。 */
 export function getDb(): Db | null {
-  if (cached) return cached;
   const url = process.env.DATABASE_URL;
   if (!url) return null;
+  if (cached) return cached;
   const pool = new Pool({ connectionString: url });
   // アイドル接続の切断等で Pool が出す 'error' を未捕捉のままにすると
   // プロセスごと落ちるため、必ずログに残して握る。

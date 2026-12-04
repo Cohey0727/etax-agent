@@ -20,6 +20,9 @@ export interface AgentTurnResult {
 /** 1ターンで LLM を呼ぶ回数の上限（ツール呼び出しの無限ループ防止）。 */
 export const MAX_TOOL_STEPS = 10;
 
+/** 1ターンでの出力トークン上限。 */
+const MAX_AGENT_OUTPUT_TOKENS = 4096;
+
 /**
  * 1ターン全体の制限時間。上流の LLM が応答しないままリクエストを
  * 抱え続けないよう打ち切る。サーバーの idleTimeout（上限 255 秒）より
@@ -31,13 +34,16 @@ const AGENT_TURN_TIMEOUT_MS = 240_000;
 export const STEP_LIMIT_REPLY =
   "ツールの呼び出しが上限に達したため、回答をまとめられませんでした。質問を分けてもう一度お試しください。";
 
+const TRUNCATED_SUFFIX = "\n\n（応答が上限に達したため途中で打ち切られました。続きが必要であればお知らせください。）";
+
 /**
  * 1ターンの応答文。上限まで回って最後のステップもツール呼び出しで
  * 終わった場合、SDK の text は空になるため、打ち切ったことを伝える文にする。
  */
-export function turnReply(text: string, stepCount: number): string {
-  if (text.trim() !== "" || stepCount < MAX_TOOL_STEPS) return text;
-  return STEP_LIMIT_REPLY;
+export function turnReply(text: string, stepCount: number, finishReason?: string): string {
+  if (text.trim() === "" && stepCount >= MAX_TOOL_STEPS) return STEP_LIMIT_REPLY;
+  if (finishReason === "length" && text.trim() !== "") return `${text}${TRUNCATED_SUFFIX}`;
+  return text;
 }
 
 /**
@@ -49,15 +55,19 @@ export async function runAgentTurn(
   history: Array<{ role: "user" | "assistant"; content: string }>,
   ctx: AgentContext,
   attachments: AgentChatAttachment[] = [],
+  signal?: AbortSignal,
 ): Promise<AgentTurnResult> {
   const toolCalls: ToolCallLog[] = [];
+  const timeoutSignal = AbortSignal.timeout(AGENT_TURN_TIMEOUT_MS);
+  const abortSignal = signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal;
   const result = await generateText({
     model: createAgentModel(cfg),
     system: SYSTEM_PROMPT,
     messages: toModelMessages(history, attachments),
     tools: createAgentTools(ctx, toolCalls),
+    maxOutputTokens: MAX_AGENT_OUTPUT_TOKENS,
     stopWhen: stepCountIs(MAX_TOOL_STEPS),
-    abortSignal: AbortSignal.timeout(AGENT_TURN_TIMEOUT_MS),
+    abortSignal,
   });
-  return { reply: turnReply(result.text, result.steps.length), toolCalls };
+  return { reply: turnReply(result.text, result.steps.length, result.finishReason), toolCalls };
 }

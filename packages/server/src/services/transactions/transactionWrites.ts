@@ -60,6 +60,9 @@ function assertCalendarDate(date: string | undefined): string {
   return date;
 }
 
+const MIN_INT4 = -2_147_483_648;
+const MAX_INT4 = 2_147_483_647;
+
 function assertAmount(amount: number | undefined): number {
   if (typeof amount !== "number" || !Number.isFinite(amount)) {
     throw new TransactionInputError(400, "amount は数値で指定してください");
@@ -67,6 +70,9 @@ function assertAmount(amount: number | undefined): number {
   const truncated = Math.trunc(amount);
   if (truncated === 0) {
     throw new TransactionInputError(400, "amount は 0 以外の数値で指定してください（収入は正、支出は負）");
+  }
+  if (truncated < MIN_INT4 || truncated > MAX_INT4) {
+    throw new TransactionInputError(400, "amount が保存できる数値の範囲を超えています");
   }
   return truncated;
 }

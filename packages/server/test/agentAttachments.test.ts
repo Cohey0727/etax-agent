@@ -11,15 +11,18 @@ import {
   validateChatAttachments,
 } from "../src/services/agent/agentAttachments";
 
+const PNG_BYTES = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00]);
+const PDF_BYTES = new TextEncoder().encode("%PDF-1.4\n%test");
+
 const png: AgentChatAttachment = {
   name: "receipt.png",
   mimeType: "image/png",
-  dataBase64: "aGVsbG8=",
+  dataBase64: Buffer.from(PNG_BYTES).toString("base64"),
 };
 const pdf: AgentChatAttachment = {
   name: "invoice.pdf",
   mimeType: "application/pdf",
-  dataBase64: "aGVsbG8=",
+  dataBase64: Buffer.from(PDF_BYTES).toString("base64"),
 };
 const csv: AgentChatAttachment = {
   name: "sales.csv",
@@ -39,6 +42,45 @@ describe("validateChatAttachments", () => {
     expect(() =>
       validateChatAttachments([{ name: "x.svg", mimeType: "image/svg+xml", dataBase64: "AA==" }]),
     ).toThrow("対応していないファイル形式です");
+  });
+
+  test("URL や data URL を dataBase64 に紛れ込ませた SSRF 入力は弾く", () => {
+    expect(() =>
+      validateChatAttachments([
+        { name: "ssrf.png", mimeType: "image/png", dataBase64: "http://garage:3900/secret" },
+      ]),
+    ).toThrow("Base64");
+    expect(() =>
+      validateChatAttachments([
+        {
+          name: "ssrf.pdf",
+          mimeType: "application/pdf",
+          dataBase64: "https://169.254.169.254/latest/meta-data/",
+        },
+      ]),
+    ).toThrow("Base64");
+    expect(() =>
+      validateChatAttachments([
+        {
+          name: "dataurl.png",
+          mimeType: "image/png",
+          dataBase64: `data:image/png;base64,${png.dataBase64}`,
+        },
+      ]),
+    ).toThrow("Base64");
+  });
+
+  test("マジックバイトが MIME タイプと一致しない偽装ファイルは弾く", () => {
+    expect(() =>
+      validateChatAttachments([
+        { name: "fake.png", mimeType: "image/png", dataBase64: Buffer.from("<html></html>").toString("base64") },
+      ]),
+    ).toThrow("一致しません");
+    expect(() =>
+      validateChatAttachments([
+        { name: "fake.pdf", mimeType: "application/pdf", dataBase64: png.dataBase64 },
+      ]),
+    ).toThrow("一致しません");
   });
 
   test("中身が無い添付は弾く", () => {
@@ -64,7 +106,7 @@ describe("buildUserContent / toModelMessages", () => {
     expect(messages).toEqual([{ role: "user", content: "質問" }]);
   });
 
-  test("画像は image パート、PDF は file パートになる", () => {
+  test("画像は復号済みバイト列の image パート、PDF は file パートになる", () => {
     const content = buildUserContent("見て", [png, pdf]);
     expect(Array.isArray(content)).toBe(true);
     if (!Array.isArray(content)) throw new Error("parts になっていません");
@@ -72,10 +114,14 @@ describe("buildUserContent / toModelMessages", () => {
       type: "text",
       text: "見て\n（添付ファイル: receipt.png、invoice.pdf）",
     });
-    expect(content[1]).toEqual({ type: "image", image: "aGVsbG8=" });
+    expect(content[1]).toEqual({
+      type: "image",
+      image: PNG_BYTES,
+      mediaType: "image/png",
+    });
     expect(content[2]).toEqual({
       type: "file",
-      data: "aGVsbG8=",
+      data: PDF_BYTES,
       mediaType: "application/pdf",
       filename: "invoice.pdf",
     });

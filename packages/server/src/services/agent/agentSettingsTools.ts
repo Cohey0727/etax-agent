@@ -158,8 +158,8 @@ export async function updateTaxpayerProfileForAgent(year: number, patch: Partial
   const merged: TaxpayerProfile = { ...current };
   for (const [key, value] of Object.entries(patch)) {
     if (!allowed.has(key as keyof TaxpayerProfile) || value === undefined) continue;
-    // マスクした値（空文字）を LLM がそのまま書き戻しても保存値を消さない。
-    if (masked.has(key) && value === "") continue;
+    // マイナンバー・利用者識別番号は外部 LLM 経由で変更させない（保存値を維持する）。
+    if (masked.has(key)) continue;
     (merged as Record<string, unknown>)[key] = value;
   }
   const row = await upsertTaxpayerProfileRow(db, year, merged);

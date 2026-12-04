@@ -9,6 +9,7 @@
  * 検証（件数・サイズ・形式）はここに集約し、usecases 側は呼ぶだけにする。
  */
 import { FilePart, ImagePart, ModelMessage, TextPart } from "ai";
+import { matchesMagicBytes } from "../../lib/uploadTypes";
 
 /** チャット添付1件（リクエストの attachments 要素と同形）。 */
 export interface AgentChatAttachment {
@@ -34,8 +35,44 @@ const ATTACHMENT_KIND_BY_MIME: Record<string, AttachmentKind> = {
 
 /** 添付の上限（件数と1件あたりのサイズ）。 */
 export const MAX_CHAT_ATTACHMENTS = 5;
+const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024; // 10MB
 const MAX_DATA_BASE64_LENGTH = 14_000_000; // バイナリで約10MB
 const MAX_TEXT_LENGTH = 1_000_000;
+const STRICT_BASE64_RE = /^[A-Za-z0-9+/]+={0,2}$/;
+
+/**
+ * 添付の Base64 を厳密に検証してバイト列へ復号する。
+ * URL（http:// 等）や data URL を文字列のまま AI SDK へ渡すとサーバー側ダウンロード
+ * （SSRF / 巨大応答によるメモリ枯渇）が起きるため、ここで必ず Base64 のみを
+ * バイト列へ展開し、マジックバイトまで検証する。
+ */
+function decodeAndVerifyAttachment(attachment: AgentChatAttachment): Uint8Array {
+  if (!attachment.dataBase64) {
+    throw new Error(`ファイルの内容を読み取れませんでした: ${attachment.name}`);
+  }
+  if (attachment.dataBase64.length > MAX_DATA_BASE64_LENGTH) {
+    throw new Error(`ファイルが大きすぎます（上限 約10MB）: ${attachment.name}`);
+  }
+  const normalized = attachment.dataBase64.replace(/\s+/g, "");
+  if (
+    normalized.length === 0 ||
+    normalized.length % 4 !== 0 ||
+    !STRICT_BASE64_RE.test(normalized)
+  ) {
+    throw new Error(`ファイルの Base64 形式が不正です: ${attachment.name}`);
+  }
+  const bytes = Buffer.from(normalized, "base64");
+  if (bytes.length === 0) {
+    throw new Error(`ファイルの内容を読み取れませんでした: ${attachment.name}`);
+  }
+  if (bytes.length > MAX_ATTACHMENT_BYTES) {
+    throw new Error(`ファイルが大きすぎます（上限 約10MB）: ${attachment.name}`);
+  }
+  if (!matchesMagicBytes(bytes, attachment.mimeType)) {
+    throw new Error(`ファイルの内容が申告された形式と一致しません: ${attachment.name}`);
+  }
+  return new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+}
 
 /** 添付の検証。不正なら理由を Error で投げる（usecases が 400 に変換する）。 */
 export function validateChatAttachments(attachments: AgentChatAttachment[]): void {
@@ -57,12 +94,7 @@ export function validateChatAttachments(attachments: AgentChatAttachment[]): voi
         throw new Error(`CSV が大きすぎます（上限 ${MAX_TEXT_LENGTH} 文字）: ${attachment.name}`);
       }
     } else {
-      if (!attachment.dataBase64) {
-        throw new Error(`ファイルの内容を読み取れませんでした: ${attachment.name}`);
-      }
-      if (attachment.dataBase64.length > MAX_DATA_BASE64_LENGTH) {
-        throw new Error(`ファイルが大きすぎます（上限 約10MB）: ${attachment.name}`);
-      }
+      decodeAndVerifyAttachment(attachment);
     }
   }
 }
@@ -93,16 +125,21 @@ export function buildUserContent(
   for (const attachment of attachments) {
     const kind = ATTACHMENT_KIND_BY_MIME[attachment.mimeType];
     if (kind === "csv") {
+      const safeName = attachment.name.replace(/[\r\n<>"]/g, "_");
       parts.push({
         type: "text",
-        text: `--- 添付ファイル「${attachment.name}」（CSV）の内容 ---\n${attachment.text ?? ""}`,
+        text: `<attached_csv name="${safeName}">\n${attachment.text ?? ""}\n</attached_csv>`,
       });
     } else if (kind === "image") {
-      parts.push({ type: "image", image: attachment.dataBase64 ?? "" });
+      parts.push({
+        type: "image",
+        image: decodeAndVerifyAttachment(attachment),
+        mediaType: attachment.mimeType,
+      });
     } else if (kind === "pdf") {
       parts.push({
         type: "file",
-        data: attachment.dataBase64 ?? "",
+        data: decodeAndVerifyAttachment(attachment),
         mediaType: "application/pdf",
         filename: attachment.name,
       });

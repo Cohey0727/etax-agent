@@ -6,9 +6,10 @@
  * サーバーの現在の設定に上書きして、最小の生成リクエストを1回投げる。
  * 上書きの規則は executeAgentChat の agentConfig 上書きと同じ。
  */
-import { generateText } from "ai";
+import { APICallError, generateText } from "ai";
 import { createAgentModel } from "../../gateways/agentModelGateway";
-import { AgentConfig } from "../../lib/config";
+import { AgentConfig, ConfigError } from "../../lib/config";
+import { UnsafeUrlError } from "../../lib/ssrfGuard";
 import { TestAgentSettingsResponse } from "../../schemas/agentSettings";
 import { resolveAgentConfig } from "./resolveAgentConfig";
 
@@ -19,8 +20,15 @@ export interface TestAgentConnectionInput {
   apiKey?: string;
 }
 
-function errorText(e: unknown): string {
-  return e instanceof Error ? e.message : String(e);
+function safeConnectionError(e: unknown): string {
+  if (e instanceof UnsafeUrlError || e instanceof ConfigError) return e.message;
+  if (APICallError.isInstance(e)) {
+    const status = typeof e.statusCode === "number" ? `（HTTP ${e.statusCode}）` : "";
+    console.warn(`[agent] 接続テスト失敗${status}: ${e.message}`);
+    return `AI プロバイダへの接続に失敗しました${status}`;
+  }
+  console.warn(`[agent] 接続テスト失敗: ${e instanceof Error ? e.message : String(e)}`);
+  return "AI プロバイダへの接続に失敗しました（URL・モデル名・APIキーを確認してください）";
 }
 
 /** 外部接続（AI）への接続テスト。失敗しても例外にせず ok=false で返す。 */
@@ -37,7 +45,7 @@ export async function testAgentConnection(
       apiKey: input.apiKey,
     });
   } catch (e) {
-    return { ok: false, model: null, reply: null, error: errorText(e) };
+    return { ok: false, model: null, reply: null, error: safeConnectionError(e) };
   }
   if (!cfg.apiKey) {
     return {
@@ -51,6 +59,7 @@ export async function testAgentConnection(
     const result = await generateText({
       model: createAgentModel(cfg),
       prompt: "接続テストです。「OK」とだけ返してください。",
+      maxOutputTokens: 16,
       abortSignal: AbortSignal.timeout(30_000),
     });
     return {
@@ -60,6 +69,6 @@ export async function testAgentConnection(
       error: null,
     };
   } catch (e) {
-    return { ok: false, model: cfg.model, reply: null, error: errorText(e) };
+    return { ok: false, model: cfg.model, reply: null, error: safeConnectionError(e) };
   }
 }

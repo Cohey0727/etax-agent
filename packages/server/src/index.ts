@@ -284,7 +284,7 @@ async function capabilityGateMiddleware(
   next: Next,
 ): Promise<Response | void> {
   const path = c.req.path;
-  if (path === "/api/agent/chat") {
+  if (path === "/api/agent/chat" || path === "/api/settings/agent/test") {
     const reason = agentChatDenialReason();
     if (reason) return c.json({ error: reason }, 403);
   }

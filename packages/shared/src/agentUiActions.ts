@@ -46,13 +46,22 @@ export interface AgentToolCallRecord {
 const succeeded = (tc: AgentToolCallRecord): boolean =>
   (tc.result as { ok?: unknown } | undefined)?.ok === true;
 
-/** 集計・消費税計算は、対象年へ切り替えてダッシュボードで見せる。 */
-const showYearOnDashboard = (tc: AgentToolCallRecord): AgentUiAction[] => [
-  ...(typeof tc.arguments.year === "number"
-    ? [{ type: "setYear", year: tc.arguments.year } as const]
-    : []),
-  { type: "navigate", screen: AgentScreen.Dashboard },
-];
+const hasError = (tc: AgentToolCallRecord): boolean =>
+  typeof (tc.result as { error?: unknown } | undefined)?.error === "string";
+
+const isValidUiYear = (value: unknown): value is number =>
+  typeof value === "number" && Number.isInteger(value) && value >= 1900 && value <= 2200;
+
+/** 集計・消費税計算は、成功時に対象年へ切り替えてダッシュボードで見せる。 */
+const showYearOnDashboard = (tc: AgentToolCallRecord): AgentUiAction[] => {
+  if (hasError(tc)) return [];
+  return [
+    ...(isValidUiYear(tc.arguments.year)
+      ? [{ type: "setYear", year: tc.arguments.year } as const]
+      : []),
+    { type: "navigate", screen: AgentScreen.Dashboard },
+  ];
+};
 
 /** 帳簿の書き込みが成功したら、画面の取引と、帳簿を自前で読む画面（帳簿・領収書）を読み直す。 */
 const reloadLedger = (tc: AgentToolCallRecord): AgentUiAction[] =>
@@ -73,7 +82,7 @@ const toolUiActions = new Map<string, (tc: AgentToolCallRecord) => AgentUiAction
   ["aggregate_year", showYearOnDashboard],
   ["consumption_tax", showYearOnDashboard],
   // 修正の比較は確定申告画面（前回確定との差分）に出す。
-  ["amendment_delta", () => [{ type: "navigate", screen: AgentScreen.Filing }]],
+  ["amendment_delta", (tc) => (hasError(tc) ? [] : [{ type: "navigate", screen: AgentScreen.Filing }])],
   [
     "set_theme",
     (tc) => {
@@ -93,7 +102,7 @@ const toolUiActions = new Map<string, (tc: AgentToolCallRecord) => AgentUiAction
       const result = tc.result as
         | { ok?: unknown; applied?: unknown; year?: unknown; patch?: unknown }
         | undefined;
-      if (result?.ok !== true || result.applied !== "deductions" || typeof result.year !== "number") {
+      if (result?.ok !== true || result.applied !== "deductions" || !isValidUiYear(result.year)) {
         return [];
       }
       return [
