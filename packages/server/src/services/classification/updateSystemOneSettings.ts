@@ -3,8 +3,8 @@
  *
  * 設定画面（usecases/updateSystemOneSettings）・MCP・対話エージェントの3経路が
  * 共用する。保存した値はその場で有効になり、以降の科目判定すべてに使われる。
- * 接続先はユーザー指定の宛先なので、保存前に SSRF 検証を行う（判定のたびの
- * 送信時には検証しないため、ここが唯一の関門になる）。
+ * 接続先はユーザー指定の宛先なので、保存前に SSRF 検証を行う（実行時にも
+ * loadClassifyDeps で再検証する二段構え）。
  */
 import { getSystemOneOverrides, SystemOneOverrides } from "../../lib/config";
 import { assertSafeUserBaseUrl, UnsafeUrlError } from "../../lib/ssrfGuard";

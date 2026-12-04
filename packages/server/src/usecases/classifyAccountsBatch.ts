@@ -1,8 +1,8 @@
 /**
  * classifyAccountsBatch.ts — 勘定科目の一括判定ユースケース（usecases）。
  * カード明細CSVの行など、複数行をまとめて判定する。
- * SystemOne への呼び出しが支配的にならないよう、履歴とルールで決まる行は
- * 先に確定し、残りだけを逐次 SystemOne に投げる。
+ * 同一摘要の重複排除と連続失敗時のサーキットブレーカーにより、SystemOne への
+ * 過剰呼び出しや障害時の長時間待機を防ぐ（実処理は services/classification）。
  */
 import { createRoute, RouteHandler } from "@hono/zod-openapi";
 import {

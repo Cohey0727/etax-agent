@@ -16,8 +16,8 @@
 |---|---|
 | 同梱データ | `packages/server/src/services/knowledge/taxKnowledgeData.ts`（番号・タイトル・分野・出典URL・本文） |
 | DB | `knowledge_docs` テーブル（PostgreSQL。title / content の pg_trgm GIN インデックス＋ ILIKE で日本語の部分一致検索） |
-| シード | サーバー起動時に `ensureTables` の後で `seedTaxKnowledge()` が同梱データを upsert する（冪等。インデックスは自動維持）。起動ログに「税務知識ベースを準備しました（N件）」が出る |
-| 検索 | `packages/server/src/services/knowledge/searchTaxKnowledge.ts`。trigram 部分一致（タイトル一致・出現位置順）が主、3文字未満の語は ILIKE で補完、4桁の出典番号は完全一致を優先 |
+| シード | サーバー起動時に `ensureTables` の後で `seedTaxKnowledge()` が同梱データを upsert し、一覧から外れた旧項目を削除する（冪等。pg_trgm インデックスは自動維持）。起動ログに「税務知識ベースを準備しました（N件）」が出る |
+| 検索 | `packages/server/src/services/knowledge/searchTaxKnowledge.ts`。全検索語（最大6語）から trigram / ILIKE 候補を集めて複数語一致・タイトル一致を優先順で並べ、4桁の出典番号は完全一致を最優先にする |
 | ツール | アプリ内エージェント・MCP の双方に `search_tax_knowledge`（query, limit?） |
 
 収録分野：所得税の基本／必要経費・減価償却／青色申告・記帳／所得控除／税額控除／
@@ -26,10 +26,9 @@
 
 ## 法改正などで古くなったら（再収集の手順）
 
-収集スクリプトはリポジトリ外の作業フォルダにある。
+収集スクリプトはリポジトリ外の作業フォルダで実行する。
 
 ```bash
-cd ~/workspace/tax-knowledge-harvest
 bun harvest.ts
 ```
 
@@ -37,7 +36,7 @@ bun harvest.ts
   `packages/server/src/services/knowledge/taxKnowledgeData.ts` を再生成する
   （確認用に同フォルダへ `corpus.json` も出す）。失敗したページは `FAIL` として表示される。
 - その後はいつもの手順でよい：`bun run typecheck && bun run build` → デプロイ →
-  サーバー再起動。**DB 側の手作業は不要**（起動時シードが upsert＋FTS再構築を行う）。
+  サーバー再起動。**DB 側の手作業は不要**（起動時シードが upsert と旧項目の削除を行い、pg_trgm インデックスは自動維持される）。
 - 再収集の目安：税制改正の施行前後（例：基礎控除や控除額の見直し）、
   消費税の制度変更時。ページ側の「[令和X年4月1日現在法令等]」表記が更新されたら頃合い。
 
