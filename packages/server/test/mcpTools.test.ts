@@ -223,7 +223,14 @@ describe("中核ツールの引数検証", () => {
   });
 
   test("DB のエラーは SQL 文を含めずに返す", async () => {
-    const result = await call("update_transaction", { id: 10_000_000_000, category: "雑費" });
+    const added = await call("add_transaction", {
+      date: "2025-02-01",
+      description: "DBエラー確認用",
+      amount: -1000,
+    });
+    const transaction = json(added)["transaction"] as { id: number };
+    // 金額が int4 の範囲を超えると DB がエラーを返す（ID は事前検証される）。
+    const result = await call("update_transaction", { id: transaction.id, amount: 10_000_000_000 });
     expect(result.isError).toBe(true);
     expect(text(result)).not.toContain("Failed query");
     expect(text(result)).toContain("データベース");
@@ -265,11 +272,17 @@ describe("get_freee_trial_balance の所有者別ファイル", () => {
     const other = (await createUser(db, "mcp-tools-other@example.com", "password-123")).id;
     expect(userId).toBe(DEFAULT_OWNER_ID);
     const dataDir = process.env.ETAX_DATA_DIR!;
-    await writeFile(join(dataDir, "freee-trial-balance.json"), JSON.stringify({ owner: "legacy" }));
-    await writeFile(join(dataDir, `freee-trial-balance-${other}.json`), JSON.stringify({ owner: "other" }));
+    await writeFile(
+      join(dataDir, "freee-trial-balance.json"),
+      JSON.stringify({ source: "legacy", years: [] }),
+    );
+    await writeFile(
+      join(dataDir, `freee-trial-balance-${other}.json`),
+      JSON.stringify({ source: "other", years: [] }),
+    );
 
-    expect(json(await call("get_freee_trial_balance", {}))).toEqual({ owner: "legacy" });
+    expect(json(await call("get_freee_trial_balance", {}))).toEqual({ source: "legacy", years: [] });
     const otherResult = await runWithTenant(other, () => dispatchMcpTool("get_freee_trial_balance", {}));
-    expect(json(otherResult)).toEqual({ owner: "other" });
+    expect(json(otherResult)).toEqual({ source: "other", years: [] });
   });
 });
