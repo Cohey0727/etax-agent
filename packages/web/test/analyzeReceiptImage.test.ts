@@ -21,7 +21,12 @@ const analyzed = {
   amount: 1100,
   payee: "文具店",
   description: "ボールペン",
-  classification: { account: "消耗品費", confidence: null, source: "rules", candidates: [] },
+  classification: {
+    account: "消耗品費",
+    confidence: null,
+    source: "rules" as const,
+    candidates: [],
+  },
 };
 
 const recordCalls = (respond: (url: string, init?: RequestInit) => Response): string[] => {

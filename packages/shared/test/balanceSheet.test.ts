@@ -6,7 +6,7 @@ import {
   emptyBalanceSheetInput,
   isBalanceSheetEmpty,
   normalizeBalanceSheetInput,
-  type XtxBalanceSheetInput,
+  XtxBalanceSheetInput,
 } from "../src";
 
 describe("normalizeBalanceSheetInput", () => {

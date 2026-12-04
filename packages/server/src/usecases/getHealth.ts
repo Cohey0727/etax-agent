@@ -22,7 +22,7 @@ export const getHealthRoute = createRoute({
 
 export const getHealthHandler: RouteHandler<typeof getHealthRoute> = (c) => {
   let agentConfigured = false;
-  let agentSchema: string | null = null;
+  let agentSchema: string | null;
   try {
     const cfg = loadAgentConfig();
     agentConfigured = Boolean(cfg.apiKey);

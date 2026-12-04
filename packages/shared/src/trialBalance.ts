@@ -13,24 +13,24 @@
  * 表示するために例外にせずフラグで返す）。
  */
 
-import type { AgricultureInput } from "./agriculture";
+import { AgricultureInput } from "./agriculture";
 import { filterYear, statementCategoryTotals } from "./ledger";
 import {
   aggregateIncome,
   categoryIncomeLines,
   computeCorrectedFigures,
   transactionBusinessAmount,
-  type CorrectedFigures,
-  type FilingType,
+  CorrectedFigures,
+  FilingType,
 } from "./taxcalc";
-import type { IncomeType, Transaction } from "./types";
+import { IncomeType, Transaction } from "./types";
 import {
   BS_ASSET_ACCOUNTS,
   BS_LIABILITY_ACCOUNTS,
   KOA210_EXPENSE_LINES,
   KOA220_EXPENSE_LINES,
-  type BalanceSheetAccount,
-  type XtxBalanceSheetInput,
+  BalanceSheetAccount,
+  XtxBalanceSheetInput,
 } from "./xtx";
 
 // ---------------------------------------------------------------------------

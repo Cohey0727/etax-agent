@@ -21,6 +21,7 @@ const snapshot: LedgerTransactionSnapshot = {
   date: "2026-02-01",
   fiscal_year: 2026,
   description: "AWS 利用料",
+  counterparty: "",
   amount: -5500,
   account: "事業口座",
   category: "通信費",

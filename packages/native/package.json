@@ -42,7 +42,7 @@
     "ios": "expo run:ios --configuration Release",
     "ios:debug": "expo run:ios --configuration Debug",
     "start": "expo start",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json"
   },
   "version": "0.1.0"
 }

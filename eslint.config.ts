@@ -56,6 +56,8 @@ const localPlugin = {
           (node?.type === "MemberExpression" &&
             node.property?.type === "Identifier" &&
             /year/i.test(node.property?.name ?? ""));
+        const yearBranchMessage =
+          "年度リテラルとの比較で分岐しないでください（年度パラメータは parameters[year] で引く）。";
         return {
           BinaryExpression(node: {
             operator: string;
@@ -69,11 +71,42 @@ const localPlugin = {
               (isYearLiteral(left) && isYearRef(right)) ||
               (isYearLiteral(right) && isYearRef(left))
             ) {
-              context.report({
-                node,
-                message:
-                  "年度リテラルとの比較で分岐しないでください（年度パラメータは parameters[year] で引く）。",
-              });
+              context.report({ node, message: yearBranchMessage });
+            }
+          },
+          SwitchStatement(node: {
+            discriminant: object;
+            cases: Array<{ test: object | null }>;
+          }) {
+            if (!isYearRef(node.discriminant as { type?: string; name?: string })) return;
+            for (const c of node.cases) {
+              if (c.test && isYearLiteral(c.test as { type?: string; value?: unknown })) {
+                context.report({ node: c, message: yearBranchMessage });
+              }
+            }
+          },
+          CallExpression(node: {
+            callee: {
+              type?: string;
+              object?: { type?: string; elements?: Array<object | null> };
+              property?: { type?: string; name?: string };
+            };
+            arguments: object[];
+          }) {
+            if (
+              node.callee?.type !== "MemberExpression" ||
+              node.callee.property?.type !== "Identifier" ||
+              node.callee.property.name !== "includes" ||
+              node.callee.object?.type !== "ArrayExpression" ||
+              node.arguments.length !== 1
+            ) {
+              return;
+            }
+            const hasYearLit = (node.callee.object.elements ?? []).some(
+              (el) => el !== null && isYearLiteral(el as { type?: string; value?: unknown }),
+            );
+            if (hasYearLit && isYearRef(node.arguments[0] as { type?: string; name?: string })) {
+              context.report({ node, message: yearBranchMessage });
             }
           },
         };
@@ -100,10 +133,10 @@ export default tseslint.config(
       globals: { ...globals.node, Bun: "readonly" },
     },
     rules: {
-      // 規約: any 禁止（必要な場合は unknown）。段階導入のため当面 warn
-      "@typescript-eslint/no-explicit-any": "warn",
+      // 規約: any 禁止（必要な場合は unknown）
+      "@typescript-eslint/no-explicit-any": "error",
       // 規約: 型のみの import でも `import type` を使わない
-      "@typescript-eslint/consistent-type-imports": ["warn", { prefer: "no-type-imports" }],
+      "@typescript-eslint/consistent-type-imports": ["error", { prefer: "no-type-imports" }],
       // `_` 始まりは「意図的に使わない」印（分割代入の残り受け等）
       "@typescript-eslint/no-unused-vars": [
         "error",
@@ -125,9 +158,8 @@ export default tseslint.config(
           skipTemplates: true,
         },
       ],
-      // 段階導入: 既存コードの是正は専用の変更で行う（docs/gaps.md）
-      "preserve-caught-error": "warn",
-      "no-useless-assignment": "warn",
+      "preserve-caught-error": "error",
+      "no-useless-assignment": "error",
       // Props 型を interface で拡張するのがこのリポジトリの型パターン
       "@typescript-eslint/no-empty-object-type": "off",
     },
@@ -204,6 +236,7 @@ export default tseslint.config(
       "packages/web/src/**/*.{ts,tsx}",
       "packages/cli/src/**/*.{ts,tsx}",
       "packages/ocr/src/**/*.{ts,tsx}",
+      "scripts/**/*.ts",
     ],
     plugins: { local: localPlugin },
     rules: {
@@ -245,9 +278,9 @@ export default tseslint.config(
     rules: {
       ...react.configs.recommended.rules,
       ...reactHooks.configs.recommended.rules,
-      // 段階導入: state 同期・不変性の既存違反は専用の変更で是正する
+      // 段階導入: state 同期の既存違反は専用の変更で是正する（docs/gaps.md）
       "react-hooks/set-state-in-effect": "warn",
-      "react-hooks/immutability": "warn",
+      "react-hooks/immutability": "error",
       // JSX ランタイムが自動のため不要
       "react/react-in-jsx-scope": "off",
       "react/prop-types": "off",

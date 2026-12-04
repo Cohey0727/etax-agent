@@ -17,7 +17,7 @@ import {
   youngDependentInputApplies,
 } from "../src/filingInputs";
 import { EMPTY_DEDUCTION_INPUTS, EMPTY_TAX_CREDIT_INPUTS } from "../src/deductions";
-import type { Transaction } from "../src/types";
+import { Transaction } from "../src/types";
 
 const tx = (date: string, amount: number, category: string, extra: Partial<Transaction> = {}): Transaction => ({
   date,

@@ -1,0 +1,10 @@
+{
+  "compilerOptions": {
+    "paths": {
+      "@aws-sdk/client-s3": ["./packages/server/node_modules/@aws-sdk/client-s3"]
+    },
+    "types": ["bun"]
+  },
+  "extends": "./tsconfig.base.json",
+  "include": ["scripts/**/*.ts", "eslint.config.ts"]
+}

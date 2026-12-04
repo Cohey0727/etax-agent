@@ -23,6 +23,7 @@ const row = (id: number, partial: Partial<LedgerTransaction> = {}): LedgerTransa
   date: `2025-0${id}-01`,
   fiscal_year: 2025,
   description: `取引${id}`,
+  counterparty: "",
   amount: -1000 * id,
   account: "事業口座",
   category: "通信費",
@@ -32,6 +33,8 @@ const row = (id: number, partial: Partial<LedgerTransaction> = {}): LedgerTransa
   business_ratio_basis: "",
   import_id: null,
   created_at: "",
+  updated_at: "",
+  deleted_at: null,
   ...partial,
 });
 

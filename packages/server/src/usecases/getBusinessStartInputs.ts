@@ -36,7 +36,7 @@ export const getBusinessStartInputsHandler: RouteHandler<
   const row = await getBusinessStartInputRow(db);
   if (!row) return c.json({ state: null, updated_at: null }, 200);
   // 保存時に検証済みだが、読み出しでも形を確認し、壊れていれば未保存として扱う。
-  let stored: unknown = null;
+  let stored: unknown;
   try {
     stored = JSON.parse(row.state);
   } catch {

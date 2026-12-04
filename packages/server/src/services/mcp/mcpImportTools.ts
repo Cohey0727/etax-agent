@@ -86,11 +86,13 @@ export const mcpImportTools: McpToolModule = {
         if (e instanceof CsvMappingRequiredError) {
           throw new Error(
             `${e.message}（ヘッダー: ${JSON.stringify(e.headers)} / 先頭行: ${JSON.stringify(e.sampleRows)}）`,
+            { cause: e },
           );
         }
         if (e instanceof CsvMappingParseError) {
           throw new Error(
             `マッピングは決まりましたがパースに失敗しました: ${e.message}（mapping=${JSON.stringify(e.mapping)}, mappingSource=${e.mappingSource}）`,
+            { cause: e },
           );
         }
         throw e;

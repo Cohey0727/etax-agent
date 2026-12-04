@@ -12,12 +12,17 @@ const DRAFT = {
   amount: 1200,
   payee: "喫茶店",
   description: "打ち合わせ",
-  classification: { account: "会議費", source: "rules", confidence: null, candidates: [] },
+  classification: {
+    account: "会議費",
+    source: "rules" as const,
+    confidence: null,
+    candidates: [],
+  },
 };
 
 const PRESIGN = { fileId: "f-123", uploadUrl: "/api/files/upload/f-123" };
 
-function analyzeCalls(calls: { url: string }[]) {
+function analyzeCalls<T extends { url: string }>(calls: T[]): T[] {
   return calls.filter((c) => c.url === `${API_URL}/api/receipts/analyze`);
 }
 

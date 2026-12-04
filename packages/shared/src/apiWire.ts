@@ -4,27 +4,27 @@
  * 計算エンジンの同名の型（camelCase）と区別するため、index からは export せず
  * `@etax/shared/apiWire` から import する。
  */
-import type { AgricultureWire } from "./agriculture";
-import type { BalanceSheetWireInput } from "./balanceSheet";
-import type { DepreciationMethod } from "./depreciation";
-import type { ExpandedIncomeWire } from "./expandedIncome";
-import type { FilingSnapshotFigures } from "./filingInputs";
-import type { FixedAssetIncomeType } from "./fixedAssetLedger";
-import type { InvoiceTaxRounding } from "./invoice";
-import type {
+import { AgricultureWire } from "./agriculture";
+import { BalanceSheetWireInput } from "./balanceSheet";
+import { DepreciationMethod } from "./depreciation";
+import { ExpandedIncomeWire } from "./expandedIncome";
+import { FilingSnapshotFigures } from "./filingInputs";
+import { FixedAssetIncomeType } from "./fixedAssetLedger";
+import { InvoiceTaxRounding } from "./invoice";
+import {
   InvoicePaymentKind,
   InvoicePaymentStatus,
   ReconciliationReason,
 } from "./reconciliation";
-import type { FilingType } from "./taxcalc";
-import type {
+import { FilingType } from "./taxcalc";
+import {
   TrialBalanceBs,
   TrialBalanceLine,
   TrialBalanceMonth,
   TrialBalanceOther,
   TrialBalancePl,
 } from "./trialBalance";
-import type { IncomeType, Transaction } from "./types";
+import { IncomeType, Transaction } from "./types";
 
 export type {
   DepreciationMethod,

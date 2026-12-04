@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { computeFilingFigures, declaredIncomeTaxOf, freshDeductionState } from "../src/filingInputs";
-import type { Transaction } from "../src/types";
+import { Transaction } from "../src/types";
 
 const sale = (amount: number): Transaction => ({
   date: "2025-05-01",

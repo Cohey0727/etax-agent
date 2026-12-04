@@ -26,13 +26,13 @@
 * （控除によってその区分が赤字になることはない）。
 */
 
-import type { IncomeType, Transaction } from "./types";
+import { IncomeType, Transaction } from "./types";
 import {
   agricultureIncomeBeforeBlueDeduction,
   computeAgricultureStatement,
   isAgricultureEmpty,
 } from "./agriculture";
-import type { AgricultureInput } from "./agriculture";
+import { AgricultureInput } from "./agriculture";
 import { TAX_PARAMETERS } from "./taxParameters";
 
 /** 不動産所得のみで事業的規模でない場合の青色申告特別控除の上限 */

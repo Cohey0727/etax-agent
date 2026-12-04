@@ -20,7 +20,7 @@ import {
   computeCorrectedFigures,
   computeIncomeTax,
 } from "../src";
-import type { AgricultureInput, Transaction, XtxFilingData } from "../src";
+import { AgricultureInput, Transaction, XtxFilingData } from "../src";
 
 const AGRICULTURE: AgricultureInput = {
   farmName: "テスト農園",

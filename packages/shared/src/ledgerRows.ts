@@ -2,9 +2,9 @@
  * ledgerRows.ts — 帳簿の行（API のワイヤ形式）と画面共通の Transaction の変換と、
  * 選択欄などから受け取った文字列を収入区分・所得区分として受け取る判定。
  */
-import type { LedgerTransaction, LedgerTransactionInput } from "./apiWire";
-import { FIXED_ASSET_INCOME_TYPE_LABELS, type FixedAssetIncomeType } from "./fixedAssetLedger";
-import { type IncomeType, type Transaction, VALID_INCOME_TYPES } from "./types";
+import { LedgerTransaction, LedgerTransactionInput } from "./apiWire";
+import { FIXED_ASSET_INCOME_TYPE_LABELS, FixedAssetIncomeType } from "./fixedAssetLedger";
+import { IncomeType, Transaction, VALID_INCOME_TYPES } from "./types";
 
 /** 選択欄などから受け取った文字列が、取引の収入区分の値か。 */
 export function isIncomeType(value: string): value is IncomeType {

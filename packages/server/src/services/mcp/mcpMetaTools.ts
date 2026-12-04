@@ -259,7 +259,7 @@ export const mcpMetaTools: McpToolModule = {
   handlers: {
     health: async () => {
       let agentConfigured = false;
-      let agentSchema: string | null = null;
+      let agentSchema: string | null;
       try {
         const cfg = loadAgentConfig();
         agentConfigured = Boolean(cfg.apiKey);
@@ -448,7 +448,7 @@ export const mcpMetaTools: McpToolModule = {
       try {
         return textResult(await executeAgentChat(raw));
       } catch (e) {
-        if (e instanceof AgentChatError) throw new Error(e.message);
+        if (e instanceof AgentChatError) throw new Error(e.message, { cause: e });
         throw e;
       }
     },

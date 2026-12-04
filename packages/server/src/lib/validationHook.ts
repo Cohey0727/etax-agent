@@ -20,6 +20,7 @@ import { Hook } from "@hono/zod-openapi";
  */
 export function validationHook(
   messageFor: (issuePaths: string[]) => string,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- ルート間で共有するため具体型を名指しできない
 ): Hook<any, any, any, any> {
   return (result, c) => {
     if (result.success) return;

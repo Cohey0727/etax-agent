@@ -17,9 +17,9 @@ import {
   isAgricultureEmpty,
   normalizeAgricultureInput,
 } from "../src/agriculture";
-import type { AgricultureInput } from "../src/agriculture";
+import { AgricultureInput } from "../src/agriculture";
 import { blueDeduction, computeCorrectedFigures } from "../src/taxcalc";
-import type { Transaction } from "../src/types";
+import { Transaction } from "../src/types";
 
 const BASE: AgricultureInput = {
   farmName: "テスト農園",

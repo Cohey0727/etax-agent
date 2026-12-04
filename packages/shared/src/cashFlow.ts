@@ -19,7 +19,7 @@
  *   すべての区分が対象（現金の出入りそのものを見る表のため）。
  */
 
-import type { InvoicePaymentStatus } from "./reconciliation";
+import { InvoicePaymentStatus } from "./reconciliation";
 
 /** 実績の入力（帳簿の取引のうち資金繰りに必要な項目だけ）。 */
 export interface CashFlowTransactionInput {

@@ -20,9 +20,10 @@ describe("ensureTables", () => {
   test("同時に呼んでも DDL は1回だけ流れ、どちらの呼び出しも成功する", async () => {
     process.env.DATABASE_URL =
       process.env.TEST_DATABASE_URL ?? "postgres://etax:etax@127.0.0.1:5432/etaxagent_test";
-    const fresh = (await import(`../src/lib/db.ts?instance=${Date.now()}`)) as typeof import(
-      "../src/lib/db"
-    );
+    const fresh = (await import(`../src/lib/db.ts?instance=${Date.now()}`)) as {
+      ensureTables: () => Promise<void>;
+      tablesReady: () => Promise<void>;
+    };
     // DDL はトランザクション内（専用コネクション）でもプール経由でも流れうるため、
     // 両方のクエリ経路を数える。
     const poolQuery = spyOn(Pool.prototype, "query");

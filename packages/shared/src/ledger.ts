@@ -19,7 +19,7 @@
 import { parseIsoDate } from "./inputValues";
 import { normalizeSearchText } from "./text";
 import { categoryIncomeLines, normalizeBusinessRatio, transactionBusinessAmount } from "./taxcalc";
-import { VALID_INCOME_TYPES, type IncomeType, type Transaction } from "./types";
+import { VALID_INCOME_TYPES, IncomeType, Transaction } from "./types";
 
 // ---------------------------------------------------------------------------
 // 勘定科目の推定ルール
@@ -322,7 +322,7 @@ export function importCsvText(text: string, rules: CategoryRule[] = CATEGORY_RUL
         rules,
       );
     } catch (e) {
-      throw new Error(`${lineNo}行目 ${e instanceof Error ? e.message : String(e)}`);
+      throw new Error(`${lineNo}行目 ${e instanceof Error ? e.message : String(e)}`, { cause: e });
     }
     // year 列があれば割り当て年度として使う（無ければ日付の年）。
     const yearRaw = colOrNull(row, "year");

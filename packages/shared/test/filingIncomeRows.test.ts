@@ -12,7 +12,7 @@ import {
   filingIncomeStatCards as incomeStatCards,
   freshDeductionState,
 } from "../src/filingInputs";
-import type { Transaction } from "../src/types";
+import { Transaction } from "../src/types";
 
 const tx = (date: string, amount: number, category: string, income_type: Transaction["income_type"]): Transaction => ({
   date,

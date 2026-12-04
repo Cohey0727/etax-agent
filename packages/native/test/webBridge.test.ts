@@ -42,7 +42,7 @@ describe("parseBridgeRequest", () => {
     JSON.stringify({ type: "etax-bridge", method: "getAppInfo" }),
     JSON.stringify({ type: "etax-bridge", id: "a1" }),
     JSON.stringify(null),
-  ])("不正な入力は null を返す: %s", (raw) => {
+  ])("不正な入力は null を返す: %s", (raw: string) => {
     expect(parseBridgeRequest(raw)).toBeNull();
   });
 });

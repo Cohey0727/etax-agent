@@ -10,8 +10,8 @@ import {
   addMonthsToMonth,
   buildCashFlowReport,
   defaultCashFlowOptions,
-  type CashFlowReceiptInput,
-  type CashFlowTransactionInput,
+  CashFlowReceiptInput,
+  CashFlowTransactionInput,
 } from "../src/cashFlow";
 
 const TODAY = "2026-11-25";

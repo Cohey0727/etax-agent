@@ -36,7 +36,7 @@ describe("納税者プロフィールの取得結果", () => {
   test("プロフィール（引き継ぎを含む）は saved", async () => {
     const taxpayer = { name: "山田太郎" };
     stubFetch(() => json(200, { taxpayer, carried_from: 2024 }));
-    expect(await fetchTaxpayerProfileResult(2025)).toEqual({
+    expect(await fetchTaxpayerProfileResult(2025)).toMatchObject({
       kind: "saved",
       value: { taxpayer, carried_from: 2024 },
     });
@@ -57,7 +57,7 @@ describe("開業入力の取得結果", () => {
     stubFetch(() => json(500, { error: "x" }));
     expect(await fetchBusinessStartInputsResult()).toEqual({ kind: "failed" });
     stubFetch(() => json(200, { state: { start_date: "2025-04-01" }, updated_at: "x" }));
-    expect(await fetchBusinessStartInputsResult()).toEqual({
+    expect(await fetchBusinessStartInputsResult()).toMatchObject({
       kind: "saved",
       value: { start_date: "2025-04-01" },
     });

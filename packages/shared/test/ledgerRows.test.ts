@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { LedgerTransaction } from "../src/apiWire";
+import { LedgerTransaction } from "../src/apiWire";
 import {
   isFixedAssetIncomeType,
   isIncomeType,

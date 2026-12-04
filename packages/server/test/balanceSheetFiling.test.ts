@@ -11,7 +11,7 @@ import {
   EMPTY_DEDUCTION_INPUTS,
   EMPTY_TAX_CREDIT_INPUTS,
   balanceSheetToWire,
-  type XtxBalanceSheetInput,
+  XtxBalanceSheetInput,
 } from "@etax/shared";
 
 process.env.DATABASE_URL =

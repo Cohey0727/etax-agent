@@ -11,8 +11,8 @@
 import {
   BS_ASSET_ACCOUNTS,
   BS_LIABILITY_ACCOUNTS,
-  type BalanceSheetAccount,
-  type XtxBalanceSheetInput,
+  BalanceSheetAccount,
+  XtxBalanceSheetInput,
 } from "./xtx";
 import { toInteger as sanitizeAmount } from "./inputValues";
 

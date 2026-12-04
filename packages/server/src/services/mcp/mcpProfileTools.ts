@@ -194,7 +194,7 @@ export const mcpProfileTools: McpToolModule = {
       const year = yearArg(args);
       const row = await getFilingInputRow(db, year);
       if (!row) return textResult({ year, state: null, updated_at: null });
-      let state: unknown = null;
+      let state: unknown;
       try {
         state = JSON.parse(row.state) as unknown;
       } catch {

@@ -35,7 +35,7 @@ export const getFilingInputsHandler: RouteHandler<typeof getFilingInputsRoute> =
   const { year } = c.req.valid("param");
   const row = await getFilingInputRow(db, year);
   if (!row) return c.json({ year, state: null, updated_at: null }, 200);
-  let state: unknown = null;
+  let state: unknown;
   try {
     state = JSON.parse(row.state) as unknown;
   } catch {

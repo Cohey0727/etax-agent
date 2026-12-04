@@ -5,7 +5,18 @@ const { bootstrapAuth } = await import("../src/auth/bootstrapAuth");
 const { ApiError } = await import("../src/api/client");
 const { saveSessionToken, currentSessionToken } = await import("../src/api/session");
 
-const CONFIG = { required: true, methods: { password: true, magic_link: false, google: false, github: false } };
+const CONFIG = {
+  required: true,
+  methods: {
+    password: true,
+    magic_link: false,
+    google: false,
+    github: false,
+    totp: false,
+    passkey: false,
+    anonymous: false,
+  },
+};
 const USER = { id: 7, email: "a@example.com", totp_enabled: false };
 
 /** /api/auth/config は成功させ、/api/auth/me だけ指定の応答にする。 */

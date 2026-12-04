@@ -8,22 +8,22 @@
  * 欠けた項目は空の入力で補う。端末のキャッシュ・API の読み書きは
  * web / native の各パッケージが持つ。
  */
-import { type AgricultureInput, EMPTY_AGRICULTURE_INPUT, normalizeAgricultureInput } from "./agriculture";
+import { AgricultureInput, EMPTY_AGRICULTURE_INPUT, normalizeAgricultureInput } from "./agriculture";
 import { normalizeBalanceSheetInput } from "./balanceSheet";
 import { smallBusinessSpecialLabel } from "./dashboard";
 import {
-  type DeductionInputs,
+  DeductionInputs,
   EMPTY_DEDUCTION_INPUTS,
   EMPTY_MISC_INCOME,
   EMPTY_SALARY_INCOME,
   EMPTY_TAX_CREDIT_INPUTS,
-  type IncomeTaxResult,
-  type IncomeTaxSettlement,
+  IncomeTaxResult,
+  IncomeTaxSettlement,
   incomeTaxSettlementOf,
-  type ManualIncomeBreakdown,
-  type MiscIncomeInput,
-  type SalaryIncomeInput,
-  type TaxCreditInputs,
+  ManualIncomeBreakdown,
+  MiscIncomeInput,
+  SalaryIncomeInput,
+  TaxCreditInputs,
 } from "./deductions";
 import {
   comprehensiveTotalIncome,
@@ -36,10 +36,10 @@ import {
 } from "./expandedIncome";
 import { computeIncomeTaxFiling } from "./incomeTaxFiling";
 import { filterYear } from "./ledger";
-import { type CorrectedFigures, type FilingType } from "./taxcalc";
+import { CorrectedFigures, FilingType } from "./taxcalc";
 import { TAX_PARAMETERS } from "./taxParameters";
-import type { Transaction } from "./types";
-import type { XtxBalanceSheetInput } from "./xtx";
+import { Transaction } from "./types";
+import { XtxBalanceSheetInput } from "./xtx";
 import { exclFromIncl, summarizeConsumptionTax } from "./xtxShohi";
 
 // ---------------------------------------------------------------------------

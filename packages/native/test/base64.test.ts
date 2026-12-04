@@ -8,7 +8,7 @@ function randomBytes(length: number): Uint8Array {
 }
 
 describe("Base64", () => {
-  test.each([0, 1, 2, 3, 4, 5, 1000, 70_000])("%i バイトを標準の Base64 と同じ文字列にし、元に戻せる", (length) => {
+  test.each([0, 1, 2, 3, 4, 5, 1000, 70_000])("%i バイトを標準の Base64 と同じ文字列にし、元に戻せる", (length: number) => {
     const bytes = randomBytes(length);
     const encoded = encodeBase64(bytes);
     expect(encoded).toBe(Buffer.from(bytes).toString("base64"));
