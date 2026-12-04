@@ -26,7 +26,7 @@
     "format:check": "bun fmt --check",
     "gate": "bun run scripts/gate.ts",
     "lint": "bun x eslint .",
-    "dev": "sh -c \"(cd packages/server && bun run dev) & (cd packages/web && bun run dev) & wait\"",
+    "dev": "sh -c \"trap 'kill 0' INT TERM EXIT; (cd packages/server && bun run dev) & (cd packages/web && bun run dev) & wait\"",
     "test": "bun test packages/shared packages/server packages/web packages/cli packages/ocr packages/native/test",
     "typecheck": "bun check -p packages/shared/tsconfig.json && bun check -p packages/server/tsconfig.json && bun check -p packages/web/tsconfig.json && bun check -p packages/web/tsconfig.test.json && bun check -p packages/cli/tsconfig.json && bun check -p packages/ocr/tsconfig.json && bun check -p tsconfig.scripts.json && bun run --cwd packages/native typecheck"
   },
