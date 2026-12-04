@@ -45,7 +45,7 @@ LLM は会話・CSVマッピングの判定・ツールの選択だけを担当�
 
 | 層                      | 技術                                                    |
 | ----------------------- | ------------------------------------------------------- |
-| ランタイム / パッケージ | Bun 1.4+（workspaces モノレポ）                         |
+| ランタイム / パッケージ | Bun 1.4.5（workspaces モノレポ）                        |
 | バックエンド            | TypeScript + Hono（port 3001）                          |
 | DB                      | PostgreSQL 19 + Drizzle ORM（node-postgres ドライバ）   |
 | フロントエンド          | TypeScript + React + Vite（port 5173）+ vanilla-extract |
@@ -312,8 +312,8 @@ claude mcp add --transport http etax-agent http://localhost:3001/mcp \
 ## 検証
 
 ```bash
-bun run gate       # format（bun fmt）/ lint（ESLint）/ typecheck（bun check）/ test（bun test）
-bun run build      # web の vite build
+bun run gate       # format（bun fmt）/ lint（ESLint）/ typecheck（bun check）/ build（vite build）/ test（bun test）
+bun run build      # web の vite build（単体実行用）
 ```
 
 検証済みの主な数値（消費税は国税・地方消費税を申告書と同じ端数処理で計算した合計）:

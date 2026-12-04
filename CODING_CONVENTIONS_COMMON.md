@@ -32,7 +32,7 @@
    上記以外の例外は `docs/gaps.md` に理由つきで記録する。
 
 3. **検証は gate で判定する**：作業の完了判定は `bun run gate`
-   （format / lint / typecheck / test、CI と同一内容）の exit code で
+   （format / lint / typecheck / build / test、CI と同一内容）の exit code で
    行う。部分実行は代替にならない。実行していない検証を
    「通った」と報告しない。
 4. **未対応を対応済みと見せない**：規約・設計への未達は
@@ -61,7 +61,9 @@
 | `packages/server`         | API サーバー（Hono on Bun）。OpenAPI と MCP の提供面        |
 | `packages/web`            | Web 画面（React）。API の利用者であり、計算の正本を持たない |
 | `packages/cli`            | コマンドラインの操作面                                      |
+| `packages/ocr`            | 独立 OCR サービス（Bun HTTP サーバー＋Python PaddleOCR ワーカー） |
 | `packages/native-android` | Android の薄い WebView シェル（Kotlin）                     |
+| `packages/native`         | React Native シェル（別ツールチェーン、撤去予定）           |
 
 - 依存方向は `web / cli → server の API`、`server → shared` を基本とし、
   `shared` は他パッケージに依存しない。
@@ -119,10 +121,11 @@
 | 項目                                                               | 現在の扱い                            | error 化／完了の条件                        |
 | ------------------------------------------------------------------ | ------------------------------------- | ------------------------------------------- |
 | `bun fmt`（format check）                                          | gate で警告扱い（対象ファイルが多数） | 専用の整形変更で全量を整形してから error 化 |
-| `@typescript-eslint/no-explicit-any`                               | warn                                  | 既存違反（少数）の解消後に error 化         |
-| `@typescript-eslint/consistent-type-imports`（import type 不使用） | warn                                  | 既存違反の解消後に error 化                 |
-| `react-hooks/set-state-in-effect` / `immutability`                 | warn                                  | 対象コンポーネントの設計是正後に error 化   |
-| `preserve-caught-error` / `no-useless-assignment`                  | warn                                  | 既存違反の解消後に error 化                 |
+| `react-hooks/set-state-in-effect`                                  | warn                                  | 対象コンポーネントの設計是正後に error 化   |
+| `@typescript-eslint/no-explicit-any`                               | error（機械化済み、2026-12-05）       | —                                           |
+| `@typescript-eslint/consistent-type-imports`（import type 不使用） | error（機械化済み、2026-12-05）       | —                                           |
+| `react-hooks/immutability`                                         | error（機械化済み、2026-12-05）       | —                                           |
+| `preserve-caught-error` / `no-useless-assignment`                  | error（機械化済み、2026-12-05）       | —                                           |
 | TypeScript の版                                                    | 6 系に固定                            | typescript-eslint が 7 系に対応したら再移行 |
 | ESLint の版                                                        | 9 系に固定                            | 利用プラグインが 10 系に対応したら再移行    |
 | コンポーネント 300 行制限（`max-lines`）                           | error（機械化済み、2026-12-02）       | —                                           |

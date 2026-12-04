@@ -7,7 +7,7 @@
 ## 全体ルール
 
 - **ツールチェーンは Bun + TypeScript のみ、Bun は v1.4.5 に統一**。パッケージ管理とスクリプト実行は Bun、テストは `bun test`、整形は `bun fmt`、型チェックは `bun check` とし、リポジトリ内のスクリプトは TypeScript で書く。npm / npx / yarn 前提の手順や、素の JavaScript の設定・スクリプトを新規に持ち込まない。Bun 標準で代替できない例外（ESLint 等）は `docs/gaps.md` に理由つきで記録する。
-- **検証は `bun run gate` で判定する**（format / lint / typecheck / test、CI と同一内容）。部分実行は代替にならない。実行していない検証を「通った」と報告しない。
+- **検証は `bun run gate` で判定する**（format / lint / typecheck / build / test、CI と同一内容）。部分実行は代替にならない。実行していない検証を「通った」と報告しない。
 - **規約が正**。コーディング規約は `CODING_CONVENTIONS_COMMON.md`（共通）＋ `CODING_CONVENTIONS.md`（フロント）＋ `CODING_CONVENTIONS_BACKEND.md`（バックエンド）。設計の正は `docs/architecture.md`、未達項目は `docs/gaps.md` に台帳化する。規約と実態が食い違う場合は、台帳への記録なしに放置しない。
 - **ルールと手順を分ける**。このファイルと規約文書には「常時従うルール」だけを置く。具体的な作業手順は `.agents/skills/` のスキルに置き、必要なときだけ読む。
 - **全 API = OpenAPI = MCP**。新しい API は OpenAPI（Zod スキーマ）に定義し、MCP でも提供する。除外は最小限にし、`docs/gaps.md` に理由を明示する。

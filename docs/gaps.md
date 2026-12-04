@@ -88,7 +88,7 @@
   対象は 913 ファイル（2026-12-02 再実測。数え方の定義：
   リポジトリ内の `.ts` / `.tsx` / `.js` ファイルから
   `node_modules`・`dist`・`.prettierignore` で除外される
-  `packages/native` と `bun.lock` を除いたもの。`.json` を
+  `packages/native`・`packages/native-android`・`bun.lock` を除いたもの。`.json` を
   含めると 928 ファイル）。従前の「348 ファイル」は
   実測と乖離していたため訂正した。
 - 補足： フォーマッタは `bun fmt` に移行済み。Prettier 本体の
@@ -101,18 +101,16 @@
 ### G7. ESLint の warn ルール（既存違反）
 
 2026-12-05 実測の件数。解消は対象ルールごとの専用の変更で行い、
-解消後に error 化する（共通規約「段階導入の状態」）。`react-hooks/immutability`
-は 0 件になり解消済み。
+解消後に error 化する（共通規約「段階導入の状態」）。
+`@typescript-eslint/no-explicit-any`・`@typescript-eslint/consistent-type-imports`・
+`preserve-caught-error`・`no-useless-assignment`・`react-hooks/immutability` は
+既存違反を解消し `error` 化済み。
 
-| ルール                                       | 件数 | 内容                                       |
-| -------------------------------------------- | ---- | ------------------------------------------ |
-| `@typescript-eslint/consistent-type-imports` | 55   | `import type` の既存使用                   |
-| `react-hooks/set-state-in-effect`            | 11   | effect 内の同期 setState（設計是正が必要） |
-| `no-useless-assignment`                      | 5    | 使われない代入                             |
-| `@typescript-eslint/no-explicit-any`         | 4    | `any` の既存使用                           |
-| `preserve-caught-error`                      | 4    | cause なしの再 throw                       |
+| ルール                            | 件数 | 内容                                       |
+| --------------------------------- | ---- | ------------------------------------------ |
+| `react-hooks/set-state-in-effect` | 11   | effect 内の同期 setState（設計是正が必要） |
 
-### G8. default export 禁止が機械化されていない
+### G8. default export 禁止の機械化（解消済み）
 
 - 状態： 解消（2026-12-02）。共通規約に例外形態（routes の
   `export default app`、サーバー入口の Bun 起動形式、ツール設定
@@ -144,22 +142,24 @@
 
 ## テスト・CI
 
-### G9. 環境依存で失敗する既存テスト（5 件＋間欠 1 件）
+### G9. 環境依存の既存テストと CI 未連携項目
 
-2026-12-02 実測（今回の規約変更前でも同一に失敗することを確認済み）：
+2026-12-05 実測：
 
-- PDF 生成テスト 4 件（`businessStart.test.ts` の様式 PDF 2 件、
+- PDF 生成テスト（`businessStart.test.ts` の様式 PDF 2 件、
   `mcpCoverage.test.ts` の様式・請求書 PDF を含む 2 件）：
   様式 PDF と日本語フォントが `packages/server/data` に無い
-  開発環境では生成に失敗する。実運用の data が揃う環境では
-  通る前提のテスト。CI では 2026-12-02 から IPAexゴシックを
-  公式配布から取得して `ETAX_FONT_PATH` で指すため、この 4 件は
-  CI では通過する（ローカルの未配置環境では引き続き失敗する）。
+  ローカル環境では生成に失敗する。CI では IPAexゴシックを
+  キャッシュ付きで配置して `ETAX_FONT_PATH` で指すため通過する。
+  `formPdfFitting.test.ts`・`ledgerPdf.test.ts`・`invoices.test.ts` の
+  フォント依存 7 件は、ローカルの未配置環境では明示スキップ（`skip`）になり、
+  CI または `ETAX_FONT_PATH` 指定時にフォントを読めない場合は失敗する。
 - `outboundSafety.test.ts` 1 件：外部ホスト名の DNS 解決結果に
   依存し、ネットワークが仲介される環境では想定どおりにならない。
-- `authRateLimit.test.ts` 1 件：多数の HTTP 試行を行うため
-  実行環境の負荷が高いと 5 秒のタイムアウトで間欠的に失敗する
-  （負荷のない全実行では通過することを確認済み）。
+- `authRateLimit.test.ts` の間欠タイムアウトは、パスワード検証を伴う
+  連続試行テストに 30 秒タイムアウトを設定して解消済み。
+- `packages/native-android` には Gradle Wrapper（`gradlew`）が未配置のため、
+  Kotlin ユニットテスト（`WebUrlPolicyTest` 等）は CI 未連携。
 
 ### G10. changesets / ADR が未導入
 
