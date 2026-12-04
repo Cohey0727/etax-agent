@@ -1,5 +1,5 @@
 import { clsx } from "clsx";
-import { InputHTMLAttributes, ReactNode } from "react";
+import { InputHTMLAttributes, ReactNode, useId } from "react";
 import { Col, Icon, IconName, Input } from "@components/atoms";
 import styles from "./FormField.css";
 
@@ -28,9 +28,11 @@ export const FormField = ({
   className,
   ...props
 }: FormFieldProps) => {
+  const autoId = useId();
+  const fieldId = id ?? autoId;
   return (
     <Col gap="sm">
-      <label htmlFor={id} className={styles.label}>
+      <label htmlFor={fieldId} className={styles.label}>
         {label}
       </label>
       <div className={styles.field}>
@@ -40,7 +42,7 @@ export const FormField = ({
           </span>
         ) : null}
         <Input
-          id={id}
+          id={fieldId}
           className={clsx(
             styles.input,
             styles.size[size],

@@ -17,7 +17,15 @@ export const InvoiceList = ({ invoices, onSelect }: InvoiceListProps) => {
         <Card
           key={invoice.id}
           className={styles.invoiceCard}
+          role="button"
+          tabIndex={0}
           onClick={() => onSelect(invoice.id)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              onSelect(invoice.id);
+            }
+          }}
         >
           <Col gap="sm">
             <Row gap="sm" align="center" wrap>

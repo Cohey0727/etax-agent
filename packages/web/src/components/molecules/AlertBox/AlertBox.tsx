@@ -13,7 +13,11 @@ export interface AlertBoxProps extends HTMLAttributes<HTMLDivElement> {
 
 export const AlertBox = ({ variant = "notice", className, children, ...props }: AlertBoxProps) => {
   return (
-    <div className={clsx(styles.root, styles.variant[variant], className)} {...props}>
+    <div
+      role={variant === "error" ? "alert" : "status"}
+      className={clsx(styles.root, styles.variant[variant], className)}
+      {...props}
+    >
       {children}
     </div>
   );

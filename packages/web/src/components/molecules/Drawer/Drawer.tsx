@@ -1,4 +1,4 @@
-import { ReactNode, useEffect, useState } from "react";
+import { ReactNode, useEffect, useId, useState } from "react";
 import { createPortal } from "react-dom";
 import { Button, Col, Icon, Row, Text } from "@components/atoms";
 import styles from "./Drawer.css";
@@ -35,6 +35,7 @@ const drawerStack: symbol[] = [];
  */
 export const Drawer = ({ open, title, onClose, layer = 0, width, children }: DrawerProps) => {
   const [instanceId] = useState(() => Symbol("drawer"));
+  const titleId = useId();
 
   // 重なり順へ登録する（最前面の判定用）。
   useEffect(() => {
@@ -77,9 +78,10 @@ export const Drawer = ({ open, title, onClose, layer = 0, width, children }: Dra
         style={width ? { width } : undefined}
         role="dialog"
         aria-modal="true"
+        aria-labelledby={title ? titleId : undefined}
       >
         <Row gap="md" align="center" justify="spaceBetween" className={styles.header}>
-          <div className={styles.title}>
+          <div id={titleId} className={styles.title}>
             {typeof title === "string" ? (
               <Text variant="sectionTitle">{title}</Text>
             ) : (

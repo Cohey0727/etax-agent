@@ -50,6 +50,7 @@ export const LedgerAddForm = ({
               <Text variant="statLabel">日付</Text>
               <Input
                 type="date"
+                aria-label="日付"
                 value={draft.date}
                 onChange={(e) => onDraftChange({ ...draft, date: e.target.value })}
               />
@@ -57,6 +58,7 @@ export const LedgerAddForm = ({
             <Col gap="sm">
               <Text variant="statLabel">年度（割り当て）</Text>
               <Select
+                aria-label="年度（割り当て）"
                 value={draft.fiscal_year}
                 onChange={(e) =>
                   onDraftChange({ ...draft, fiscal_year: Number(e.target.value) })
@@ -75,6 +77,7 @@ export const LedgerAddForm = ({
             <Col gap="sm">
               <Text variant="statLabel">摘要</Text>
               <Input
+                aria-label="摘要"
                 value={draft.description}
                 onChange={(e) => onDraftChange({ ...draft, description: e.target.value })}
                 placeholder="例: サーバー利用料"
@@ -83,6 +86,7 @@ export const LedgerAddForm = ({
             <Col gap="sm">
               <Text variant="statLabel">取引先</Text>
               <Input
+                aria-label="取引先"
                 value={draft.counterparty}
                 onChange={(e) => onDraftChange({ ...draft, counterparty: e.target.value })}
                 placeholder="例: クラウドサービス"
@@ -92,6 +96,7 @@ export const LedgerAddForm = ({
               <Text variant="statLabel">金額（支出はマイナス）</Text>
               <Input
                 type="number"
+                aria-label="金額（支出はマイナス）"
                 value={draft.amount ?? ""}
                 onChange={(e) =>
                   onDraftChange({ ...draft, amount: inputNumberOrNull(e.target.valueAsNumber) })
@@ -101,6 +106,7 @@ export const LedgerAddForm = ({
             <Col gap="sm">
               <Text variant="statLabel">勘定科目</Text>
               <Select
+                aria-label="勘定科目"
                 value={draft.category}
                 onChange={(e) => onDraftChange({ ...draft, category: e.target.value })}
               >
@@ -114,6 +120,7 @@ export const LedgerAddForm = ({
             <Col gap="sm">
               <Text variant="statLabel">区分</Text>
               <Select
+                aria-label="区分"
                 value={draft.income_type}
                 onChange={(e) => {
                   const incomeType = e.target.value;
@@ -130,6 +137,7 @@ export const LedgerAddForm = ({
             <Col gap="sm">
               <Text variant="statLabel">税区分</Text>
               <Select
+                aria-label="税区分"
                 value={draft.tax_category}
                 onChange={(e) => onDraftChange({ ...draft, tax_category: e.target.value })}
               >
@@ -143,6 +151,7 @@ export const LedgerAddForm = ({
             <Col gap="sm">
               <Text variant="statLabel">出所</Text>
               <Input
+                aria-label="出所"
                 value={draft.account}
                 onChange={(e) => onDraftChange({ ...draft, account: e.target.value })}
               />
@@ -151,6 +160,7 @@ export const LedgerAddForm = ({
               <Text variant="statLabel">事業割合（%）</Text>
               <Input
                 type="number"
+                aria-label="事業割合（%）"
                 min={0}
                 max={100}
                 step={1}
@@ -170,6 +180,7 @@ export const LedgerAddForm = ({
             <Col gap="sm">
               <Text variant="statLabel">按分根拠（任意）</Text>
               <Input
+                aria-label="按分根拠（任意）"
                 value={draft.business_ratio_basis}
                 onChange={(e) =>
                   onDraftChange({ ...draft, business_ratio_basis: e.target.value })

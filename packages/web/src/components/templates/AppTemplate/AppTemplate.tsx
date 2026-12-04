@@ -1,4 +1,4 @@
-import { Fragment, ReactNode, useState } from "react";
+import { Fragment, ReactNode, useEffect, useState } from "react";
 import { clsx } from "clsx";
 import { Button, Col, Icon, IconName, Logo, Row, Select, Text } from "@components/atoms";
 import { AppView } from "@types";
@@ -73,6 +73,16 @@ export const AppTemplate = <NavChildKey extends string>({
   const navViews = views.filter((view) => view.nav);
   // 狭い画面ではサイドバーはドロワーになる（初期は閉じる／遷移したら閉じる）。
   const isNarrow = useMatchMedia("(max-width: 900px)");
+  useEffect(() => {
+    if (!isNarrow || (!sidebarOpen && !agentPanelOpen)) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (agentPanelOpen) setAgentPanelOpen(false);
+      else if (sidebarOpen) setSidebarOpen(false);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [isNarrow, sidebarOpen, agentPanelOpen]);
   const handleViewChange = (view: AppView) => {
     onViewChange(view);
     if (isNarrow) setSidebarOpen(false);
@@ -87,7 +97,11 @@ export const AppTemplate = <NavChildKey extends string>({
         {isNarrow && sidebarOpen ? (
           <div className={styles.backdrop} onClick={toggleSidebar} aria-hidden="true" />
         ) : null}
-        <aside className={clsx(styles.sidebar, !sidebarOpen && styles.sidebarClosed)}>
+        <aside
+          className={clsx(styles.sidebar, !sidebarOpen && styles.sidebarClosed)}
+          aria-hidden={isNarrow && !sidebarOpen}
+          inert={isNarrow && !sidebarOpen}
+        >
           {sidebarOpen || isNarrow ? (
             <Col gap="lg" className={styles.sidebarInner}>
               <Row gap="sm" align="center">
@@ -103,80 +117,82 @@ export const AppTemplate = <NavChildKey extends string>({
                   </Text>
                 </Col>
               </Row>
-              <Col gap="sm">
-                {navViews.map((view) => {
-                  const children = (navChildren ?? []).filter(
-                    (child) => child.view === view.id,
-                  );
-                  return (
-                    <Fragment key={view.id}>
-                      {view.id === AppView.Filing ? (
-                        <Col gap="sm">
-                          <Text variant="statLabel" className={styles.dataLabel}>
-                            年度
-                          </Text>
-                          <Select
-                            className={styles.yearSelect}
-                            value={selectedYear}
-                            onChange={(e) => handleYearSelect(e.target.value)}
-                            aria-label="年度"
-                          >
-                            {onAddYear ? (
-                              <option value={`add:${yearOptions.nextYear}`}>
-                                {yearOptions.nextYear}年度を追加
-                              </option>
-                            ) : null}
-                            {yearOptions.years.map((year) => (
-                              <option key={year} value={year}>
-                                {year}年度
-                              </option>
-                            ))}
-                            {onAddYear ? (
-                              <option value={`add:${yearOptions.prevYear}`}>
-                                {yearOptions.prevYear}年度を追加
-                              </option>
-                            ) : null}
-                          </Select>
-                        </Col>
-                      ) : null}
-                      <Button
-                        appearance={view.id === activeView ? "filled" : "plain"} tone={view.id === activeView ? "accent" : "whiteSubtle"} block
-                        size="md"
-                        onClick={() => handleViewChange(view.id)}
-                      >
-                        <Icon name={view.icon} />
-                        {view.label}
-                      </Button>
-                      {children.length > 0 ? (
-                        <div className={styles.navChildren}>
+              <nav aria-label="メインナビゲーション">
+                <Col gap="sm">
+                  {navViews.map((view) => {
+                    const children = (navChildren ?? []).filter(
+                      (child) => child.view === view.id,
+                    );
+                    return (
+                      <Fragment key={view.id}>
+                        {view.id === AppView.Filing ? (
                           <Col gap="sm">
-                            {children.map((child) => (
-                              <Button
-                                key={child.key}
-                                appearance={
-                                  view.id === activeView && child.key === activeNavChildKey
-                                    ? "filled"
-                                    : "plain"
-                                }
-                                tone={
-                                  view.id === activeView && child.key === activeNavChildKey
-                                    ? "accent"
-                                    : "whiteSubtle"
-                                }
-                                block
-                                size="sm"
-                                onClick={() => handleNavChildSelect(view.id, child.key)}
-                              >
-                                {child.label}
-                              </Button>
-                            ))}
+                            <Text variant="statLabel" className={styles.dataLabel}>
+                              年度
+                            </Text>
+                            <Select
+                              className={styles.yearSelect}
+                              value={selectedYear}
+                              onChange={(e) => handleYearSelect(e.target.value)}
+                              aria-label="年度"
+                            >
+                              {onAddYear ? (
+                                <option value={`add:${yearOptions.nextYear}`}>
+                                  {yearOptions.nextYear}年度を追加
+                                </option>
+                              ) : null}
+                              {yearOptions.years.map((year) => (
+                                <option key={year} value={year}>
+                                  {year}年度
+                                </option>
+                              ))}
+                              {onAddYear ? (
+                                <option value={`add:${yearOptions.prevYear}`}>
+                                  {yearOptions.prevYear}年度を追加
+                                </option>
+                              ) : null}
+                            </Select>
                           </Col>
-                        </div>
-                      ) : null}
-                    </Fragment>
-                  );
-                })}
-              </Col>
+                        ) : null}
+                        <Button
+                          appearance={view.id === activeView ? "filled" : "plain"}
+                          tone={view.id === activeView ? "accent" : "whiteSubtle"}
+                          block
+                          size="md"
+                          aria-current={view.id === activeView ? "page" : undefined}
+                          onClick={() => handleViewChange(view.id)}
+                        >
+                          <Icon name={view.icon} />
+                          {view.label}
+                        </Button>
+                        {children.length > 0 ? (
+                          <div className={styles.navChildren}>
+                            <Col gap="sm">
+                              {children.map((child) => {
+                                const childActive =
+                                  view.id === activeView && child.key === activeNavChildKey;
+                                return (
+                                  <Button
+                                    key={child.key}
+                                    appearance={childActive ? "filled" : "plain"}
+                                    tone={childActive ? "accent" : "whiteSubtle"}
+                                    block
+                                    size="sm"
+                                    aria-current={childActive ? "page" : undefined}
+                                    onClick={() => handleNavChildSelect(view.id, child.key)}
+                                  >
+                                    {child.label}
+                                  </Button>
+                                );
+                              })}
+                            </Col>
+                          </div>
+                        ) : null}
+                      </Fragment>
+                    );
+                  })}
+                </Col>
+              </nav>
               <div className={styles.spacer} />
               <div className={styles.dataPanel}>
                 <Col gap="sm">
@@ -194,21 +210,23 @@ export const AppTemplate = <NavChildKey extends string>({
               <Row gap="none" align="center" justify="center" className={styles.brandMark}>
                 <Logo variant="icon" size={40} />
               </Row>
-              <Col gap="sm" align="center">
-                {navViews.map((view) => (
-                  <Button
-                    key={view.id}
-                    appearance={view.id === activeView ? "filled" : "plain"} tone={view.id === activeView ? "accent" : "whiteSubtle"} block
-                    size="sm"
-                    onClick={() => onViewChange(view.id)}
-                    title={view.label}
-                    aria-label={view.label}
-                    aria-current={view.id === activeView ? "page" : undefined}
-                  >
-                    <Icon name={view.icon} size={19} />
-                  </Button>
-                ))}
-              </Col>
+              <nav aria-label="メインナビゲーション">
+                <Col gap="sm" align="center">
+                  {navViews.map((view) => (
+                    <Button
+                      key={view.id}
+                      appearance={view.id === activeView ? "filled" : "plain"} tone={view.id === activeView ? "accent" : "whiteSubtle"} block
+                      size="sm"
+                      onClick={() => onViewChange(view.id)}
+                      title={view.label}
+                      aria-label={view.label}
+                      aria-current={view.id === activeView ? "page" : undefined}
+                    >
+                      <Icon name={view.icon} size={19} />
+                    </Button>
+                  ))}
+                </Col>
+              </nav>
             </Col>
           )}
         </aside>
@@ -230,6 +248,7 @@ export const AppTemplate = <NavChildKey extends string>({
         <aside
           className={clsx(styles.agentPanel, agentPanelOpen && styles.agentPanelOpen)}
           aria-hidden={!agentPanelOpen}
+          inert={!agentPanelOpen}
         >
           <Col gap="sm" className={styles.panelInner}>
             <Row gap="md" align="center" justify="spaceBetween">

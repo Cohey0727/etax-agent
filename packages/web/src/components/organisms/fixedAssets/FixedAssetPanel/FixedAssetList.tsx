@@ -30,7 +30,16 @@ export const FixedAssetList = ({ assets, year, selectedId, images, onSelect }: F
           <Card
             key={asset.id}
             className={`${styles.assetCard} ${asset.id === selectedId ? styles.assetCardSelected : ""}`}
+            role="button"
+            tabIndex={0}
+            aria-pressed={asset.id === selectedId}
             onClick={() => onSelect(asset.id)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                onSelect(asset.id);
+              }
+            }}
           >
             <Col gap="sm">
               <Row gap="md" align="start">

@@ -184,6 +184,7 @@ export const AgentChatPanel = ({
             </Button>
             <Textarea
               className={styles.inputFlex}
+              aria-label="AIエージェントへのメッセージ"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => {

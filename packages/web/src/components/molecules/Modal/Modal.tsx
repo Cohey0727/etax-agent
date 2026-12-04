@@ -1,4 +1,4 @@
-import { ReactNode, useEffect } from "react";
+import { ReactNode, useEffect, useId } from "react";
 import { createPortal } from "react-dom";
 import { Button, Col, Icon, Row, Text } from "@components/atoms";
 import styles from "./Modal.css";
@@ -16,6 +16,7 @@ export interface ModalProps {
  * 背景クリックと Esc で閉じる。開いている間は背面のスクロールを止める。
  */
 export const Modal = ({ title, onClose, children }: ModalProps) => {
+  const titleId = useId();
   // Esc で閉じ、開いている間だけ背面スクロールを固定する。
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -34,9 +35,15 @@ export const Modal = ({ title, onClose, children }: ModalProps) => {
   return createPortal(
     <Row gap="none" align="center" justify="center" className={styles.root}>
       <div className={styles.overlay} onClick={onClose} aria-hidden="true" />
-      <Col gap="none" className={styles.panel} role="dialog" aria-modal="true">
+      <Col
+        gap="none"
+        className={styles.panel}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={title ? titleId : undefined}
+      >
         <Row gap="md" align="center" justify="spaceBetween" className={styles.header}>
-          <div className={styles.title}>
+          <div id={titleId} className={styles.title}>
             {typeof title === "string" ? <Text variant="sectionTitle">{title}</Text> : title}
           </div>
           <Button appearance="outline" tone="neutral" size="sm" onClick={onClose} aria-label="閉じる">

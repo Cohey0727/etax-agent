@@ -117,15 +117,17 @@ export const McpSetupOverlay = ({ apiKey, onClose }: McpSetupOverlayProps) => {
 
   // 祖先の transform があると position: fixed がずれるため body 直下へ描く（Modal と同じ）。
   return createPortal(
-    <Row gap="none" align="center" justify="center" className={styles.root}>
+    <Row
+      gap="none"
+      align="center"
+      justify="center"
+      className={styles.root}
+      role="dialog"
+      aria-modal="true"
+      aria-label="MCPセットアップ"
+    >
       <div className={styles.backdrop} onClick={onClose} aria-hidden="true" />
-      <Col
-        gap="none"
-        className={styles.panel}
-        role="dialog"
-        aria-modal="true"
-        aria-label="MCPセットアップ"
-      >
+      <Col gap="none" className={styles.panel}>
         <div className={styles.body}>
           <div key={slide} className={direction >= 0 ? styles.slideNext : styles.slidePrev}>
             {isSetupSlide ? (

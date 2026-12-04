@@ -1,4 +1,4 @@
-import { ReactNode, useState } from "react";
+import { ReactNode, useEffect, useState } from "react";
 import { Button, Card, Col, Icon, Input, Row, Text } from "@components/atoms";
 import { AppView } from "@types";
 import { formatYen } from "@utils/format";
@@ -62,6 +62,18 @@ export const LedgerToolbar = ({
   const [downloadMenuOpen, setDownloadMenuOpen] = useState(false);
   const [filterMenuOpen, setFilterMenuOpen] = useState(false);
 
+  useEffect(() => {
+    if (!menuOpen && !downloadMenuOpen && !filterMenuOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setMenuOpen(false);
+      setDownloadMenuOpen(false);
+      setFilterMenuOpen(false);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [menuOpen, downloadMenuOpen, filterMenuOpen]);
+
   return (
     <Col gap="md">
       <Row gap="md" align="center" justify="spaceBetween">
@@ -76,6 +88,8 @@ export const LedgerToolbar = ({
               size="sm"
               disabled={downloading}
               disabledReason="ダウンロード中です"
+              aria-haspopup="menu"
+              aria-expanded={downloadMenuOpen}
               onClick={() => {
                 setMenuOpen(false);
                 setDownloadMenuOpen((open) => !open);
@@ -86,10 +100,11 @@ export const LedgerToolbar = ({
             </Button>
             {downloadMenuOpen ? (
               <>
-                <div className={styles.menuBackdrop} onClick={() => setDownloadMenuOpen(false)} />
+                <div className={styles.menuBackdrop} aria-hidden="true" onClick={() => setDownloadMenuOpen(false)} />
                 <div className={styles.addMenu} role="menu">
                   <button
                     type="button"
+                    role="menuitem"
                     className={styles.menuItem}
                     onClick={() => {
                       setDownloadMenuOpen(false);
@@ -101,6 +116,7 @@ export const LedgerToolbar = ({
                   </button>
                   <button
                     type="button"
+                    role="menuitem"
                     className={styles.menuItem}
                     onClick={() => {
                       setDownloadMenuOpen(false);
@@ -115,17 +131,23 @@ export const LedgerToolbar = ({
             ) : null}
           </div>
           <div className={styles.addMenuWrap}>
-            <Button size="sm" onClick={() => { setDownloadMenuOpen(false); setMenuOpen((open) => !open); }} >
+            <Button
+              size="sm"
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              onClick={() => { setDownloadMenuOpen(false); setMenuOpen((open) => !open); }}
+            >
               <Icon name="plus" size={15} />
               追加
               <Icon name="chevronDown" size={15} />
             </Button>
             {menuOpen ? (
               <>
-                <div className={styles.menuBackdrop} onClick={() => setMenuOpen(false)} />
+                <div className={styles.menuBackdrop} aria-hidden="true" onClick={() => setMenuOpen(false)} />
                 <div className={styles.addMenu} role="menu">
                   <button
                     type="button"
+                    role="menuitem"
                     className={styles.menuItem}
                     onClick={() => {
                       setMenuOpen(false);
@@ -137,6 +159,7 @@ export const LedgerToolbar = ({
                   </button>
                   <button
                     type="button"
+                    role="menuitem"
                     className={styles.menuItem}
                     onClick={() => {
                       setMenuOpen(false);
@@ -148,6 +171,7 @@ export const LedgerToolbar = ({
                   </button>
                   <button
                     type="button"
+                    role="menuitem"
                     className={styles.menuItem}
                     onClick={() => {
                       setMenuOpen(false);
@@ -215,6 +239,8 @@ export const LedgerToolbar = ({
             appearance="outline" tone="neutral"
             size="sm"
             className={styles.rowButton}
+            aria-haspopup="menu"
+            aria-expanded={filterMenuOpen}
             onClick={() => setFilterMenuOpen((open) => !open)}
           >
             <Icon name="plus" size={14} />
@@ -222,13 +248,14 @@ export const LedgerToolbar = ({
           </Button>
           {filterMenuOpen ? (
             <>
-              <div className={styles.menuBackdrop} onClick={() => setFilterMenuOpen(false)} />
+              <div className={styles.menuBackdrop} aria-hidden="true" onClick={() => setFilterMenuOpen(false)} />
               <div className={`${styles.addMenu} ${styles.addMenuLeft}`} role="menu">
                 {FILTER_FIELDS.filter((field) => !filters.some((f) => f.field === field)).map(
                   (field) => (
                     <button
                       key={field}
                       type="button"
+                      role="menuitem"
                       className={styles.menuItem}
                       onClick={() => {
                         setFilterMenuOpen(false);

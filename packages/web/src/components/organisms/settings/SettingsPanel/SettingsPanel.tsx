@@ -194,7 +194,7 @@ export const SettingsPanel = ({
               onChange={(e) =>
                 onAgentConnectionChange({ ...agentConnection, baseUrl: e.target.value })
               }
-              placeholder="AIサービスのベースURL"
+              aria-label="外部接続のベースURL" placeholder="AIサービスのベースURL"
               autoComplete="off"
             />
           </Col>
@@ -205,7 +205,7 @@ export const SettingsPanel = ({
               onChange={(e) =>
                 onAgentConnectionChange({ ...agentConnection, model: e.target.value })
               }
-              placeholder="モデル名"
+              aria-label="外部接続のモデル" placeholder="モデル名"
               autoComplete="off"
             />
           </Col>
@@ -217,7 +217,7 @@ export const SettingsPanel = ({
               onChange={(e) =>
                 onAgentConnectionChange({ ...agentConnection, apiKey: e.target.value })
               }
-              placeholder="未入力ならサーバーの設定を使います"
+              aria-label="外部接続のAPIキー" placeholder="未入力ならサーバーの設定を使います"
               autoComplete="off"
             />
           </Col>

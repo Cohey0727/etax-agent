@@ -76,6 +76,7 @@ export const CashFlowPanel = () => {
             <Input
               className={styles.openingBalanceInput}
               type="number"
+              aria-label="期首残高（円）"
               value={openingBalanceDraft ?? ""}
               onChange={(event) =>
                 setOpeningBalanceDraft(

@@ -206,6 +206,7 @@ export const InvoiceForm = ({
             <Button
               appearance="outline" tone="neutral"
               size="sm"
+              aria-label="明細行を削除"
               onClick={() => patch({ lines: value.lines.filter((_, i) => i !== index) })}
               disabled={busy}
             >

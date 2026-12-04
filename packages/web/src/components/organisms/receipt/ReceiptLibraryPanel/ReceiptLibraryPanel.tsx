@@ -147,6 +147,7 @@ export const ReceiptLibraryPanel = ({ year }: ReceiptLibraryPanelProps) => {
             <Text variant="statLabel">日付（から）</Text>
             <Input
               type="date"
+              aria-label="日付（から）"
               value={filterDraft.dateFrom}
               onChange={(e) => setFilterDraft({ ...filterDraft, dateFrom: e.target.value })}
             />
@@ -155,6 +156,7 @@ export const ReceiptLibraryPanel = ({ year }: ReceiptLibraryPanelProps) => {
             <Text variant="statLabel">日付（まで）</Text>
             <Input
               type="date"
+              aria-label="日付（まで）"
               value={filterDraft.dateTo}
               onChange={(e) => setFilterDraft({ ...filterDraft, dateTo: e.target.value })}
             />
@@ -163,6 +165,7 @@ export const ReceiptLibraryPanel = ({ year }: ReceiptLibraryPanelProps) => {
             <Text variant="statLabel">金額（以上）</Text>
             <Input
               type="number"
+              aria-label="金額（以上）"
               value={filterDraft.amountMin ?? ""}
               onChange={(e) =>
                 setFilterDraft({ ...filterDraft, amountMin: parseAmountInput(e.target.value) })
@@ -173,6 +176,7 @@ export const ReceiptLibraryPanel = ({ year }: ReceiptLibraryPanelProps) => {
             <Text variant="statLabel">金額（以下）</Text>
             <Input
               type="number"
+              aria-label="金額（以下）"
               value={filterDraft.amountMax ?? ""}
               onChange={(e) =>
                 setFilterDraft({ ...filterDraft, amountMax: parseAmountInput(e.target.value) })
@@ -182,6 +186,7 @@ export const ReceiptLibraryPanel = ({ year }: ReceiptLibraryPanelProps) => {
           <Col gap="sm">
             <Text variant="statLabel">取引先</Text>
             <Input
+              aria-label="取引先"
               value={filterDraft.payee}
               onChange={(e) => setFilterDraft({ ...filterDraft, payee: e.target.value })}
               placeholder="取引先で検索"
@@ -239,6 +244,7 @@ export const ReceiptLibraryPanel = ({ year }: ReceiptLibraryPanelProps) => {
                 ) : (
                   <Row gap="sm" align="center" wrap>
                     <Select
+                      aria-label="紐付け先の取引"
                       value={selected[receipt.file_id] ?? ""}
                       onChange={(e) =>
                         setSelected({ ...selected, [receipt.file_id]: e.target.value })

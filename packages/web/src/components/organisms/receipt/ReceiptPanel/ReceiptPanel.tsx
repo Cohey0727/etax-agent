@@ -53,9 +53,7 @@ export const ReceiptPanel = ({ onAnalyzed, onRegistered, analyzeDisabled = false
 
   useEffect(() => {
     if (!previewUrl) return;
-    return () => {
-      URL.revokeObjectURL(previewUrl);
-    };
+    return () => URL.revokeObjectURL(previewUrl);
   }, [previewUrl]);
 
   const handleFileInput = (e: ChangeEvent<HTMLInputElement>) => {
@@ -229,16 +227,13 @@ export const ReceiptPanel = ({ onAnalyzed, onRegistered, analyzeDisabled = false
             )}
             <div className={styles.fieldRow}>
               <Text variant="statLabel">日付</Text>
-              <Input
-                type="date"
-                value={draft.date}
-                onChange={(e) => setDraft({ ...draft, date: e.target.value })}
-              />
+              <Input type="date" aria-label="日付" value={draft.date} onChange={(e) => setDraft({ ...draft, date: e.target.value })} />
             </div>
             <div className={styles.fieldRow}>
               <Text variant="statLabel">金額（税込・円）</Text>
               <Input
                 type="number"
+                aria-label="金額（税込・円）"
                 value={draft.amount ?? ""}
                 onChange={(e) =>
                   setDraft({
@@ -251,6 +246,7 @@ export const ReceiptPanel = ({ onAnalyzed, onRegistered, analyzeDisabled = false
             <div className={styles.fieldRow}>
               <Text variant="statLabel">摘要</Text>
               <Input
+                aria-label="摘要"
                 value={draft.description}
                 onChange={(e) => setDraft({ ...draft, description: e.target.value })}
               />

@@ -114,12 +114,20 @@ const styles = {
     aspectRatio: "1",
     background: theme.color.accentSoft,
   }),
+  galleryButton: style({
+    padding: 0,
+    border: "none",
+    background: "transparent",
+    width: "100%",
+    height: "100%",
+    display: "block",
+    cursor: "zoom-in",
+  }),
   galleryImage: style({
     width: "100%",
     height: "100%",
     objectFit: "cover",
     display: "block",
-    cursor: "zoom-in",
   }),
   galleryDelete: style({
     position: "absolute",
@@ -155,6 +163,11 @@ const styles = {
     borderRadius: theme.borderRadius.lg,
     boxShadow: theme.shadow.card,
     objectFit: "contain",
+  }),
+  lightboxClose: style({
+    position: "absolute",
+    top: theme.space.md,
+    right: theme.space.md,
   }),
   // 登録・編集フォーム。
   formGrid: style({

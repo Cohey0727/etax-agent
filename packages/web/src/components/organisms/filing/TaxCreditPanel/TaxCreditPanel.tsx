@@ -69,6 +69,7 @@ export const TaxCreditPanel = ({
             <Text variant="muted">控除率（居住年で決まります）</Text>
           </div>
           <Select
+            aria-label="住宅借入金等特別控除の控除率"
             value={String(taxCredits.housingLoanRate)}
             onChange={(e) => set({ housingLoanRate: Number(e.target.value) })}
           >

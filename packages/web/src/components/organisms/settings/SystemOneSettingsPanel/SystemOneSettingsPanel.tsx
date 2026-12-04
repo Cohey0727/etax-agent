@@ -118,6 +118,7 @@ export const SystemOneSettingsPanel = () => {
         <Col gap="sm">
           <Text variant="statLabel">ベースURL</Text>
           <Input
+            aria-label="科目判定AIのベースURL"
             value={baseUrl}
             onChange={(e) => setBaseUrl(e.target.value)}
             placeholder="http://127.0.0.1:11434"
@@ -130,6 +131,7 @@ export const SystemOneSettingsPanel = () => {
         <Col gap="sm">
           <Text variant="statLabel">モデル</Text>
           <Input
+            aria-label="科目判定AIのモデル"
             value={model}
             onChange={(e) => setModel(e.target.value)}
             placeholder="モデル名"
@@ -145,6 +147,7 @@ export const SystemOneSettingsPanel = () => {
           <Text variant="statLabel">APIキー</Text>
           <Input
             type="password"
+            aria-label="科目判定AIのAPIキー"
             value={keyInput}
             onChange={(e) => setKeyInput(e.target.value)}
             placeholder={

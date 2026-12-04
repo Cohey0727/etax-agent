@@ -18,11 +18,13 @@ const authModeTabs: readonly { key: PasswordAuthMode; label: string }[] = [
  */
 export const AuthModeTabs = ({ mode, onChange }: AuthModeTabsProps) => {
   return (
-    <Row gap="none" className={styles.root}>
+    <Row gap="none" className={styles.root} role="tablist">
       {authModeTabs.map((tab) => (
         <Button
           key={tab.key}
           type="button"
+          role="tab"
+          aria-selected={mode === tab.key}
           appearance={mode === tab.key ? "filled" : "plain"} tone={mode === tab.key ? "accent" : "muted"} shape="pill"
           size="md"
           className={styles.tab}

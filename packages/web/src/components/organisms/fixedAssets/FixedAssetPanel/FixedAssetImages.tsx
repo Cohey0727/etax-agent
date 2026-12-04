@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button, Col, Icon, Row, Text } from "@components/atoms";
 import { FixedAssetImageRecord } from "@types";
 import styles from "./FixedAssetPanel.css";
@@ -20,6 +20,15 @@ export const FixedAssetImages = ({ images, busy, onUpload, onDelete, uploadDisab
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
   const [deleteArmedId, setDeleteArmedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!lightboxUrl) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setLightboxUrl(null);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [lightboxUrl]);
 
   const handleFiles = (fileList: FileList | null) => {
     if (!fileList) return;
@@ -68,12 +77,14 @@ export const FixedAssetImages = ({ images, busy, onUpload, onDelete, uploadDisab
         <div className={styles.galleryGrid}>
           {images.map((image) => (
             <div key={image.file_id} className={styles.galleryItem}>
-              <img
-                className={styles.galleryImage}
-                src={image.url}
-                alt=""
+              <button
+                type="button"
+                className={styles.galleryButton}
+                aria-label="画像を拡大表示"
                 onClick={() => setLightboxUrl(image.url)}
-              />
+              >
+                <img className={styles.galleryImage} src={image.url} alt="" />
+              </button>
               <button
                 type="button"
                 className={styles.galleryDelete}
@@ -89,8 +100,32 @@ export const FixedAssetImages = ({ images, busy, onUpload, onDelete, uploadDisab
         </div>
       )}
       {lightboxUrl ? (
-        <div className={styles.lightbox} onClick={() => setLightboxUrl(null)}>
-          <img className={styles.lightboxImage} src={lightboxUrl} alt="" />
+        <div
+          className={styles.lightbox}
+          role="dialog"
+          aria-modal="true"
+          aria-label="画像の拡大表示"
+          onClick={() => setLightboxUrl(null)}
+        >
+          <Button
+            appearance="outline"
+            tone="neutral"
+            size="sm"
+            className={styles.lightboxClose}
+            aria-label="拡大表示を閉じる"
+            onClick={(e) => {
+              e.stopPropagation();
+              setLightboxUrl(null);
+            }}
+          >
+            <Icon name="close" size={16} />
+          </Button>
+          <img
+            className={styles.lightboxImage}
+            src={lightboxUrl}
+            alt="固定資産の拡大画像"
+            onClick={(e) => e.stopPropagation()}
+          />
         </div>
       ) : null}
     </Col>
