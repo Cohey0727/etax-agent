@@ -8,17 +8,21 @@
 import { getDb } from "../../lib/db";
 import {
   countKnowledgeDocs,
+  pruneBundledKnowledgeDocs,
   upsertKnowledgeDoc,
 } from "../../repositories/knowledgeRepository";
 import { TAX_KNOWLEDGE_DOCS } from "./taxKnowledgeData";
 
-/** 同梱データを knowledge_docs へ upsert する。件数を返す。 */
+/** 同梱データを knowledge_docs へ upsert し、一覧から外れた旧項目を削除する。件数を返す。 */
 export async function seedTaxKnowledge(): Promise<number> {
   const db = getDb();
   if (!db) return 0;
+  const keepSlugs: string[] = [];
   for (const doc of TAX_KNOWLEDGE_DOCS) {
+    const slug = `nta-${doc.number}`;
+    keepSlugs.push(slug);
     await upsertKnowledgeDoc(db, {
-      slug: `nta-${doc.number}`,
+      slug,
       number: doc.number,
       title: doc.title,
       category: doc.category,
@@ -26,5 +30,6 @@ export async function seedTaxKnowledge(): Promise<number> {
       content: doc.content,
     });
   }
+  await pruneBundledKnowledgeDocs(db, keepSlugs);
   return countKnowledgeDocs(db);
 }

@@ -28,6 +28,8 @@ export interface ClassificationHistoryRecord {
 }
 
 const HISTORY_FILENAME = "classification-history.json";
+const MAX_HISTORY_RECORDS = 2000;
+const MAX_HISTORY_DESCRIPTION_LENGTH = 200;
 
 /**
  * 摘要の照合キーを作る（全角半角・半角カタカナ・英字大小・空白の揺れを吸収する）。
@@ -36,6 +38,14 @@ const HISTORY_FILENAME = "classification-history.json";
  */
 export function normalizeDescriptionKey(description: string): string {
   return normalizeSearchText(description).trim().replace(/\s+/g, " ");
+}
+
+/** 学習履歴へ保存する摘要のサニタイズ（制御文字・改行を空白化し長さを制限する）。 */
+function sanitizeHistoryDescription(description: string): string {
+  return description
+    .replace(/[\r\n\t\p{Cc}]+/gu, " ")
+    .trim()
+    .slice(0, MAX_HISTORY_DESCRIPTION_LENGTH);
 }
 
 function historyPath(): string {
@@ -85,19 +95,26 @@ export async function recordClassification(
   description: string,
   account: string,
 ): Promise<ClassificationHistoryRecord[]> {
+  const cleanDescription = sanitizeHistoryDescription(description);
   const path = historyPath();
   return serializeFileUpdate(path, async () => {
-    const records = await readClassificationHistory(path);
-    const key = normalizeDescriptionKey(description);
+    let records = await readClassificationHistory(path);
+    const key = normalizeDescriptionKey(cleanDescription);
     const now = new Date().toISOString();
-    const existing = findRecord(records, description, account);
+    const existing = findRecord(records, cleanDescription, account);
     if (existing) {
       existing.key = key;
       existing.count += 1;
       existing.updatedAt = now;
-      existing.description = description;
+      existing.description = cleanDescription;
     } else {
-      records.push({ key, description, account, count: 1, updatedAt: now });
+      records.push({ key, description: cleanDescription, account, count: 1, updatedAt: now });
+      if (records.length > MAX_HISTORY_RECORDS) {
+        // 確定回数が多いもの・新しいものを優先して上限件数に収める
+        records = [...records]
+          .sort((a, b) => b.count - a.count || b.updatedAt.localeCompare(a.updatedAt))
+          .slice(0, MAX_HISTORY_RECORDS);
+      }
     }
     await mkdir(serverDataDir(), { recursive: true });
     await writeFileAtomic(path, JSON.stringify(records, null, 2));

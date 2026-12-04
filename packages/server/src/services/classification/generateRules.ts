@@ -15,6 +15,7 @@ import {
   ClassificationHistoryRecord,
   normalizeDescriptionKey,
 } from "../../repositories/classificationHistoryRepository";
+import { MAX_JEV_PROMPT_LENGTH } from "./validateJevPrompt";
 
 /** 正規表現ルール1件（自動生成・手編集カスタム共通の最小形）。 */
 export interface RegexRule {
@@ -150,6 +151,15 @@ function buildRules(
   };
 }
 
+/** プロンプトへ埋め込む摘要・科目文字列から改行と制御文字を取り除き長さを制限する。 */
+function sanitizePromptToken(value: string, maxLength = 120): string {
+  return value
+    .replace(/[\r\n\t\p{Cc}]+/gu, " ")
+    .replace(/[「」]/g, "")
+    .trim()
+    .slice(0, maxLength);
+}
+
 /** 生成ルールと確定例から、jev の判定プロンプトに組み込む文章を作る。 */
 function buildJevPrompt(
   regexRules: GeneratedRegexRule[],
@@ -163,7 +173,8 @@ function buildJevPrompt(
       [
         "過去の確定例から自動生成した適用ルール:",
         ...strongRules.map(
-          (r) => `- 「${r.example}」のような摘要は ${r.category}（${r.count}件の確定例）`,
+          (r) =>
+            `- 「${sanitizePromptToken(r.example)}」のような摘要は ${sanitizePromptToken(r.category, 40)}（${r.count}件の確定例）`,
         ),
       ].join("\n"),
     );
@@ -175,11 +186,14 @@ function buildJevPrompt(
     sections.push(
       [
         "個別の確定例（摘要 → 勘定科目）:",
-        ...examples.map((r) => `「${r.description}」→ ${r.account}`),
+        ...examples.map(
+          (r) =>
+            `「${sanitizePromptToken(r.description)}」→ ${sanitizePromptToken(r.account, 40)}`,
+        ),
       ].join("\n"),
     );
   }
-  return sections.join("\n");
+  return sections.join("\n").slice(0, MAX_JEV_PROMPT_LENGTH);
 }
 
 /**

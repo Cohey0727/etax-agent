@@ -64,4 +64,19 @@ describe("receiptCandidatesFromText", () => {
     const result = receiptCandidatesFromText("");
     expect(result).toEqual({ date: null, amount: null, payee: "", description: "" });
   });
+
+  test("¥ / ￥ 表記の金額と、消費税合計より総合計・電話番号より4桁年日付を優先して抽出する", () => {
+    const text = [
+      "カフェテスト",
+      "TEL 03-12-10",
+      "2026-04-15",
+      "コーヒー ¥600",
+      "サンドイッチ ￥500",
+      "消費税合計 100円",
+      "合計 ¥1,100",
+    ].join("\n");
+    const result = receiptCandidatesFromText(text);
+    expect(result.date).toBe("2026-04-15");
+    expect(result.amount).toBe(1100);
+  });
 });

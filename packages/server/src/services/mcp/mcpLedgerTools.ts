@@ -36,6 +36,7 @@ import {
   transactionHistoryToApi,
   transactionToApi,
 } from "../../repositories/transactionRepository";
+import { RecordClassificationFeedbackRequestSchema } from "../../schemas/classify";
 import { AnalyzeReceiptRequestSchema } from "../../schemas/receipt";
 import { ReplaceYearTransactionsRequestSchema } from "../../schemas/transaction";
 import {
@@ -658,12 +659,16 @@ export const mcpLedgerTools: McpToolModule = {
       return textResult(await classifyAccount(description, await loadClassifyDeps()));
     },
     classify_feedback: async (args) => {
-      const description = args["description"];
-      const account = args["account"];
-      if (typeof description !== "string" || description === "" || typeof account !== "string" || account === "") {
-        throw new Error("description（摘要）と account（勘定科目）が必要です");
+      const parsed = RecordClassificationFeedbackRequestSchema.safeParse({
+        description: args["description"],
+        account: args["account"],
+      });
+      if (!parsed.success) {
+        const message =
+          parsed.error.issues[0]?.message ?? "description（摘要）と account（勘定科目）が不正です";
+        throw new Error(message);
       }
-      await recordClassification(description, account);
+      await recordClassification(parsed.data.description, parsed.data.account);
       return textResult({ ok: true });
     },
     list_receipts: async (args) => {

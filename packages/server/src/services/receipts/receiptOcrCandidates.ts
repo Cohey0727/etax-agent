@@ -21,15 +21,18 @@ function isRealDate(year: number, month: number, day: number): boolean {
 
 const pad2 = (n: number): string => String(n).padStart(2, "0");
 
-/** テキストから最初の日付を取り出す（YYYY-MM-DD、読めなければ null）。 */
+/** テキストから最初の日付を取り出す（4桁年を優先し、電話・郵便番号行は除外する）。 */
 function extractDate(lines: string[]): string | null {
-  const patterns = [
-    /(\d{4})年(\d{1,2})月(\d{1,2})日/,
-    /(\d{4})[/\-.](\d{1,2})[/\-.](\d{1,2})/,
-    /(\d{2})[/\-.](\d{1,2})[/\-.](\d{1,2})/,
+  const dateLines = lines.filter(
+    (line) => !line.includes("電話") && !line.includes("TEL") && !line.includes("FAX") && !line.includes("〒"),
+  );
+  const fullYearPatterns = [
+    /(?<!\d)(\d{4})年(\d{1,2})月(\d{1,2})日/,
+    /(?<!\d)(\d{4})[/\-.](\d{1,2})[/\-.](\d{1,2})(?!\d)/,
   ];
-  for (const line of lines) {
-    for (const pattern of patterns) {
+  const shortYearPattern = /(?<!\d)(\d{2})[/\-.](\d{1,2})[/\-.](\d{1,2})(?!\d)/;
+  for (const pattern of [...fullYearPatterns, shortYearPattern]) {
+    for (const line of dateLines) {
       const m = pattern.exec(line);
       if (!m) continue;
       const yearRaw = Number(m[1]);
@@ -42,18 +45,19 @@ function extractDate(lines: string[]): string | null {
   return null;
 }
 
-/** 金額表記（1,200円 / 1200円）を数値にする。3桁区切りはカンマ・ドット両対応。 */
+/** 金額表記（1,200円 / ¥1,200 / ￥1,200）を数値にする。3桁区切りはカンマ・ドット両対応。 */
 function parseAmountToken(token: string): number {
   return Number(token.replace(/[,.]/g, ""));
 }
 
-const AMOUNT_RE = /(\d{1,3}(?:[,.]\d{3})+|\d+)円/g;
+const AMOUNT_RE = /(?:[¥￥](\d{1,3}(?:[,.]\d{3})+|\d+)|(\d{1,3}(?:[,.]\d{3})+|\d+)円)/g;
 
 /** その行に出てくる金額のうち最後のもの（合計は行末に印字されることが多い）。 */
 function lastAmountInLine(line: string): number | null {
   let found: number | null = null;
   for (const m of line.matchAll(AMOUNT_RE)) {
-    const n = parseAmountToken(m[1] as string);
+    const token = (m[1] ?? m[2]) as string;
+    const n = parseAmountToken(token);
     if (Number.isFinite(n)) found = n;
   }
   return found;
@@ -61,6 +65,13 @@ function lastAmountInLine(line: string): number | null {
 
 /** 合計らしい行の目印。 */
 const TOTAL_KEYWORDS = ["合計", "お支払い", "お支払", "請求額", "お会計", "ご利用金額", "領収金額"];
+/** 消費税や内訳の小計行（総合計より先に誤検出しないための除外語）。 */
+const TAX_SUBTOTAL_KEYWORDS = ["消費税合計", "内税合計", "外税合計", "税額合計", "税合計"];
+
+function isGrandTotalLine(line: string): boolean {
+  if (TAX_SUBTOTAL_KEYWORDS.some((kw) => line.includes(kw))) return false;
+  return TOTAL_KEYWORDS.some((kw) => line.includes(kw));
+}
 
 /**
  * 合計金額の候補。合計らしい行の金額を優先し、無ければ最大の金額。
@@ -68,7 +79,7 @@ const TOTAL_KEYWORDS = ["合計", "お支払い", "お支払", "請求額", "お
  */
 function extractAmount(lines: string[]): number | null {
   for (const line of lines) {
-    if (TOTAL_KEYWORDS.some((kw) => line.includes(kw))) {
+    if (isGrandTotalLine(line)) {
       const amount = lastAmountInLine(line);
       if (amount !== null) return amount;
     }
@@ -76,7 +87,8 @@ function extractAmount(lines: string[]): number | null {
   let max: number | null = null;
   for (const line of lines) {
     for (const m of line.matchAll(AMOUNT_RE)) {
-      const n = parseAmountToken(m[1] as string);
+      const token = (m[1] ?? m[2]) as string;
+      const n = parseAmountToken(token);
       if (Number.isFinite(n) && (max === null || n > max)) max = n;
     }
   }
