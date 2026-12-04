@@ -218,6 +218,20 @@ export function loadSystemOneConfig(): SystemOneConfig {
 }
 
 /**
+ * OCR サービス（packages/ocr）の接続設定。
+ * ETAX_OCR_SERVICE_URL があれば、その OCR サービスへ HTTP で委譲する
+ * （本番 compose の構成）。無ければプロセス内の軽量 OCR を使う。
+ */
+export interface OcrServiceConfig {
+  baseUrl: string | null;
+}
+
+export function loadOcrServiceConfig(): OcrServiceConfig {
+  const baseUrl = (process.env.ETAX_OCR_SERVICE_URL || "").replace(/\/+$/, "");
+  return { baseUrl: baseUrl || null };
+}
+
+/**
  * サーバー側データファイルの置き場。
  * 既定は packages/server/data。ETAX_DATA_DIR があればそちらを使う
  * （デスクトップ同梱時はアプリのデータフォルダを指す）。
