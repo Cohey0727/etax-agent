@@ -1,0 +1,66 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# 本番への反映は直列化し、進行中のデプロイはキャンセルしない
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # サーバー側は GitHub へ直接アクセスしないため、履歴一式を
+      # bundle にして転送し、サーバー側で fetch + fast-forward する
+      - name: Create deploy bundle
+        run: git bundle create "$RUNNER_TEMP/etax-agent.bundle" HEAD
+
+      - name: Set up SSH key
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+
+      - name: Upload bundle to server
+        run: >
+          scp -i ~/.ssh/id_deploy -o StrictHostKeyChecking=accept-new
+          "$RUNNER_TEMP/etax-agent.bundle"
+          "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:/root/etax-deploy.bundle"
+
+      - name: Deploy on server
+        run: >
+          ssh -i ~/.ssh/id_deploy -o StrictHostKeyChecking=accept-new
+          "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}"
+          'set -e;
+          cd /opt/etax-agent;
+          git fetch /root/etax-deploy.bundle HEAD:refs/heads/bundle-main;
+          git merge --ff-only bundle-main;
+          docker compose up -d --build;
+          docker compose ps;
+          rm -f /root/etax-deploy.bundle'
+
+      - name: Health check
+        run: |
+          for i in $(seq 1 30); do
+            if curl -sf -o /dev/null https://etax-agent.occam.co.jp/api/health; then
+              echo "health check OK"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "health check did not return 200"
+          exit 1
