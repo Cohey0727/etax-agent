@@ -3,7 +3,7 @@
  */
 import { createRoute, RouteHandler } from "@hono/zod-openapi";
 import { loadAgentConfig, loadStorageConfig } from "../lib/config";
-import { isDatabaseConfigured } from "../lib/db";
+import { areTablesReady, isDatabaseConfigured, pingDb } from "../lib/db";
 import { HealthResponse, HealthResponseSchema } from "../schemas/health";
 
 export const getHealthRoute = createRoute({
@@ -11,16 +11,20 @@ export const getHealthRoute = createRoute({
   path: "/api/health",
   operationId: "getHealth",
   tags: ["Health"],
-  summary: "疎通確認（DB・LLMの設定有無も返す）",
+  summary: "疎通確認（DB疎通・初期化状態・LLM/ストレージの設定有無を返す）",
   responses: {
     200: {
       content: { "application/json": { schema: HealthResponseSchema } },
-      description: "サーバー状態",
+      description: "サーバー状態（正常）",
+    },
+    503: {
+      content: { "application/json": { schema: HealthResponseSchema } },
+      description: "DB 接続不可",
     },
   },
 });
 
-export const getHealthHandler: RouteHandler<typeof getHealthRoute> = (c) => {
+export const getHealthHandler: RouteHandler<typeof getHealthRoute> = async (c) => {
   let agentConfigured = false;
   let agentSchema: string | null;
   try {
@@ -30,13 +34,18 @@ export const getHealthHandler: RouteHandler<typeof getHealthRoute> = (c) => {
   } catch {
     agentSchema = null;
   }
+  const dbConfigured = isDatabaseConfigured();
+  const dbReachable = dbConfigured ? await pingDb() : true;
+  const dbReady = !dbConfigured || (dbReachable && areTablesReady());
+  const ok = !dbConfigured || dbReachable;
   const response: HealthResponse = {
-    ok: true,
+    ok,
     service: "etax-agent",
-    dbConfigured: isDatabaseConfigured(),
+    dbConfigured,
+    dbReady,
     agentConfigured,
     agentSchema,
     storageConfigured: loadStorageConfig().configured,
   };
-  return c.json(response, 200);
+  return c.json(response, ok ? 200 : 503);
 };

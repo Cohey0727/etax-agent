@@ -55,6 +55,26 @@ export async function closeDb(): Promise<void> {
   if (pool) await pool.end().catch(() => undefined);
 }
 
+/** DB への疎通を短いタイムアウトで確認する。未設定・接続不可なら false。 */
+export async function pingDb(timeoutMs = 2_000): Promise<boolean> {
+  const db = getDb();
+  if (!db) return false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      db.execute(sql`SELECT 1`),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error("db ping timeout")), timeoutMs);
+      }),
+    ]);
+    return true;
+  } catch {
+    return false;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 /**
  * 起動時に適用する冪等な DDL（repositories/schema.ts のテーブル定義と一致させる）。
  * テスト（test/testDb.ts）も同じ DDL を使う。

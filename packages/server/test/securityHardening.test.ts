@@ -14,6 +14,7 @@ import {
 } from "../src/gateways/storageGateway";
 import { loadAgentConfig, serverDataDir } from "../src/lib/config";
 import { decryptField, encryptField } from "../src/lib/encryption";
+import { formatSafeDbError } from "../src/lib/errors";
 import { isPrivateIp } from "../src/lib/ssrfGuard";
 import { matchesMagicBytes } from "../src/lib/uploadTypes";
 import {
@@ -273,5 +274,29 @@ describe("認証・課金・CSRF・セキュリティヘッダ強化", () => {
       password: "a".repeat(1025),
     });
     expect(tooLong.success).toBe(false);
+  });
+
+  test("formatSafeDbError は SQL 文やバインド値を出さずにコードと制約名だけを残す", () => {
+    const cause = Object.assign(new Error("duplicate key value violates unique constraint"), {
+      code: "23505",
+      constraint: "users_email_unique",
+    });
+    const wrapped = new Error("Failed query: insert into users values ('secret@example.com')", {
+      cause,
+    });
+    const formatted = formatSafeDbError(wrapped);
+    expect(formatted).toContain("code=23505");
+    expect(formatted).toContain("constraint=users_email_unique");
+    expect(formatted).not.toContain("secret@example.com");
+    expect(formatted).not.toContain("insert into");
+  });
+
+  test("DB 未設定時の GET /api/health は 200 で dbReady=true を返す", async () => {
+    const res = await appFetch(new Request("http://localhost/api/health"));
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as Record<string, unknown>;
+    expect(body.ok).toBe(true);
+    expect(body.dbConfigured).toBe(false);
+    expect(body.dbReady).toBe(true);
   });
 });

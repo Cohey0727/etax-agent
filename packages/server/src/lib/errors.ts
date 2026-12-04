@@ -81,3 +81,15 @@ export function databaseErrorKind(e: unknown): "input" | "unavailable" | null {
   if (code !== undefined && connectionErrorCodes.has(code)) return "unavailable";
   return e instanceof DrizzleQueryError ? "unavailable" : null;
 }
+
+/** SQL 文・バインド値（個人情報を含む）を出さずに DB 例外の分類・コードだけを整形する。 */
+export function formatSafeDbError(e: unknown): string {
+  const kind = databaseErrorKind(e) ?? "unknown";
+  const cause =
+    e instanceof Error && "cause" in e
+      ? (e.cause as Record<string, unknown> | undefined)
+      : (e as Record<string, unknown> | undefined);
+  const pgCode = typeof cause?.["code"] === "string" ? cause["code"] : undefined;
+  const constraint = typeof cause?.["constraint"] === "string" ? cause["constraint"] : undefined;
+  return `kind=${kind}${pgCode ? ` code=${pgCode}` : ""}${constraint ? ` constraint=${constraint}` : ""}`;
+}

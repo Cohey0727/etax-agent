@@ -19,7 +19,7 @@ import { parseCsv } from "@etax/shared";
 import { resolveCapabilities } from "../../lib/accessProfile";
 import { AgentConfig } from "../../lib/config";
 import { Db } from "../../lib/db";
-import { BusinessError, errorMessage } from "../../lib/errors";
+import { BusinessError, errorMessage, formatSafeDbError } from "../../lib/errors";
 import { createImportWithDeduplicatedTransactions } from "../../repositories/importRepository";
 import { CsvMapping, ImportCsvResponse, MappingSource } from "../../schemas/importCsv";
 import { resolveAgentConfig } from "../agent/resolveAgentConfig";
@@ -151,8 +151,8 @@ export async function importCsvText(db: Db | null, input: CsvImportInput): Promi
       duplicatesSkipped = saved.duplicates;
       persisted = true;
     } catch (e) {
-      // 例外の文面には SQL 文とバインド値が入るので、応答には載せずログにだけ残す。
-      console.error("CSV取込の保存に失敗しました:", e);
+      // SQL 文・バインド値（個人情報を含む）をログにも応答にも出さない。
+      console.error(`CSV取込の保存に失敗しました (${formatSafeDbError(e)})`);
       persistWarning = "DBへの保存に失敗しました（プレビューとして返します）";
     }
   }

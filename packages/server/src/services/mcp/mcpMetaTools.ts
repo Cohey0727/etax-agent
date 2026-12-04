@@ -24,7 +24,7 @@ import {
   loadStorageConfig,
   loadSystemOneConfig,
 } from "../../lib/config";
-import { Db, isDatabaseConfigured } from "../../lib/db";
+import { areTablesReady, Db, isDatabaseConfigured, pingDb } from "../../lib/db";
 import { assertSafeUserBaseUrl } from "../../lib/ssrfGuard";
 import {
   readStoredAgentSettings,
@@ -267,10 +267,14 @@ export const mcpMetaTools: McpToolModule = {
       } catch {
         agentSchema = null;
       }
+      const dbConfigured = isDatabaseConfigured();
+      const dbReachable = dbConfigured ? await pingDb() : true;
+      const dbReady = !dbConfigured || (dbReachable && areTablesReady());
       return textResult({
-        ok: true,
+        ok: !dbConfigured || dbReachable,
         service: "etax-agent",
-        dbConfigured: isDatabaseConfigured(),
+        dbConfigured,
+        dbReady,
         agentConfigured,
         agentSchema,
         storageConfigured: loadStorageConfig().configured,

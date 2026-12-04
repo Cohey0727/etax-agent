@@ -12,7 +12,7 @@
 import { xtxSupportedYears } from "@etax/shared";
 import { DrizzleQueryError } from "drizzle-orm/errors";
 import { billingEnabled } from "../../gateways/stripeGateway";
-import { errorMessage } from "../../lib/errors";
+import { errorMessage, formatSafeDbError } from "../../lib/errors";
 import { authRequired } from "../../lib/tenantContext";
 import { hasActivePlan } from "../../repositories/subscriptionRepository";
 import { ExportConsumptionXtxRequestSchema } from "../../schemas/etax";
@@ -295,12 +295,7 @@ export async function dispatchMcpTool(
  */
 function toolErrorText(e: unknown): string {
   if (e instanceof DrizzleQueryError) {
-    const cause = e.cause as Record<string, unknown> | undefined;
-    const pgCode = typeof cause?.["code"] === "string" ? cause["code"] : undefined;
-    const constraint = typeof cause?.["constraint"] === "string" ? cause["constraint"] : undefined;
-    console.warn(
-      `[mcp] DB の操作に失敗しました${pgCode ? ` code=${pgCode}` : ""}${constraint ? ` constraint=${constraint}` : ""}`,
-    );
+    console.warn(`[mcp] DB の操作に失敗しました (${formatSafeDbError(e)})`);
     return "Error: データベースの操作に失敗しました（入力値が範囲外か、データベースに接続できません）";
   }
   return `${e instanceof Error ? e.name : "Error"}: ${errorMessage(e)}`;

@@ -138,7 +138,7 @@ export function createOcrServer(
       const result = await engine.recognize({ mimeType, dataBase64: normalizedBase64 });
       return jsonResponse({ text: result.text, confidence: result.confidence, engine: engine.name });
     } catch (e) {
-      console.error("[ocr] 読み取りエラー:", e);
+      console.error("[ocr] 読み取りエラー:", e instanceof Error ? e.message : String(e));
       return jsonResponse({ error: "OCR の処理に失敗しました" }, 500);
     } finally {
       inFlight -= 1;
@@ -154,7 +154,8 @@ export function createOcrServer(
     async fetch(req) {
       const url = new URL(req.url);
       if (req.method === "GET" && url.pathname === "/health") {
-        return jsonResponse({ ok: true, engine: engine.name });
+        const ready = engine.isReady ? engine.isReady() : true;
+        return jsonResponse({ ok: ready, ready, engine: engine.name }, ready ? 200 : 503);
       }
       if (req.method === "POST" && url.pathname === "/ocr") {
         return handleOcr(req);

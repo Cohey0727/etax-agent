@@ -162,10 +162,10 @@ async function httpPostJson(
     throw new LLMError(`接続失敗 ${safeUrl}: ${e instanceof Error ? e.message : String(e)}`);
   }
   if (!resp.ok) {
-    // 上流のエラー本文はクライアントへ反射しない（内部情報の漏洩防止）。
-    // 運用調査用にサーバーログへだけ残す。
-    const body = (await resp.text()).slice(0, 500);
-    console.warn(`LLM 上流エラー HTTP ${resp.status} ${safeUrl}: ${body}`);
+    // 上流のエラー本文にはプロンプトや利用者データのエコーが含まれ得るため、
+    // ステータス・接続先・本文サイズだけを記録する。
+    const body = await resp.text().catch(() => "");
+    console.warn(`LLM 上流エラー HTTP ${resp.status} ${safeUrl} (body=${body.length}B)`);
     throw new LLMError(`HTTP ${resp.status} ${safeUrl}: 上流サービスがエラーを返しました`);
   }
   let parsed: unknown;
@@ -232,8 +232,8 @@ class OpenAICompatibleLLM implements LLMClient {
     const envelope = openAiChatCompletionSchema.safeParse(data);
     const msg = envelope.success ? envelope.data.choices[0]?.message : undefined;
     if (!msg) {
-      // 応答本文はクライアントへ反射しない。
-      console.warn(`LLM 応答形式が想定外です: ${JSON.stringify(data).slice(0, 500)}`);
+      // 応答本文（利用者データを含み得る）はログにも残さない。
+      console.warn(`LLM 応答形式が想定外です (keys=${Object.keys(data).join(",")})`);
       throw new LLMError("応答形式が想定外です");
     }
     const toolCalls: ToolCall[] = [];
@@ -334,7 +334,7 @@ class ClaudeLLM implements LLMClient {
     );
     const envelope = anthropicMessagesSchema.safeParse(data);
     if (!envelope.success) {
-      console.warn(`LLM 応答形式が想定外です: ${JSON.stringify(data).slice(0, 500)}`);
+      console.warn(`LLM 応答形式が想定外です (keys=${Object.keys(data).join(",")})`);
       throw new LLMError("応答形式が想定外です");
     }
     const textParts: string[] = [];

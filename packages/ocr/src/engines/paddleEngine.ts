@@ -131,9 +131,11 @@ function ensureWorker(): WorkerInstance {
   return instance;
 }
 
-function stopWorker(target?: WorkerInstance): void {
+let warmedUp = false;
+
+function stopWorker(target?: WorkerInstance): Promise<void> {
   const instance = target ?? activeWorker;
-  if (!instance) return;
+  if (!instance) return Promise.resolve();
   if (activeWorker === instance) {
     activeWorker = null;
   }
@@ -142,23 +144,33 @@ function stopWorker(target?: WorkerInstance): void {
   instance.readyReject?.(error);
   instance.readyReject = null;
   failInstancePending(instance, error);
-  if (!instance.exited) {
-    try {
-      instance.proc.kill("SIGTERM");
-    } catch {
-      return;
-    }
-    const killTimer = setTimeout(() => {
-      if (!instance.exited) {
-        try {
-          instance.proc.kill("SIGKILL");
-        } catch {
-          // すでに終了している場合は何もしない
-        }
-      }
-    }, WORKER_KILL_GRACE_MS);
-    killTimer.unref();
+  if (instance.exited) return Promise.resolve();
+  try {
+    instance.proc.kill("SIGTERM");
+  } catch {
+    return Promise.resolve();
   }
+  let exitTimer: ReturnType<typeof setTimeout> | undefined;
+  const killTimer = setTimeout(() => {
+    if (!instance.exited) {
+      try {
+        instance.proc.kill("SIGKILL");
+      } catch {
+        // すでに終了している場合は何もしない
+      }
+    }
+  }, WORKER_KILL_GRACE_MS);
+  killTimer.unref();
+  return Promise.race([
+    instance.proc.exited.then(() => undefined).catch(() => undefined),
+    new Promise<void>((resolve) => {
+      exitTimer = setTimeout(resolve, WORKER_KILL_GRACE_MS + 500);
+      exitTimer.unref();
+    }),
+  ]).finally(() => {
+    clearTimeout(killTimer);
+    if (exitTimer) clearTimeout(exitTimer);
+  });
 }
 
 async function runJob(image: OcrImageInput): Promise<OcrEngineResult> {
@@ -224,13 +236,14 @@ export const paddleEngine: OcrEngine = {
   },
   async warmup(): Promise<void> {
     // 起動直後にワーカーとモデルを読み込ませ、初回リクエストを速くする。
-    try {
-      await paddleEngine.recognize({ mimeType: "image/png", dataBase64: WARMUP_IMAGE_BASE64 });
-    } catch {
-      // ウォームアップの失敗は致命的ではない（初回リクエストで再試行される）
-    }
+    await paddleEngine.recognize({ mimeType: "image/png", dataBase64: WARMUP_IMAGE_BASE64 });
+    warmedUp = true;
   },
-  shutdown(): void {
-    stopWorker();
+  isReady(): boolean {
+    return warmedUp && activeWorker !== null && !activeWorker.exited;
+  },
+  shutdown(): Promise<void> {
+    warmedUp = false;
+    return stopWorker();
   },
 };

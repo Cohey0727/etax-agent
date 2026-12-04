@@ -8,6 +8,7 @@ export const HealthResponseSchema = z
     ok: z.boolean(),
     service: z.string(),
     dbConfigured: z.boolean(),
+    dbReady: z.boolean(),
     agentConfigured: z.boolean(),
     agentSchema: z.string().nullable(),
     storageConfigured: z.boolean(),

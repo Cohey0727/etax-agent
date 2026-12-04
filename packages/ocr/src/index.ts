@@ -9,14 +9,18 @@
  * 内部ネットワーク経由で呼ぶ。公開ポートには出さない。
  */
 import { OcrEngine } from "./engines/ocrEngine";
-import { paddleEngine } from "./engines/paddleEngine";
-import { tesseractEngine } from "./engines/tesseractEngine";
 import { createOcrServer } from "./server";
 
-function selectEngine(): OcrEngine {
+async function selectEngine(): Promise<OcrEngine> {
   const name = process.env.OCR_ENGINE || "paddle";
-  if (name === "paddle") return paddleEngine;
-  if (name === "tesseract") return tesseractEngine;
+  if (name === "paddle") {
+    const { paddleEngine } = await import("./engines/paddleEngine");
+    return paddleEngine;
+  }
+  if (name === "tesseract") {
+    const { tesseractEngine } = await import("./engines/tesseractEngine");
+    return tesseractEngine;
+  }
   throw new Error(`未知の OCR_ENGINE です: ${name}（paddle | tesseract）`);
 }
 
@@ -29,7 +33,7 @@ function parsePort(raw: string | undefined): number {
 }
 
 const port = parsePort(process.env.OCR_PORT);
-const engine = selectEngine();
+const engine = await selectEngine();
 const server = createOcrServer(engine, port);
 console.log(`OCR サービスを起動しました: port=${server.port} engine=${engine.name}`);
 if (engine.warmup) {
@@ -40,7 +44,10 @@ if (engine.warmup) {
       console.log(`OCR エンジンのウォームアップが完了しました: ${Date.now() - startedAt}ms`);
     })
     .catch((error: unknown) => {
-      console.error("[ocr] ウォームアップエラー:", error);
+      console.error(
+        "[ocr] ウォームアップエラー:",
+        error instanceof Error ? error.message : String(error),
+      );
     });
 }
 
@@ -49,10 +56,18 @@ function shutdown(signal: string): void {
   if (shuttingDown) return;
   shuttingDown = true;
   console.log(`OCR サービスを終了します (${signal})`);
-  server.stop(true);
-  void Promise.resolve(engine.shutdown?.()).finally(() => {
-    process.exit(0);
-  });
+  const forceExit = setTimeout(() => {
+    console.error("[ocr] 終了処理が制限時間を超えたため強制終了します");
+    process.exit(1);
+  }, 8_000);
+  forceExit.unref();
+  void Promise.resolve(server.stop(false))
+    .catch(() => undefined)
+    .then(() => Promise.resolve(engine.shutdown?.()).catch(() => undefined))
+    .finally(() => {
+      clearTimeout(forceExit);
+      process.exit(0);
+    });
 }
 
 process.on("SIGTERM", () => shutdown("SIGTERM"));

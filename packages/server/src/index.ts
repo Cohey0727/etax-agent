@@ -26,8 +26,8 @@
  *   POST   /api/classify/account    勘定科目の判定（履歴→SystemOne→ルール）
  *   POST   /api/classify/batch      勘定科目の一括判定（カード明細等）
  *   POST   /api/classify/feedback   確定した科目を学習履歴に記録
- *   POST   /api/receipts/analyze    領収書画像の読み取り＋科目判定（要 AGENT_API_KEY）
- *   POST   /api/files/presign-upload アップロード受け口URLの発行（ローカル保存）
+ *   POST   /api/receipts/analyze    領収書画像の読み取り＋科目判定（AIまたはOCR）
+ *   POST   /api/files/presign-upload アップロード受け口URLの発行（S3/Garageまたはローカル保存）
  *   GET    /api/freee/trial-balance freee試算表（データディレクトリの取り込み済み実績）
  *   POST   /api/etax/export-xtx     e-Tax 申告等データ（XTX）の出力（DB不要・ステートレス）
  *   GET    /openapi.json            OpenAPI ドキュメント（全ルートのスペック）
@@ -64,6 +64,7 @@ import {
   databaseFailureMessage,
   databaseInputErrorMessage,
   databaseUnavailableMessage,
+  formatSafeDbError,
 } from "./lib/errors";
 import { isSecureDeployment, publicBaseUrl } from "./lib/publicUrl";
 import { defaultValidationHook } from "./lib/validationHook";
@@ -392,18 +393,13 @@ app.onError((err, c) => {
   const dbErrorKind = databaseErrorKind(err);
   if (dbErrorKind !== null) {
     // SQL 文・バインド値（個人情報・機微情報を含む）をログに出さない。
-    const cause = err instanceof Error && "cause" in err ? (err.cause as Record<string, unknown> | undefined) : undefined;
-    const pgCode = typeof cause?.["code"] === "string" ? cause["code"] : undefined;
-    const constraint = typeof cause?.["constraint"] === "string" ? cause["constraint"] : undefined;
-    console.error(
-      `DB エラー (${c.req.method} ${c.req.path}): kind=${dbErrorKind}` +
-        `${pgCode ? ` code=${pgCode}` : ""}${constraint ? ` constraint=${constraint}` : ""}`,
-    );
+    console.error(`DB エラー (${c.req.method} ${c.req.path}): ${formatSafeDbError(err)}`);
     return dbErrorKind === "input"
       ? c.json({ error: databaseInputErrorMessage }, 400)
       : c.json({ error: databaseFailureMessage }, 503);
   }
-  console.error(`未処理のエラー (${c.req.method} ${c.req.path}):`, err);
+  const errSummary = err instanceof Error ? `${err.name}: ${err.message}` : "UnknownError";
+  console.error(`未処理のエラー (${c.req.method} ${c.req.path}): ${errSummary}`);
   return c.json({ error: "Internal Server Error" }, 500);
 });
 
@@ -421,8 +417,16 @@ app.notFound(async (c) => {
   return c.json({ error: "not found" }, 404);
 });
 
-const port = Number(process.env.PORT ?? 3001);
-console.log(`eTaxAgent server listening on http://localhost:${port}`);
+function parseServerPort(raw: string | undefined): number {
+  const parsed = Number(raw ?? 3001);
+  if (!Number.isInteger(parsed) || parsed < 0 || parsed > 65535) {
+    throw new Error(`PORT が不正です: ${String(raw)}（0〜65535 の整数）`);
+  }
+  return parsed;
+}
+
+const port = parseServerPort(process.env.PORT);
+console.log(`eTaxAgent server listening on port ${port}`);
 
 // 暗号化ガード: SaaS 運用（認証必須）では機微項目（マイナンバー・TOTP 秘密）を
 // 平文で保存しないため、鍵が無ければ起動を止める。単一ユーザーのローカル運用は
@@ -472,9 +476,7 @@ void (async () => {
       return;
     } catch (e) {
       if (attempt === maxAttempts) {
-        console.warn(
-          `帳簿DBのテーブル確認に失敗しました: ${e instanceof Error ? e.message : String(e)}`,
-        );
+        console.warn(`帳簿DBのテーブル確認に失敗しました (${formatSafeDbError(e)})`);
         return;
       }
       await new Promise((resolve) => setTimeout(resolve, 2000));
@@ -517,11 +519,22 @@ void (async () => {
   }
 })();
 
+let shuttingDown = false;
 for (const signal of ["SIGTERM", "SIGINT"] as const) {
   process.once(signal, () => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    console.log(`eTaxAgent サーバーを終了します (${signal})`);
+    const forceExit = setTimeout(() => {
+      console.error("終了処理が制限時間を超えたため強制終了します");
+      process.exit(1);
+    }, 8_000);
+    forceExit.unref();
     closeStorageClients();
-    void closeOcrWorker();
-    void closeDb();
+    void Promise.allSettled([closeOcrWorker(), closeDb()]).finally(() => {
+      clearTimeout(forceExit);
+      process.exit(0);
+    });
   });
 }
 

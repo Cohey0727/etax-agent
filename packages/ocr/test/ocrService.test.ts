@@ -150,6 +150,22 @@ describe("OCR サービス（tesseract エンジン）", () => {
     }
   });
 
+  test("isReady() が false のエンジンでは GET /health が 503 を返す", async () => {
+    const unreadyEngine: OcrEngine = {
+      name: "unready",
+      isReady: () => false,
+      recognize: async () => ({ text: "", confidence: 0 }),
+    };
+    const unreadyServer = createOcrServer(unreadyEngine, 0);
+    try {
+      const res = await callHttpOn(unreadyServer.port, "GET", "/health");
+      expect(res.status).toBe(503);
+      expect(res.body).toEqual({ ok: false, ready: false, engine: "unready" });
+    } finally {
+      unreadyServer.stop(true);
+    }
+  });
+
   test("未知のパスは 404", async () => {
     const res = await callHttp("GET", "/nope");
     expect(res.status).toBe(404);

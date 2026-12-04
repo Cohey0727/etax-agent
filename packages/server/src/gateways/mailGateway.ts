@@ -21,6 +21,14 @@ function mailFrom(): string {
   return process.env.RESEND_FROM || "eTaxAgent <onboarding@resend.dev>";
 }
 
+/** メールアドレスのローカル部を伏字にする（ログへの個人情報出力を避ける）。 */
+function maskEmail(address: string): string {
+  const at = address.indexOf("@");
+  if (at <= 0) return "***";
+  const domain = address.slice(at + 1);
+  return `${address[0]}***@${domain}`;
+}
+
 /** メールを1通送る。送信を受け付けられたら true、未設定・失敗なら false。 */
 export async function sendMail(input: {
   to: string;
@@ -29,7 +37,9 @@ export async function sendMail(input: {
 }): Promise<boolean> {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
-    console.log(`[mail] RESEND_API_KEY 未設定のため送信を省略: to=${input.to} subject=${input.subject}`);
+    console.log(
+      `[mail] RESEND_API_KEY 未設定のため送信を省略: to=${maskEmail(input.to)} subject=${input.subject}`,
+    );
     return false;
   }
   try {

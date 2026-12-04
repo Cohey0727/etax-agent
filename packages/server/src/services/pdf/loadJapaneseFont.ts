@@ -10,6 +10,11 @@ import { join } from "node:path";
 import { serverDataDir } from "../../lib/config";
 
 const FONT_FILE_CANDIDATES = ["ipaexg.ttf", "NotoSansJP-Regular.ttf", "NotoSansCJKjp-Regular.otf"] as const;
+/** Linux コンテナ等でパッケージ導入される既定パス。 */
+const SYSTEM_FONT_CANDIDATES = [
+  "/usr/share/fonts/opentype/ipaexfont-gothic/ipaexg.ttf",
+  "/usr/share/fonts/truetype/ipaexfont-gothic/ipaexg.ttf",
+] as const;
 
 let cachedKey: string | null = null;
 let cached: Uint8Array | null = null;
@@ -29,6 +34,7 @@ export function loadJapaneseFont(): Promise<Uint8Array | null> {
   for (const name of FONT_FILE_CANDIDATES) {
     candidates.push(join(dataDir, "fonts", name));
   }
+  candidates.push(...SYSTEM_FONT_CANDIDATES);
   const loadPromise = (async () => {
     for (const path of candidates) {
       try {

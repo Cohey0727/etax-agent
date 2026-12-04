@@ -185,9 +185,9 @@ class SystemOneHttpClient implements SystemOneClient {
       );
     }
     if (!resp.ok) {
-      // 上流のエラー本文はクライアントへ反射しない（サーバーログにのみ残す）。
-      const body = (await resp.text()).slice(0, 500);
-      console.warn(`SystemOne 上流エラー HTTP ${resp.status} ${safeUrl}: ${body}`);
+      // 上流のエラー本文には取引摘要等が含まれ得るため、ステータスとサイズだけを記録する。
+      const body = await resp.text().catch(() => "");
+      console.warn(`SystemOne 上流エラー HTTP ${resp.status} ${safeUrl} (body=${body.length}B)`);
       throw new SystemOneError(`HTTP ${resp.status} ${safeUrl}: 上流サービスがエラーを返しました`);
     }
     let data: unknown;
@@ -206,8 +206,9 @@ class SystemOneHttpClient implements SystemOneClient {
     const answer = answers?.["account"] ?? (envelope.success ? envelope.data.answer : undefined) ?? data;
     const probabilities = extractProbabilities(answer, allowedAccounts);
     if (Object.keys(probabilities).length === 0) {
-      // 応答本文はクライアントへ反射しない。
-      console.warn(`SystemOne 応答に確率分布が含まれていません: ${JSON.stringify(data).slice(0, 300)}`);
+      console.warn(
+        `SystemOne 応答に確率分布が含まれていません (keys=${Object.keys(data as Record<string, unknown>).join(",")})`,
+      );
       throw new SystemOneError("応答に確率分布が含まれていません");
     }
     return { probabilities, top: extractTop(answer, probabilities, allowedAccounts) };

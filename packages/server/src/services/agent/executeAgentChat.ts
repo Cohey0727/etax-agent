@@ -17,6 +17,7 @@ import {
   databaseFailureMessage,
   databaseInputErrorMessage,
   errorMessage,
+  formatSafeDbError,
 } from "../../lib/errors";
 import { UnsafeUrlError } from "../../lib/ssrfGuard";
 import { AgentChatRequestSchema, AgentChatResponse } from "../../schemas/agentChat";
@@ -122,7 +123,7 @@ export async function executeAgentChat(
     const dbKind = databaseErrorKind(e);
     if (dbKind === "input") throw new AgentChatError(400, databaseInputErrorMessage);
     if (dbKind === "unavailable") {
-      console.warn(`[agent] DB 処理に失敗しました: ${errorMessage(e)}`);
+      console.warn(`[agent] DB 処理に失敗しました (${formatSafeDbError(e)})`);
       throw new AgentChatError(503, databaseFailureMessage);
     }
     if (APICallError.isInstance(e)) {
