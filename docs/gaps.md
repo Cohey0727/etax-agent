@@ -85,12 +85,11 @@
 ### G6. bun fmt の全量整形が未実施
 
 - 状態： format check は gate で警告扱い。`bun fmt --check` の
-  対象は 913 ファイル（2026-12-02 再実測。数え方の定義：
+  対象は 980 ファイル（2026-12-05 実測。数え方の定義：
   リポジトリ内の `.ts` / `.tsx` / `.js` ファイルから
   `node_modules`・`dist`・`.prettierignore` で除外される
   `packages/native`・`packages/native-android`・`bun.lock` を除いたもの。`.json` を
-  含めると 928 ファイル）。従前の「348 ファイル」は
-  実測と乖離していたため訂正した。
+  含めると 997 ファイル、うち未整形 372 ファイル）。
 - 補足： フォーマッタは `bun fmt` に移行済み。Prettier 本体の
   依存は外し、整形設定（`package.json` の `prettier` キーと
   `.prettierignore`）は `bun fmt` が読む形で残している。
@@ -176,15 +175,14 @@
 
 ## 2026-12-02 規約レビューで新規起票した項目
 
-### G12. Python ランタイム依存（解消済み）
+### G12. XTX 検証の外部ランタイム依存（解消済み）
 
-- 状態： XTX の XSD 検証が `packages/shared/assets/validate-xtx-xsd.py`
-  （python3 + lxml）を本番経路で常時 spawn しており、ツールチェーン
-  統一（Bun + TypeScript のみ）への台帳外の例外になっていた。
+- 状態： XTX の XSD 検証が外部プロセス（python3 + lxml）を
+  本番経路で常時 spawn しており、ツールチェーン統一
+  （Bun + TypeScript のみ）への例外になっていた。
 - 解消： 検証エンジンを libxml2-wasm（プロセス内・同期的）へ置換し、
-  スクリプトと Dockerfile の python 導入を削除した。削除前に
-  成功・失敗のコーパスで Python 版と判定が全件一致することを
-  実証済み。この項目は閉じる。
+  外部スクリプトと Dockerfile の python 導入を削除して全テストコーパスで
+  検証済み。この項目は閉じる。
 
 ### G13. operationId のない createRoute がある（解消済み）
 
@@ -271,8 +269,8 @@
 
 ### G18. FE の flex 直書きの残件（段階導入中）
 
-- 状態： 段階導入中（実測で `display: "flex"` が 62 件、`inline-flex` を
-  含めると 76 件、Row / Col 自身を除く）。共通部品（AppTemplate / Modal /
+- 状態： 段階導入中（2026-12-05 実測で `display: "flex"` が 63 件、`inline-flex` を
+  含めると 77 件、Row / Col 自身を除く）。共通部品（AppTemplate / Modal /
   Drawer）と主要パネル（設定・ダッシュボード・チャット・台帳の一部）は
   Row / Col 化済み（`McpSetupOverlay.css.ts` には 9 件残存）。手書きチップは
   Badge 化済み
@@ -363,7 +361,7 @@
 ### G23. 単一プロセス前提の状態保持と一覧 API のページネーション未導入
 
 - 状態：
-  - 単一プロセス／ローカル FS 依存： レート制限（`lib/rateLimit.ts`）・ログインチャレンジ（`lib/loginChallenge.ts`）はプロセス内メモリに保持し、科目判定の学習履歴（`classification-history.json`）および SystemOne／プロンプト／正規表現ルールの設定ファイルはローカルデータディレクトリに置いているため、現時点ではアプリサーバーの水平マルチレプリカ構成には対応していない（単一インスタンス運用前提）。
+  - 単一プロセス／ローカル FS 依存： レート制限（`lib/rateLimit.ts`）・ログインチャレンジ（`lib/loginChallenge.ts`）はプロセス内メモリに保持し、科目判定の学習履歴（`classification-history.json`）・freee 試算表実績（`freee-trial-balance.json`）および SystemOne／プロンプト／正規表現ルールの設定ファイルはローカルデータディレクトリに置いているため、現時点ではアプリサーバーの水平マルチレプリカ構成には対応していない（単一インスタンス運用前提）。
   - 一覧 API の全件返却： `GET /api/transactions`・`GET /api/receipts`・`GET /api/invoices`・`GET /api/fixed-assets` はサーバー側ページネーションを持たず、フロントエンド側でページ分割している。また `stripe_webhook_events` の定期 TTL 削除および `receipts.extracted`（JSONB）向け式インデックスは未整備。
 - 解消条件： マルチレプリカ運用や大規模テナント対応が必要になった段階で、共有ストア（PostgreSQL / Redis 等）への移行とサーバー側カーソルページネーションを導入する。
 

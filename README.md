@@ -6,7 +6,7 @@ LLMエージェントで再構成した、個人事業主向けの確定申告**
 
 - 銀行・カード明細CSVを取り込み（**列の対応付けはAIが自動判定**）、事業所得 / 不動産所得に振り分けて集計（税込経理）
 - 青色申告特別控除（不動産 → 事業の順に、各区分の限度額の範囲で）を計算
-- 消費税を 本則 / 簡易課税（第5種・みなし仕入率50%）/ 2割特例 で比較
+- 消費税を 本則課税 / 簡易課税（第5種・みなし仕入率50%）/ 2割特例・3割特例 で比較
 - 修正申告用に「申告済み vs 修正後」の差分を出力
 - 対話型エージェント（LLM）がツール呼び出しで上記を orchestrate
 
@@ -29,7 +29,7 @@ LLM は会話・CSVマッピングの判定・ツールの選択だけを担当�
 2. **青色申告特別控除**：不動産 → 事業の順に適用する。各区分の控除額は
    その区分の所得金額を上限とし、限度額は事業所得65万円、不動産所得は
    事業的規模なら55万円／65万円、それ以外は10万円（国税庁 No.2072）
-3. **消費税の比較**：本則／簡易課税／2割特例の3方式について、
+3. **消費税の比較**：本則課税／簡易課税／小規模事業者の特例（2026年分まで2割特例、2027年分は3割特例）の3方式について、
    納付税額を並べて算出
 4. **修正申告の差分**：「申告済み vs 修正後」の項目別差分と税額の増減。
    修正後の数値は、取引データから 1→2→3 のパイプラインで計算することも、
@@ -38,7 +38,9 @@ LLM は会話・CSVマッピングの判定・ツールの選択だけを担当�
 5. **所得税額の計算**：所得控除・税額控除を反映し、基準所得税額 →
    復興特別所得税（基準所得税額 × 2.1%）→ 外国税額控除の順で算出する
 
-範囲外のもの：簡易課税・2割特例の**適用可否の判定**（基準期間の
+対応年分：税務パラメータ・計算コアは **2023〜2027年分**（2027年分は3割特例等に対応）、所得税 XTX 出力は **2023〜2026年分**、同梱の公式 XSD 検証は **2023〜2025年分** に対応しています。
+
+範囲外のもの：簡易課税・2割特例・3割特例の**適用可否の判定**（基準期間の
 課税売上・届出の有無・インボイス登録の経緯など）は計算には含めません。
 
 ## 技術スタック
@@ -55,7 +57,7 @@ LLM は会話・CSVマッピングの判定・ツールの選択だけを担当�
 ### フロントエンドのコーディング規約
 
 `packages/web` は、リポジトリ直下の [CODING_CONVENTIONS.md](./CODING_CONVENTIONS.md)
-（Cataris AI フロントエンド規約）に従います。要点:
+（フロントエンド規約）に従います。要点:
 
 - Atomic Design を「ドメインを含むか」で分類（atoms / molecules はドメインなし、
   organisms はドメイン別フォルダ、templates、pages）
@@ -66,22 +68,20 @@ LLM は会話・CSVマッピングの判定・ツールの選択だけを担当�
 - 数値は常に `number` で持ち、文字列化は表示直前（JSX 内）だけ
 - state を props から effect で同期しない
 
-本アプリに無い基盤への読み替え: ルーティング（Wouter）は導入せず、画面切替は
-`AppView` enum + 対応表（`components/pages/AppPage`）で実施。API クライアントは
-orval 生成ではなく `src/utils/api.ts` の手書きラッパー。グローバルなモーダル基盤
-（`modal.open`）は未導入で、確認ダイアログ等は `Modal` molecule を各パネルから直接配置する。
+画面切替は `AppView` enum + 対応表（`components/pages/AppPage`）で実施します。
+API クライアントは `src/utils/api.ts`、確認ダイアログ等は `Modal` molecule、
 読み込み表示は共通 atoms の `LoadingCircle` を使用します。
 
 ### バックエンドのコーディング規約
 
 `packages/server` は、リポジトリ直下の [CODING_CONVENTIONS_BACKEND.md](./CODING_CONVENTIONS_BACKEND.md)
-（Cataris AI バックエンド規約）に従います。要点:
+（バックエンド規約）に従います。要点:
 
 - レイヤー構成: `routes/`（登録のみ）/ `usecases/`（ルート定義＋ハンドラ、1ファイル1ユースケース）/
   `schemas/`（Zod + `.openapi()` 名）/ `gateways/`（外部API接続はここだけ）/
   `repositories/`（Drizzle データアクセス）/ `services/<ドメイン>/`（共有業務ロジック）/ `lib/`（共通インスタンス・設定）
 - ルートは `@hono/zod-openapi` の `createRoute` + `RouteHandler` で定義し、入力は Zod で検証する
-- エラーは `HTTPException` で投げ、レスポンスは従来互換の `{ error: string }` 形式に統一する
+- エラーは `HTTPException` / `BusinessError` で投げ、レスポンスは `{ error: string }` 形式に統一する
 - 数値は常に `number`（文字列で届く値は受け取り時に変換）、`any` 禁止、`import type` は使わない
 
 本プロジェクトでの運用方針: ORM は **Drizzle ORM** を使用する。外部 LLM 接続は、
@@ -94,23 +94,23 @@ CSV マッピング・領収書抽出向けの `gateways/llmGateway.ts`（raw fe
 
 ```
 packages/
-  shared/   計算エンジン（taxcalc / ledger / サンプルデータ）と共通型。サーバーと画面の両方が使う
-    src/taxcalc.ts   所得集計・青色控除・消費税3方式・修正パイプライン／差分の純粋関数
-    src/ledger.ts    内部形式CSV取込・科目推定ルール・集計ヘルパー
-    src/sample.ts    サンプル取引CSV（examples/ と同一内容）と申告JSON
+  shared/   計算エンジンと共通型（34モジュール）。サーバー・CLI・画面が共用
+    src/taxcalc.ts / taxParameters.ts / deductions.ts   所得集計・青色申告特別控除・消費税3方式・所得税・年度別パラメータ
+    src/xtx.ts / xtxShohi*.ts / balanceSheet.ts         所得税・消費税 XTX 生成・貸借対照表・残高試算表・減価償却・農業所得
+    src/ledger.ts / invoices.ts / cashFlow.ts / apiWire.ts  帳簿・請求書・資金繰り・API ワイヤ型
     test/            bun test
   server/   Hono API（CODING_CONVENTIONS_BACKEND.md のレイヤー構成）
-    src/index.ts     エントリーポイント（ルート合成・CORS・エラー形式の統一）
+    src/index.ts     エントリーポイント（ルート合成・CORS・セキュリティヘッダ・エラー形式統一）
     src/routes/      ルート登録のみ（health / calc / transactions / imports / invoices /
                      cash-flow / agent / auth / billing / classify / etax / receipts /
                      files / settings / taxpayer / business-start / filing系 /
                      fixed-assets / freee / mcp）
-    src/usecases/    ルート定義＋ハンドラ（getHealth / calculateAggregate / importCsv / runAgentChat 等）
-    src/schemas/     Zod スキーマ（.openapi 名つき。ErrorSchema は互換のため { error } 形式）
-    src/gateways/    llmGateway（raw fetch + Zod検証）/ agentModelGateway（対話エージェント用AI SDK）/ systemOneGateway / ocrGateway / storageGateway 等
-    src/repositories/ Drizzle スキーマとデータアクセス（transactions / imports）
-    src/services/    csvImport（自動マッピング・デコード・パース）/ agent（ツール定義・実行ループ）
-    src/lib/         DB遅延初期化とスキーマの DDL（起動時に適用）・AGENT_* 設定・エラー文言・バリデーションフック
+    src/usecases/    ルート定義＋ハンドラ（1ファイル1ユースケース、107 オペレーション）
+    src/schemas/     Zod スキーマ（.openapi 名つき。エラー形式は `{ error }`）
+    src/gateways/    llmGateway / agentModelGateway / systemOneGateway / ocrGateway / storageGateway / stripeGateway / mailGateway 等
+    src/repositories/ Drizzle スキーマとデータアクセス（取引・取込・証憑・固定資産・請求書・認証・課金・知識ベース等）
+    src/services/    csvImport / agent / mcp / etax / pdf / classification / invoices / receipts / knowledge / auth / transactions 等
+    src/lib/         DB遅延初期化と起動時 DDL・設定・暗号化・SSRF ガード・レート制限・バリデーションフック
   web/      React アプリ（ダッシュボード / 帳簿 / 試算表 / 資金繰り / 固定資産 /
             請求書 / 取込 / 領収書 / 納税者情報 / 確定申告 / MCP設定 / 設定 / ログイン。
             修正は独立画面を持たず、確定申告画面の前回確定との差分として出す）
@@ -135,7 +135,7 @@ docker-compose.yml  アプリ・OCR・PostgreSQL 19・Garage のコンテナ構�
 
 ### 前提条件
 
-- アプリ本体（`shared` / `server` / `web` / `cli`）のランタイムは **Bun + TypeScript のみ**。XTX の公式 XSD 検証もプロセス内の WebAssembly エンジン（libxml2-wasm）で行う。例外として、領収書の簡易読み取りを担う独立 OCR サービス（`packages/ocr`）のみ、コンテナ内に閉じ込めた Python ワーカー（PaddleOCR）を使う（経緯とベンチマークは `docs/gaps.md` G20）。
+- アプリ本体（`shared` / `server` / `web` / `cli`）のランタイムは **Bun + TypeScript のみ**。XTX の公式 XSD 検証もプロセス内の WebAssembly エンジン（libxml2-wasm）で行う。例外として、領収書の文字読み取り（OCR）を担う独立 OCR サービス（`packages/ocr`）のみ、コンテナ内に閉じ込めた Python ワーカー（PaddleOCR）を使う（経緯とベンチマークは `docs/gaps.md` G20）。
 
 ```bash
 bun install
@@ -173,7 +173,7 @@ DATABASE_URL が未設定、または DB に接続できない場合でもサー
 | `AGENT_API_KEY`                                                   | APIキー。CSVのAIマッピング・対話エージェント・領収書画像のAI解析（`/api/receipts/analyze`）で使用                                 |
 | `AGENT_BASE_URL`                                                  | 任意。エンドポイントの上書き（既定: OpenRouter `https://openrouter.ai/api/v1` ／ claude 時は `https://api.anthropic.com`）        |
 | `AGENT_MODEL`                                                     | 任意。モデル名の上書き（既定: openai `openai/gpt-4o-mini` ／ claude `claude-sonnet-4-5`）                                         |
-| `MCP_TOKEN`                                                       | 任意。`/mcp`（MCP連携）の従来互換マスタートークン。通常は設定画面で発行するユーザーごとの API キーを使う                          |
+| `MCP_TOKEN`                                                       | 任意。`/mcp`（MCP連携）の単一テナントローカル運用向けマスタートークン。通常は設定画面で発行するユーザーごとの API キーを使う       |
 | `ETAX_AUTH_MODE`                                                  | `required` でログイン必須（SaaS運用）。未設定はローカル運用（認証なし）                                                           |
 | `ETAX_AUTH_SECRET`                                                | TOTPチャレンジ・OAuth state・ローカル署名付きアップロードURLのHMAC署名鍵。未設定時は `ETAX_ENCRYPTION_KEY` から派生した鍵を使う   |
 | `ETAX_ENCRYPTION_KEY`                                             | 機微項目（マイナンバー・TOTP秘密・保存済み外部AI/SystemOne APIキー・初回APIキーの一時保持）の保存時暗号化キー。公開運用では必須   |
@@ -203,7 +203,7 @@ OpenCode Go 等の OpenAI 互換エンドポイントも `AGENT_BASE_URL` 差し
 # 所得の集計と青色申告特別控除
 bun run cli -- aggregate --year 2024 --csv examples/sample_transactions.csv
 
-# 消費税の3方式比較（本則 / 簡易 / 2割特例）
+# 消費税の3方式比較（本則課税 / 簡易課税 / 2割特例・3割特例）
 bun run cli -- consumption --year 2024 --csv examples/sample_transactions.csv
 
 # 修正申告の差分（修正後は取引データからパイプライン計算）
@@ -243,10 +243,10 @@ bun run cli -- amend --year 2024 --original examples/original_2024.json --correc
 | メソッド                                                                                                  | パス                                                                                    | 内容                                                                                                                        |
 | --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | GET                                                                                                       | `/api/health`                                                                           | 疎通確認（DB・LLMの設定有無を含む）                                                                                         |
-| POST                                                                                                      | `/api/calc/aggregate`                                                                   | `{transactions, year?}` → 所得集計＋青色控除（DB不要）                                                                      |
+| POST                                                                                                      | `/api/calc/aggregate`                                                                   | `{transactions, year?}` → 所得集計＋青色申告特別控除（DB不要）                                                              |
 | POST                                                                                                      | `/api/calc/consumption`                                                                 | `{transactions, year?}` → 消費税3方式の比較（DB不要）                                                                       |
 | POST                                                                                                      | `/api/calc/amend`                                                                       | `{original, corrected, year?}` → 修正申告の差分（DB不要）                                                                   |
-| GET/POST/PUT/DELETE                                                                                       | `/api/transactions(/:id)`                                                               | 取引CRUD（DB必須）。年度一括置換 `/api/transactions/replace-year`、帳簿PDF `/api/transactions/pdf`、変更履歴 `/:id/history` |
+| GET/POST/PUT/DELETE                                                                                       | `/api/transactions(/:id)`                                                               | 取引CRUD（DB必須）。一括置換 `/replace-year`、帳簿PDF `/pdf`、変更履歴 `/history`・`/:id/history`、紐付け証憑 `/:id/receipts` |
 | GET                                                                                                       | `/api/imports`                                                                          | 取込履歴（DB必須）                                                                                                          |
 | POST                                                                                                      | `/api/import/csv`                                                                       | CSV取込（生バイト or JSON `{filename, content}` / `{filename, contentBase64}`）                                             |
 | POST                                                                                                      | `/api/calc/income-tax`                                                                  | 所得税額の計算（所得控除・税額控除・復興特別所得税・外国税額控除）                                                          |
@@ -295,8 +295,7 @@ MCP 対象外（全 22 オペレーション、詳細は `docs/gaps.md` G13）: 
 API キー管理（5 件）、課金のチェックアウト／Webhook（2 件）、`getMcpInfo`（1 件）。
 `agent_chat`・`analyze_receipt`・各種様式 PDF 出力（申告書・開業届・青色申請書・
 異動申出書・帳簿・請求書）を含む他の全 API は MCP ツールとして提供している。
-環境変数 MCP_TOKEN は従来互換のマスタートークンとして残る（単一テナントの
-ローカル運用向け）。
+環境変数 MCP_TOKEN は単一テナントのローカル運用向けのマスタートークンとして利用できる。
 
 ## 税務知識ベース
 
@@ -326,9 +325,9 @@ bun run build      # web の vite build（単体実行用）
 検証済みの主な数値（消費税は国税・地方消費税を申告書と同じ端数処理で計算した合計）:
 
 - 簡易課税: 課税売上（税込） ¥15,000,000 → 納付税額 ¥681,700 ／ 2割特例 → ¥272,600
-- サンプル2024年分: 事業所得 ¥9,850,500、不動産所得 ¥1,487,000、青色控除 ¥650,000
-- 同 消費税: 本則 ¥901,700 ／ 簡易 ¥518,000 ／ 2割特例 ¥207,100
-- 修正申告サンプル: 税額差分 +¥135,000
+- サンプル2024年分: 事業所得 ¥9,850,500、不動産所得 ¥1,487,000、青色申告特別控除 ¥650,000
+- 同 消費税: 本則課税 ¥901,700 ／ 簡易課税 ¥518,000 ／ 2割特例 ¥207,100
+- 修正申告サンプル: 税額の増減 +¥135,000
 - 非標準ヘッダー（お取引日/ご利用内容/お支払い金額/お預かり金額/差引残高）の
   Shift_JIS 銀行風CSVを、キー無し・自動マッピングで正しく符号つき取引に変換できることを確認
 
@@ -347,14 +346,14 @@ AIマッピングも実キーでの疎通は未検証です（検証ロジック
   課税仕入でない科目を除外します。正式な申告では請求書・インボイスで
   確定させてください。
 - 簡易課税のみなし仕入率はサービス業（第5種）50%を既定としています。
-- 2割特例・簡易課税の**適用可否**（基準期間の課税売上、届出の有無、
+- 2割特例・3割特例・簡易課税の**適用可否**（基準期間の課税売上、届出の有無、
   インボイス登録の経緯など）は本ツールでは判定しません。計算のみです。
 - 青色申告特別控除の65万円は e-Tax申告または電子帳簿保存が前提の金額です
   （紙申告では55万円）。事業を営んでおらず不動産が事業的規模でない場合は10万円が限度です。
 - 所得税の税額計算は、事業・不動産・農業・給与・公的年金等・雑・配当（総合／申告分離）・
   一時・株式等譲渡（申告分離）の各所得と主な所得控除・税額控除を対象にします
   （土地建物等の譲渡・退職所得・山林所得・先物取引・譲渡損失の繰越控除などは対象外）。
-  amend の税額差分は、入力JSONに含まれる税額フィールド同士の差です。
+  amend の税額の増減は、入力JSONに含まれる税額フィールド同士の差です。
 - CSV取込時の収入区分の推定は目安です（家賃まわり→不動産所得、
   科目が推定できた取引→事業所得、それ以外→その他）。必要に応じて見直してください。
 
