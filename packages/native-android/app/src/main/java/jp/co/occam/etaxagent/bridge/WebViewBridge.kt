@@ -27,13 +27,17 @@ class WebViewBridge(
                 webView,
                 BRIDGE_TRANSPORT_NAME,
                 setOf(allowedOrigin),
-            ) { view, message, _, _, _ ->
+            ) { view, message, _, isMainFrame, _ ->
+                if (!isMainFrame) return@addWebMessageListener
                 val data = message.data ?: return@addWebMessageListener
                 handleMessage(view, data)
             }
         } else {
             @Suppress("DEPRECATION")
-            webView.addJavascriptInterface(FallbackTransport(webView), BRIDGE_TRANSPORT_NAME)
+            webView.addJavascriptInterface(
+                FallbackTransport(webView, allowedOrigin),
+                BRIDGE_TRANSPORT_NAME,
+            )
         }
         if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
             WebViewCompat.addDocumentStartJavaScript(
@@ -91,10 +95,17 @@ class WebViewBridge(
     }
 
     /** WebMessageListener 非対応環境向けのフォールバックトランスポート。 */
-    private inner class FallbackTransport(private val webView: WebView) {
+    private inner class FallbackTransport(
+        private val webView: WebView,
+        private val allowedOrigin: String,
+    ) {
         @JavascriptInterface
         fun postMessage(raw: String) {
-            handleMessage(webView, raw)
+            webView.post {
+                val current = webView.url ?: return@post
+                if (!isSameOriginUrl(current, allowedOrigin)) return@post
+                handleMessage(webView, raw)
+            }
         }
     }
 }

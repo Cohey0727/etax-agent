@@ -8,7 +8,6 @@ import android.os.Bundle
 import android.os.SystemClock
 import android.provider.MediaStore
 import android.view.View
-import android.view.WindowInsets
 import android.webkit.CookieManager
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -26,11 +25,16 @@ import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.FileProvider
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import java.io.File
 import jp.co.occam.etaxagent.bridge.AppInfo
 import jp.co.occam.etaxagent.bridge.BRIDGE_VERSION
 import jp.co.occam.etaxagent.bridge.BridgeDispatcher
 import jp.co.occam.etaxagent.bridge.WebViewBridge
+import jp.co.occam.etaxagent.bridge.isAllowedExternalScheme
+import jp.co.occam.etaxagent.bridge.isSameOriginUrl
+import jp.co.occam.etaxagent.bridge.resolveDeepLinkUrl
 
 /**
  * Web アプリを表示するだけの単一 Activity シェル。
@@ -57,26 +61,42 @@ class MainActivity : ComponentActivity() {
 
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
     private var pendingCameraUri: Uri? = null
+    private var pendingCameraFile: File? = null
 
     private val fileChooserLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             val callback = filePathCallback
             filePathCallback = null
-            if (callback == null) return@registerForActivityResult
+            val cameraUri = pendingCameraUri
+            val cameraFile = pendingCameraFile
+            pendingCameraUri = null
+            pendingCameraFile = null
+            if (callback == null) {
+                cameraFile?.delete()
+                return@registerForActivityResult
+            }
             if (result.resultCode != RESULT_OK) {
-                pendingCameraUri = null
+                cameraFile?.delete()
                 callback.onReceiveValue(null)
                 return@registerForActivityResult
             }
             val data = result.data
             val clipData = data?.clipData
             val uris: Array<Uri>? = when {
-                clipData != null -> Array(clipData.itemCount) { i -> clipData.getItemAt(i).uri }
-                data?.data != null -> arrayOf(data.data!!)
-                pendingCameraUri != null -> arrayOf(pendingCameraUri!!)
-                else -> null
+                clipData != null -> {
+                    cameraFile?.delete()
+                    Array(clipData.itemCount) { i -> clipData.getItemAt(i).uri }
+                }
+                data?.data != null -> {
+                    cameraFile?.delete()
+                    arrayOf(data.data!!)
+                }
+                cameraUri != null -> arrayOf(cameraUri)
+                else -> {
+                    cameraFile?.delete()
+                    null
+                }
             }
-            pendingCameraUri = null
             callback.onReceiveValue(uris)
         }
 
@@ -91,18 +111,23 @@ class MainActivity : ComponentActivity() {
         errorMessage = findViewById(R.id.errorMessage)
         splashView = findViewById(R.id.splashView)
 
-        // セーフエリアはシェル側で確保し、WebView はその内側に置く。
-        root.setOnApplyWindowInsetsListener { view, insets ->
-            val bars = insets.getInsets(WindowInsets.Type.systemBars())
+        // セーフエリアはシェル側で確保し、WebView はその内側に置く（API 26〜互換）。
+        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             insets
         }
 
         findViewById<Button>(R.id.retryButton).setOnClickListener {
             errorView.visibility = View.GONE
-            webView.loadUrl(currentUrl)
+            if (webView.url != null) {
+                webView.reload()
+            } else {
+                webView.loadUrl(currentUrl)
+            }
         }
 
+        cleanupStaleCaptures()
         configureWebView()
         bridge.attach(webView, allowedOrigin())
         configureBackPressed()
@@ -117,12 +142,26 @@ class MainActivity : ComponentActivity() {
         webView.loadUrl(currentUrl)
     }
 
+    override fun onDestroy() {
+        splashView.removeCallbacks(null)
+        splashView.animate().cancel()
+        filePathCallback?.onReceiveValue(null)
+        filePathCallback = null
+        pendingCameraFile?.delete()
+        pendingCameraFile = null
+        pendingCameraUri = null
+        webView.stopLoading()
+        webView.destroy()
+        super.onDestroy()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         val data = intent.data ?: return
         if (data.scheme == CUSTOM_SCHEME) {
-            currentUrl = resolveDeepLink(data)
+            val resolved = resolveDeepLink(data) ?: return
+            currentUrl = resolved
             webView.loadUrl(currentUrl)
         }
     }
@@ -131,21 +170,24 @@ class MainActivity : ComponentActivity() {
         with(webView.settings) {
             javaScriptEnabled = true
             domStorageEnabled = true
-            allowFileAccess = true
+            allowFileAccess = false
             allowContentAccess = true
             setSupportMultipleWindows(false)
         }
         CookieManager.getInstance().apply {
             setAcceptCookie(true)
-            setAcceptThirdPartyCookies(webView, true)
+            setAcceptThirdPartyCookies(webView, false)
         }
 
         webView.webViewClient = object : WebViewClient() {
             override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                 super.onPageStarted(view, url, favicon)
                 progressBar.visibility = View.VISIBLE
-                if (!bridge.supportsDocumentStartScript()) {
-                    view?.evaluateJavascript(bridge.injectedScript(), null)
+                if (url != null && isSameOriginUrl(url, BuildConfig.WEB_URL)) {
+                    currentUrl = url
+                    if (!bridge.supportsDocumentStartScript()) {
+                        view?.evaluateJavascript(bridge.injectedScript(), null)
+                    }
                 }
             }
 
@@ -164,11 +206,14 @@ class MainActivity : ComponentActivity() {
                 val uri = request?.url ?: return false
                 return when {
                     uri.scheme == CUSTOM_SCHEME -> {
-                        currentUrl = resolveDeepLink(uri)
-                        view?.loadUrl(currentUrl)
+                        val resolved = resolveDeepLink(uri)
+                        if (resolved != null) {
+                            currentUrl = resolved
+                            view?.loadUrl(currentUrl)
+                        }
                         true
                     }
-                    uri.host == webBaseUri.host -> false
+                    isSameOriginUrl(uri.toString(), BuildConfig.WEB_URL) -> false
                     else -> {
                         openExternal(uri)
                         true
@@ -193,7 +238,8 @@ class MainActivity : ComponentActivity() {
                 errorResponse: WebResourceResponse?,
             ) {
                 super.onReceivedHttpError(view, request, errorResponse)
-                if (request?.isForMainFrame == true) {
+                val status = errorResponse?.statusCode ?: 0
+                if (request?.isForMainFrame == true && status >= 500) {
                     showError(null)
                 }
             }
@@ -213,6 +259,9 @@ class MainActivity : ComponentActivity() {
             ): Boolean {
                 this@MainActivity.filePathCallback?.onReceiveValue(null)
                 this@MainActivity.filePathCallback = filePathCallback
+                pendingCameraFile?.delete()
+                pendingCameraFile = null
+                pendingCameraUri = null
 
                 val contentIntent = fileChooserParams?.createIntent()
                     ?: Intent(Intent.ACTION_GET_CONTENT).apply {
@@ -223,8 +272,9 @@ class MainActivity : ComponentActivity() {
                     putExtra(Intent.EXTRA_INTENT, contentIntent)
                     putExtra(Intent.EXTRA_TITLE, getString(R.string.file_chooser_title))
                 }
-                buildCameraIntent()?.let { (cameraIntent, uri) ->
+                buildCameraIntent()?.let { (cameraIntent, uri, file) ->
                     pendingCameraUri = uri
+                    pendingCameraFile = file
                     chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, arrayOf(cameraIntent))
                 }
                 fileChooserLauncher.launch(chooser)
@@ -250,7 +300,7 @@ class MainActivity : ComponentActivity() {
         )
     }
 
-    private fun buildCameraIntent(): Pair<Intent, Uri>? {
+    private fun buildCameraIntent(): Triple<Intent, Uri, File>? {
         val intent = Intent(MediaStore.ACTION_IMAGE_CAPTURE)
         if (intent.resolveActivity(packageManager) == null) return null
         val dir = File(cacheDir, "receipt_captures").apply { mkdirs() }
@@ -258,27 +308,38 @@ class MainActivity : ComponentActivity() {
         val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
         intent.putExtra(MediaStore.EXTRA_OUTPUT, uri)
         intent.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-        return intent to uri
+        return Triple(intent, uri, file)
+    }
+
+    private fun cleanupStaleCaptures() {
+        val dir = File(cacheDir, "receipt_captures")
+        if (!dir.isDirectory) return
+        val cutoff = System.currentTimeMillis() - CAPTURE_TTL_MS
+        dir.listFiles()?.forEach { file ->
+            if (file.isFile && file.lastModified() < cutoff) {
+                file.delete()
+            }
+        }
     }
 
     private fun openExternal(uri: Uri) {
+        if (!isAllowedExternalScheme(uri.scheme)) return
         try {
             startActivity(Intent(Intent.ACTION_VIEW, uri))
-        } catch (e: ActivityNotFoundException) {
+        } catch (_: ActivityNotFoundException) {
             // 開けるアプリが無いリンクは無視する。
         }
     }
 
-    /** etaxagent:// のパスとクエリを、表示先 URL のものに読み替える。 */
-    private fun resolveDeepLink(data: Uri): String {
-        val segments = mutableListOf<String>()
-        data.host?.let { segments.add(it) }
-        segments.addAll(data.pathSegments)
-        val builder = webBaseUri.buildUpon().path("/" + segments.joinToString("/"))
-        data.query?.let { builder.query(it) }
-        data.fragment?.let { builder.fragment(it) }
-        return builder.build().toString()
-    }
+    /** etaxagent:// のパスとエンコード済みクエリを、表示先 URL のものに読み替える。 */
+    private fun resolveDeepLink(data: Uri): String? =
+        resolveDeepLinkUrl(
+            baseUrl = BuildConfig.WEB_URL,
+            host = data.host,
+            encodedPath = data.encodedPath,
+            encodedQuery = data.encodedQuery,
+            encodedFragment = data.encodedFragment,
+        )
 
     private fun allowedOrigin(): String {
         val builder = StringBuilder()
@@ -294,6 +355,8 @@ class MainActivity : ComponentActivity() {
     private fun showError(description: String?) {
         if (!description.isNullOrBlank()) {
             errorMessage.text = description
+        } else {
+            errorMessage.setText(R.string.error_default_message)
         }
         errorView.visibility = View.VISIBLE
         progressBar.visibility = View.GONE
@@ -333,5 +396,6 @@ class MainActivity : ComponentActivity() {
         private const val SPLASH_MIN_DISPLAY_MS = 600L
         private const val SPLASH_FADE_MS = 340L
         private const val SPLASH_FALLBACK_MS = 10_000L
+        private const val CAPTURE_TTL_MS = 3_600_000L
     }
 }

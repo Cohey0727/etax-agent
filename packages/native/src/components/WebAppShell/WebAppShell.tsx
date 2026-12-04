@@ -24,6 +24,12 @@ import { AppButton } from "@/components/AppButton";
 import { AppText } from "@/components/AppText";
 import { WEB_URL } from "@/config";
 import { colors } from "@/theme";
+import {
+  decideNavigation,
+  isSameOriginUrl,
+  rewriteAppSchemeUrl,
+  samePageUrl,
+} from "./webShellNavigation";
 
 /** シェルが使う WebView の操作ハンドル。 */
 type WebViewHandle = Pick<InstanceType<typeof RNWebView>, "goBack" | "reload" | "injectJavaScript">;
@@ -32,9 +38,9 @@ type WebViewHandle = Pick<InstanceType<typeof RNWebView>, "goBack" | "reload" | 
 // 関数コンポーネント型として扱い直す（実行時の実体は同じコンポーネント）。
 const WebView = RNWebView as unknown as ComponentType<WebViewProps & RefAttributes<WebViewHandle>>;
 
-const APP_SCHEME_PREFIX = "etaxagent://";
 /** 初回読み込みが終わらなくても、スプラッシュを切り替える上限。 */
 const SPLASH_FALLBACK_MS = 10_000;
+const ORIGIN_WHITELIST = ["https://*", "http://localhost*", "http://127.0.0.1*", "etaxagent://*"];
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.surface },
@@ -79,7 +85,7 @@ export function WebAppShell() {
   const webViewRef = useRef<WebViewHandle>(null);
   const canGoBackRef = useRef(false);
   const currentUrlRef = useRef(WEB_URL);
-  const [uri, setUri] = useState(WEB_URL);
+  const [source, setSource] = useState<{ uri: string }>(() => ({ uri: WEB_URL }));
   const [webReady, setWebReady] = useState(false);
   const [splashDone, setSplashDone] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -96,8 +102,8 @@ export function WebAppShell() {
   // カスタムスキームで呼ばれたら、対応パスを Web アプリ側で開く。
   useEffect(() => {
     const openAppSchemeUrl = (url: string) => {
-      const rewritten = rewriteAppSchemeUrl(url);
-      if (rewritten !== null) setUri(rewritten);
+      const rewritten = rewriteAppSchemeUrl(url, WEB_URL);
+      if (rewritten !== null) setSource({ uri: rewritten });
     };
     void Linking.getInitialURL().then((url) => {
       if (typeof url === "string") openAppSchemeUrl(url);
@@ -138,19 +144,22 @@ export function WebAppShell() {
 
   const handleMessage = useCallback(
     (event: WebViewMessageEvent) => {
+      if (!isSameOriginUrl(event.nativeEvent.url, WEB_URL)) return;
       dispatchBridge(event.nativeEvent.data);
     },
     [dispatchBridge],
   );
 
   const handleShouldStartLoad = useCallback((request: ShouldStartLoadRequest): boolean => {
-    const decision = decideNavigation(request.url);
+    const decision = decideNavigation(request.url, WEB_URL);
     if (decision.kind === "internal") return true;
     if (decision.kind === "load") {
-      setUri(decision.url);
+      setSource({ uri: decision.url });
       return false;
     }
-    void Linking.openURL(request.url).catch(() => undefined);
+    if (decision.kind === "external") {
+      void Linking.openURL(request.url).catch(() => undefined);
+    }
     return false;
   }, []);
 
@@ -170,8 +179,8 @@ export function WebAppShell() {
   }, []);
 
   const handleHttpError = useCallback((event: WebViewHttpErrorEvent) => {
-    // メインフレームの HTTP エラーだけを失敗として扱う（画像等の副リソースは除く）。
-    if (samePageUrl(event.nativeEvent.url, currentUrlRef.current)) {
+    // メインフレームの 5xx エラーだけを失敗画面にする（401/404 や副リソースは Web 側に任せる）。
+    if (event.nativeEvent.statusCode >= 500 && samePageUrl(event.nativeEvent.url, currentUrlRef.current)) {
       setWebReady(true);
       setLoadFailed(true);
     }
@@ -192,13 +201,13 @@ export function WebAppShell() {
       <StatusBar style={splashDone ? "dark" : "light"} />
       <WebView
         ref={webViewRef}
-        source={{ uri }}
-        originWhitelist={["*"]}
+        source={source}
+        originWhitelist={ORIGIN_WHITELIST}
         javaScriptEnabled
         domStorageEnabled
-        thirdPartyCookiesEnabled
+        thirdPartyCookiesEnabled={false}
         sharedCookiesEnabled
-        allowFileAccess
+        allowFileAccess={false}
         setSupportMultipleWindows={false}
         injectedJavaScriptBeforeContentLoaded={buildBridgeInjectedScript()}
         onMessage={handleMessage}
@@ -233,33 +242,4 @@ export function WebAppShell() {
       {!splashDone ? <AnimatedSplash ready={webReady} onFinish={handleSplashFinish} /> : null}
     </View>
   );
-}
-
-type NavigationDecision = { kind: "internal" } | { kind: "external" } | { kind: "load"; url: string };
-
-function decideNavigation(url: string): NavigationDecision {
-  if (url === "about:blank") return { kind: "internal" };
-  if (isSameOriginUrl(url, WEB_URL)) return { kind: "internal" };
-  const rewritten = rewriteAppSchemeUrl(url);
-  if (rewritten !== null) return { kind: "load", url: rewritten };
-  return { kind: "external" };
-}
-
-function isSameOriginUrl(url: string, origin: string): boolean {
-  if (!url.startsWith(origin)) return false;
-  const rest = url.slice(origin.length);
-  return rest === "" || rest.startsWith("/") || rest.startsWith("?") || rest.startsWith("#");
-}
-
-/** etaxagent://<path> を Web アプリの URL に読み替える。対象外なら null。 */
-function rewriteAppSchemeUrl(url: string): string | null {
-  if (!url.startsWith(APP_SCHEME_PREFIX)) return null;
-  const path = url.slice(APP_SCHEME_PREFIX.length).replace(/^\/+/, "");
-  return path === "" ? WEB_URL : `${WEB_URL}/${path}`;
-}
-
-/** クエリ・フラグメントを除いたページ URL が一致するか。 */
-function samePageUrl(a: string, b: string): boolean {
-  const strip = (value: string) => value.split(/[?#]/)[0];
-  return strip(a) === strip(b);
 }
