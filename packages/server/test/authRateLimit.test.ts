@@ -41,6 +41,7 @@ function postJson(path: string, body: unknown, headers: Record<string, string>) 
 }
 
 describe("認証のレート制限（HTTP）", () => {
+  // 31回の実ログイン試行（パスワード検証つき）を直列に行うため、既定の5秒では終わらない。
   test("X-Forwarded-For を変えても、同じ接続元 IP のログイン試行は上限で止まる", async () => {
     await createTestDb();
     const statuses: number[] = [];
@@ -54,7 +55,7 @@ describe("認証のレート制限（HTTP）", () => {
     }
     expect(statuses.slice(0, 30).every((status) => status === 401)).toBe(true);
     expect(statuses[30]).toBe(429);
-  });
+  }, 30_000);
 
   test("接続元 IP を変えても、同じメールアドレスへのログイン試行は上限で止まる", async () => {
     const db = await createTestDb();
