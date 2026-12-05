@@ -11,7 +11,7 @@ export const ErrorSchema = z
   .object({
     error: z.string(),
   })
-  .openapi("Error");
+  .openapi("ErrorResponse");
 
 export type ErrorResponse = z.infer<typeof ErrorSchema>;
 

@@ -9,10 +9,12 @@
 import { and, asc, desc, eq } from "drizzle-orm";
 import { Db, DbOrTx } from "../lib/db";
 import { currentUserId, ownerIdForWrite } from "../lib/tenantContext";
+import { z } from "@hono/zod-openapi";
 import {
   FilingSubmissionHistoryEntryResponse,
   FilingSubmissionKind,
   FilingSubmissionResponse,
+  FilingSubmissionSchema,
 } from "../schemas/filingSubmission";
 import {
   FilingSubmissionHistoryRow,
@@ -22,6 +24,11 @@ import {
 } from "./schema";
 
 /** DB行を API レスポンス形式（snake_case）に変換する。 */
+/** 受信通知PDFを取得する URL（GET /api/filing-submissions/{year}/{kind}/receipt/content）。 */
+function filingReceiptContentUrl(year: number, kind: string): string {
+  return `/api/filing-submissions/${year}/${encodeURIComponent(kind)}/receipt/content`;
+}
+
 export function filingSubmissionToApi(row: FilingSubmissionRow): FilingSubmissionResponse {
   return {
     year: row.year,
@@ -29,9 +36,33 @@ export function filingSubmissionToApi(row: FilingSubmissionRow): FilingSubmissio
     acceptance_number: row.acceptanceNumber,
     submitted_date: row.submittedDate,
     receipt: row.receiptFileId
-      ? { file_id: row.receiptFileId, mime_type: row.receiptMimeType }
+      ? {
+          file_id: row.receiptFileId,
+          mime_type: row.receiptMimeType,
+          content_url: filingReceiptContentUrl(row.year, row.kind),
+        }
       : null,
     updated_at: row.updatedAt.toISOString(),
+  };
+}
+
+/** 変更履歴に保存したスナップショット。受信通知の取得 URL は読み出すときに付け直す。 */
+const filingSubmissionSnapshotSchema = FilingSubmissionSchema.extend({
+  receipt: z.object({ file_id: z.string(), mime_type: z.string() }).nullable(),
+});
+
+/** 保存したスナップショットを API 形式に戻す。形が崩れていれば例外にする。 */
+function filingSubmissionSnapshotToApi(value: unknown): FilingSubmissionResponse | null {
+  if (value === null || value === undefined) return null;
+  const snapshot = filingSubmissionSnapshotSchema.parse(value);
+  return {
+    ...snapshot,
+    receipt: snapshot.receipt
+      ? {
+          ...snapshot.receipt,
+          content_url: filingReceiptContentUrl(snapshot.year, snapshot.kind),
+        }
+      : null,
   };
 }
 
@@ -44,8 +75,8 @@ export function filingSubmissionHistoryToApi(
     year: row.year,
     kind: row.kind as FilingSubmissionKind,
     action: row.action,
-    before: (row.before as FilingSubmissionResponse | null) ?? null,
-    after: (row.after as FilingSubmissionResponse | null) ?? null,
+    before: filingSubmissionSnapshotToApi(row.before),
+    after: filingSubmissionSnapshotToApi(row.after),
     created_at: row.createdAt.toISOString(),
   };
 }

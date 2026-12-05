@@ -28,6 +28,8 @@ export const FilingSubmissionSchema = z
       .object({
         file_id: z.string(),
         mime_type: z.string(),
+        /** 受信通知PDFを取得する URL。 */
+        content_url: z.string(),
       })
       .nullable(),
     updated_at: z.string(),

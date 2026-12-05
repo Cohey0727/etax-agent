@@ -1,6 +1,7 @@
 {
   "devDependencies": {
     "@eslint/js": "^9.0.0",
+    "@hey-api/openapi-ts": "0.99.0",
     "@types/bun": "1.4.5",
     "eslint": "^9.0.0",
     "eslint-plugin-react": "^7.37.5",
@@ -28,7 +29,8 @@
     "lint": "bun x eslint .",
     "dev": "sh -c \"trap 'kill 0' INT TERM EXIT; (cd packages/server && bun run dev) & (cd packages/web && bun run dev) & wait\"",
     "test": "bun test packages/shared packages/server packages/web packages/cli packages/ocr packages/native/test",
-    "typecheck": "bun check -p packages/shared/tsconfig.json && bun check -p packages/server/tsconfig.json && bun check -p packages/web/tsconfig.json && bun check -p packages/web/tsconfig.test.json && bun check -p packages/cli/tsconfig.json && bun check -p packages/ocr/tsconfig.json && bun check -p tsconfig.scripts.json && bun run --cwd packages/native typecheck"
+    "typecheck": "bun check -p packages/shared/tsconfig.json && bun check -p packages/server/tsconfig.json && bun check -p packages/web/tsconfig.json && bun check -p packages/web/tsconfig.test.json && bun check -p packages/cli/tsconfig.json && bun check -p packages/ocr/tsconfig.json && bun check -p tsconfig.scripts.json && bun run --cwd packages/native typecheck",
+    "generate:api": "bun run scripts/generateApiClient.ts"
   },
   "type": "module",
   "version": "0.1.0",

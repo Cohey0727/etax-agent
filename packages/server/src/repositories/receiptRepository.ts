@@ -12,6 +12,7 @@ import {
   AnalyzeReceiptResponse,
   ReceiptHistoryEntryResponse,
   ReceiptResponse,
+  ReceiptSchema,
 } from "../schemas/receipt";
 import {
   ReceiptHistoryRow,
@@ -23,6 +24,11 @@ import {
 import { getTransactionRow } from "./transactionRepository";
 
 /** DB行を API レスポンス形式（snake_case）に変換する。 */
+/** 証憑の中身を取得する URL（GET /api/receipts/{fileId}/content）。 */
+function receiptContentUrl(fileId: string): string {
+  return `/api/receipts/${encodeURIComponent(fileId)}/content`;
+}
+
 export function receiptToApi(row: ReceiptRow): ReceiptResponse {
   return {
     id: row.id,
@@ -32,7 +38,18 @@ export function receiptToApi(row: ReceiptRow): ReceiptResponse {
     transaction_id: row.transactionId,
     created_at: row.createdAt.toISOString(),
     updated_at: row.updatedAt.toISOString(),
+    content_url: receiptContentUrl(row.fileId),
   };
+}
+
+/** 変更履歴に保存したスナップショット。取得 URL は読み出すときに付け直す。 */
+const receiptSnapshotSchema = ReceiptSchema.omit({ content_url: true });
+
+/** 保存したスナップショットを API 形式に戻す。形が崩れていれば例外にする。 */
+function receiptSnapshotToApi(value: unknown): ReceiptResponse | null {
+  if (value === null || value === undefined) return null;
+  const snapshot = receiptSnapshotSchema.parse(value);
+  return { ...snapshot, content_url: receiptContentUrl(snapshot.file_id) };
 }
 
 /** 変更履歴の DB 行を API レスポンス形式に変換する。 */
@@ -41,8 +58,8 @@ export function receiptHistoryToApi(row: ReceiptHistoryRow): ReceiptHistoryEntry
     id: row.id,
     receipt_id: row.receiptId,
     action: row.action,
-    before: (row.before as ReceiptResponse | null) ?? null,
-    after: (row.after as ReceiptResponse | null) ?? null,
+    before: receiptSnapshotToApi(row.before),
+    after: receiptSnapshotToApi(row.after),
     created_at: row.createdAt.toISOString(),
   };
 }

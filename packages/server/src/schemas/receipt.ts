@@ -78,6 +78,8 @@ export const ReceiptSchema = z
     transaction_id: z.number().nullable(),
     created_at: z.string(),
     updated_at: z.string(),
+    /** 証憑の中身（画像・PDF）を取得する URL。 */
+    content_url: z.string(),
   })
   .openapi("Receipt");
 

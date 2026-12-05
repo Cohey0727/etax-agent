@@ -1,0 +1,9 @@
+{
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "name": "@etax/api-client",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0"
+}
