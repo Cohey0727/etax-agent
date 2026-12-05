@@ -149,9 +149,28 @@ describe("取引の家事按分（HTTP）", () => {
       json: {
         year: 2025,
         transactions: [
-          { date: "2025-02-01", description: "売上", amount: 1100000, category: "売上高", income_type: "business" },
-          { date: "2025-02-02", description: "家賃", amount: -120000, category: "地代家賃", income_type: "business", business_ratio_percent: 50 },
-          { date: "2025-02-03", description: "通信費", amount: -11000, category: "通信費", income_type: "business" },
+          {
+            date: "2025-02-01",
+            description: "売上",
+            amount: 1100000,
+            category: "売上高",
+            income_type: "business",
+          },
+          {
+            date: "2025-02-02",
+            description: "家賃",
+            amount: -120000,
+            category: "地代家賃",
+            income_type: "business",
+            business_ratio_percent: 50,
+          },
+          {
+            date: "2025-02-03",
+            description: "通信費",
+            amount: -11000,
+            category: "通信費",
+            income_type: "business",
+          },
         ],
       },
     });

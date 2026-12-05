@@ -4,7 +4,12 @@
  * 損益計算書・月次推移を返す。前年比較用に前年分も同梱する（貸借対照表と
  * 農業所得は当年の入力分のみ）。集計そのものは shared の buildTrialBalance が担う。
  */
-import { agricultureFromWire, buildTrialBalance, normalizeTransactions, TrialBalance } from "@etax/shared";
+import {
+  agricultureFromWire,
+  buildTrialBalance,
+  normalizeTransactions,
+  TrialBalance,
+} from "@etax/shared";
 import { createRoute, RouteHandler } from "@hono/zod-openapi";
 import { ErrorSchema } from "../schemas/common";
 import {

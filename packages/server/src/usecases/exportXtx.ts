@@ -21,7 +21,8 @@ export const exportXtxRoute = createRoute({
   path: "/api/etax/export-xtx",
   operationId: "exportXtx",
   tags: ["Etax"],
-  summary: "e-Tax 申告等データ（XTX）の出力（DB不要。fixed_assets を省くと DB の固定資産台帳を使う）",
+  summary:
+    "e-Tax 申告等データ（XTX）の出力（DB不要。fixed_assets を省くと DB の固定資産台帳を使う）",
   request: {
     body: {
       required: true,
@@ -45,7 +46,9 @@ export const exportXtxHandler: RouteHandler<typeof exportXtxRoute> = async (c) =
   const request = incomeTaxXtxRequestFromWire(body);
   const db = body.fixed_assets === undefined ? getDb() : null;
   const generated = await generateIncomeTaxXtx(
-    db ? { ...request, depreciation: await depreciationFromLedger(db, request.filing.year) } : request,
+    db
+      ? { ...request, depreciation: await depreciationFromLedger(db, request.filing.year) }
+      : request,
   );
   const response: ExportXtxResponse = {
     filename: generated.filename,

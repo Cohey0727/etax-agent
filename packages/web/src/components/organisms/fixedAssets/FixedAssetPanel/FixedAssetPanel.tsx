@@ -65,9 +65,7 @@ export const FixedAssetPanel = ({ year, imageUploadDisabled = false }: FixedAsse
   const detailAsset =
     detailId !== null ? (assets.find((asset) => asset.id === detailId) ?? null) : null;
   const editingAsset =
-    formState?.kind === "edit"
-      ? (assets.find((asset) => asset.id === formState.id) ?? null)
-      : null;
+    formState?.kind === "edit" ? (assets.find((asset) => asset.id === formState.id) ?? null) : null;
   const inYearAssets = assets.filter((asset) => isFixedAssetInYear(asset, year));
   const pastCount = assets.length - inYearAssets.length;
   const visibleAssets = showPastAssets ? assets : inYearAssets;
@@ -115,7 +113,9 @@ export const FixedAssetPanel = ({ year, imageUploadDisabled = false }: FixedAsse
           {pastCount > 0 ? (
             <Row justify="end">
               <Button
-                appearance={showPastAssets ? "filled" : "plain"} tone={showPastAssets ? "accent" : "muted"} shape="pill"
+                appearance={showPastAssets ? "filled" : "plain"}
+                tone={showPastAssets ? "accent" : "muted"}
+                shape="pill"
                 size="sm"
                 onClick={() => setShowPastAssets((prev) => !prev)}
               >
@@ -147,16 +147,14 @@ export const FixedAssetPanel = ({ year, imageUploadDisabled = false }: FixedAsse
       <Drawer
         open={formState !== null || detailAsset !== null}
         title={
-          formState
-            ? formTitle
-            : detailAsset
-              ? (
-                  <Row gap="sm" align="center">
-                    <Text variant="sectionTitle">{detailAsset.name}</Text>
-                    {detailAsset.disposed_date ? <Badge>除却済み</Badge> : null}
-                  </Row>
-                )
-              : undefined
+          formState ? (
+            formTitle
+          ) : detailAsset ? (
+            <Row gap="sm" align="center">
+              <Text variant="sectionTitle">{detailAsset.name}</Text>
+              {detailAsset.disposed_date ? <Badge>除却済み</Badge> : null}
+            </Row>
+          ) : undefined
         }
         width="min(720px, 96vw)"
         onClose={() => (formState ? setFormState(null) : setDetailId(null))}

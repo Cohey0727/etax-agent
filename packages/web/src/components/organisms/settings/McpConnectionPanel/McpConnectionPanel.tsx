@@ -50,7 +50,10 @@ async function loadInfoView(): Promise<InfoView> {
 const skeletonRows: readonly number[] = [1, 2, 3];
 
 export const McpConnectionPanel = () => {
-  const [{ loadState, info }, setInfoView] = useState<InfoView>({ loadState: "loading", info: null });
+  const [{ loadState, info }, setInfoView] = useState<InfoView>({
+    loadState: "loading",
+    info: null,
+  });
   const [clientId, setClientId] = useState<string>("claudeCode");
   const [message, setMessage] = useState<StatusMessage | null>(null);
 
@@ -90,7 +93,8 @@ export const McpConnectionPanel = () => {
       <Col gap="md">
         <Text variant="sectionTitle">MCP接続</Text>
         <Text variant="body">
-          MCP（Model Context Protocol）対応の外部エージェントから、このアカウントの帳簿・税額計算・XTX生成を使えるようにする接続情報です。接続には下のエンドポイントと、APIキー（このページの「APIキー」で発行）を使います。
+          MCP（Model Context
+          Protocol）対応の外部エージェントから、このアカウントの帳簿・税額計算・XTX生成を使えるようにする接続情報です。接続には下のエンドポイントと、APIキー（このページの「APIキー」で発行）を使います。
         </Text>
         {loadState === "loading" ? (
           <Col gap="sm" aria-hidden="true">
@@ -100,8 +104,15 @@ export const McpConnectionPanel = () => {
           </Col>
         ) : loadState === "error" ? (
           <Row gap="sm" align="center" wrap>
-            <Text variant="body">接続情報を取得できませんでした。時間をおいて再度お試しください。</Text>
-            <Button appearance="outline" tone="neutral" size="sm" onClick={() => void handleRetry()}>
+            <Text variant="body">
+              接続情報を取得できませんでした。時間をおいて再度お試しください。
+            </Text>
+            <Button
+              appearance="outline"
+              tone="neutral"
+              size="sm"
+              onClick={() => void handleRetry()}
+            >
               再試行
             </Button>
           </Row>
@@ -112,7 +123,9 @@ export const McpConnectionPanel = () => {
         ) : (
           <>
             <Col gap="sm">
-              <Text variant="body" className={styles.fieldLabel}>エンドポイント</Text>
+              <Text variant="body" className={styles.fieldLabel}>
+                エンドポイント
+              </Text>
               <div className={styles.fieldWrap}>
                 <Input
                   value={endpoint}
@@ -134,24 +147,27 @@ export const McpConnectionPanel = () => {
               </Text>
             </Col>
             <Col gap="sm">
-              <Text variant="body" className={styles.fieldLabel}>接続手順</Text>
+              <Text variant="body" className={styles.fieldLabel}>
+                接続手順
+              </Text>
               <Text variant="body">1. このページの「APIキー」でキーを発行し、控えます。</Text>
               <Text variant="body">
                 2. 使うクライアントの設定に、下のスニペットを貼り付け、YOUR_API_KEY
                 を発行したキーに差し替えます。
               </Text>
-              <Text variant="body">3. クライアントを再起動すると、ツールが使えるようになります。</Text>
+              <Text variant="body">
+                3. クライアントを再起動すると、ツールが使えるようになります。
+              </Text>
             </Col>
             <Col gap="sm">
               <Tabs items={mcpClientGuides} activeId={clientId} onChange={setClientId} />
               <pre className={styles.codeBlock}>{snippet}</pre>
               <Row gap="sm" align="center">
                 <Button
-                  appearance="outline" tone="neutral"
+                  appearance="outline"
+                  tone="neutral"
                   size="sm"
-                  onClick={() =>
-                    void handleCopy(snippet, "設定スニペットをコピーしました")
-                  }
+                  onClick={() => void handleCopy(snippet, "設定スニペットをコピーしました")}
                 >
                   スニペットをコピー
                 </Button>
@@ -159,7 +175,9 @@ export const McpConnectionPanel = () => {
               <Text variant="body">{client.hint}</Text>
             </Col>
             <Col gap="sm">
-              <Text variant="body" className={styles.fieldLabel}>利用できるツール（全{info.tool_count}件）</Text>
+              <Text variant="body" className={styles.fieldLabel}>
+                利用できるツール（全{info.tool_count}件）
+              </Text>
               <div className={styles.toolList}>
                 <Table>
                   <thead>
@@ -179,7 +197,8 @@ export const McpConnectionPanel = () => {
                 </Table>
               </div>
               <Text variant="body">
-                e-Tax への提出はこの接続からは行いません（提出は納税者本人の操作です）。APIキーの発行・失効もこの画面でのみ行えます。
+                e-Tax
+                への提出はこの接続からは行いません（提出は納税者本人の操作です）。APIキーの発行・失効もこの画面でのみ行えます。
               </Text>
             </Col>
           </>

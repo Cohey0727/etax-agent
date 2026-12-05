@@ -66,8 +66,7 @@ const styles = {
     maxWidth: "100%",
   }),
   // 使ったツールの一覧。発言の下にチップで並べる。
-  toolList: style({
-  }),
+  toolList: style({}),
   toolChip: style({
     background: theme.color.accentSoft,
     color: theme.color.accentText,

@@ -9,10 +9,7 @@ import { createRoute, RouteHandler } from "@hono/zod-openapi";
 import { HTTPException } from "hono/http-exception";
 import { requireDb } from "../lib/errors";
 import { readJsonBody } from "../lib/readJsonBody";
-import {
-  taxpayerProfileToApi,
-  upsertTaxpayerProfileRow,
-} from "../repositories/taxpayerRepository";
+import { taxpayerProfileToApi, upsertTaxpayerProfileRow } from "../repositories/taxpayerRepository";
 import { ErrorSchema } from "../schemas/common";
 import {
   SaveTaxpayerProfileRequestSchema,

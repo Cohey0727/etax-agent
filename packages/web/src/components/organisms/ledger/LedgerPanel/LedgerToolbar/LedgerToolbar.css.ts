@@ -41,8 +41,7 @@ const styles = {
     height: FILTER_ROW_HEIGHT,
   }),
   // 枠なしフィルター（期間）。検索の左に、コントロールだけを並べる。
-  filterBare: style({
-  }),
+  filterBare: style({}),
   // 「追加」ボタンとドロップダウンの位置基準。
   addMenuWrap: style({
     position: "relative",

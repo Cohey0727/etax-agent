@@ -143,7 +143,11 @@ describe("配当所得（No.1330 / No.1250）", () => {
   test("配当所得の赤字（負債の利子 > 収入）は他の所得と通算せず、総所得金額への加算は 0", () => {
     const r = computeExpandedIncomes({
       ...emptyExpandedIncome,
-      dividend: { ...emptyExpandedIncome.dividend, generalRevenue: 100_000, interestExpense: 400_000 },
+      dividend: {
+        ...emptyExpandedIncome.dividend,
+        generalRevenue: 100_000,
+        interestExpense: 400_000,
+      },
     });
     expect(r.dividend.comprehensiveIncome).toBe(-300_000);
     expect(r.comprehensiveAddition).toBe(0);
@@ -157,16 +161,40 @@ describe("配当所得（No.1330 / No.1250）", () => {
 describe("株式等譲渡（No.1463 / No.1474 / No.1476）", () => {
   test("一般と上場は別区分で計算し、特定口座分は上場へ合算する", () => {
     const r = computeStockTransfer({
-      general: { revenue: 1_000_000, otherRevenue: 0, acquisitionCost: 600_000, transferFees: 0, otherExpenses: 0 },
-      listed: { revenue: 500_000, otherRevenue: 0, acquisitionCost: 700_000, transferFees: 0, otherExpenses: 0 },
+      general: {
+        revenue: 1_000_000,
+        otherRevenue: 0,
+        acquisitionCost: 600_000,
+        transferFees: 0,
+        otherExpenses: 0,
+      },
+      listed: {
+        revenue: 500_000,
+        otherRevenue: 0,
+        acquisitionCost: 700_000,
+        transferFees: 0,
+        otherExpenses: 0,
+      },
       listedWithholding: 0,
       specialAccounts: [
-        { brokerName: "テスト証券", branchName: "", withholdingAccount: true, revenue: 2_000_000, cost: 1_500_000, withholding: 76_575 },
+        {
+          brokerName: "テスト証券",
+          branchName: "",
+          withholdingAccount: true,
+          revenue: 2_000_000,
+          cost: 1_500_000,
+          withholding: 76_575,
+        },
       ],
     });
     expect(r.general.income).toBe(400_000);
     expect(r.listed.income).toBe(300_000);
-    expect(r.specialAccountsTotal).toEqual({ revenue: 2_000_000, cost: 1_500_000, withholding: 76_575, count: 1 });
+    expect(r.specialAccountsTotal).toEqual({
+      revenue: 2_000_000,
+      cost: 1_500_000,
+      withholding: 76_575,
+      count: 1,
+    });
     expect(r.withholding).toBe(76_575);
   });
 
@@ -179,8 +207,20 @@ describe("株式等譲渡（No.1463 / No.1474 / No.1476）", () => {
         listedMode: "separate",
       },
       stocks: {
-        general: { revenue: 0, otherRevenue: 0, acquisitionCost: 0, transferFees: 0, otherExpenses: 0 },
-        listed: { revenue: 100_000, otherRevenue: 0, acquisitionCost: 350_000, transferFees: 0, otherExpenses: 0 },
+        general: {
+          revenue: 0,
+          otherRevenue: 0,
+          acquisitionCost: 0,
+          transferFees: 0,
+          otherExpenses: 0,
+        },
+        listed: {
+          revenue: 100_000,
+          otherRevenue: 0,
+          acquisitionCost: 350_000,
+          transferFees: 0,
+          otherExpenses: 0,
+        },
         listedWithholding: 0,
         specialAccounts: [],
       },
@@ -201,8 +241,20 @@ describe("株式等譲渡（No.1463 / No.1474 / No.1476）", () => {
         listedMode: "separate",
       },
       stocks: {
-        general: { revenue: 0, otherRevenue: 0, acquisitionCost: 0, transferFees: 0, otherExpenses: 0 },
-        listed: { revenue: 0, otherRevenue: 0, acquisitionCost: 600_000, transferFees: 0, otherExpenses: 0 },
+        general: {
+          revenue: 0,
+          otherRevenue: 0,
+          acquisitionCost: 0,
+          transferFees: 0,
+          otherExpenses: 0,
+        },
+        listed: {
+          revenue: 0,
+          otherRevenue: 0,
+          acquisitionCost: 600_000,
+          transferFees: 0,
+          otherExpenses: 0,
+        },
         listedWithholding: 0,
         specialAccounts: [],
       },
@@ -221,8 +273,20 @@ describe("株式等譲渡（No.1463 / No.1474 / No.1476）", () => {
         listedMode: "separate",
       },
       stocks: {
-        general: { revenue: 0, otherRevenue: 0, acquisitionCost: 900_000, transferFees: 0, otherExpenses: 0 },
-        listed: { revenue: 800_000, otherRevenue: 0, acquisitionCost: 300_000, transferFees: 0, otherExpenses: 0 },
+        general: {
+          revenue: 0,
+          otherRevenue: 0,
+          acquisitionCost: 900_000,
+          transferFees: 0,
+          otherExpenses: 0,
+        },
+        listed: {
+          revenue: 800_000,
+          otherRevenue: 0,
+          acquisitionCost: 300_000,
+          transferFees: 0,
+          otherExpenses: 0,
+        },
         listedWithholding: 0,
         specialAccounts: [],
       },
@@ -242,8 +306,20 @@ describe("株式等譲渡（No.1463 / No.1474 / No.1476）", () => {
         listedMode: "comprehensive",
       },
       stocks: {
-        general: { revenue: 0, otherRevenue: 0, acquisitionCost: 0, transferFees: 0, otherExpenses: 0 },
-        listed: { revenue: 0, otherRevenue: 0, acquisitionCost: 250_000, transferFees: 0, otherExpenses: 0 },
+        general: {
+          revenue: 0,
+          otherRevenue: 0,
+          acquisitionCost: 0,
+          transferFees: 0,
+          otherExpenses: 0,
+        },
+        listed: {
+          revenue: 0,
+          otherRevenue: 0,
+          acquisitionCost: 250_000,
+          transferFees: 0,
+          otherExpenses: 0,
+        },
         listedWithholding: 0,
         specialAccounts: [],
       },
@@ -263,7 +339,11 @@ describe("分離課税を含む所得税計算", () => {
     const result = computeIncomeTax({
       year: 2025,
       totalIncome: 1_000_000,
-      deductions: { ...emptyDeductionInputs, medicalExpensesPaid: 150_000, donationsTotal: 1_000_000 },
+      deductions: {
+        ...emptyDeductionInputs,
+        medicalExpensesPaid: 150_000,
+        donationsTotal: 1_000_000,
+      },
       taxCredits: emptyTaxCreditInputs,
       separateTaxation: { stockIncome: 3_000_000, dividendIncome: 0 },
     });
@@ -403,7 +483,11 @@ describe("分離課税を含む所得税計算", () => {
 describe("拡張所得入力の正規化", () => {
   test("欠けた区分は空になり、不正な方式は comprehensive に寄せる", () => {
     const r = normalizeExpandedIncomeInput({
-      dividend: { ...emptyExpandedIncome.dividend, listedRevenue: 100_000, listedMode: "bogus" as never },
+      dividend: {
+        ...emptyExpandedIncome.dividend,
+        listedRevenue: 100_000,
+        listedMode: "bogus" as never,
+      },
     });
     expect(r.dividend.listedRevenue).toBe(100_000);
     expect(r.dividend.listedMode).toBe("comprehensive");
@@ -416,8 +500,20 @@ describe("拡張所得入力の正規化", () => {
       normalizeExpandedIncomeInput({
         temp: { revenue: -100_000, expenses: 0 },
         stocks: {
-          general: { revenue: -1, otherRevenue: 0, acquisitionCost: -500_000, transferFees: 0, otherExpenses: 0 },
-          listed: { revenue: 0, otherRevenue: 0, acquisitionCost: 0, transferFees: 0, otherExpenses: 0 },
+          general: {
+            revenue: -1,
+            otherRevenue: 0,
+            acquisitionCost: -500_000,
+            transferFees: 0,
+            otherExpenses: 0,
+          },
+          listed: {
+            revenue: 0,
+            otherRevenue: 0,
+            acquisitionCost: 0,
+            transferFees: 0,
+            otherExpenses: 0,
+          },
           listedWithholding: 0,
           specialAccounts: [],
         },

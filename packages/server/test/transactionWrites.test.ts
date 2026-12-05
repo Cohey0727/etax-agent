@@ -72,15 +72,27 @@ afterAll(() => {
 describe("createTransaction の既定値と検証", () => {
   test("収入区分を省くと、摘要と勘定科目から推定する", async () => {
     const sales = await asUser(() =>
-      createTransaction(db, { date: "2025-02-01", description: "A社 売上", amount: 50_000, category: "売上高" }, { learn: false }),
+      createTransaction(
+        db,
+        { date: "2025-02-01", description: "A社 売上", amount: 50_000, category: "売上高" },
+        { learn: false },
+      ),
     );
     expect(sales.transaction.incomeType).toBe("business");
     const rent = await asUser(() =>
-      createTransaction(db, { date: "2025-02-01", description: "アパート 家賃", amount: 80_000 }, { learn: false }),
+      createTransaction(
+        db,
+        { date: "2025-02-01", description: "アパート 家賃", amount: 80_000 },
+        { learn: false },
+      ),
     );
     expect(rent.transaction.incomeType).toBe("real_estate");
     const unknown = await asUser(() =>
-      createTransaction(db, { date: "2025-02-01", description: "謎の入金", amount: 1000 }, { learn: false }),
+      createTransaction(
+        db,
+        { date: "2025-02-01", description: "謎の入金", amount: 1000 },
+        { learn: false },
+      ),
     );
     expect(unknown.transaction.incomeType).toBe("other");
     expect(unknown.transaction.category).toBe("未分類");
@@ -93,16 +105,20 @@ describe("createTransaction の既定値と検証", () => {
       { date: "2025-02-01" },
       { amount: 1000 },
     ]) {
-      await expect(asUser(() => createTransaction(db, input, { learn: false }))).rejects.toBeInstanceOf(
-        TransactionInputError,
-      );
+      await expect(
+        asUser(() => createTransaction(db, input, { learn: false })),
+      ).rejects.toBeInstanceOf(TransactionInputError);
     }
     expect(await asUser(() => listTransactionRows(db))).toEqual([]);
   });
 
   test("範囲外の割り当て年度は日付の年にする", async () => {
     const result = await asUser(() =>
-      createTransaction(db, { date: "2025-02-01", amount: -1000, fiscalYear: 99999 }, { learn: false }),
+      createTransaction(
+        db,
+        { date: "2025-02-01", amount: -1000, fiscalYear: 99999 },
+        { learn: false },
+      ),
     );
     expect(result.transaction.fiscalYear).toBe(2025);
   });
@@ -111,10 +127,23 @@ describe("createTransaction の既定値と検証", () => {
 describe("学習履歴の記録", () => {
   test("登録は未分類以外の科目を、更新は科目が変わったときだけ記録する", async () => {
     const created = await asUser(() =>
-      createTransaction(db, { date: "2025-02-01", description: "NTT 通信料", amount: -5000, category: "通信費" }, { learn: true }),
+      createTransaction(
+        db,
+        { date: "2025-02-01", description: "NTT 通信料", amount: -5000, category: "通信費" },
+        { learn: true },
+      ),
     );
-    await asUser(() => updateTransaction(db, created.transaction.id, { category: "通信費", amount: -6000 }, { learn: true }));
-    await asUser(() => updateTransaction(db, created.transaction.id, { category: "雑費" }, { learn: true }));
+    await asUser(() =>
+      updateTransaction(
+        db,
+        created.transaction.id,
+        { category: "通信費", amount: -6000 },
+        { learn: true },
+      ),
+    );
+    await asUser(() =>
+      updateTransaction(db, created.transaction.id, { category: "雑費" }, { learn: true }),
+    );
     const history = await asUser(() => loadClassificationHistory());
     expect(history.map((r) => [r.account, r.count])).toEqual([
       ["通信費", 1],
@@ -124,7 +153,11 @@ describe("学習履歴の記録", () => {
 
   test("learn が false なら記録しない", async () => {
     await asUser(() =>
-      createTransaction(db, { date: "2025-02-01", description: "NTT", amount: -5000, category: "通信費" }, { learn: false }),
+      createTransaction(
+        db,
+        { date: "2025-02-01", description: "NTT", amount: -5000, category: "通信費" },
+        { learn: false },
+      ),
     );
     expect(await asUser(() => loadClassificationHistory())).toEqual([]);
   });
@@ -132,7 +165,11 @@ describe("学習履歴の記録", () => {
   test("記録に失敗しても取引は保存し、警告を返す", async () => {
     await blockLearning();
     const result = await asUser(() =>
-      createTransaction(db, { date: "2025-02-01", description: "NTT", amount: -5000, category: "通信費" }, { learn: true }),
+      createTransaction(
+        db,
+        { date: "2025-02-01", description: "NTT", amount: -5000, category: "通信費" },
+        { learn: true },
+      ),
     );
     expect(result.learningWarning).toContain("学習履歴");
     expect(await asUser(() => listTransactionRows(db))).toHaveLength(1);
@@ -142,20 +179,32 @@ describe("学習履歴の記録", () => {
 describe("updateTransaction", () => {
   test("空の科目は未分類にし、対象が無ければ null", async () => {
     const created = await asUser(() =>
-      createTransaction(db, { date: "2025-02-01", amount: -1000, category: "雑費" }, { learn: false }),
+      createTransaction(
+        db,
+        { date: "2025-02-01", amount: -1000, category: "雑費" },
+        { learn: false },
+      ),
     );
-    const updated = await asUser(() => updateTransaction(db, created.transaction.id, { category: "" }, { learn: false }));
+    const updated = await asUser(() =>
+      updateTransaction(db, created.transaction.id, { category: "" }, { learn: false }),
+    );
     expect(updated?.transaction.category).toBe("未分類");
-    expect(await asUser(() => updateTransaction(db, 999_999, { category: "雑費" }, { learn: false }))).toBeNull();
+    expect(
+      await asUser(() => updateTransaction(db, 999_999, { category: "雑費" }, { learn: false })),
+    ).toBeNull();
   });
 
   test("金額 0 や暦に無い日付には更新しない", async () => {
-    const created = await asUser(() => createTransaction(db, { date: "2025-02-01", amount: -1000 }, { learn: false }));
+    const created = await asUser(() =>
+      createTransaction(db, { date: "2025-02-01", amount: -1000 }, { learn: false }),
+    );
     await expect(
       asUser(() => updateTransaction(db, created.transaction.id, { amount: 0 }, { learn: false })),
     ).rejects.toBeInstanceOf(TransactionInputError);
     await expect(
-      asUser(() => updateTransaction(db, created.transaction.id, { date: "2025-02-29" }, { learn: false })),
+      asUser(() =>
+        updateTransaction(db, created.transaction.id, { date: "2025-02-29" }, { learn: false }),
+      ),
     ).rejects.toBeInstanceOf(TransactionInputError);
   });
 });
@@ -163,9 +212,15 @@ describe("updateTransaction", () => {
 describe("MCP とエージェントも同じ本体を使う", () => {
   test("MCP の add_transaction は収入区分を推定し、金額 0 を拒否する", async () => {
     const added = await asUser(() =>
-      dispatchMcpTool("add_transaction", { date: "2025-02-01", description: "家賃 1月分", amount: 80_000 }),
+      dispatchMcpTool("add_transaction", {
+        date: "2025-02-01",
+        description: "家賃 1月分",
+        amount: 80_000,
+      }),
     );
-    expect((mcpJson(added)["transaction"] as { income_type: string }).income_type).toBe("real_estate");
+    expect((mcpJson(added)["transaction"] as { income_type: string }).income_type).toBe(
+      "real_estate",
+    );
     const zero = await asUser(() =>
       dispatchMcpTool("add_transaction", { date: "2025-02-01", description: "x", amount: 0 }),
     );
@@ -175,7 +230,12 @@ describe("MCP とエージェントも同じ本体を使う", () => {
   test("エージェントの add_transaction は学習の記録に失敗しても保存を成功として返す", async () => {
     await blockLearning();
     const result = await asUser(() =>
-      addTransactionForAgent({ date: "2025-02-01", description: "A社 売上", amount: 50_000, category: "売上高" }),
+      addTransactionForAgent({
+        date: "2025-02-01",
+        description: "A社 売上",
+        amount: 50_000,
+        category: "売上高",
+      }),
     );
     expect(result.ok).toBe(true);
     expect(result.transaction.income_type).toBe("business");

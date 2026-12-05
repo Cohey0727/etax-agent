@@ -25,7 +25,9 @@ export const BreakdownColumn = ({ title, breakdown }: BreakdownColumnProps) => {
                   <circle
                     key={arc.key}
                     className={
-                      arc.colorIndex === null ? styles.sliceOther : styles.slicePalette[arc.colorIndex]
+                      arc.colorIndex === null
+                        ? styles.sliceOther
+                        : styles.slicePalette[arc.colorIndex]
                     }
                     cx="60"
                     cy="60"
@@ -50,7 +52,9 @@ export const BreakdownColumn = ({ title, breakdown }: BreakdownColumnProps) => {
             <Row key={arc.key} gap="sm" align="center">
               <span
                 className={
-                  arc.colorIndex === null ? styles.swatchOther : styles.swatchPalette[arc.colorIndex]
+                  arc.colorIndex === null
+                    ? styles.swatchOther
+                    : styles.swatchPalette[arc.colorIndex]
                 }
               />
               <Text className={styles.rowName}>{arc.category}</Text>

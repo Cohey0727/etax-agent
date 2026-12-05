@@ -69,9 +69,9 @@ describe("isBalanceSheetEmpty", () => {
     expect(
       isBalanceSheetEmpty({ opening: { cash: 1 }, closing: {}, ownerLoan: 0, ownerBorrowing: 0 }),
     ).toBe(false);
-    expect(
-      isBalanceSheetEmpty({ opening: {}, closing: {}, ownerLoan: 0, ownerBorrowing: 5 }),
-    ).toBe(false);
+    expect(isBalanceSheetEmpty({ opening: {}, closing: {}, ownerLoan: 0, ownerBorrowing: 5 })).toBe(
+      false,
+    );
   });
 
   test("追加行は名称だけでも入力ありとして扱う", () => {

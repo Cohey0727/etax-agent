@@ -168,12 +168,11 @@ export function buildBlueReturnFormValues(
   const zip = splitZip(taxpayer.zip_code);
   const otherZip = splitZip(inputs.other_zip_code);
   const startParsed = parseIsoDate(inputs.start_date);
-  const startYear = inputs.blue_start_year > 0
-    ? inputs.blue_start_year
-    : startParsed?.year ?? 0;
+  const startYear = inputs.blue_start_year > 0 ? inputs.blue_start_year : (startParsed?.year ?? 0);
   // 4 の欄は「本年（青色申告を開始する年）1月16日以後に開始した場合」だけ書く。
   const businessStartDate =
-    startParsed && startYear === startParsed.year &&
+    startParsed &&
+    startYear === startParsed.year &&
     (startParsed.month > 1 || (startParsed.month === 1 && startParsed.day >= 16))
       ? eraDateOf(inputs.start_date)
       : null;

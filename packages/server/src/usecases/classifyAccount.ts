@@ -3,10 +3,7 @@
  * 自動生成ルール → SystemOne（プロンプト）→ キーワードルールの順で判定する。
  */
 import { createRoute, RouteHandler } from "@hono/zod-openapi";
-import {
-  AccountClassificationSchema,
-  ClassifyAccountRequestSchema,
-} from "../schemas/classify";
+import { AccountClassificationSchema, ClassifyAccountRequestSchema } from "../schemas/classify";
 import { ErrorSchema } from "../schemas/common";
 import { classifyAccount } from "../services/classification/classifyAccount";
 import { loadClassifyDeps } from "../services/classification/loadClassifyDeps";

@@ -143,15 +143,10 @@ export function getJevPromptOverride(): string {
  * 設定がある間は、学習履歴から自動生成されるルールより優先される
  * （実効ルールはこのリストそのものになる）。所有者ごとに保持する。
  */
-const regexRulesOverrideByOwner = new Map<
-  number,
-  { pattern: string; category: string }[] | null
->();
+const regexRulesOverrideByOwner = new Map<number, { pattern: string; category: string }[] | null>();
 
 /** 保存済みの正規表現ルール上書きを差し替える（regexRulesRepository が使う）。 */
-export function setRegexRulesOverride(
-  rules: { pattern: string; category: string }[] | null,
-): void {
+export function setRegexRulesOverride(rules: { pattern: string; category: string }[] | null): void {
   setRegexRulesOverrideForOwner(ownerIdForWrite(), rules);
 }
 

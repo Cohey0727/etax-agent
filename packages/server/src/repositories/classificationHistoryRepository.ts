@@ -99,7 +99,6 @@ async function readClassificationHistory(path: string): Promise<ClassificationHi
   }
 }
 
-
 /** 摘要（正規化キー）と科目で1件を引く（照合は摘要から作り直したキーで比べる）。 */
 function findRecord(
   records: ClassificationHistoryRecord[],

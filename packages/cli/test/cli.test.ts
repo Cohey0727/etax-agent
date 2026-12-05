@@ -50,7 +50,7 @@ describe("cli 引数パース", () => {
     expect(r.stdout).toContain("所得集計");
   });
 
-  test("--year の空文字・範囲外はエラー（Number(\"\")===0 を素通ししない）", async () => {
+  test('--year の空文字・範囲外はエラー（Number("")===0 を素通ししない）', async () => {
     const empty = await runCli(["aggregate", "--year", "", "--csv", csvPath]);
     expect(empty.code).toBe(2);
     const negative = await runCli(["aggregate", "--year", "-1", "--csv", csvPath]);
@@ -71,30 +71,72 @@ describe("cli 引数パース", () => {
   });
 
   test("--filing-type / --business-kind の不正値はエラー", async () => {
-    const r1 = await runCli(["aggregate", "--year", "2025", "--csv", csvPath, "--filing-type", "blue99"]);
+    const r1 = await runCli([
+      "aggregate",
+      "--year",
+      "2025",
+      "--csv",
+      csvPath,
+      "--filing-type",
+      "blue99",
+    ]);
     expect(r1.code).toBe(2);
-    const r2 = await runCli(["consumption", "--year", "2025", "--csv", csvPath, "--business-kind", "unknown"]);
+    const r2 = await runCli([
+      "consumption",
+      "--year",
+      "2025",
+      "--csv",
+      csvPath,
+      "--business-kind",
+      "unknown",
+    ]);
     expect(r2.code).toBe(2);
   });
 
   test("--real-estate-business-scale を付けると不動産のみでも65万円の限度で控除する", async () => {
     const rentCsv = join(dir, "rent.csv");
-    writeFileSync(rentCsv, "date,description,amount,category,income_type\n2025-03-01,家賃収入,1000000,家賃収入,real_estate\n", "utf-8");
+    writeFileSync(
+      rentCsv,
+      "date,description,amount,category,income_type\n2025-03-01,家賃収入,1000000,家賃収入,real_estate\n",
+      "utf-8",
+    );
     const plain = await runCli(["aggregate", "--year", "2025", "--csv", rentCsv]);
     expect(plain.code).toBe(0);
     expect(plain.stdout).toContain("不動産分        : 100,000円");
-    const scale = await runCli(["aggregate", "--year", "2025", "--csv", rentCsv, "--real-estate-business-scale"]);
+    const scale = await runCli([
+      "aggregate",
+      "--year",
+      "2025",
+      "--csv",
+      rentCsv,
+      "--real-estate-business-scale",
+    ]);
     expect(scale.code).toBe(0);
     expect(scale.stdout).toContain("不動産分        : 650,000円");
     const amend = await runCli([
-      "amend", "--year", "2025", "--csv", rentCsv, "--original", originalPath, "--real-estate-business-scale",
+      "amend",
+      "--year",
+      "2025",
+      "--csv",
+      rentCsv,
+      "--original",
+      originalPath,
+      "--real-estate-business-scale",
     ]);
     expect(amend.code).toBe(0);
     expect(amend.stdout).toContain("青色申告特別控除    : 不動産 650,000円");
   });
 
   test("consumption は事業区分に応じたみなし仕入率を表示する", async () => {
-    const r = await runCli(["consumption", "--year", "2025", "--csv", csvPath, "--business-kind", "retail"]);
+    const r = await runCli([
+      "consumption",
+      "--year",
+      "2025",
+      "--csv",
+      csvPath,
+      "--business-kind",
+      "retail",
+    ]);
     expect(r.code).toBe(0);
     expect(r.stdout).toContain("みなし仕入率80%");
   });
@@ -110,10 +152,26 @@ describe("cli 引数パース", () => {
     writeFileSync(orig2027, JSON.stringify({ year: 2027, income_tax: 0 }), "utf-8");
 
     const services = await runCli([
-      "amend", "--year", "2027", "--csv", salesCsv, "--original", orig2027, "--business-kind", "services",
+      "amend",
+      "--year",
+      "2027",
+      "--csv",
+      salesCsv,
+      "--original",
+      orig2027,
+      "--business-kind",
+      "services",
     ]);
     const wholesale = await runCli([
-      "amend", "--year", "2027", "--csv", salesCsv, "--original", orig2027, "--business-kind", "wholesale",
+      "amend",
+      "--year",
+      "2027",
+      "--csv",
+      salesCsv,
+      "--original",
+      orig2027,
+      "--business-kind",
+      "wholesale",
     ]);
     expect(services.code).toBe(0);
     expect(wholesale.code).toBe(0);
@@ -125,7 +183,15 @@ describe("cli 引数パース", () => {
   });
 
   test("サブコマンドで使えないオプションはエラー（終了コード 2）", async () => {
-    const r = await runCli(["aggregate", "--year", "2025", "--csv", csvPath, "--business-kind", "retail"]);
+    const r = await runCli([
+      "aggregate",
+      "--year",
+      "2025",
+      "--csv",
+      csvPath,
+      "--business-kind",
+      "retail",
+    ]);
     expect(r.code).toBe(2);
     expect(r.stderr).toContain("--business-kind");
   });

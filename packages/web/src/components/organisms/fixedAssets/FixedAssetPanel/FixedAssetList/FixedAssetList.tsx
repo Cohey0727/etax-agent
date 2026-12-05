@@ -20,7 +20,13 @@ export interface FixedAssetListProps {
 }
 
 /** 資産カードの一覧。サムネイル・償却の進み具合・当年の償却費を1枚に集約する。 */
-export const FixedAssetList = ({ assets, year, selectedId, images, onSelect }: FixedAssetListProps) => {
+export const FixedAssetList = ({
+  assets,
+  year,
+  selectedId,
+  images,
+  onSelect,
+}: FixedAssetListProps) => {
   const computedAssets = useMemo(
     () =>
       assets.map((asset) => {
@@ -57,9 +63,20 @@ export const FixedAssetList = ({ assets, year, selectedId, images, onSelect }: F
             <Col gap="sm">
               <Row gap="md" align="start">
                 {firstImage ? (
-                  <img className={styles.thumb} src={firstImage.url} alt="" loading="lazy" decoding="async" />
+                  <img
+                    className={styles.thumb}
+                    src={firstImage.url}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                  />
                 ) : (
-                  <Row gap="none" align="center" justify="center" className={styles.thumbPlaceholder}>
+                  <Row
+                    gap="none"
+                    align="center"
+                    justify="center"
+                    className={styles.thumbPlaceholder}
+                  >
                     <Icon name="building" size={26} />
                   </Row>
                 )}
@@ -68,7 +85,9 @@ export const FixedAssetList = ({ assets, year, selectedId, images, onSelect }: F
                   <Row gap="sm" wrap>
                     <Badge>{fixedAssetIncomeTypeLabel(asset.income_type)}</Badge>
                     <Badge>{depreciationMethodLabels[asset.method].short}</Badge>
-                    {disposedYear !== null ? <Badge>除却済み（{asset.disposed_date}）</Badge> : null}
+                    {disposedYear !== null ? (
+                      <Badge>除却済み（{asset.disposed_date}）</Badge>
+                    ) : null}
                   </Row>
                 </Col>
               </Row>
@@ -77,9 +96,7 @@ export const FixedAssetList = ({ assets, year, selectedId, images, onSelect }: F
                 <Text variant="body">{formatYen(asset.cost)}</Text>
               </Row>
               <Row justify="spaceBetween">
-                <Text variant="muted">
-                  {year}年の償却費 / 年末残高
-                </Text>
+                <Text variant="muted">{year}年の償却費 / 年末残高</Text>
                 <Text variant="body">
                   {formatYen(figures.deductible)} / {formatYen(figures.bookValue)}
                 </Text>

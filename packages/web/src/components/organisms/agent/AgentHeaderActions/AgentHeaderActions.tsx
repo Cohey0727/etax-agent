@@ -30,7 +30,8 @@ export const AgentHeaderActions = ({
   return (
     <>
       <Button
-        appearance="outline" tone="neutral"
+        appearance="outline"
+        tone="neutral"
         size="sm"
         disabled={sessionCount === 0}
         disabledReason="履歴がありません"
@@ -39,7 +40,8 @@ export const AgentHeaderActions = ({
         履歴{sessionCount > 0 ? `（${sessionCount}）` : ""}
       </Button>
       <Button
-        appearance="outline" tone="neutral"
+        appearance="outline"
+        tone="neutral"
         size="sm"
         disabled={!canClear}
         disabledReason="クリアできる会話がありません"

@@ -90,9 +90,7 @@ export const stripeWebhookHandler: RouteHandler<typeof stripeWebhookRoute> = asy
   // 順序逆転への耐性: 適用済みのイベントより古いイベントでは上書きしない。
   const isStale = (lastEventCreatedAt: Date | null | undefined): boolean =>
     Boolean(
-      eventCreated &&
-        lastEventCreatedAt &&
-        eventCreated.getTime() < lastEventCreatedAt.getTime(),
+      eventCreated && lastEventCreatedAt && eventCreated.getTime() < lastEventCreatedAt.getTime(),
     );
 
   await db.transaction(async (tx) => {
@@ -142,9 +140,7 @@ export const stripeWebhookHandler: RouteHandler<typeof stripeWebhookRoute> = asy
           stripeCustomerId: customerId || undefined,
           stripeSubscriptionId: subscriptionId,
           status:
-            event.type === "customer.subscription.deleted"
-              ? "canceled"
-              : (obj.status ?? "active"),
+            event.type === "customer.subscription.deleted" ? "canceled" : (obj.status ?? "active"),
           currentPeriodEnd: periodEnd(obj),
           ...(eventCreated ? { lastEventCreatedAt: eventCreated } : {}),
         });

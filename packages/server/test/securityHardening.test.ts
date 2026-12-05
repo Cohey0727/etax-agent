@@ -262,9 +262,18 @@ describe("認証・課金・CSRF・セキュリティヘッダ強化", () => {
   });
 
   test("Checkout リダイレクト URL は同一オリジンのみ許可し外部ドメインを拒否する", () => {
-    expect(isAllowedCheckoutRedirectUrl("https://app.example.com/settings?ok=1", "https://app.example.com")).toBe(true);
-    expect(isAllowedCheckoutRedirectUrl("https://evil.example.com/phish", "https://app.example.com")).toBe(false);
-    expect(isAllowedCheckoutRedirectUrl("javascript:alert(1)", "https://app.example.com")).toBe(false);
+    expect(
+      isAllowedCheckoutRedirectUrl(
+        "https://app.example.com/settings?ok=1",
+        "https://app.example.com",
+      ),
+    ).toBe(true);
+    expect(
+      isAllowedCheckoutRedirectUrl("https://evil.example.com/phish", "https://app.example.com"),
+    ).toBe(false);
+    expect(isAllowedCheckoutRedirectUrl("javascript:alert(1)", "https://app.example.com")).toBe(
+      false,
+    );
     expect(requiresSessionCredential("/api/billing/checkout")).toBe(true);
   });
 

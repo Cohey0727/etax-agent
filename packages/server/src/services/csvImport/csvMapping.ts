@@ -23,12 +23,61 @@ import { detectDateFormat, parseAmountCell, parseDateCell } from "./csvCellParsi
 /** ヘッダー比較用に空白を除き小文字化する。 */
 const normalizeHeader = (h: string) => h.replace(/[\s　]+/g, "").toLowerCase();
 
-const dateKeywords = ["お取引日", "取引日", "ご利用日", "利用日", "日付", "年月日", "お支払日", "支払日", "明細日", "date"];
-const creditKeywords = ["お預かり金額", "お預り金額", "お預入金額", "預かり金額", "預り金額", "預入金額", "入金金額", "お預かり", "お預り", "入金", "credit", "貸方"];
-const debitKeywords = ["お支払い金額", "お支払金額", "支払金額", "出金金額", "引落金額", "ご利用金額", "利用金額", "出金", "お支払い", "支払い", "debit", "借方"];
+const dateKeywords = [
+  "お取引日",
+  "取引日",
+  "ご利用日",
+  "利用日",
+  "日付",
+  "年月日",
+  "お支払日",
+  "支払日",
+  "明細日",
+  "date",
+];
+const creditKeywords = [
+  "お預かり金額",
+  "お預り金額",
+  "お預入金額",
+  "預かり金額",
+  "預り金額",
+  "預入金額",
+  "入金金額",
+  "お預かり",
+  "お預り",
+  "入金",
+  "credit",
+  "貸方",
+];
+const debitKeywords = [
+  "お支払い金額",
+  "お支払金額",
+  "支払金額",
+  "出金金額",
+  "引落金額",
+  "ご利用金額",
+  "利用金額",
+  "出金",
+  "お支払い",
+  "支払い",
+  "debit",
+  "借方",
+];
 const balanceKeywords = ["差引残高", "お預り金残高", "残高", "balance"];
 const accountKeywords = ["口座名", "口座番号", "口座", "カード名", "account"];
-const descriptionKeywords = ["ご利用内容", "お取引内容", "取引内容", "ご利用先", "摘要欄", "摘要", "内容", "加盟店", "店舗名", "項目", "description"];
+const descriptionKeywords = [
+  "ご利用内容",
+  "お取引内容",
+  "取引内容",
+  "ご利用先",
+  "摘要欄",
+  "摘要",
+  "内容",
+  "加盟店",
+  "店舗名",
+  "項目",
+  "description",
+];
 const amountKeywords = ["金額", "入出金", "ご利用代金", "amount"];
 const categoryKeywords = ["勘定科目", "科目", "費目", "category"];
 const incomeTypeKeywords = ["収入区分", "所得区分", "income_type", "incometype"];
@@ -49,11 +98,7 @@ function isCombinedInOutHeader(h: string): boolean {
  * キーワード一致で最適な列を選ぶ。キーワードが長い（具体的）ほど高スコア。
  * used に入っている列は選ばない（1列は1項目だけに使う）。
  */
-function pickColumn(
-  headers: string[],
-  keywords: string[],
-  used: Set<string>,
-): string | null {
+function pickColumn(headers: string[], keywords: string[], used: Set<string>): string | null {
   let best: string | null = null;
   let bestScore = -1;
   for (const h of headers) {
@@ -229,7 +274,19 @@ export function validateAiMapping(
   const incomeTypeColumn = col(o["incomeTypeColumn"]);
   const taxCategoryColumn = col(o["taxCategoryColumn"]);
   const counterpartyColumn = col(o["counterpartyColumn"]);
-  const cols = [dateColumn, descriptionColumn, amountColumn, debitColumn, creditColumn, balanceColumn, accountColumn, categoryColumn, incomeTypeColumn, taxCategoryColumn, counterpartyColumn];
+  const cols = [
+    dateColumn,
+    descriptionColumn,
+    amountColumn,
+    debitColumn,
+    creditColumn,
+    balanceColumn,
+    accountColumn,
+    categoryColumn,
+    incomeTypeColumn,
+    taxCategoryColumn,
+    counterpartyColumn,
+  ];
   if (cols.some((c) => c === undefined)) return null;
   if (!dateColumn) return null;
   if (!amountColumn && !debitColumn && !creditColumn) return null;
@@ -289,7 +346,8 @@ export async function aiMapping(
 ): Promise<CsvMapping> {
   cfg.requireKey();
   const client = createLlmClient(cfg);
-  const clip = (s: string) => (s.length > MAX_AI_CELL_CHARS ? `${s.slice(0, MAX_AI_CELL_CHARS)}…` : s);
+  const clip = (s: string) =>
+    s.length > MAX_AI_CELL_CHARS ? `${s.slice(0, MAX_AI_CELL_CHARS)}…` : s;
   const clippedHeaders = headers.slice(0, MAX_AI_HEADERS).map(clip);
   const sample = dataRows
     .slice(0, 10)
@@ -389,7 +447,11 @@ export function validateManualMapping(
     throw new Error("マッピングに金額列（符号つき1列、または出金/入金列）の指定が必要です");
   }
   const amountSign: AmountSign =
-    debitColumn || creditColumn ? "split" : mapping.amountSign === "inverted" ? "inverted" : "as-is";
+    debitColumn || creditColumn
+      ? "split"
+      : mapping.amountSign === "inverted"
+        ? "inverted"
+        : "as-is";
   const dateFormat =
     mapping.dateFormat && mapping.dateFormat !== "不明"
       ? mapping.dateFormat

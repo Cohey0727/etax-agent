@@ -60,18 +60,39 @@ describe("businessPortionAmount（端数処理の一貫性）", () => {
 
   test("transactionBusinessAmount は未指定を100として扱う", () => {
     expect(transactionBusinessAmount(tx({ amount: -10_000 }))).toBe(-10_000);
-    expect(transactionBusinessAmount(tx({ amount: -10_000, business_ratio_percent: 100 }))).toBe(-10_000);
-    expect(transactionBusinessAmount(tx({ amount: -10_000, business_ratio_percent: 30 }))).toBe(-3_000);
+    expect(transactionBusinessAmount(tx({ amount: -10_000, business_ratio_percent: 100 }))).toBe(
+      -10_000,
+    );
+    expect(transactionBusinessAmount(tx({ amount: -10_000, business_ratio_percent: 30 }))).toBe(
+      -3_000,
+    );
   });
 });
 
 describe("集計への反映", () => {
   const sampleTransactions: Transaction[] = [
     tx({ date: "2025-01-15", description: "売上", amount: 2_200_000, category: "売上高" }),
-    tx({ description: "家賃", amount: -1_200_000, category: "地代家賃", business_ratio_percent: 50, business_ratio_basis: "面積割合" }),
+    tx({
+      description: "家賃",
+      amount: -1_200_000,
+      category: "地代家賃",
+      business_ratio_percent: 50,
+      business_ratio_basis: "面積割合",
+    }),
     tx({ description: "通信費", amount: -110_000, category: "通信費" }),
-    tx({ description: "家賃収入", amount: 147_000, category: "家賃収入", income_type: "real_estate" }),
-    tx({ description: "固定資産税", amount: -50_000, category: "租税公課", income_type: "real_estate", business_ratio_percent: 80 }),
+    tx({
+      description: "家賃収入",
+      amount: 147_000,
+      category: "家賃収入",
+      income_type: "real_estate",
+    }),
+    tx({
+      description: "固定資産税",
+      amount: -50_000,
+      category: "租税公課",
+      income_type: "real_estate",
+      business_ratio_percent: 80,
+    }),
   ];
 
   test("所得集計は事業分だけを収入・経費に算入する", () => {
@@ -123,7 +144,12 @@ describe("集計への反映", () => {
 describe("消費税への反映", () => {
   const withRatio = (ratio: number): Transaction[] => [
     tx({ date: "2025-03-01", description: "売上", amount: 1_100_000, category: "売上高" }),
-    tx({ description: "通信費", amount: -110_000, category: "通信費", business_ratio_percent: ratio }),
+    tx({
+      description: "通信費",
+      amount: -110_000,
+      category: "通信費",
+      business_ratio_percent: ratio,
+    }),
   ];
 
   test("仕入税額控除の概算（本則）は按分後の事業分が母数になる", () => {
@@ -148,8 +174,19 @@ describe("消費税への反映", () => {
   test("消費税本則の税区分集計（summarizeConsumptionTax）も課税仕入は事業分だけ", () => {
     const summary = summarizeConsumptionTax(
       [
-        tx({ description: "仕入", amount: -110_000, category: "通信費", tax_category: "課対仕入10%", business_ratio_percent: 50 }),
-        tx({ description: "売上", amount: 1_100_000, category: "売上高", tax_category: "課税売上10%" }),
+        tx({
+          description: "仕入",
+          amount: -110_000,
+          category: "通信費",
+          tax_category: "課対仕入10%",
+          business_ratio_percent: 50,
+        }),
+        tx({
+          description: "売上",
+          amount: 1_100_000,
+          category: "売上高",
+          tax_category: "課税売上10%",
+        }),
       ],
       2025,
     );

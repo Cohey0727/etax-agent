@@ -153,13 +153,27 @@ export function dispatchTool(
             );
           })
           .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
-        const byYear: Record<string, { count: number; expense_total: number; income_total: number }> = {};
-        const byCategory: Record<string, { count: number; expense_total: number; income_total: number }> = {};
+        const byYear: Record<
+          string,
+          { count: number; expense_total: number; income_total: number }
+        > = {};
+        const byCategory: Record<
+          string,
+          { count: number; expense_total: number; income_total: number }
+        > = {};
         let expenseTotal = 0;
         let incomeTotal = 0;
         for (const t of matched) {
-          const yearBucket = (byYear[String(t.year)] ??= { count: 0, expense_total: 0, income_total: 0 });
-          const categoryBucket = (byCategory[t.category] ??= { count: 0, expense_total: 0, income_total: 0 });
+          const yearBucket = (byYear[String(t.year)] ??= {
+            count: 0,
+            expense_total: 0,
+            income_total: 0,
+          });
+          const categoryBucket = (byCategory[t.category] ??= {
+            count: 0,
+            expense_total: 0,
+            income_total: 0,
+          });
           yearBucket.count += 1;
           categoryBucket.count += 1;
           if (t.amount < 0) {
@@ -232,10 +246,14 @@ export function dispatchTool(
                 ? comparison.special
                 : undefined;
         if (r === undefined) {
-          throw new Error(`未知の計算方式です: ${JSON.stringify(method)} (standard / simplified / special20)`);
+          throw new Error(
+            `未知の計算方式です: ${JSON.stringify(method)} (standard / simplified / special20)`,
+          );
         }
         if (r === null) {
-          throw new Error(`${year}年分には小規模事業者の特例（2割特例・3割特例）がありません。本則課税か簡易課税で計算してください。`);
+          throw new Error(
+            `${year}年分には小規模事業者の特例（2割特例・3割特例）がありません。本則課税か簡易課税で計算してください。`,
+          );
         }
         return {
           year,
@@ -254,7 +272,12 @@ export function dispatchTool(
       case "amendment_delta": {
         const original = args["original"];
         const corrected = args["corrected"];
-        if (typeof original !== "object" || original === null || typeof corrected !== "object" || corrected === null) {
+        if (
+          typeof original !== "object" ||
+          original === null ||
+          typeof corrected !== "object" ||
+          corrected === null
+        ) {
           throw new Error("original と corrected の両方（JSONオブジェクト）が必要です");
         }
         const d = amendmentDelta(
@@ -267,8 +290,7 @@ export function dispatchTool(
         if (!ctx.deductions) {
           return {
             ok: false,
-            error:
-              "控除の入力が会話に添付されていません。画面を開いた状態で再度お試しください。",
+            error: "控除の入力が会話に添付されていません。画面を開いた状態で再度お試しください。",
           };
         }
         return { ok: true, year: ctx.deductions.year, state: ctx.deductions.state };
@@ -290,7 +312,9 @@ export function dispatchTool(
         if (typeof args["filing_type"] === "string") {
           const ft = args["filing_type"];
           if (ft !== "blue65" && ft !== "blue55" && ft !== "blue10" && ft !== "white") {
-            throw new Error("filing_type は blue65 / blue55 / blue10 / white のいずれかを指定してください");
+            throw new Error(
+              "filing_type は blue65 / blue55 / blue10 / white のいずれかを指定してください",
+            );
           }
           patch["filingType"] = ft;
         }
@@ -324,7 +348,9 @@ export function dispatchTool(
         }
         if (Object.keys(entries).length > 0) patch["entries"] = entries;
         if (Object.keys(patch).length === 0) {
-          throw new Error("変更内容（deductions / filing_type / misc_income / expanded_income / agriculture / 内訳のいずれか）が必要です");
+          throw new Error(
+            "変更内容（deductions / filing_type / misc_income / expanded_income / agriculture / 内訳のいずれか）が必要です",
+          );
         }
         return { ok: true, applied: "deductions", year, patch };
       }
@@ -341,6 +367,8 @@ export function dispatchTool(
     }
   } catch (e) {
     // ツール側の例外はLLMへ返して判断させる
-    return { error: `${e instanceof Error ? e.name : "Error"}: ${e instanceof Error ? e.message : String(e)}` };
+    return {
+      error: `${e instanceof Error ? e.name : "Error"}: ${e instanceof Error ? e.message : String(e)}`,
+    };
   }
 }

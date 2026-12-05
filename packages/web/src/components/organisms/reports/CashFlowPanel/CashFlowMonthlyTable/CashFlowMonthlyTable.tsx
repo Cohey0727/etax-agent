@@ -60,9 +60,7 @@ export const CashFlowMonthlyTable = ({ months, openingBalance }: CashFlowMonthly
               <span className={clsx(styles.cell, row.net_change < 0 && styles.amountNegative)}>
                 {formatYen(row.net_change)}
               </span>
-              <span
-                className={clsx(styles.cell, row.closing_balance < 0 && styles.amountNegative)}
-              >
+              <span className={clsx(styles.cell, row.closing_balance < 0 && styles.amountNegative)}>
                 {formatYen(row.closing_balance)}
               </span>
             </div>

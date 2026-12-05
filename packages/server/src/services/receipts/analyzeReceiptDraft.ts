@@ -24,7 +24,11 @@ import { classifyAccount } from "../classification/classifyAccount";
 import { loadClassifyDeps } from "../classification/loadClassifyDeps";
 import { analyzeReceiptByOcr } from "./analyzeReceiptByOcr";
 import { extractReceipt } from "./extractReceipt";
-import { ReceiptAnalysisError, ReceiptImageInput, resolveReceiptImage } from "./resolveReceiptImage";
+import {
+  ReceiptAnalysisError,
+  ReceiptImageInput,
+  resolveReceiptImage,
+} from "./resolveReceiptImage";
 
 export { ReceiptAnalysisError } from "./resolveReceiptImage";
 export type { ReceiptImageInput } from "./resolveReceiptImage";

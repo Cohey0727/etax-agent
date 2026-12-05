@@ -54,13 +54,7 @@ function drawForm(ctx: DrawContext, values: DomicileFormValues): void {
   drawTextFitted(ctx, values.nameKana, 0.50393, 0.26549, 10, 0.2);
   drawTextFitted(ctx, values.name, 0.50393, 0.29312, 12, 0.2);
   if (values.birth) {
-    drawTextRight(
-      ctx,
-      `${values.birth.eraName}${values.birth.eraYear}`,
-      0.78446,
-      0.2861,
-      9,
-    );
+    drawTextRight(ctx, `${values.birth.eraName}${values.birth.eraYear}`, 0.78446, 0.2861, 9);
     drawText(ctx, String(values.birth.month), 0.81469, 0.2861, 9.5);
     drawTextRight(ctx, String(values.birth.day), 0.86509, 0.2861, 8);
   }

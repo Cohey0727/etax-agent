@@ -83,7 +83,8 @@ export const CreateApiKeyModal = ({ busy, onClose, onSubmit }: CreateApiKeyModal
         {error ? <Text variant="caption">⚠ {error}</Text> : null}
         <Row gap="sm" align="center">
           <Button
-            appearance="outline" tone="neutral"
+            appearance="outline"
+            tone="neutral"
             size="sm"
             onClick={onClose}
             disabled={busy}
@@ -91,7 +92,7 @@ export const CreateApiKeyModal = ({ busy, onClose, onSubmit }: CreateApiKeyModal
           >
             キャンセル
           </Button>
-          <Button size="sm" onClick={handleSubmit} disabled={busy} disabledReason="処理中です" >
+          <Button size="sm" onClick={handleSubmit} disabled={busy} disabledReason="処理中です">
             {busy ? "発行中…" : "発行する"}
           </Button>
         </Row>

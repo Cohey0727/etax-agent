@@ -8,14 +8,7 @@ export interface TextProps extends HTMLAttributes<HTMLSpanElement> {
    * @default "body"
    */
   variant?:
-    | "body"
-    | "muted"
-    | "caption"
-    | "statLabel"
-    | "statValue"
-    | "sectionTitle"
-    | "title"
-    | "hero";
+    "body" | "muted" | "caption" | "statLabel" | "statValue" | "sectionTitle" | "title" | "hero";
   children?: ReactNode;
 }
 

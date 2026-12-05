@@ -80,10 +80,12 @@ const filingTabs = [
 /** 帳簿画面を開くときの URL の絞り込み（各タブの警告の種類ごと）。 */
 const ledgerFilterSearch: Record<LedgerFilterKind, (year: number) => string> = {
   taxUnset: (year) => `?filters=year,taxCategory&year=${year}&tax=`,
-  unclassified: (year) => `?filters=year,category&year=${year}&cat=${encodeURIComponent(UNCLASSIFIED_CATEGORY)}`,
+  unclassified: (year) =>
+    `?filters=year,category&year=${year}&cat=${encodeURIComponent(UNCLASSIFIED_CATEGORY)}`,
 };
 
-const STATUS_SAVE_FAILED = "申告ステータスを保存できませんでした。サーバーへの接続を確認してください。";
+const STATUS_SAVE_FAILED =
+  "申告ステータスを保存できませんでした。サーバーへの接続を確認してください。";
 const SNAPSHOT_SAVE_FAILED =
   "確定した時点の計算結果を控えられませんでした。サーバーへの接続を確認してください。";
 

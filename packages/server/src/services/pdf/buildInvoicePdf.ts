@@ -48,11 +48,27 @@ function fitSize(font: PDFFont, text: string, size: number, maxWidth: number, mi
   return width > maxWidth ? Math.max((size * maxWidth) / width, minSize) : size;
 }
 
-function drawLeft(page: PDFPage, font: PDFFont, x: number, y: number, text: string, size: number, color = textColor): void {
+function drawLeft(
+  page: PDFPage,
+  font: PDFFont,
+  x: number,
+  y: number,
+  text: string,
+  size: number,
+  color = textColor,
+): void {
   page.drawText(toSingleLine(text), { x, y, size, font, color });
 }
 
-function drawRight(page: PDFPage, font: PDFFont, right: number, y: number, text: string, size: number, color = textColor): void {
+function drawRight(
+  page: PDFPage,
+  font: PDFFont,
+  right: number,
+  y: number,
+  text: string,
+  size: number,
+  color = textColor,
+): void {
   const line = toSingleLine(text);
   page.drawText(line, { x: right - font.widthOfTextAtSize(line, size), y, size, font, color });
 }
@@ -111,8 +127,22 @@ export async function buildInvoicePdf(
   // 題と帳票番号・発行日
   y -= 20;
   drawLeft(page, font, MARGIN, y, "請求書", 20);
-  drawRight(page, font, PAGE_WIDTH - MARGIN, y + 6, `請求書番号: ${invoice.document_number ?? ""}`, FONT_SIZE);
-  drawRight(page, font, PAGE_WIDTH - MARGIN, y - 8, `発行日: ${formatDate(invoice.issue_date)}`, FONT_SIZE);
+  drawRight(
+    page,
+    font,
+    PAGE_WIDTH - MARGIN,
+    y + 6,
+    `請求書番号: ${invoice.document_number ?? ""}`,
+    FONT_SIZE,
+  );
+  drawRight(
+    page,
+    font,
+    PAGE_WIDTH - MARGIN,
+    y - 8,
+    `発行日: ${formatDate(invoice.issue_date)}`,
+    FONT_SIZE,
+  );
   y -= 16;
   if (invoice.corrects_document_number) {
     const note = invoice.is_qualified
@@ -128,20 +158,51 @@ export async function buildInvoicePdf(
   const counterpartyLabel = `${invoice.counterparty_name} 御中`;
   drawLeft(page, font, MARGIN, y, counterpartyLabel, fitSize(font, counterpartyLabel, 13, 250));
   if (issuer) {
-    drawRight(page, font, PAGE_WIDTH - MARGIN, y + 2, issuer.name, fitSize(font, issuer.name, 11, 240));
+    drawRight(
+      page,
+      font,
+      PAGE_WIDTH - MARGIN,
+      y + 2,
+      issuer.name,
+      fitSize(font, issuer.name, 11, 240),
+    );
   }
   y -= 14;
   if (invoice.counterparty_address) {
-    drawLeft(page, font, MARGIN, y, fitText(font, invoice.counterparty_address, 250, FONT_SIZE), FONT_SIZE, mutedColor);
+    drawLeft(
+      page,
+      font,
+      MARGIN,
+      y,
+      fitText(font, invoice.counterparty_address, 250, FONT_SIZE),
+      FONT_SIZE,
+      mutedColor,
+    );
   }
   if (issuer) {
     const addressLine = issuer.zip_code ? `〒${issuer.zip_code} ${issuer.address}` : issuer.address;
     if (addressLine.trim()) {
-      drawRight(page, font, PAGE_WIDTH - MARGIN, y, fitText(font, addressLine, 250, FONT_SIZE), FONT_SIZE, mutedColor);
+      drawRight(
+        page,
+        font,
+        PAGE_WIDTH - MARGIN,
+        y,
+        fitText(font, addressLine, 250, FONT_SIZE),
+        FONT_SIZE,
+        mutedColor,
+      );
     }
     if (invoice.is_qualified && issuer.invoice_number) {
       y -= 13;
-      drawRight(page, font, PAGE_WIDTH - MARGIN, y, `登録番号: ${issuer.invoice_number}`, FONT_SIZE, mutedColor);
+      drawRight(
+        page,
+        font,
+        PAGE_WIDTH - MARGIN,
+        y,
+        `登録番号: ${issuer.invoice_number}`,
+        FONT_SIZE,
+        mutedColor,
+      );
     }
   }
 
@@ -151,9 +212,24 @@ export async function buildInvoicePdf(
   drawLeft(page, font, MARGIN + 10, y + 2, "請求金額（税込）", 11);
   drawRight(page, font, PAGE_WIDTH - MARGIN - 10, y, `¥${formatAmount(invoice.totals.total)}`, 16);
   y -= 16;
-  drawLeft(page, font, MARGIN + 10, y, `（うち消費税等 ¥${formatAmount(invoice.totals.tax_total)}）`, FONT_SIZE, mutedColor);
+  drawLeft(
+    page,
+    font,
+    MARGIN + 10,
+    y,
+    `（うち消費税等 ¥${formatAmount(invoice.totals.tax_total)}）`,
+    FONT_SIZE,
+    mutedColor,
+  );
   if (invoice.due_date) {
-    drawRight(page, font, PAGE_WIDTH - MARGIN - 10, y, `支払期限: ${formatDate(invoice.due_date)}`, FONT_SIZE);
+    drawRight(
+      page,
+      font,
+      PAGE_WIDTH - MARGIN - 10,
+      y,
+      `支払期限: ${formatDate(invoice.due_date)}`,
+      FONT_SIZE,
+    );
   }
 
   // 明細表
@@ -239,7 +315,14 @@ export async function buildInvoicePdf(
         page = doc.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
         rowTop = PAGE_HEIGHT - MARGIN;
       }
-      drawLeft(page, font, MARGIN, rowTop - 3.5, fitText(font, memoLine, CONTENT_WIDTH, FONT_SIZE), FONT_SIZE);
+      drawLeft(
+        page,
+        font,
+        MARGIN,
+        rowTop - 3.5,
+        fitText(font, memoLine, CONTENT_WIDTH, FONT_SIZE),
+        FONT_SIZE,
+      );
     }
   }
 

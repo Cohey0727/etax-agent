@@ -26,9 +26,7 @@ function promptPath(ownerId: number): string {
 }
 
 /** 保存済みのプロンプト上書きを読む（無ければ空文字）。 */
-export async function readStoredJevPrompt(
-  ownerId: number = ownerIdForWrite(),
-): Promise<string> {
+export async function readStoredJevPrompt(ownerId: number = ownerIdForWrite()): Promise<string> {
   try {
     const text = await readFile(promptPath(ownerId), "utf-8");
     const parsed = JSON.parse(text) as unknown;

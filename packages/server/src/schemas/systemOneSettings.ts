@@ -33,9 +33,7 @@ export const UpdateSystemOneSettingsRequestSchema = z
   })
   .openapi("UpdateSystemOneSettingsRequest");
 
-export type UpdateSystemOneSettingsRequest = z.infer<
-  typeof UpdateSystemOneSettingsRequestSchema
->;
+export type UpdateSystemOneSettingsRequest = z.infer<typeof UpdateSystemOneSettingsRequestSchema>;
 
 export const TestSystemOneSettingsRequestSchema = z
   .object({
@@ -56,6 +54,4 @@ export const TestSystemOneSettingsResponseSchema = z
   })
   .openapi("TestSystemOneSettingsResponse");
 
-export type TestSystemOneSettingsResponse = z.infer<
-  typeof TestSystemOneSettingsResponseSchema
->;
+export type TestSystemOneSettingsResponse = z.infer<typeof TestSystemOneSettingsResponseSchema>;

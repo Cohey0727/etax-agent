@@ -86,7 +86,8 @@ export const LedgerToolbar = ({
           </Button>
           <div className={styles.addMenuWrap}>
             <Button
-              appearance="outline" tone="neutral"
+              appearance="outline"
+              tone="neutral"
               size="sm"
               disabled={downloading}
               disabledReason="ダウンロード中です"
@@ -102,7 +103,11 @@ export const LedgerToolbar = ({
             </Button>
             {downloadMenuOpen ? (
               <>
-                <div className={styles.menuBackdrop} aria-hidden="true" onClick={() => setDownloadMenuOpen(false)} />
+                <div
+                  className={styles.menuBackdrop}
+                  aria-hidden="true"
+                  onClick={() => setDownloadMenuOpen(false)}
+                />
                 <div className={styles.addMenu} role="menu">
                   <button
                     type="button"
@@ -137,7 +142,10 @@ export const LedgerToolbar = ({
               size="sm"
               aria-haspopup="menu"
               aria-expanded={menuOpen}
-              onClick={() => { setDownloadMenuOpen(false); setMenuOpen((open) => !open); }}
+              onClick={() => {
+                setDownloadMenuOpen(false);
+                setMenuOpen((open) => !open);
+              }}
             >
               <Icon name="plus" size={15} />
               追加
@@ -145,7 +153,11 @@ export const LedgerToolbar = ({
             </Button>
             {menuOpen ? (
               <>
-                <div className={styles.menuBackdrop} aria-hidden="true" onClick={() => setMenuOpen(false)} />
+                <div
+                  className={styles.menuBackdrop}
+                  aria-hidden="true"
+                  onClick={() => setMenuOpen(false)}
+                />
                 <div className={styles.addMenu} role="menu">
                   <button
                     type="button"
@@ -238,7 +250,8 @@ export const LedgerToolbar = ({
         ))}
         <div className={styles.addMenuWrap}>
           <Button
-            appearance="outline" tone="neutral"
+            appearance="outline"
+            tone="neutral"
             size="sm"
             className={styles.rowButton}
             aria-haspopup="menu"
@@ -250,10 +263,15 @@ export const LedgerToolbar = ({
           </Button>
           {filterMenuOpen ? (
             <>
-              <div className={styles.menuBackdrop} aria-hidden="true" onClick={() => setFilterMenuOpen(false)} />
+              <div
+                className={styles.menuBackdrop}
+                aria-hidden="true"
+                onClick={() => setFilterMenuOpen(false)}
+              />
               <div className={clsx(styles.addMenu, styles.addMenuLeft)} role="menu">
-                {filterFields.filter((field) => !filters.some((f) => f.field === field)).map(
-                  (field) => (
+                {filterFields
+                  .filter((field) => !filters.some((f) => f.field === field))
+                  .map((field) => (
                     <button
                       key={field}
                       type="button"
@@ -266,8 +284,7 @@ export const LedgerToolbar = ({
                     >
                       {filterFieldLabels[field]}
                     </button>
-                  ),
-                )}
+                  ))}
                 {filters.length === filterFields.length ? (
                   <Text variant="muted" className={styles.menuNote}>
                     すべての項目を追加済みです

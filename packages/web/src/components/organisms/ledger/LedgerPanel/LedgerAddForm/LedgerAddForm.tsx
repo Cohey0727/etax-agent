@@ -60,9 +60,7 @@ export const LedgerAddForm = ({
               <Select
                 aria-label="年度（割り当て）"
                 value={draft.fiscal_year}
-                onChange={(e) =>
-                  onDraftChange({ ...draft, fiscal_year: Number(e.target.value) })
-                }
+                onChange={(e) => onDraftChange({ ...draft, fiscal_year: Number(e.target.value) })}
               >
                 {[...new Set([...yearOptions, draft.fiscal_year, Number(draft.date.slice(0, 4))])]
                   .filter((optionYear) => Number.isInteger(optionYear) && optionYear > 0)
@@ -124,7 +122,8 @@ export const LedgerAddForm = ({
                 value={draft.income_type}
                 onChange={(e) => {
                   const incomeType = e.target.value;
-                  if (isIncomeType(incomeType)) onDraftChange({ ...draft, income_type: incomeType });
+                  if (isIncomeType(incomeType))
+                    onDraftChange({ ...draft, income_type: incomeType });
                 }}
               >
                 {incomeTypeOptions.map((option) => (
@@ -182,15 +181,13 @@ export const LedgerAddForm = ({
               <Input
                 aria-label="按分根拠（任意）"
                 value={draft.business_ratio_basis}
-                onChange={(e) =>
-                  onDraftChange({ ...draft, business_ratio_basis: e.target.value })
-                }
+                onChange={(e) => onDraftChange({ ...draft, business_ratio_basis: e.target.value })}
                 placeholder="例: 面積割合"
               />
             </Col>
           </div>
           <Row gap="sm" align="center">
-            <Button size="sm" disabled={busy} disabledReason="処理中です" onClick={onAdd} >
+            <Button size="sm" disabled={busy} disabledReason="処理中です" onClick={onAdd}>
               帳簿に追加
             </Button>
             <Text variant="caption">追加・保存・削除はそのまま帳簿に記録されます。</Text>

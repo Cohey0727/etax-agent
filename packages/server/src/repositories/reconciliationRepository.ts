@@ -15,11 +15,7 @@
  * （入金取引そのものは利用者の記録なので消さない）。
  */
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
-import {
-  computeInvoiceSettlement,
-  InvoicePaymentKind,
-  InvoiceSettlement,
-} from "@etax/shared";
+import { computeInvoiceSettlement, InvoicePaymentKind, InvoiceSettlement } from "@etax/shared";
 import { Db, DbOrTx } from "../lib/db";
 import { currentUserId, ownerIdForWrite } from "../lib/tenantContext";
 import {
@@ -118,7 +114,10 @@ export async function fetchPaymentsResponse(
   const payments = rows.map(({ payment, transaction }) => mapPaymentToApi(payment, transaction));
   const settlement = computeInvoiceSettlement(
     document.totalAmount,
-    rows.map(({ payment }) => ({ kind: payment.kind as InvoicePaymentKind, amount: payment.amount })),
+    rows.map(({ payment }) => ({
+      kind: payment.kind as InvoicePaymentKind,
+      amount: payment.amount,
+    })),
   );
   return { payments, settlement: settlementToApi(document.totalAmount, settlement) };
 }

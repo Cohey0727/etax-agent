@@ -46,11 +46,7 @@ async function verifyAndNormalizeImage(
     throw new ReceiptAnalysisError(400, `対応していない画像形式です: ${rawMimeType}`);
   }
   const normalized = dataBase64.replace(/\s+/g, "");
-  if (
-    normalized.length === 0 ||
-    normalized.length % 4 !== 0 ||
-    !strictBase64Re.test(normalized)
-  ) {
+  if (normalized.length === 0 || normalized.length % 4 !== 0 || !strictBase64Re.test(normalized)) {
     throw new ReceiptAnalysisError(400, "画像データの Base64 形式が不正です");
   }
   const decoded = Buffer.from(normalized, "base64");

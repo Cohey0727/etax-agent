@@ -12,13 +12,13 @@
 
 ## 仕組み
 
-| 要素 | 実装 |
-|---|---|
-| 同梱データ | `packages/server/src/services/knowledge/taxKnowledgeData.ts`（番号・タイトル・分野・出典URL・本文） |
-| DB | `knowledge_docs` テーブル（PostgreSQL。title / content の pg_trgm GIN インデックス＋ ILIKE で日本語の部分一致検索） |
-| シード | サーバー起動時に `ensureTables` の後で `seedTaxKnowledge()` が同梱データを upsert し、一覧から外れた旧項目を削除する（冪等。pg_trgm インデックスは自動維持）。起動ログに「税務知識ベースを準備しました（N件）」が出る |
-| 検索 | `packages/server/src/services/knowledge/searchTaxKnowledge.ts`。全検索語（最大6語）から trigram / ILIKE 候補を集めて複数語一致・タイトル一致を優先順で並べ、4桁の出典番号は完全一致を最優先にする |
-| ツール | アプリ内エージェント・MCP の双方に `search_tax_knowledge`（query, limit?） |
+| 要素       | 実装                                                                                                                                                                                                                  |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 同梱データ | `packages/server/src/services/knowledge/taxKnowledgeData.ts`（番号・タイトル・分野・出典URL・本文）                                                                                                                   |
+| DB         | `knowledge_docs` テーブル（PostgreSQL。title / content の pg_trgm GIN インデックス＋ ILIKE で日本語の部分一致検索）                                                                                                   |
+| シード     | サーバー起動時に `ensureTables` の後で `seedTaxKnowledge()` が同梱データを upsert し、一覧から外れた旧項目を削除する（冪等。pg_trgm インデックスは自動維持）。起動ログに「税務知識ベースを準備しました（N件）」が出る |
+| 検索       | `packages/server/src/services/knowledge/searchTaxKnowledge.ts`。全検索語（最大6語）から trigram / ILIKE 候補を集めて複数語一致・タイトル一致を優先順で並べ、4桁の出典番号は完全一致を最優先にする                     |
+| ツール     | アプリ内エージェント・MCP の双方に `search_tax_knowledge`（query, limit?）                                                                                                                                            |
 
 収録分野：所得税の基本／必要経費・減価償却／青色申告・記帳／所得控除／税額控除／
 申告・納付の手続（修正申告・更正の請求・延滞税を含む）／源泉徴収／消費税

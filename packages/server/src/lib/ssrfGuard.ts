@@ -88,7 +88,14 @@ export function isPrivateIpv6(ip: string): boolean {
   const groups = expandIpv6(ip);
   if (!groups) return true; // 解釈できないものは安全側に倒す
   const [g0, g1, g2, g3, g4, g5, g6, g7] = groups as [
-    number, number, number, number, number, number, number, number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
   ];
   const leadingZeros = (count: number) => groups.slice(0, count).every((g) => g === 0);
   if (leadingZeros(7) && (g7 === 0 || g7 === 1)) return true; // :: と ::1

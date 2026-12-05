@@ -82,20 +82,12 @@
 
 ## 機械化の段階導入
 
-### G6. bun fmt の全量整形が未実施
+### G6. bun fmt の全量整形（解消済み）
 
-- 状態： format check は gate で警告扱い。`bun fmt --check` の
-  対象は 980 ファイル（2026-12-05 実測。数え方の定義：
-  リポジトリ内の `.ts` / `.tsx` / `.js` ファイルから
-  `node_modules`・`dist`・`.prettierignore` で除外される
-  `packages/native`・`packages/native-android`・`bun.lock` を除いたもの。`.json` を
-  含めると 997 ファイル、うち未整形 372 ファイル）。
-- 補足： フォーマッタは `bun fmt` に移行済み。Prettier 本体の
-  依存は外し、整形設定（`package.json` の `prettier` キーと
-  `.prettierignore`）は `bun fmt` が読む形で残している。
-  移行時に、整形済みファイルの判定が移行前後で変わらないことを
-  確認した。
-- 解消条件： 専用の整形変更で全量を整形し、gate を error 化する。
+- 状態： 解消（2026-12-05）。`bun fmt` で全量を整形し、gate の format
+  ステップを失敗扱い（error）にした。整形設定（`package.json` の
+  `prettier` キーと `.prettierignore`）は `bun fmt` が読む形で持つ。
+  この項目は閉じる。
 
 ### G7. ESLint の warn ルール（解消済み）
 
@@ -126,18 +118,18 @@
 
 ## ツールチェーンの例外（すべて Bun で統一、への例外）
 
-| 項目                                          | 理由                                                                                                                                                                                                                                |
-| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Lint は ESLint                                | Bun 標準に Lint の等価物がないため。共有 flat config（`eslint.config.ts`）で機械化する                                                                                                                                              |
-| web のビルド／開発サーバーは Vite             | プラグイン機構（vanilla-extract・React）とブラウザ向け配信が必要で、Bun 標準の範囲外のため                                                                                                                                          |
-| TypeScript は 6 系に固定                      | typescript-eslint が TypeScript 7 系に未対応（7.0.2 では lint が起動しない）。型チェック（`bun check`）の結果が同一であることを確認済み。対応後に再移行する。`typescript` パッケージ自体は typescript-eslint の peer として保持する |
-| ESLint は 9 系に固定                          | 利用プラグイン（eslint-plugin-react 等）が ESLint 10 系に未対応。対応後に再移行する                                                                                                                                                 |
-| `scripts/provision-garage.sh`                 | 既存のシェルスクリプト。TypeScript 化は今後の変更で行う                                                                                                                                                                             |
-| `packages/web/public/sw.js`                   | Service Worker の静的アセット（素の JavaScript）。配信形態上そのまま置いている                                                                                                                                                      |
-| `packages/native` / `packages/native-android` | 別ツールチェーン（React Native / Kotlin・Gradle）。native は撤去予定                                                                                                                                                                |
-| Stripe は公式 SDK でなく生 fetch（`gateways/stripeGateway.ts`） | 決済まわりの利用範囲が Checkout セッション作成・署名検証などに限られ、fetch で完結しているための意図的な逸脱。G17 で移行しない判断を確定した |
-| Resend は公式 SDK でなく生 fetch（`gateways/mailGateway.ts`） | メール送信 1 エンドポイントのみの利用で、fetch で完結しているための意図的な逸脱。G17 で移行しない判断を確定した |
-| OCR コンテナ内の Python（PaddleOCR ワーカー） | 日本語領収書の項目抽出精度が、TS で完結する選択肢をベンチマークで大きく上回ったため。Python は OCR コンテナの中だけに閉じ、backend とは HTTP、TS とは JSON Lines で疎結合にする。詳細は G20 |
+| 項目                                                            | 理由                                                                                                                                                                                                                                |
+| --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Lint は ESLint                                                  | Bun 標準に Lint の等価物がないため。共有 flat config（`eslint.config.ts`）で機械化する                                                                                                                                              |
+| web のビルド／開発サーバーは Vite                               | プラグイン機構（vanilla-extract・React）とブラウザ向け配信が必要で、Bun 標準の範囲外のため                                                                                                                                          |
+| TypeScript は 6 系に固定                                        | typescript-eslint が TypeScript 7 系に未対応（7.0.2 では lint が起動しない）。型チェック（`bun check`）の結果が同一であることを確認済み。対応後に再移行する。`typescript` パッケージ自体は typescript-eslint の peer として保持する |
+| ESLint は 9 系に固定                                            | 利用プラグイン（eslint-plugin-react 等）が ESLint 10 系に未対応。対応後に再移行する                                                                                                                                                 |
+| `scripts/provision-garage.sh`                                   | 既存のシェルスクリプト。TypeScript 化は今後の変更で行う                                                                                                                                                                             |
+| `packages/web/public/sw.js`                                     | Service Worker の静的アセット（素の JavaScript）。配信形態上そのまま置いている                                                                                                                                                      |
+| `packages/native` / `packages/native-android`                   | 別ツールチェーン（React Native / Kotlin・Gradle）。native は撤去予定                                                                                                                                                                |
+| Stripe は公式 SDK でなく生 fetch（`gateways/stripeGateway.ts`） | 決済まわりの利用範囲が Checkout セッション作成・署名検証などに限られ、fetch で完結しているための意図的な逸脱。G17 で移行しない判断を確定した                                                                                        |
+| Resend は公式 SDK でなく生 fetch（`gateways/mailGateway.ts`）   | メール送信 1 エンドポイントのみの利用で、fetch で完結しているための意図的な逸脱。G17 で移行しない判断を確定した                                                                                                                     |
+| OCR コンテナ内の Python（PaddleOCR ワーカー）                   | 日本語領収書の項目抽出精度が、TS で完結する選択肢をベンチマークで大きく上回ったため。Python は OCR コンテナの中だけに閉じ、backend とは HTTP、TS とは JSON Lines で疎結合にする。詳細は G20                                         |
 
 ## テスト・CI
 
@@ -206,7 +198,7 @@
     Checkout はブラウザ遷移の開始、Webhook は Stripe からの
     受け口であり、どちらも MCP の対象ではない。
   - `getMcpInfo`： MCP 自体の案内であり、ツール化しない。
-  この項目は閉じる。
+    この項目は閉じる。
 
 ### G14. 敵対的 sweep の未被覆の計算エントリがある（解消済み）
 
@@ -265,7 +257,7 @@
     実装であり、SDK の constructEvent に替える機能的利得がない。
   - 実行環境は Bun のみで、Node 向け SDK は決済経路に
     未検証の依存面を増やす。
-  この項目は閉じる。将来、利用 API が増えたら再判断する。
+    この項目は閉じる。将来、利用 API が増えたら再判断する。
 
 ### G18. FE の flex 直書きの残件（段階導入中）
 

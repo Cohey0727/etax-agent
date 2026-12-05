@@ -19,7 +19,11 @@ const textFields: readonly {
   { key: "address", label: "住所", placeholder: "東京都千代田区千代田1-1" },
   { key: "address_line2", label: "住所（下段）", placeholder: "建物名・部屋番号など" },
   { key: "phone", label: "電話番号", placeholder: "090-1234-5678" },
-  { key: "tax_office_name", label: "提出先の税務署名", placeholder: "麹町（「税務署」は付けない）" },
+  {
+    key: "tax_office_name",
+    label: "提出先の税務署名",
+    placeholder: "麹町（「税務署」は付けない）",
+  },
   { key: "tax_office_code", label: "税務署コード（任意）", placeholder: "5桁" },
   { key: "occupation", label: "職業", placeholder: "ソフトウェア開発" },
   { key: "shop_name", label: "屋号（任意）" },

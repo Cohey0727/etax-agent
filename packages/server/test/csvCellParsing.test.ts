@@ -4,10 +4,7 @@
  * 読めずに行ごと無言で落ちないことを担保する。
  */
 import { describe, expect, test } from "bun:test";
-import {
-  parseAmountCell,
-  parseDateCell,
-} from "../src/services/csvImport/csvCellParsing";
+import { parseAmountCell, parseDateCell } from "../src/services/csvImport/csvCellParsing";
 import { parseWithMapping } from "../src/services/csvImport/csvParsing";
 import { CsvMapping } from "../src/schemas/importCsv";
 

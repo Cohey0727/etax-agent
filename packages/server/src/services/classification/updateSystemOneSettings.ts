@@ -54,7 +54,8 @@ export async function updateSystemOneSettings(
     try {
       await assertSafeUserBaseUrl(baseUrl);
     } catch (e) {
-      if (e instanceof UnsafeUrlError) throw new SystemOneSettingsInputError(e.message, { cause: e });
+      if (e instanceof UnsafeUrlError)
+        throw new SystemOneSettingsInputError(e.message, { cause: e });
       throw e;
     }
   }

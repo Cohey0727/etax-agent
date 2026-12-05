@@ -43,6 +43,8 @@ export const listPaymentSuggestionsHandler: RouteHandler<
 > = async (c) => {
   const db = requireDb();
   const { id } = c.req.valid("param");
-  const response: ReconciliationSuggestionsResponse = { candidates: await suggestInvoicePayments(db, id) };
+  const response: ReconciliationSuggestionsResponse = {
+    candidates: await suggestInvoicePayments(db, id),
+  };
   return c.json(response, 200);
 };

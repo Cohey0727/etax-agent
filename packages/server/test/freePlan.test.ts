@@ -51,7 +51,13 @@ beforeAll(async () => {
 
 async function req(
   path: string,
-  init: { method?: string; json?: unknown; token?: string; body?: Uint8Array; contentType?: string } = {},
+  init: {
+    method?: string;
+    json?: unknown;
+    token?: string;
+    body?: Uint8Array;
+    contentType?: string;
+  } = {},
 ): Promise<{ status: number; body: Record<string, unknown> }> {
   const headers: Record<string, string> = {};
   if (init.json !== undefined) headers["Content-Type"] = "application/json";
@@ -173,14 +179,22 @@ describe("匿名利用", () => {
     const { createAnonymousUser } = await import("../src/repositories/userRepository");
     const anon = await createAnonymousUser(db);
 
-    const aggregate = await runWithTenant(anon.id, () => dispatchMcpTool("aggregate_year", { year: 2026 }), {
-      anonymous: true,
-    });
+    const aggregate = await runWithTenant(
+      anon.id,
+      () => dispatchMcpTool("aggregate_year", { year: 2026 }),
+      {
+        anonymous: true,
+      },
+    );
     expect(aggregate.isError ?? false).toBe(false);
 
-    const chat = await runWithTenant(anon.id, () => dispatchMcpTool("agent_chat", { message: "hi" }), {
-      anonymous: true,
-    });
+    const chat = await runWithTenant(
+      anon.id,
+      () => dispatchMcpTool("agent_chat", { message: "hi" }),
+      {
+        anonymous: true,
+      },
+    );
     expect(chat.isError).toBe(true);
 
     // 画像のアップロード・添付は匿名でも使える

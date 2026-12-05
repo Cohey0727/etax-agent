@@ -35,13 +35,41 @@ describe("償却率表", () => {
 
   test("定率法の率は別表第十（200%）", () => {
     expect(decliningBalanceRates(5)).toEqual({ rate: 0.4, revisedRate: 0.5, guaranteeRate: 0.108 });
-    expect(decliningBalanceRates(6)).toEqual({ rate: 0.333, revisedRate: 0.334, guaranteeRate: 0.09911 });
-    expect(decliningBalanceRates(10)).toEqual({ rate: 0.2, revisedRate: 0.25, guaranteeRate: 0.06552 });
-    expect(decliningBalanceRates(16)).toEqual({ rate: 0.125, revisedRate: 0.143, guaranteeRate: 0.04294 });
-    expect(decliningBalanceRates(19)).toEqual({ rate: 0.105, revisedRate: 0.112, guaranteeRate: 0.03693 });
-    expect(decliningBalanceRates(28)).toEqual({ rate: 0.071, revisedRate: 0.072, guaranteeRate: 0.02568 });
-    expect(decliningBalanceRates(50)).toEqual({ rate: 0.04, revisedRate: 0.042, guaranteeRate: 0.0144 });
-    expect(decliningBalanceRates(100)).toEqual({ rate: 0.02, revisedRate: 0.02, guaranteeRate: 0.00742 });
+    expect(decliningBalanceRates(6)).toEqual({
+      rate: 0.333,
+      revisedRate: 0.334,
+      guaranteeRate: 0.09911,
+    });
+    expect(decliningBalanceRates(10)).toEqual({
+      rate: 0.2,
+      revisedRate: 0.25,
+      guaranteeRate: 0.06552,
+    });
+    expect(decliningBalanceRates(16)).toEqual({
+      rate: 0.125,
+      revisedRate: 0.143,
+      guaranteeRate: 0.04294,
+    });
+    expect(decliningBalanceRates(19)).toEqual({
+      rate: 0.105,
+      revisedRate: 0.112,
+      guaranteeRate: 0.03693,
+    });
+    expect(decliningBalanceRates(28)).toEqual({
+      rate: 0.071,
+      revisedRate: 0.072,
+      guaranteeRate: 0.02568,
+    });
+    expect(decliningBalanceRates(50)).toEqual({
+      rate: 0.04,
+      revisedRate: 0.042,
+      guaranteeRate: 0.0144,
+    });
+    expect(decliningBalanceRates(100)).toEqual({
+      rate: 0.02,
+      revisedRate: 0.02,
+      guaranteeRate: 0.00742,
+    });
   });
 
   test("率表に無い年数の定率法は例外（推測しない）", () => {
@@ -91,7 +119,11 @@ describe("定率法（200%）", () => {
   });
 
   test("期中供用の初年度は調整前償却額を月割する", () => {
-    const a = asset({ cost: 3_000_000, method: "declining_balance", acquisitionDate: "2025-10-01" });
+    const a = asset({
+      cost: 3_000_000,
+      method: "declining_balance",
+      acquisitionDate: "2025-10-01",
+    });
     const y2025 = depreciationForYear(a, 2025);
     expect(y2025?.months).toBe(3);
     expect(y2025?.ordinary).toBe(300_000); // 1,200,000 × 3/12
@@ -161,7 +193,12 @@ describe("整数演算と入力検証", () => {
 describe("除却した年の月割", () => {
   test("定額法は除却した年を除却月までの月割にし、翌年以後は償却しない", () => {
     // 取得100万・4年・2024年1月供用・2025年3月除却 → 2025年は3か月分
-    const a = asset({ acquisitionDate: "2024-01-15", cost: 1_000_000, usefulLifeYears: 4, disposalDate: "2025-03-31" });
+    const a = asset({
+      acquisitionDate: "2024-01-15",
+      cost: 1_000_000,
+      usefulLifeYears: 4,
+      disposalDate: "2025-03-31",
+    });
     expect(depreciationForYear(a, 2024)?.ordinary).toBe(250_000);
     const y2025 = depreciationForYear(a, 2025);
     expect(y2025?.months).toBe(3);
@@ -171,7 +208,12 @@ describe("除却した年の月割", () => {
   });
 
   test("供用した年に除却したら、供用月から除却月までの月割", () => {
-    const a = asset({ acquisitionDate: "2025-04-01", cost: 1_000_000, usefulLifeYears: 4, disposalDate: "2025-09-30" });
+    const a = asset({
+      acquisitionDate: "2025-04-01",
+      cost: 1_000_000,
+      usefulLifeYears: 4,
+      disposalDate: "2025-09-30",
+    });
     const y2025 = depreciationForYear(a, 2025);
     expect(y2025?.months).toBe(6);
     expect(y2025?.ordinary).toBe(125_000);
@@ -179,7 +221,11 @@ describe("除却した年の月割", () => {
 
   test("定率法も除却した年は月割にする", () => {
     // 5年（償却率0.4）・2024年1月供用: 2024年 400,000、2025年6月除却 → 600,000 × 0.4 × 6/12
-    const a = asset({ acquisitionDate: "2024-01-10", method: "declining_balance", disposalDate: "2025-06-30" });
+    const a = asset({
+      acquisitionDate: "2024-01-10",
+      method: "declining_balance",
+      disposalDate: "2025-06-30",
+    });
     expect(depreciationForYear(a, 2024)?.ordinary).toBe(400_000);
     const y2025 = depreciationForYear(a, 2025);
     expect(y2025?.months).toBe(6);
@@ -188,7 +234,12 @@ describe("除却した年の月割", () => {
   });
 
   test("一括償却資産は除却しても3年均等の償却を続ける", () => {
-    const a = asset({ acquisitionDate: "2025-04-01", cost: 150_000, method: "lump_sum", disposalDate: "2025-12-31" });
+    const a = asset({
+      acquisitionDate: "2025-04-01",
+      cost: 150_000,
+      method: "lump_sum",
+      disposalDate: "2025-12-31",
+    });
     expect(depreciationSchedule(a, 2027).map((y) => y.ordinary)).toEqual([50_000, 50_000, 50_000]);
   });
 });

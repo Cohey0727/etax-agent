@@ -3,15 +3,7 @@ import {
   fixedAssetIncomeTypeLabel,
   fixedAssetSchedule,
 } from "@etax/shared";
-import {
-  Button,
-  Col,
-  Row,
-  Table,
-  TableCell,
-  TableHeaderCell,
-  Text,
-} from "@components/atoms";
+import { Button, Col, Row, Table, TableCell, TableHeaderCell, Text } from "@components/atoms";
 import { FixedAssetImageRecord, FixedAssetRecord } from "@types";
 import { formatNumber, formatYen } from "@utils/format";
 import { FixedAssetImages } from "../FixedAssetImages";
@@ -107,7 +99,10 @@ export const FixedAssetDetail = ({
               </thead>
               <tbody>
                 {schedule.map((row) => (
-                  <tr key={row.year} className={row.year === year ? styles.scheduleRowCurrent : undefined}>
+                  <tr
+                    key={row.year}
+                    className={row.year === year ? styles.scheduleRowCurrent : undefined}
+                  >
                     <TableCell>{row.year}年</TableCell>
                     <TableCell>{row.months}か月</TableCell>
                     <TableCell>{formatYen(row.openingBookValue)}</TableCell>

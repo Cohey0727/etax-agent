@@ -4,10 +4,7 @@
 import { createRoute, RouteHandler } from "@hono/zod-openapi";
 import { HTTPException } from "hono/http-exception";
 import { requireDb } from "../lib/errors";
-import {
-  fetchInvoiceResponse,
-  getInvoiceRow,
-} from "../repositories/invoiceRepository";
+import { fetchInvoiceResponse, getInvoiceRow } from "../repositories/invoiceRepository";
 import { ErrorSchema } from "../schemas/common";
 import {
   InvoiceIdParamSchema,

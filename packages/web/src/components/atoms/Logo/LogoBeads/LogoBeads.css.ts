@@ -3,7 +3,7 @@ import { theme } from "@configs";
 
 // ロゴの塗りはテーマトークン経由が原則（ダークテーマではトークン値ごと切り替わる）。
 // auto トーンのダーク上書きは、正本 mark.svg のダーク相当（reversed）の色味に寄せる。
-const DARK_ROOT = ":root[data-theme=\"dark\"] &";
+const DARK_ROOT = ':root[data-theme="dark"] &';
 
 const styles = {
   // 珠の単色フィル（トークン）。

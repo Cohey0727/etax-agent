@@ -103,19 +103,31 @@ describe("配偶者控除・配偶者特別控除", () => {
   });
   test("合算: 配偶者の所得が要件を超えるなら、区分を選んでいても配偶者控除は付かず特別控除だけ", () => {
     const inputs = { ...emptyDeductionInputs, spouseCategory: "general" as const };
-    const special = computeIncomeDeductions(2025, 5_000_000, { ...inputs, spouseTotalIncome: 1_000_000 });
+    const special = computeIncomeDeductions(2025, 5_000_000, {
+      ...inputs,
+      spouseTotalIncome: 1_000_000,
+    });
     expect(special.spouse).toBe(0);
     expect(special.spouseSpecial).toBe(360_000);
-    const over = computeIncomeDeductions(2025, 5_000_000, { ...inputs, spouseTotalIncome: 2_000_000 });
+    const over = computeIncomeDeductions(2025, 5_000_000, {
+      ...inputs,
+      spouseTotalIncome: 2_000_000,
+    });
     expect(over.spouse).toBe(0);
     expect(over.spouseSpecial).toBe(0);
   });
   test("合算: 配偶者の所得が要件以下なら配偶者控除だけ（未入力は区分どおり）", () => {
     const inputs = { ...emptyDeductionInputs, spouseCategory: "general" as const };
-    const within = computeIncomeDeductions(2025, 5_000_000, { ...inputs, spouseTotalIncome: 580_000 });
+    const within = computeIncomeDeductions(2025, 5_000_000, {
+      ...inputs,
+      spouseTotalIncome: 580_000,
+    });
     expect(within.spouse).toBe(380_000);
     expect(within.spouseSpecial).toBe(0);
-    const unknown = computeIncomeDeductions(2025, 5_000_000, { ...inputs, spouseTotalIncome: null });
+    const unknown = computeIncomeDeductions(2025, 5_000_000, {
+      ...inputs,
+      spouseTotalIncome: null,
+    });
     expect(unknown.spouse).toBe(380_000);
   });
 });
@@ -137,9 +149,9 @@ describe("特定親族特別控除", () => {
 
 describe("扶養控除・障害者控除", () => {
   test("扶養控除: 一般・特定・老人・同居老親等 各1人 → 207万円", () => {
-    expect(
-      dependentDeduction({ general: 1, specific: 1, elderly: 1, elderlyCohabiting: 1 }),
-    ).toBe(2_070_000);
+    expect(dependentDeduction({ general: 1, specific: 1, elderly: 1, elderlyCohabiting: 1 })).toBe(
+      2_070_000,
+    );
   });
   test("障害者控除: 障害者・特別・同居特別 各1人 → 142万円", () => {
     expect(disabilityDeduction({ general: 1, special: 1, specialCohabiting: 1 })).toBe(1_420_000);
@@ -159,10 +171,14 @@ describe("生命保険料控除", () => {
   });
   test("新旧両方・旧6万円以下: 合算して上限4万円", () => {
     // 新4万円 → 3万円、旧5万円 → 3.75万円、合算 6.75万円 → 上限 4万円
-    expect(lifeInsuranceDeduction({ ...empty, newGeneral: 40_000, oldGeneral: 50_000 })).toBe(40_000);
+    expect(lifeInsuranceDeduction({ ...empty, newGeneral: 40_000, oldGeneral: 50_000 })).toBe(
+      40_000,
+    );
   });
   test("新旧両方・旧6万円超: 旧契約の式のみ（7万円 → 4.25万円）", () => {
-    expect(lifeInsuranceDeduction({ ...empty, newGeneral: 40_000, oldGeneral: 70_000 })).toBe(42_500);
+    expect(lifeInsuranceDeduction({ ...empty, newGeneral: 40_000, oldGeneral: 70_000 })).toBe(
+      42_500,
+    );
   });
   test("令和8・9年分: 23歳未満の扶養親族がいれば一般（新契約）の上限は6万円", () => {
     const inputs = (newGeneral: number, oldGeneral = 0) => ({
@@ -175,7 +191,9 @@ describe("生命保険料控除", () => {
     expect(computeIncomeDeductions(2026, 5_000_000, inputs(80_000)).lifeInsurance).toBe(50_000);
     expect(computeIncomeDeductions(2027, 5_000_000, inputs(30_000)).lifeInsurance).toBe(30_000);
     // 新旧合算: 新8万円 → 5万円、旧4万円 → 3.25万円、合算の上限6万円
-    expect(computeIncomeDeductions(2026, 5_000_000, inputs(80_000, 40_000)).lifeInsurance).toBe(60_000);
+    expect(computeIncomeDeductions(2026, 5_000_000, inputs(80_000, 40_000)).lifeInsurance).toBe(
+      60_000,
+    );
   });
   test("23歳未満の扶養親族がいても令和7年分は4万円、いなければ令和8年分も4万円", () => {
     const life = { ...empty, newGeneral: 120_000 };
@@ -235,7 +253,12 @@ describe("医療費控除・寄附金控除・雑損控除", () => {
   test("雑損: 損害100万円・災害関連20万円・補填10万円・所得500万円 → 60万円", () => {
     expect(
       casualtyLossDeduction(
-        { damageAmount: 1_000_000, disasterRelatedExpenses: 200_000, otherRelatedExpenses: 0, compensation: 100_000 },
+        {
+          damageAmount: 1_000_000,
+          disasterRelatedExpenses: 200_000,
+          otherRelatedExpenses: 0,
+          compensation: 100_000,
+        },
         5_000_000,
       ),
     ).toBe(600_000);
@@ -243,7 +266,12 @@ describe("医療費控除・寄附金控除・雑損控除", () => {
   test("雑損: 災害関連支出の式が大きい場合（取壊し30万円のみ） → 25万円", () => {
     expect(
       casualtyLossDeduction(
-        { damageAmount: 0, disasterRelatedExpenses: 300_000, otherRelatedExpenses: 0, compensation: 0 },
+        {
+          damageAmount: 0,
+          disasterRelatedExpenses: 300_000,
+          otherRelatedExpenses: 0,
+          compensation: 0,
+        },
         10_000_000,
       ),
     ).toBe(250_000);
@@ -254,7 +282,12 @@ describe("医療費控除・寄附金控除・雑損控除", () => {
     // 算式(2): 30万 −（25万−10万）− 5万 = 10万円 → 大きい方 10万円
     expect(
       casualtyLossDeduction(
-        { damageAmount: 100_000, disasterRelatedExpenses: 300_000, otherRelatedExpenses: 0, compensation: 250_000 },
+        {
+          damageAmount: 100_000,
+          disasterRelatedExpenses: 300_000,
+          otherRelatedExpenses: 0,
+          compensation: 250_000,
+        },
         1_000_000,
       ),
     ).toBe(100_000);
@@ -393,7 +426,13 @@ describe("所得税額の計算", () => {
         ...emptyDeductionInputs,
         socialInsurancePaid: 1_200_000,
         smallBusinessMutualAidPaid: 840_000,
-        lifeInsurance: { newGeneral: 120_000, newCareMedical: 0, newPension: 0, oldGeneral: 0, oldPension: 0 },
+        lifeInsurance: {
+          newGeneral: 120_000,
+          newCareMedical: 0,
+          newPension: 0,
+          oldGeneral: 0,
+          oldPension: 0,
+        },
         earthquakeInsurance: { earthquake: 30_000, oldLongTerm: 0 },
       },
       taxCredits: emptyTaxCreditInputs,
@@ -427,7 +466,11 @@ describe("所得税額の計算", () => {
       year: 2023,
       totalIncome: 10_444_000,
       deductions: emptyDeductionInputs,
-      taxCredits: { ...emptyTaxCreditInputs, housingLoanBalance: 30_000_000, housingLoanLimit: 210_000 },
+      taxCredits: {
+        ...emptyTaxCreditInputs,
+        housingLoanBalance: 30_000_000,
+        housingLoanLimit: 210_000,
+      },
     });
     // 基礎控除のみ: 課税所得 996.4万円 → 税額 996.4万 × 33% − 1,536,000 = 1,752,120円
     expect(result.taxableIncome).toBe(9_964_000);
@@ -573,7 +616,9 @@ describe("incomeTaxSettlementOf", () => {
     const tax = base();
     const withholding = tax.finalTax + 12_345;
     const result = incomeTaxSettlementOf(tax, withholding, 0);
-    expect(result.declaredTax).toBe(tax.incomeTaxAfterForeignCredit + tax.reconstructionTax - withholding);
+    expect(result.declaredTax).toBe(
+      tax.incomeTaxAfterForeignCredit + tax.reconstructionTax - withholding,
+    );
     expect(result.declaredTax).toBeLessThan(0);
   });
 });

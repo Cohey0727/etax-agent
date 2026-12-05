@@ -8,10 +8,7 @@ import {
   hasNestedQuantifier,
   validateRegexRules,
 } from "../src/services/classification/validateRegexRules";
-import {
-  generateRules,
-  matchGeneratedRule,
-} from "../src/services/classification/generateRules";
+import { generateRules, matchGeneratedRule } from "../src/services/classification/generateRules";
 import { normalizeDescriptionKey } from "../src/repositories/classificationHistoryRepository";
 
 describe("hasNestedQuantifier", () => {
@@ -44,8 +41,7 @@ describe("hasNestedQuantifier", () => {
 });
 
 describe("validateRegexRules の ReDoS 対策", () => {
-  const accepts = (pattern: string) =>
-    validateRegexRules([{ pattern, category: "雑費" }]).ok;
+  const accepts = (pattern: string) => validateRegexRules([{ pattern, category: "雑費" }]).ok;
 
   test("入れ子パターンは保存できない", () => {
     expect(accepts("(a+)+$")).toBe(false);

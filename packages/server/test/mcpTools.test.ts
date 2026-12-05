@@ -187,7 +187,10 @@ describe("get_trial_balance の申告の種類", () => {
     });
     const before = json(await call("get_trial_balance", { year: 2025 }));
     expect((before["real_estate"] as { blue_deduction: unknown }).blue_deduction).toBe(100_000);
-    const saved = await call("save_filing_inputs", { year: 2025, state: { agriculture: { salesAmount: 1_500_000 } } });
+    const saved = await call("save_filing_inputs", {
+      year: 2025,
+      state: { agriculture: { salesAmount: 1_500_000 } },
+    });
     expect(saved.isError).toBeUndefined();
     const after = json(await call("get_trial_balance", { year: 2025 }));
     expect((after["real_estate"] as { blue_deduction: unknown }).blue_deduction).toBe(650_000);
@@ -207,7 +210,13 @@ describe("中核ツールの引数検証", () => {
   });
 
   test("year が無い・不正なら、SQL を投げずに引数のエラーを返す", async () => {
-    for (const name of ["aggregate_year", "consumption_tax", "income_tax", "get_depreciation", "set_filing_status"]) {
+    for (const name of [
+      "aggregate_year",
+      "consumption_tax",
+      "income_tax",
+      "get_depreciation",
+      "set_filing_status",
+    ]) {
       const result = await call(name, {});
       expect(result.isError).toBe(true);
       expect(text(result)).toContain("year が不正です");
@@ -298,8 +307,13 @@ describe("get_freee_trial_balance の所有者別ファイル", () => {
       JSON.stringify({ source: "other", years: [] }),
     );
 
-    expect(json(await call("get_freee_trial_balance", {}))).toEqual({ source: "legacy", years: [] });
-    const otherResult = await runWithTenant(other, () => dispatchMcpTool("get_freee_trial_balance", {}));
+    expect(json(await call("get_freee_trial_balance", {}))).toEqual({
+      source: "legacy",
+      years: [],
+    });
+    const otherResult = await runWithTenant(other, () =>
+      dispatchMcpTool("get_freee_trial_balance", {}),
+    );
     expect(json(otherResult)).toEqual({ source: "other", years: [] });
   });
 });

@@ -83,7 +83,9 @@ export async function taxpayerForYear(
   year: number,
 ): Promise<XtxTaxpayer> {
   return toTaxpayer(
-    taxpayerArg(args["taxpayer"] !== undefined ? args["taxpayer"] : await savedTaxpayerProfile(db, year)),
+    taxpayerArg(
+      args["taxpayer"] !== undefined ? args["taxpayer"] : await savedTaxpayerProfile(db, year),
+    ),
   );
 }
 
@@ -106,7 +108,8 @@ export async function incomeTaxReturnFromArgs(
   return {
     filing: incomeTaxFilingFromArgs(args, year, await ledgerTransactions(db, year)),
     amendment: args["amendment"] === true,
-    submissionDate: typeof args["submission_date"] === "string" ? args["submission_date"] : todayInTokyo(),
+    submissionDate:
+      typeof args["submission_date"] === "string" ? args["submission_date"] : todayInTokyo(),
     taxpayer: await taxpayerForYear(db, args, year),
     withholdingTax: numArg(args, "withholding_tax"),
     prepaidTax: numArg(args, "prepaid_tax"),
@@ -152,8 +155,14 @@ export const mcpCalcTools: McpToolModule = {
         type: "object",
         properties: {
           year: yearProperty,
-          deductions: { type: "object", description: "所得控除の入力（DeductionInputs、camelCase）" },
-          tax_credits: { type: "object", description: "税額控除の入力（TaxCreditInputs、camelCase）" },
+          deductions: {
+            type: "object",
+            description: "所得控除の入力（DeductionInputs、camelCase）",
+          },
+          tax_credits: {
+            type: "object",
+            description: "税額控除の入力（TaxCreditInputs、camelCase）",
+          },
           expanded_income: {
             type: "object",
             description:
@@ -268,8 +277,10 @@ export const mcpCalcTools: McpToolModule = {
       const original = args["original"];
       const corrected = args["corrected"];
       if (
-        typeof original !== "object" || original === null ||
-        typeof corrected !== "object" || corrected === null
+        typeof original !== "object" ||
+        original === null ||
+        typeof corrected !== "object" ||
+        corrected === null
       ) {
         throw new Error("original と corrected の両方（JSONオブジェクト）が必要です");
       }
@@ -284,7 +295,9 @@ export const mcpCalcTools: McpToolModule = {
       const query = typeof args["query"] === "string" ? args["query"] : "";
       if (!query.trim()) throw new Error("query（検索キーワード）が必要です");
       const limit =
-        typeof args["limit"] === "number" ? Math.min(10, Math.max(1, Math.trunc(args["limit"]))) : 5;
+        typeof args["limit"] === "number"
+          ? Math.min(10, Math.max(1, Math.trunc(args["limit"])))
+          : 5;
       return textResult(await searchTaxKnowledge(query, limit));
     },
   },

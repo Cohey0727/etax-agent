@@ -144,7 +144,8 @@ export const ApiKeysPanel = () => {
           ) : null}
         </Row>
         <Text variant="caption">
-          MCP クライアントから接続するためのキーです。キーは発行時に一度だけ表示され、サーバーにはハッシュだけが保存されます。有効期限を過ぎたキーや失効させたキーは使えなくなります。
+          MCP
+          クライアントから接続するためのキーです。キーは発行時に一度だけ表示され、サーバーにはハッシュだけが保存されます。有効期限を過ぎたキーや失効させたキーは使えなくなります。
         </Text>
         {loadState === "loading" ? (
           <Col gap="sm" aria-hidden="true">
@@ -162,7 +163,9 @@ export const ApiKeysPanel = () => {
         {/* 発行した平文キーは二度と取得できないので、一覧の読み直しに失敗しても出し続ける。 */}
         {createdKey ? (
           <Col gap="sm">
-            <Text variant="body" className={styles.fieldLabel}>発行したキー（この画面を離れると二度と表示されません）</Text>
+            <Text variant="body" className={styles.fieldLabel}>
+              発行したキー（この画面を離れると二度と表示されません）
+            </Text>
             <div className={styles.fieldWrap}>
               <Input
                 value={createdKey.key}
@@ -218,7 +221,8 @@ export const ApiKeysPanel = () => {
                       <TableCell>
                         {key.status === "active" ? (
                           <Button
-                            appearance="outline" tone="neutral"
+                            appearance="outline"
+                            tone="neutral"
                             size="sm"
                             onClick={() => setRevokeTarget(key)}
                             disabled={busy}

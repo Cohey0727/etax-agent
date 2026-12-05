@@ -10,15 +10,9 @@
  */
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 
-const { fetchDeductionState } = await import(
-  "../src/utils/deductionStorage"
-);
-const { emptyTaxpayer, loadTaxpayer } = await import(
-  "../src/utils/taxpayerStorage"
-);
-const { loadBusinessStartInputs } = await import(
-  "../src/utils/businessStartStorage"
-);
+const { fetchDeductionState } = await import("../src/utils/deductionStorage");
+const { emptyTaxpayer, loadTaxpayer } = await import("../src/utils/taxpayerStorage");
+const { loadBusinessStartInputs } = await import("../src/utils/businessStartStorage");
 
 interface Call {
   method: string;
@@ -65,7 +59,10 @@ describe("申告入力（fetchDeductionState）", () => {
 
   test("保存値があればその値を返す", async () => {
     mockFetch({
-      "/api/filing-inputs/2025": { status: 200, body: { year: 2025, state: { filingType: "blue55" } } },
+      "/api/filing-inputs/2025": {
+        status: 200,
+        body: { year: 2025, state: { filingType: "blue55" } },
+      },
     });
     const state = await fetchDeductionState(2025);
     expect(state?.filingType).toBe("blue55");
@@ -98,7 +95,9 @@ describe("開業届の入力（loadBusinessStartInputs）", () => {
     mockFetch({});
     expect((await loadBusinessStartInputs()).status).toBe("failed");
 
-    mockFetch({ "/api/business-start-inputs": { status: 200, body: { state: null, updated_at: null } } });
+    mockFetch({
+      "/api/business-start-inputs": { status: 200, body: { state: null, updated_at: null } },
+    });
     expect((await loadBusinessStartInputs()).status).toBe("empty");
 
     mockFetch({

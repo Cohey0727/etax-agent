@@ -55,7 +55,10 @@ export async function registerReceipt(
 ): Promise<ReceiptResponse> {
   const date = input.date ?? null;
   if (date !== null && !isRealDate(date)) {
-    throw new ReceiptAnalysisError(400, `日付は YYYY-MM-DD の実在する日付で指定してください: ${date}`);
+    throw new ReceiptAnalysisError(
+      400,
+      `日付は YYYY-MM-DD の実在する日付で指定してください: ${date}`,
+    );
   }
   const amountRaw = input.amount ?? null;
   if (amountRaw !== null && !Number.isFinite(amountRaw)) {

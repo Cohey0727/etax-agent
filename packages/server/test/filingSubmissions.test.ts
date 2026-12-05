@@ -130,16 +130,19 @@ describe("HTTP: 提出の記録（受付番号）", () => {
       json: { acceptance_number: "20260210999999999999", submitted_date: "2026-02-10" },
     });
     expect(updated.status).toBe(200);
-    expect(
-      (updated.body.submission as { acceptance_number: string }).acceptance_number,
-    ).toBe("20260210999999999999");
+    expect((updated.body.submission as { acceptance_number: string }).acceptance_number).toBe(
+      "20260210999999999999",
+    );
   });
 
   test("受付番号を保存し直しても、申告ステータスの提出日時は最初の記録のまま", async () => {
     await createTestDb();
     const submittedAt = async () =>
       (
-        (await req("/api/filing-status")).body.statuses as { year: number; submitted_at: string | null }[]
+        (await req("/api/filing-status")).body.statuses as {
+          year: number;
+          submitted_at: string | null;
+        }[]
       ).find((s) => s.year === 2025)?.submitted_at ?? null;
     await req("/api/filing-submissions/2025/income", {
       method: "PUT",

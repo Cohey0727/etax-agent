@@ -81,7 +81,12 @@ describe("registerReceiptTransaction", () => {
     expect(calls.some((c) => c.url.includes("replace-year"))).toBe(false);
     expect(calls[1]?.body).toEqual({ transaction_id: 42 });
     expect(result).toEqual({
-      transaction: { ...tx, business_ratio_percent: 100, business_ratio_basis: "", counterparty: "" },
+      transaction: {
+        ...tx,
+        business_ratio_percent: 100,
+        business_ratio_basis: "",
+        counterparty: "",
+      },
       persisted: true,
       linked: true,
     });

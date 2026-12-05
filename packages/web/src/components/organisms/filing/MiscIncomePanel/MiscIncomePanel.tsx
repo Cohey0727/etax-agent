@@ -46,14 +46,14 @@ export const MiscIncomePanel = ({ miscIncome, onChange }: MiscIncomePanelProps) 
                 onChange={(e) => set({ pensionOver65: e.target.checked })}
                 aria-label="65歳以上"
               />
-              <Text variant="muted">その年の12月31日時点で65歳以上（所得金額は公的年金等控除を引いて自動計算）</Text>
+              <Text variant="muted">
+                その年の12月31日時点で65歳以上（所得金額は公的年金等控除を引いて自動計算）
+              </Text>
             </Row>
           </label>
         </Row>
         <Text variant="sectionTitle">業務</Text>
-        <Text variant="muted">
-          副業など、営利を目的とした継続的な業務に係る雑所得です。
-        </Text>
+        <Text variant="muted">副業など、営利を目的とした継続的な業務に係る雑所得です。</Text>
         <LabeledAmountField
           label="業務の収入金額"
           value={miscIncome.businessRevenue}
@@ -70,9 +70,7 @@ export const MiscIncomePanel = ({ miscIncome, onChange }: MiscIncomePanelProps) 
           onChange={(v) => set({ businessKubun: v })}
         />
         <Text variant="sectionTitle">その他</Text>
-        <Text variant="muted">
-          仮想通貨の売却益など、上記以外の雑所得です。
-        </Text>
+        <Text variant="muted">仮想通貨の売却益など、上記以外の雑所得です。</Text>
         <LabeledAmountField
           label="その他の収入金額"
           value={miscIncome.revenue}

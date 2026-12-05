@@ -46,7 +46,13 @@ export const Modal = ({ title, onClose, children }: ModalProps) => {
           <div id={titleId} className={styles.title}>
             {typeof title === "string" ? <Text variant="sectionTitle">{title}</Text> : title}
           </div>
-          <Button appearance="outline" tone="neutral" size="sm" onClick={onClose} aria-label="閉じる">
+          <Button
+            appearance="outline"
+            tone="neutral"
+            size="sm"
+            onClick={onClose}
+            aria-label="閉じる"
+          >
             <Icon name="close" size={16} />
           </Button>
         </Row>

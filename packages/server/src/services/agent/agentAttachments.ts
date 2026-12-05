@@ -57,11 +57,7 @@ function decodeAndVerifyAttachment(attachment: AgentChatAttachment): Uint8Array 
     throw new Error(`ファイルが大きすぎます（上限 約10MB）: ${attachment.name}`);
   }
   const normalized = attachment.dataBase64.replace(/\s+/g, "");
-  if (
-    normalized.length === 0 ||
-    normalized.length % 4 !== 0 ||
-    !strictBase64Re.test(normalized)
-  ) {
+  if (normalized.length === 0 || normalized.length % 4 !== 0 || !strictBase64Re.test(normalized)) {
     throw new Error(`ファイルの Base64 形式が不正です: ${attachment.name}`);
   }
   const bytes = Buffer.from(normalized, "base64");

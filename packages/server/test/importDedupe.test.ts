@@ -23,11 +23,7 @@ describe("excludeAlreadyImported", () => {
   test("同じCSVを再取り込みすると全件が重複になる", () => {
     const batch = [fields(), fields({ description: "ローソン" })];
     const existing = buildFingerprintCounts(batch);
-    const { fresh, duplicates } = excludeAlreadyImported(
-      batch,
-      transactionFingerprint,
-      existing,
-    );
+    const { fresh, duplicates } = excludeAlreadyImported(batch, transactionFingerprint, existing);
     expect(fresh).toEqual([]);
     expect(duplicates).toBe(2);
   });
@@ -109,7 +105,9 @@ describe("excludeImportedTransactions", () => {
     const mapping = heuristicMapping(rows[0] ?? [], rows.slice(1));
     expect(mapping.accountColumn).toBe("口座");
     const incoming = parseWithMapping(rows, mapping, "card").transactions;
-    const existing = [fields({ date: "2025-01-05", amount: -5000, description: "AWS", account: "楽天カード" })];
+    const existing = [
+      fields({ date: "2025-01-05", amount: -5000, description: "AWS", account: "楽天カード" }),
+    ];
     const { fresh, duplicates } = excludeImportedTransactions(incoming, existing, mapping);
     expect(fresh).toHaveLength(1);
     expect(duplicates).toBe(0);

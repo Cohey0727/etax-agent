@@ -60,8 +60,20 @@ describe("HTTP 結合: 正常系", () => {
       json: {
         year: 2025,
         transactions: [
-          { date: "2025-02-01", description: "開発費用", amount: 100000, category: "売上高", income_type: "business" },
-          { date: "2025-02-02", description: "AWS", amount: -3000, category: "通信費", income_type: "business" },
+          {
+            date: "2025-02-01",
+            description: "開発費用",
+            amount: 100000,
+            category: "売上高",
+            income_type: "business",
+          },
+          {
+            date: "2025-02-02",
+            description: "AWS",
+            amount: -3000,
+            category: "通信費",
+            income_type: "business",
+          },
         ],
       },
     });
@@ -73,7 +85,13 @@ describe("HTTP 結合: 正常系", () => {
     await createTestDb();
     const created = await req("/api/transactions", {
       method: "POST",
-      json: { date: "2025-04-01", description: "売上", amount: 50000, category: "売上高", income_type: "business" },
+      json: {
+        date: "2025-04-01",
+        description: "売上",
+        amount: 50000,
+        category: "売上高",
+        income_type: "business",
+      },
     });
     expect(created.status).toBe(201);
     const tx = created.body["transaction"] as { id: number };
@@ -144,7 +162,13 @@ describe("HTTP 結合: 認証必須モード", () => {
     const created = await req("/api/transactions", {
       method: "POST",
       cookie: tokenA,
-      json: { date: "2025-06-01", description: "Aの売上", amount: 1000, category: "売上高", income_type: "business" },
+      json: {
+        date: "2025-06-01",
+        description: "Aの売上",
+        amount: 1000,
+        category: "売上高",
+        income_type: "business",
+      },
     });
     expect(created.status).toBe(201);
 

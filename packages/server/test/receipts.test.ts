@@ -39,7 +39,12 @@ const sampleExtracted = {
   amount: 5500,
   payee: "コンビニ",
   description: "消耗品",
-  classification: { account: "消耗品費", confidence: null, source: "rules" as const, candidates: [] },
+  classification: {
+    account: "消耗品費",
+    confidence: null,
+    source: "rules" as const,
+    candidates: [],
+  },
 };
 
 describe("証憑リポジトリ", () => {

@@ -13,11 +13,7 @@ const MAX_EDGE_PX = 2560;
 const JPEG_QUALITY = 0.8;
 
 /** 圧縮対象の Content-Type。GIF（アニメーション）と PDF は対象外。 */
-const compressibleTypes: ReadonlySet<string> = new Set([
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-]);
+const compressibleTypes: ReadonlySet<string> = new Set(["image/jpeg", "image/png", "image/webp"]);
 
 /**
  * アップロード用に画像を圧縮する。対象外の形式・圧縮で大きくなる

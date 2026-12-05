@@ -52,8 +52,22 @@ const header = (overrides: Partial<InvoiceHeaderDraft> = {}): InvoiceHeaderDraft
 });
 
 const lines: InvoiceLineDraft[] = [
-  { item_name: "開発支援業務", quantity: 10, unit: "時間", unit_price: 7000, tax_rate_percent: 10, is_reduced_rate: false },
-  { item_name: "食品サンプル", quantity: 2, unit: "個", unit_price: 500, tax_rate_percent: 8, is_reduced_rate: true },
+  {
+    item_name: "開発支援業務",
+    quantity: 10,
+    unit: "時間",
+    unit_price: 7000,
+    tax_rate_percent: 10,
+    is_reduced_rate: false,
+  },
+  {
+    item_name: "食品サンプル",
+    quantity: 2,
+    unit: "個",
+    unit_price: 500,
+    tax_rate_percent: 8,
+    is_reduced_rate: true,
+  },
 ];
 
 describe("請求書リポジトリ", () => {
@@ -76,7 +90,12 @@ describe("請求書リポジトリ", () => {
   test("一覧は交付先・日付・金額・ステータスで絞り込める（発行控えの検索）", async () => {
     const db = await createTestDb();
     await insertInvoice(db, header(), lines, null);
-    await insertInvoice(db, header({ counterparty_name: "別会社", issue_date: "2026-05-01" }), lines, null);
+    await insertInvoice(
+      db,
+      header({ counterparty_name: "別会社", issue_date: "2026-05-01" }),
+      lines,
+      null,
+    );
     expect((await listInvoiceRows(db, {})).length).toBe(2);
     expect((await listInvoiceRows(db, { q: "サンプル" })).length).toBe(1);
     expect((await listInvoiceRows(db, { from: "2026-04-15" })).length).toBe(1);
@@ -93,7 +112,9 @@ describe("請求書リポジトリ", () => {
     const issued = await markInvoiceIssued(db, row!.id, number, issuer);
     expect(issued?.status).toBe("issued");
     expect(issued?.documentNumber).toBe("2026-0001");
-    expect((issued?.issuerSnapshot as { invoice_number: string }).invoice_number).toBe("T1234567890123");
+    expect((issued?.issuerSnapshot as { invoice_number: string }).invoice_number).toBe(
+      "T1234567890123",
+    );
     // 不変: 更新・削除は下書き条件で弾かれる
     expect(await updateInvoice(db, row!.id, header({ memo: "改竄" }), lines)).toBeNull();
     expect(await deleteInvoice(db, row!.id)).toBe(false);
@@ -106,7 +127,12 @@ describe("請求書リポジトリ", () => {
     const db = await createTestDb();
     const source = await insertInvoice(db, header(), lines, null);
     await markInvoiceIssued(db, source!.id, "2026-0001", buildIssuerSnapshot(dummyProfile(), true));
-    const correction = await insertInvoice(db, header({ issue_date: "2026-04-10" }), lines, source!.id);
+    const correction = await insertInvoice(
+      db,
+      header({ issue_date: "2026-04-10" }),
+      lines,
+      source!.id,
+    );
     const invoice = await fetchInvoiceResponse(db, correction!);
     expect(invoice.corrects_document_id).toBe(source!.id);
     expect(invoice.corrects_document_number).toBe("2026-0001");
@@ -118,7 +144,9 @@ describe("請求書の発行（採番）", () => {
   test("下書きを同時に発行しても帳票番号は重複せず、連番になる", async () => {
     const db = await createTestDb();
     const drafts = await Promise.all(
-      Array.from({ length: 10 }, () => insertInvoice(db, header({ is_qualified: false }), lines, null)),
+      Array.from({ length: 10 }, () =>
+        insertInvoice(db, header({ is_qualified: false }), lines, null),
+      ),
     );
     const issued = await Promise.all(drafts.map((draft) => issueInvoiceDocument(db, draft!.id)));
     const numbers = issued.map((invoice) => invoice.document_number ?? "").sort();
@@ -181,7 +209,9 @@ describe("発行バリデーション（適格請求書の記載事項）", () =
         ...target,
         lines: [{ item_name: "開発", tax_rate_percent: rate, is_reduced_rate: true }],
       };
-      expect(validateInvoiceIssue(marked, dummyProfile()).some((p) => p.includes("軽減"))).toBe(true);
+      expect(validateInvoiceIssue(marked, dummyProfile()).some((p) => p.includes("軽減"))).toBe(
+        true,
+      );
     }
   });
 

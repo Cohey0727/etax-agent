@@ -62,9 +62,7 @@ export async function upsertFilingStatusRow(
       target: [filingStatusTable.ownerUserId, filingStatusTable.year],
       set: {
         ...(patch.confirmed !== undefined ? { confirmedAt: patch.confirmed ? now : null } : {}),
-        ...(patch.calculated !== undefined
-          ? { calculatedAt: patch.calculated ? now : null }
-          : {}),
+        ...(patch.calculated !== undefined ? { calculatedAt: patch.calculated ? now : null } : {}),
         ...(patch.submitted !== undefined ? { submittedAt: patch.submitted ? now : null } : {}),
         updatedAt: now,
       },

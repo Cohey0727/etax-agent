@@ -92,12 +92,14 @@ export const AccountClassificationPanel = ({
           （プロンプト）で科目を提案します。内容を確認して確定すると、科目が反映され、対応が学習されます。
         </Text>
         {error && <AlertBox variant="error">{error}</AlertBox>}
-        {confirmed && (
-          <AlertBox variant="notice">科目を反映し、学習履歴に記録しました。</AlertBox>
-        )}
+        {confirmed && <AlertBox variant="notice">科目を反映し、学習履歴に記録しました。</AlertBox>}
         {!suggestions && (
           <Row gap="sm" align="center">
-            <Button disabled={loading} disabledReason="判定中です" onClick={() => void handleJudge()}>
+            <Button
+              disabled={loading}
+              disabledReason="判定中です"
+              onClick={() => void handleJudge()}
+            >
               {loading ? "判定中…" : "未分類の科目を判定する"}
             </Button>
           </Row>
@@ -107,9 +109,7 @@ export const AccountClassificationPanel = ({
             {suggestions.map((s) => (
               <div key={s.index} className={styles.row}>
                 <Text variant="body">
-                  <span className={styles.description}>
-                    {transactions[s.index]?.description}
-                  </span>{" "}
+                  <span className={styles.description}>{transactions[s.index]?.description}</span>{" "}
                   <Text variant="caption">
                     （{classificationSourceLabels[s.classification.source]}
                     {s.classification.confidence !== null &&

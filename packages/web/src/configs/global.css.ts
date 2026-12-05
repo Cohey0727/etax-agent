@@ -2,7 +2,7 @@ import { globalStyle } from "@vanilla-extract/css";
 import { theme } from "./theme.css";
 
 globalStyle(":root", { colorScheme: "light" });
-globalStyle(":root[data-theme=\"dark\"]", { colorScheme: "dark" });
+globalStyle(':root[data-theme="dark"]', { colorScheme: "dark" });
 
 globalStyle("body", {
   margin: 0,

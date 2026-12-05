@@ -6,10 +6,7 @@
 import { createRoute, RouteHandler } from "@hono/zod-openapi";
 import { HTTPException } from "hono/http-exception";
 import { issueChallenge } from "../lib/loginChallenge";
-import {
-  claimOrCreateUserByMailbox,
-  consumeMagicLinkToken,
-} from "../repositories/userRepository";
+import { claimOrCreateUserByMailbox, consumeMagicLinkToken } from "../repositories/userRepository";
 import {
   AuthSessionResponseSchema,
   MagicLinkConsumeRequestSchema,
@@ -43,7 +40,9 @@ export const authMagicLinkConsumeRoute = createRoute({
   },
 });
 
-export const authMagicLinkConsumeHandler: RouteHandler<typeof authMagicLinkConsumeRoute> = async (c) => {
+export const authMagicLinkConsumeHandler: RouteHandler<typeof authMagicLinkConsumeRoute> = async (
+  c,
+) => {
   const db = requireDb();
   const body = (await c.req.json().catch(() => null)) as { token?: unknown } | null;
   const token = typeof body?.token === "string" ? body.token : "";

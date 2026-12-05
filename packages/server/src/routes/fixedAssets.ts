@@ -7,10 +7,7 @@ import {
   attachFixedAssetImageHandler,
   attachFixedAssetImageRoute,
 } from "../usecases/attachFixedAssetImage";
-import {
-  createFixedAssetHandler,
-  createFixedAssetRoute,
-} from "../usecases/createFixedAsset";
+import { createFixedAssetHandler, createFixedAssetRoute } from "../usecases/createFixedAsset";
 import {
   detachFixedAssetImageHandler,
   detachFixedAssetImageRoute,
@@ -23,22 +20,13 @@ import {
   listFixedAssetImagesHandler,
   listFixedAssetImagesRoute,
 } from "../usecases/listFixedAssetImages";
-import {
-  deleteFixedAssetHandler,
-  deleteFixedAssetRoute,
-} from "../usecases/deleteFixedAsset";
+import { deleteFixedAssetHandler, deleteFixedAssetRoute } from "../usecases/deleteFixedAsset";
 import {
   getDepreciationScheduleHandler,
   getDepreciationScheduleRoute,
 } from "../usecases/getDepreciationSchedule";
-import {
-  listFixedAssetsHandler,
-  listFixedAssetsRoute,
-} from "../usecases/listFixedAssets";
-import {
-  updateFixedAssetHandler,
-  updateFixedAssetRoute,
-} from "../usecases/updateFixedAsset";
+import { listFixedAssetsHandler, listFixedAssetsRoute } from "../usecases/listFixedAssets";
+import { updateFixedAssetHandler, updateFixedAssetRoute } from "../usecases/updateFixedAsset";
 
 const app = new OpenAPIHono();
 app.openapi(listFixedAssetsRoute, listFixedAssetsHandler);

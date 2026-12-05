@@ -58,7 +58,9 @@ export const SalaryPanel = ({ year, salaryIncome, onChange }: SalaryPanelProps) 
               <input
                 type="checkbox"
                 checked={adjustmentEligible}
-                onChange={(e) => onChange({ ...salaryIncome, adjustmentEligible: e.target.checked })}
+                onChange={(e) =>
+                  onChange({ ...salaryIncome, adjustmentEligible: e.target.checked })
+                }
                 aria-label="所得金額調整控除の対象"
               />
               <Text variant="muted">

@@ -68,7 +68,10 @@ function toSharedLine(line: InvoiceLineDraft): InvoiceLineInput {
 }
 
 /** shared の集計を API 形式（snake_case）へ変換する。 */
-export function totalsToApi(lines: InvoiceLineDraft[], rounding: InvoiceTaxRounding): InvoiceTotalsResponse {
+export function totalsToApi(
+  lines: InvoiceLineDraft[],
+  rounding: InvoiceTaxRounding,
+): InvoiceTotalsResponse {
   const totals = computeInvoiceTotals(lines.map(toSharedLine), rounding);
   return {
     groups: totals.groups.map((group) => ({
@@ -138,8 +141,7 @@ export function invoiceToApi(
     issuer: (row.issuerSnapshot as InvoiceIssuer | null) ?? null,
     lines: lines.map(lineToApi),
     totals,
-    payment_status:
-      row.status === "issued" && settlement ? settlement.status : null,
+    payment_status: row.status === "issued" && settlement ? settlement.status : null,
     settled_amount: settlement?.settledAmount ?? 0,
     remaining_amount: settlement?.remainingAmount ?? totals.total,
     created_at: row.createdAt.toISOString(),
@@ -166,11 +168,7 @@ export async function getInvoiceRow(db: Db, id: number): Promise<DocumentRow | n
  * ようにする。
  */
 export async function lockInvoiceRow(tx: DbOrTx, id: number): Promise<DocumentRow | null> {
-  const rows = await tx
-    .select()
-    .from(documentsTable)
-    .where(invoiceIdCondition(id))
-    .for("update");
+  const rows = await tx.select().from(documentsTable).where(invoiceIdCondition(id)).for("update");
   return rows[0] ?? null;
 }
 
@@ -202,7 +200,9 @@ export async function listCorrectedInvoiceIds(
     .select({ correctsDocumentId: documentsTable.correctsDocumentId })
     .from(documentsTable)
     .where(and(...conditions));
-  return new Set(rows.flatMap((row) => (row.correctsDocumentId === null ? [] : [row.correctsDocumentId])));
+  return new Set(
+    rows.flatMap((row) => (row.correctsDocumentId === null ? [] : [row.correctsDocumentId])),
+  );
 }
 
 /** 発行控えの検索条件（日付範囲・金額範囲・交付先/番号の部分一致・ステータス）。 */
@@ -230,15 +230,20 @@ export async function listInvoiceRows(db: Db, filters: InvoiceListFilters): Prom
   }
   if (filters.from) conditions.push(gte(documentsTable.issueDate, filters.from));
   if (filters.to) conditions.push(lte(documentsTable.issueDate, filters.to));
-  if (filters.minTotal !== undefined) conditions.push(gte(documentsTable.totalAmount, filters.minTotal));
-  if (filters.maxTotal !== undefined) conditions.push(lte(documentsTable.totalAmount, filters.maxTotal));
+  if (filters.minTotal !== undefined)
+    conditions.push(gte(documentsTable.totalAmount, filters.minTotal));
+  if (filters.maxTotal !== undefined)
+    conditions.push(lte(documentsTable.totalAmount, filters.maxTotal));
   if (filters.status) conditions.push(eq(documentsTable.status, filters.status));
   const query = db.select().from(documentsTable);
   const scoped = conditions.length > 0 ? query.where(and(...conditions)) : query;
   return scoped.orderBy(desc(documentsTable.issueDate), desc(documentsTable.id));
 }
 
-function headerValues(header: InvoiceHeaderDraft, lines: InvoiceLineDraft[]): Partial<NewDocumentRow> {
+function headerValues(
+  header: InvoiceHeaderDraft,
+  lines: InvoiceLineDraft[],
+): Partial<NewDocumentRow> {
   const totals = totalsToApi(lines, header.tax_rounding);
   return {
     issueDate: header.issue_date,
@@ -333,7 +338,11 @@ export async function deleteInvoice(db: Db, id: number): Promise<boolean> {
 export async function nextDocumentNumber(db: DbOrTx, issueDate: string): Promise<string> {
   const year = issueDate.slice(0, 4);
   const owner = currentUserId();
-  const conditions = [eq(documentsTable.status, "issued"), gte(documentsTable.issueDate, `${year}-01-01`), lte(documentsTable.issueDate, `${year}-12-31`)];
+  const conditions = [
+    eq(documentsTable.status, "issued"),
+    gte(documentsTable.issueDate, `${year}-01-01`),
+    lte(documentsTable.issueDate, `${year}-12-31`),
+  ];
   if (owner !== undefined) conditions.push(eq(documentsTable.ownerUserId, owner));
   const [row] = await db
     .select({ count: sql<number>`count(*)::int` })
@@ -354,7 +363,12 @@ export async function fetchInvoiceResponses(
   const lineRows = await db
     .select()
     .from(documentLinesTable)
-    .where(inArray(documentLinesTable.documentId, rows.map((row) => row.id)))
+    .where(
+      inArray(
+        documentLinesTable.documentId,
+        rows.map((row) => row.id),
+      ),
+    )
     .orderBy(asc(documentLinesTable.lineOrder), asc(documentLinesTable.id));
   const linesByDocument = new Map<number, DocumentLineRow[]>();
   for (const line of lineRows) {
@@ -363,7 +377,9 @@ export async function fetchInvoiceResponses(
     linesByDocument.set(line.documentId, list);
   }
   const sourceIds = [
-    ...new Set(rows.flatMap((row) => (row.correctsDocumentId === null ? [] : [row.correctsDocumentId]))),
+    ...new Set(
+      rows.flatMap((row) => (row.correctsDocumentId === null ? [] : [row.correctsDocumentId])),
+    ),
   ];
   const numberBySource = new Map<number, string | null>();
   if (sourceIds.length > 0) {

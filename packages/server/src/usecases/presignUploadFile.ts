@@ -18,10 +18,7 @@ import {
 import { loadStorageConfig } from "../lib/config";
 import { isAllowedDocumentContentType, isAllowedUploadContentType } from "../lib/uploadTypes";
 import { ErrorSchema } from "../schemas/common";
-import {
-  PresignUploadFileRequestSchema,
-  PresignUploadFileResponseSchema,
-} from "../schemas/file";
+import { PresignUploadFileRequestSchema, PresignUploadFileResponseSchema } from "../schemas/file";
 
 const UPLOAD_URL_EXPIRES_IN_SECONDS = 600;
 
@@ -76,6 +73,10 @@ export const presignUploadFileHandler: RouteHandler<typeof presignUploadFileRout
         ? filingReceiptObjectKey(fileId)
         : receiptObjectKey(fileId);
   const storage = createStorageClient(loadStorageConfig());
-  const uploadUrl = await storage.presignUpload(key, body.contentType, UPLOAD_URL_EXPIRES_IN_SECONDS);
+  const uploadUrl = await storage.presignUpload(
+    key,
+    body.contentType,
+    UPLOAD_URL_EXPIRES_IN_SECONDS,
+  );
   return c.json({ fileId, uploadUrl, expiresInSeconds: UPLOAD_URL_EXPIRES_IN_SECONDS }, 200);
 };

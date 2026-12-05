@@ -20,7 +20,12 @@ export interface LedgerFilterChipInputProps {
 }
 
 /** フィルター1件分の条件の入力欄（枠・項目名は持たない。チップや検索欄の横に置く）。 */
-export const LedgerFilterChipInput = ({ filter, years, categories, onChange }: LedgerFilterChipInputProps) => {
+export const LedgerFilterChipInput = ({
+  filter,
+  years,
+  categories,
+  onChange,
+}: LedgerFilterChipInputProps) => {
   switch (filter.field) {
     case "year":
       return (

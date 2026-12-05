@@ -60,7 +60,12 @@ const sampleExtracted = {
   amount: 5500,
   payee: "コンビニ",
   description: "消耗品",
-  classification: { account: "消耗品費", confidence: null, source: "rules" as const, candidates: [] },
+  classification: {
+    account: "消耗品費",
+    confidence: null,
+    source: "rules" as const,
+    candidates: [],
+  },
 };
 
 describe("固定資産の所有者分離（IDOR）", () => {
@@ -69,14 +74,10 @@ describe("固定資産の所有者分離（IDOR）", () => {
     const userA = await createUser(db, "a@example.com", "password-123");
     const userB = await createUser(db, "b@example.com", "password-456");
 
-    const asset = await runWithTenant(userA.id, () =>
-      insertFixedAssetRow(db, assetValues),
-    );
+    const asset = await runWithTenant(userA.id, () => insertFixedAssetRow(db, assetValues));
     expect(asset).not.toBeNull();
 
-    const seenByB = await runWithTenant(userB.id, () =>
-      getFixedAssetRow(db, asset!.id),
-    );
+    const seenByB = await runWithTenant(userB.id, () => getFixedAssetRow(db, asset!.id));
     expect(seenByB).toBeNull();
 
     const updatedByB = await runWithTenant(userB.id, () =>
@@ -84,15 +85,11 @@ describe("固定資産の所有者分離（IDOR）", () => {
     );
     expect(updatedByB).toBeNull();
 
-    const deletedByB = await runWithTenant(userB.id, () =>
-      deleteFixedAssetRow(db, asset!.id),
-    );
+    const deletedByB = await runWithTenant(userB.id, () => deleteFixedAssetRow(db, asset!.id));
     expect(deletedByB).toBe(false);
 
     // 所有者本人からは従来どおり見える・更新できる
-    const seenByA = await runWithTenant(userA.id, () =>
-      getFixedAssetRow(db, asset!.id),
-    );
+    const seenByA = await runWithTenant(userA.id, () => getFixedAssetRow(db, asset!.id));
     expect(seenByA?.name).toBe("パソコン");
   });
 });
@@ -110,9 +107,7 @@ describe("証憑の所有者分離（IDOR）", () => {
     // 既定値 1 ではなく登録したユーザーが所有者になる
     expect(inserted?.ownerUserId).toBe(userA.id);
 
-    const seenByB = await runWithTenant(userB.id, () =>
-      getReceiptRowByFileId(db, fileId),
-    );
+    const seenByB = await runWithTenant(userB.id, () => getReceiptRowByFileId(db, fileId));
     expect(seenByB).toBeNull();
 
     // 別テナントの upsert は既存行を上書きしない
@@ -120,20 +115,14 @@ describe("証憑の所有者分離（IDOR）", () => {
       upsertReceiptExtraction(db, fileId, "image/png", { ...sampleExtracted, amount: 1 }),
     );
     expect(overwrittenByB).toBeNull();
-    const afterA = await runWithTenant(userA.id, () =>
-      getReceiptRowByFileId(db, fileId),
-    );
+    const afterA = await runWithTenant(userA.id, () => getReceiptRowByFileId(db, fileId));
     expect(afterA?.mimeType).toBe("image/jpeg");
 
     // 別テナントの取引への付け替え・解除もできない
     const txB = await runWithTenant(userB.id, () => insertTransactionRow(db, txValues));
-    const linkedByB = await runWithTenant(userB.id, () =>
-      linkReceiptRow(db, fileId, txB!.id),
-    );
+    const linkedByB = await runWithTenant(userB.id, () => linkReceiptRow(db, fileId, txB!.id));
     expect(linkedByB).toBeNull();
-    const unlinkedByB = await runWithTenant(userB.id, () =>
-      unlinkReceiptRow(db, fileId),
-    );
+    const unlinkedByB = await runWithTenant(userB.id, () => unlinkReceiptRow(db, fileId));
     expect(unlinkedByB).toBeNull();
 
     // 取引に紐付いた証憑の一覧も所有者で絞られる

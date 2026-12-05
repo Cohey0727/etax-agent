@@ -82,7 +82,10 @@ const toolUiActions = new Map<string, (tc: AgentToolCallRecord) => AgentUiAction
   ["aggregate_year", showYearOnDashboard],
   ["consumption_tax", showYearOnDashboard],
   // 修正の比較は確定申告画面（前回確定との差分）に出す。
-  ["amendment_delta", (tc) => (hasError(tc) ? [] : [{ type: "navigate", screen: AgentScreen.Filing }])],
+  [
+    "amendment_delta",
+    (tc) => (hasError(tc) ? [] : [{ type: "navigate", screen: AgentScreen.Filing }]),
+  ],
   [
     "set_theme",
     (tc) => {
@@ -100,13 +103,16 @@ const toolUiActions = new Map<string, (tc: AgentToolCallRecord) => AgentUiAction
     (tc) => {
       // 控除入力の変更は画面側の保存値へ適用し、確定申告画面で見せる。
       const result = tc.result as
-        | { ok?: unknown; applied?: unknown; year?: unknown; patch?: unknown }
-        | undefined;
+        { ok?: unknown; applied?: unknown; year?: unknown; patch?: unknown } | undefined;
       if (result?.ok !== true || result.applied !== "deductions" || !isValidUiYear(result.year)) {
         return [];
       }
       return [
-        { type: "applyDeductions", year: result.year, patch: (result.patch ?? {}) as DeductionPatch },
+        {
+          type: "applyDeductions",
+          year: result.year,
+          patch: (result.patch ?? {}) as DeductionPatch,
+        },
         { type: "navigate", screen: AgentScreen.Filing },
       ];
     },

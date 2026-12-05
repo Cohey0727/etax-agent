@@ -11,10 +11,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { addMonthsToMonth } from "@etax/shared";
 import { createTestDb } from "./testDb";
 import { runWithTenant } from "../src/lib/tenantContext";
-import {
-  insertInvoice,
-  markInvoiceIssued,
-} from "../src/repositories/invoiceRepository";
+import { insertInvoice, markInvoiceIssued } from "../src/repositories/invoiceRepository";
 import { insertReconciliation } from "../src/repositories/reconciliationRepository";
 import {
   deleteTransactionRow,
@@ -183,9 +180,21 @@ describe("資金繰りレポート", () => {
     const keyA = (await createApiKey(db, userA.id, "a")).key;
 
     // 実績: 先月 +100,000 / 当月 +200,000 と -50,000
-    await seedTransaction(db, userA.id, { date: `${prevMonth}-15`, amount: 100000, description: "先月の売上" });
-    await seedTransaction(db, userA.id, { date: `${currentMonth}-10`, amount: 200000, description: "当月の売上" });
-    await seedTransaction(db, userA.id, { date: `${currentMonth}-12`, amount: -50000, description: "消耗品の購入" });
+    await seedTransaction(db, userA.id, {
+      date: `${prevMonth}-15`,
+      amount: 100000,
+      description: "先月の売上",
+    });
+    await seedTransaction(db, userA.id, {
+      date: `${currentMonth}-10`,
+      amount: 200000,
+      description: "当月の売上",
+    });
+    await seedTransaction(db, userA.id, {
+      date: `${currentMonth}-12`,
+      amount: -50000,
+      description: "消耗品の購入",
+    });
     // 削除済み取引は実績に含めない
     const deleted = await seedTransaction(db, userA.id, {
       date: `${currentMonth}-05`,
@@ -198,8 +207,16 @@ describe("資金繰りレポート", () => {
 
     // 請求書: 翌月期日・未入金 110,000 / 先月期日・期日超過 55,000 /
     // 期日未設定 33,000 / 翌月期日・一部消込（残額 50,000）/ 消込済み（対象外）
-    await seedInvoice(db, userA.id, { dueDate: `${nextMonth}-28`, unitPrice: 100000, number: "2026-0001" });
-    await seedInvoice(db, userA.id, { dueDate: `${prevMonth}-28`, unitPrice: 50000, number: "2026-0002" });
+    await seedInvoice(db, userA.id, {
+      dueDate: `${nextMonth}-28`,
+      unitPrice: 100000,
+      number: "2026-0001",
+    });
+    await seedInvoice(db, userA.id, {
+      dueDate: `${prevMonth}-28`,
+      unitPrice: 50000,
+      number: "2026-0002",
+    });
     await seedInvoice(db, userA.id, { dueDate: null, unitPrice: 30000, number: "2026-0003" });
     const partial = await seedInvoice(db, userA.id, {
       dueDate: `${nextMonth}-28`,
@@ -298,7 +315,11 @@ describe("資金繰りレポート", () => {
       amount: 500000,
       description: "Aの売上",
     });
-    await seedInvoice(db, userA.id, { dueDate: `${nextMonth}-28`, unitPrice: 100000, number: "2026-0001" });
+    await seedInvoice(db, userA.id, {
+      dueDate: `${nextMonth}-28`,
+      unitPrice: 100000,
+      number: "2026-0001",
+    });
 
     const http = await httpGet(`/api/cash-flow?from=${currentMonth}&months=3`, keyB);
     expect(http.status).toBe(200);

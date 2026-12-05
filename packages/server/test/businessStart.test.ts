@@ -174,9 +174,21 @@ type AppFetch = (req: Request) => Promise<Response>;
 let appFetch: AppFetch;
 
 const checkboxNames = [
-  "Check Box63", "Check Box64", "Check Box65", "Check Box66", "Check Box67",
-  "Check Box68", "Check Box69", "Check Box70", "Check Box71", "Check Box72",
-  "Check Box73", "Check Box74", "Check Box75", "Check Box76", "Check Box77",
+  "Check Box63",
+  "Check Box64",
+  "Check Box65",
+  "Check Box66",
+  "Check Box67",
+  "Check Box68",
+  "Check Box69",
+  "Check Box70",
+  "Check Box71",
+  "Check Box72",
+  "Check Box73",
+  "Check Box74",
+  "Check Box75",
+  "Check Box76",
+  "Check Box77",
 ] as const;
 
 const restoreBusinessStartEnv = captureEnv([

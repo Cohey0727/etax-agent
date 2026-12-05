@@ -6,10 +6,7 @@
  * REST の署名付きURLフローと違い、実体を Base64 で受けてサーバー側の
  * ストレージへ直接保存する（形式が画像でない場合は弾く）。
  */
-import {
-  createStorageClient,
-  fixedAssetObjectKey,
-} from "../../gateways/storageGateway";
+import { createStorageClient, fixedAssetObjectKey } from "../../gateways/storageGateway";
 import { loadStorageConfig } from "../../lib/config";
 import { fixedAssetImageDisplayUrl } from "../../lib/fixedAssetImageUrl";
 import {
@@ -38,19 +35,16 @@ import {
   UpdateFixedAssetRequestSchema,
 } from "../../schemas/fixedAsset";
 import { buildDepreciationSchedule } from "../fixedAssets/buildDepreciationSchedule";
-import {
-  McpToolModule,
-  idArg,
-  requireDb,
-  textResult,
-  yearArg,
-  yearProperty,
-} from "./mcpToolKit";
+import { McpToolModule, idArg, requireDb, textResult, yearArg, yearProperty } from "./mcpToolKit";
 
 const assetPatchProperties = {
   name: { type: "string", description: "資産の名称等" },
   quantity: { type: "string", description: "面積又は数量" },
-  income_type: { type: "string", enum: ["business", "real_estate", "agriculture"], description: "所得区分" },
+  income_type: {
+    type: "string",
+    enum: ["business", "real_estate", "agriculture"],
+    description: "所得区分",
+  },
   acquisition_date: { type: "string", description: "取得年月日（YYYY-MM-DD）" },
   service_start_date: {
     type: "string",
@@ -145,9 +139,16 @@ export const mcpAssetTools: McpToolModule = {
         properties: {
           name: { type: "string", description: "資産の名称等" },
           quantity: { type: "string", description: "面積又は数量（任意）" },
-          income_type: { type: "string", enum: ["business", "real_estate", "agriculture"], description: "所得区分（既定 business）" },
+          income_type: {
+            type: "string",
+            enum: ["business", "real_estate", "agriculture"],
+            description: "所得区分（既定 business）",
+          },
           acquisition_date: { type: "string", description: "取得年月日（YYYY-MM-DD）" },
-          service_start_date: { type: "string", description: "事業供用年月日（任意、省略時は取得日）" },
+          service_start_date: {
+            type: "string",
+            description: "事業供用年月日（任意、省略時は取得日）",
+          },
           cost: { type: "integer", description: "取得価額（円、正の整数）" },
           useful_life_years: { type: "integer", description: "耐用年数（年、1以上の整数）" },
           method: {
@@ -199,9 +200,7 @@ export const mcpAssetTools: McpToolModule = {
         ...(body.name !== undefined ? { name: body.name } : {}),
         ...(body.quantity !== undefined ? { quantity: body.quantity } : {}),
         ...(body.income_type !== undefined ? { incomeType: body.income_type } : {}),
-        ...(body.acquisition_date !== undefined
-          ? { acquisitionDate: body.acquisition_date }
-          : {}),
+        ...(body.acquisition_date !== undefined ? { acquisitionDate: body.acquisition_date } : {}),
         ...(body.service_start_date !== undefined
           ? { serviceStartDate: body.service_start_date }
           : {}),

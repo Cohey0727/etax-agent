@@ -8,10 +8,7 @@
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { createTestDb } from "./testDb";
-import {
-  createApiKey,
-  createUser,
-} from "../src/repositories/userRepository";
+import { createApiKey, createUser } from "../src/repositories/userRepository";
 
 const testDatabaseUrl =
   process.env.TEST_DATABASE_URL ?? "postgres://etax:etax@127.0.0.1:5432/etaxagent_test";

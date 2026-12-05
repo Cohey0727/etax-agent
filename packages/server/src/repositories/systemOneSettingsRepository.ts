@@ -10,11 +10,7 @@
  */
 import { mkdir, readFile } from "node:fs/promises";
 import { serializeFileUpdate, writeFileAtomic } from "../lib/atomicFile";
-import {
-  serverDataDir,
-  setSystemOneOverridesForOwner,
-  SystemOneOverrides,
-} from "../lib/config";
+import { serverDataDir, setSystemOneOverridesForOwner, SystemOneOverrides } from "../lib/config";
 import { decryptField, encryptField } from "../lib/encryption";
 import { ownerIdForWrite } from "../lib/tenantContext";
 import { listSettingsOwnerIds, settingsFilePath } from "./settingsFiles";
@@ -59,9 +55,7 @@ export async function loadSystemOneSettings(): Promise<void> {
 }
 
 /** 設定を保存し、その場で上書きとして反映する（APIキーは保存時暗号化する）。 */
-export async function saveSystemOneSettings(
-  overrides: SystemOneOverrides,
-): Promise<void> {
+export async function saveSystemOneSettings(overrides: SystemOneOverrides): Promise<void> {
   const ownerId = ownerIdForWrite();
   const path = settingsPath(ownerId);
   const persisted: SystemOneOverrides = {

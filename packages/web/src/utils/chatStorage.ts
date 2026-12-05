@@ -51,11 +51,16 @@ export const loadChatSessions = (): ChatSession[] => {
     return parsed
       .filter(
         (s): s is { id: string; savedAt: string; messages: unknown } =>
-          typeof s === "object" && s !== null &&
+          typeof s === "object" &&
+          s !== null &&
           typeof (s as ChatSession).id === "string" &&
           typeof (s as ChatSession).savedAt === "string",
       )
-      .map((s) => ({ id: s.id, savedAt: s.savedAt, messages: parseMessages(JSON.stringify(s.messages)) }))
+      .map((s) => ({
+        id: s.id,
+        savedAt: s.savedAt,
+        messages: parseMessages(JSON.stringify(s.messages)),
+      }))
       .filter((s) => s.messages.length > 0);
   } catch {
     return [];

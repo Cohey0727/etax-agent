@@ -53,18 +53,13 @@ export const LedgerTable = ({
   const showRatioGuide = displayedRows.some((row) => {
     const edit = edits[row.id] ?? toDraft(row);
     return (
-      businessRatioGuideCategories.has(edit.category) &&
-      (edit.business_ratio_percent ?? 100) >= 100
+      businessRatioGuideCategories.has(edit.category) && (edit.business_ratio_percent ?? 100) >= 100
     );
   });
   return (
     <>
       <Row gap="sm" align="center" justify="spaceBetween">
-        {showRatioGuide ? (
-          <Text variant="caption">{BUSINESS_RATIO_GUIDE_TEXT}</Text>
-        ) : (
-          <span />
-        )}
+        {showRatioGuide ? <Text variant="caption">{BUSINESS_RATIO_GUIDE_TEXT}</Text> : <span />}
         <Text variant="muted">{visibleCount}件ヒット</Text>
       </Row>
       <div className={styles.tableWrap}>

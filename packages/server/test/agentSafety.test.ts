@@ -89,11 +89,10 @@ describe("resolveAgentConfig の SaaS 無料プラン保護", () => {
 
 describe("匿名ユーザーの接続テスト拒否", () => {
   test("MCP の test_agent_connection は匿名ユーザーを拒否する", async () => {
-    const res = await runWithTenant(
-      999,
-      () => dispatchMcpTool("test_agent_connection", {}),
-      { anonymous: true, mcpScope: "write" },
-    );
+    const res = await runWithTenant(999, () => dispatchMcpTool("test_agent_connection", {}), {
+      anonymous: true,
+      mcpScope: "write",
+    });
     expect(res.isError).toBe(true);
     expect(res.content[0]?.text).toContain("匿名利用では利用できません");
   });

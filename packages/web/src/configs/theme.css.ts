@@ -171,7 +171,7 @@ createGlobalTheme(":root", theme, {
   },
 });
 
-createGlobalTheme(":root[data-theme=\"dark\"]", theme, {
+createGlobalTheme(':root[data-theme="dark"]', theme, {
   ...baseTokens,
   color: {
     // ダークは LP の濃紺を沈めた「紺黒」基調にする。

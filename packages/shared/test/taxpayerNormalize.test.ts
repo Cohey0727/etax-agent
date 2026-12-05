@@ -148,9 +148,9 @@ describe("normalizeXtxTaxpayer", () => {
   ];
   for (const [label, patch, pattern] of fieldCases) {
     test(`不足・不備は項目名を挙げて止まる: ${label}`, () => {
-      expect(() =>
-        normalizeXtxTaxpayer({ ...canonical, ...patch }, incomeContext),
-      ).toThrow(pattern);
+      expect(() => normalizeXtxTaxpayer({ ...canonical, ...patch }, incomeContext)).toThrow(
+        pattern,
+      );
     });
   }
 
@@ -159,18 +159,12 @@ describe("normalizeXtxTaxpayer", () => {
     ["提出日が実在しない", { submissionDate: "2026-02-30" }, /提出日/],
     ["課税期間開始日が不正", { periodFrom: "2025-13-01" }, /課税期間開始日/],
     ["課税期間終了日が空", { periodTo: "" }, /課税期間終了日/],
-    [
-      "課税期間の前後が逆",
-      { periodFrom: "2025-12-31", periodTo: "2025-01-01" },
-      /課税期間/,
-    ],
+    ["課税期間の前後が逆", { periodFrom: "2025-12-31", periodTo: "2025-01-01" }, /課税期間/],
     ["申告区分が対象外", { filingKind: 2 }, /申告区分/],
   ];
   for (const [label, patch, pattern] of contextCases) {
     test(`不足・不備は項目名を挙げて止まる: ${label}`, () => {
-      expect(() =>
-        normalizeXtxTaxpayer(canonical, { ...shohiContext, ...patch }),
-      ).toThrow(pattern);
+      expect(() => normalizeXtxTaxpayer(canonical, { ...shohiContext, ...patch })).toThrow(pattern);
     });
   }
 
@@ -267,9 +261,7 @@ describe("生成ゲート（両手続共通）", () => {
   test("消費税: 表記ゆれのある入力でもIT部は正規化済み入力と同一になる", () => {
     const messy = buildShohi(messyTaxpayer);
     expect(itSection(messy)).toBe(itSection(buildShohi(canonical)));
-    expect(messy).toContain(
-      '<NOZEISHA_NM_KN ID="NOZEISHA_NM_KN">テストタロウ</NOZEISHA_NM_KN>',
-    );
+    expect(messy).toContain('<NOZEISHA_NM_KN ID="NOZEISHA_NM_KN">テストタロウ</NOZEISHA_NM_KN>');
     expect(messy).toContain("<gen:zip1>722</gen:zip1><gen:zip2>0062</gen:zip2>");
     expect(messy).toContain(
       "<gen:tel1>080</gen:tel1><gen:tel2>2500</gen:tel2><gen:tel3>7879</gen:tel3>",

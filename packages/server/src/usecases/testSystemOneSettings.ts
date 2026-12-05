@@ -36,8 +36,8 @@ export const testSystemOneSettingsRoute = createRoute({
   },
 });
 
-export const testSystemOneSettingsHandler: RouteHandler<
-  typeof testSystemOneSettingsRoute
-> = async (c) => {
+export const testSystemOneSettingsHandler: RouteHandler<typeof testSystemOneSettingsRoute> = async (
+  c,
+) => {
   return c.json(await testSystemOneConnection(c.req.valid("json")), 200);
 };

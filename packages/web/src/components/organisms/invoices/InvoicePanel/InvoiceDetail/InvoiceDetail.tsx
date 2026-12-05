@@ -1,9 +1,14 @@
+import { formatInvoiceQuantity, invoiceStatusLabels, invoiceTaxRoundingLabels } from "@etax/shared";
 import {
-  formatInvoiceQuantity,
-  invoiceStatusLabels,
-  invoiceTaxRoundingLabels,
-} from "@etax/shared";
-import { Badge, Button, Col, Row, Table, TableCell, TableHeaderCell, Text } from "@components/atoms";
+  Badge,
+  Button,
+  Col,
+  Row,
+  Table,
+  TableCell,
+  TableHeaderCell,
+  Text,
+} from "@components/atoms";
 import { InvoiceRecord } from "@types";
 import { formatYen } from "@utils/format";
 import styles from "./InvoiceDetail.css";
@@ -124,7 +129,10 @@ export const InvoiceDetail = ({
       ) : null}
 
       {isIssued ? (
-        <InvoiceReconciliation invoice={invoice} onChanged={onReconciliationChanged ?? (() => {})} />
+        <InvoiceReconciliation
+          invoice={invoice}
+          onChanged={onReconciliationChanged ?? (() => {})}
+        />
       ) : null}
 
       <Row gap="sm" justify="end" wrap>
@@ -133,17 +141,19 @@ export const InvoiceDetail = ({
             <Button onClick={onDownloadPdf} disabled={busy}>
               PDFをダウンロード
             </Button>
-            <Button appearance="plain" tone="muted" shape="pill" onClick={onCorrect} disabled={busy}>
+            <Button
+              appearance="plain"
+              tone="muted"
+              shape="pill"
+              onClick={onCorrect}
+              disabled={busy}
+            >
               修正した適格請求書を作成
             </Button>
           </>
         ) : (
           <>
-            <Button
-              appearance="outline" tone="neutral"
-              onClick={onDelete}
-              disabled={busy}
-            >
+            <Button appearance="outline" tone="neutral" onClick={onDelete} disabled={busy}>
               {deleteArmed ? "本当に削除する" : "削除"}
             </Button>
             <Button appearance="plain" tone="muted" shape="pill" onClick={onEdit} disabled={busy}>

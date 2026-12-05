@@ -54,8 +54,7 @@ describe("exchangeOAuthCode", () => {
 describe("fetchOAuthProfile", () => {
   test("Google: 検証済みメールなら sub とメールを返す", async () => {
     const profile = await withFetch(
-      () =>
-        Response.json({ sub: "12345", email: "User@Example.com", email_verified: true }),
+      () => Response.json({ sub: "12345", email: "User@Example.com", email_verified: true }),
       () => fetchOAuthProfile("google", "token"),
     );
     expect(profile).toEqual({ providerUserId: "12345", email: "user@example.com" });

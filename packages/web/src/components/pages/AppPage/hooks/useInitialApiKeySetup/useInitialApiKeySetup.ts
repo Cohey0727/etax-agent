@@ -58,7 +58,6 @@ export function useInitialApiKeySetup(
     });
   };
 
-  const setupApiKey =
-    authUserId !== null && setupKey?.userId === authUserId ? setupKey.key : null;
+  const setupApiKey = authUserId !== null && setupKey?.userId === authUserId ? setupKey.key : null;
   return { setupApiKey, closeSetup };
 }

@@ -24,10 +24,7 @@
 import { parseIsoDate } from "./inputValues";
 
 export type DepreciationMethod =
-  | "straight_line"
-  | "declining_balance"
-  | "lump_sum"
-  | "small_special";
+  "straight_line" | "declining_balance" | "lump_sum" | "small_special";
 
 export interface FixedAssetInput {
   /** 取得年月日 "YYYY-MM-DD" */
@@ -303,7 +300,9 @@ export function depreciationSchedule(
 
   if (asset.method === "small_special") {
     // 取得年に全額償却し、未償却残高は0になる（備忘価額の対象外）
-    return [makeYear(asset, start.year, firstYearMonths, asset.cost, asset.cost, 0, null, asset.cost)];
+    return [
+      makeYear(asset, start.year, firstYearMonths, asset.cost, asset.cost, 0, null, asset.cost),
+    ];
   }
 
   if (asset.method === "lump_sum") {
@@ -313,7 +312,16 @@ export function depreciationSchedule(
     for (let i = 0; i < 3 && start.year + i <= targetYear; i++) {
       const ordinary = i < 2 ? base : asset.cost - base * 2;
       years.push(
-        makeYear(asset, start.year + i, i === 0 ? firstYearMonths : 12, opening, asset.cost, 0, null, ordinary),
+        makeYear(
+          asset,
+          start.year + i,
+          i === 0 ? firstYearMonths : 12,
+          opening,
+          asset.cost,
+          0,
+          null,
+          ordinary,
+        ),
       );
       opening -= ordinary;
     }
@@ -364,7 +372,8 @@ export function depreciationSchedule(
       usedRate = rates.rate;
     }
     // 供用開始年・除却年の月割は定額法と同じく「基礎金額 × 率 × 月数/12」を1回で切り捨てる
-    let ordinary = months === 12 ? mulRate(basis, usedRate) : mulRateMonths(basis, usedRate, months);
+    let ordinary =
+      months === 12 ? mulRate(basis, usedRate) : mulRateMonths(basis, usedRate, months);
     if (opening - ordinary < 1) ordinary = opening - 1;
     years.push(makeYear(asset, year, months, opening, basis, usedRate, guaranteeAmount, ordinary));
     opening -= ordinary;
@@ -373,10 +382,7 @@ export function depreciationSchedule(
 }
 
 /** 指定年の償却（1年分）。その年に償却が無い（開始前・終了後）場合は null。 */
-export function depreciationForYear(
-  asset: FixedAssetInput,
-  year: number,
-): DepreciationYear | null {
+export function depreciationForYear(asset: FixedAssetInput, year: number): DepreciationYear | null {
   const schedule = depreciationSchedule(asset, year);
   const found = schedule.find((y) => y.year === year);
   return found ?? null;

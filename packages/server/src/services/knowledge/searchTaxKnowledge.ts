@@ -95,9 +95,7 @@ export function rankKnowledgeCandidates(
   });
   scored.sort(
     (a, b) =>
-      b.matchedTerms - a.matchedTerms ||
-      b.titleMatches - a.titleMatches ||
-      a.order - b.order,
+      b.matchedTerms - a.matchedTerms || b.titleMatches - a.titleMatches || a.order - b.order,
   );
   return scored.map((s) => s.row);
 }

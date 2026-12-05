@@ -107,7 +107,10 @@ const jsonBody = (method: "POST" | "PUT", body: unknown): RequestInit => ({
 async function parseJson<T>(resp: Response): Promise<T> {
   const data = (await resp.json().catch(() => ({}))) as T & { error?: string };
   if (!resp.ok) {
-    throw new ApiError(resp.status, data.error ?? "通信に失敗しました。時間をおいて再度お試しください");
+    throw new ApiError(
+      resp.status,
+      data.error ?? "通信に失敗しました。時間をおいて再度お試しください",
+    );
   }
   return data;
 }
@@ -176,7 +179,10 @@ async function downloadFile(path: string, filename: string): Promise<void> {
   const resp = await apiFetch(path);
   if (!resp.ok) {
     const data = (await resp.json().catch(() => ({}))) as { error?: string };
-    throw new ApiError(resp.status, data.error ?? "ファイルの取得に失敗しました。時間をおいて再度お試しください");
+    throw new ApiError(
+      resp.status,
+      data.error ?? "ファイルの取得に失敗しました。時間をおいて再度お試しください",
+    );
   }
   const blob = await resp.blob();
   const url = URL.createObjectURL(blob);
@@ -200,10 +206,7 @@ export type ImportCsvOutcome =
  * マッピングで取り込む（画面での手動指定）。マッピングが無くサーバー側の
  * 自動判定も使えない場合は、422 で headers が返り mappingRequired になる。
  */
-export async function importCsvFile(
-  file: File,
-  mapping?: CsvMapping,
-): Promise<ImportCsvOutcome> {
+export async function importCsvFile(file: File, mapping?: CsvMapping): Promise<ImportCsvOutcome> {
   const resp = await apiFetch(
     "/api/import/csv",
     jsonBody("POST", {

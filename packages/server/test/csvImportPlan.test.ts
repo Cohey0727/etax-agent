@@ -14,10 +14,7 @@ import { saveAgentSettings } from "../src/repositories/agentSettingsRepository";
 import { upsertSubscriptionRow } from "../src/repositories/subscriptionRepository";
 import { createUser } from "../src/repositories/userRepository";
 import { CsvMapping } from "../src/schemas/importCsv";
-import {
-  CsvMappingRequiredError,
-  importCsvText,
-} from "../src/services/csvImport/importCsvText";
+import { CsvMappingRequiredError, importCsvText } from "../src/services/csvImport/importCsvText";
 
 const testDatabaseUrl =
   process.env.TEST_DATABASE_URL ?? "postgres://etax:etax@127.0.0.1:5432/etaxagent_test";
@@ -44,7 +41,9 @@ afterAll(() => {
   }
 });
 
-const csv = ["日付,摘要,金額", "2025/03/01,NTT 通信料,-5000", "2025/03/02,A社 売上,50000"].join("\n");
+const csv = ["日付,摘要,金額", "2025/03/01,NTT 通信料,-5000", "2025/03/02,A社 売上,50000"].join(
+  "\n",
+);
 const input = { text: csv, encoding: "utf-8", filename: "bank.csv", sourceName: "" };
 
 const manualMapping: CsvMapping = {
@@ -71,7 +70,9 @@ beforeEach(async () => {
 describe("SaaS での CSV 取込とプラン", () => {
   test("無料利用（プランなし・キー持ち込みなし）はマッピング未指定で指定要求エラー", async () => {
     const user = await createUser(db, "free-csv@example.com", "password-123");
-    const err = await runWithTenant(user.id, () => importCsvText(db, input)).catch((e: unknown) => e);
+    const err = await runWithTenant(user.id, () => importCsvText(db, input)).catch(
+      (e: unknown) => e,
+    );
     expect(err).toBeInstanceOf(CsvMappingRequiredError);
     expect((err as CsvMappingRequiredError).headers).toEqual(["日付", "摘要", "金額"]);
   });

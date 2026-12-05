@@ -90,7 +90,13 @@ export const AgentChatPanel = ({
     if (!inHistory) void addFiles(e.dataTransfer.files);
   };
   return (
-    <Col gap="sm" className={styles.root} onDragOver={handleDragOver} onDragLeave={handleDragLeave} onDrop={handleDrop}>
+    <Col
+      gap="sm"
+      className={styles.root}
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+    >
       {dragging && !inHistory ? (
         <Col gap="sm" align="center" justify="center" className={styles.dropOverlay}>
           <Text variant="sectionTitle">離してファイルを添付</Text>
@@ -114,7 +120,8 @@ export const AgentChatPanel = ({
             {sessions.map((session) => (
               <Button
                 key={session.id}
-                appearance="outline" tone="neutral"
+                appearance="outline"
+                tone="neutral"
                 size="sm"
                 className={styles.sessionItem}
                 onClick={() => onSelectSession(session)}
@@ -161,60 +168,61 @@ export const AgentChatPanel = ({
           {disabledReason ? (
             <AlertBox variant="notice">{disabledReason}</AlertBox>
           ) : (
-          <Row gap="sm" align="end" className={styles.inputRow}>
-            <input
-              ref={fileInputRef}
-              type="file"
-              multiple
-              accept={ATTACH_ACCEPT}
-              className={styles.hiddenFileInput}
-              onChange={(e) => {
-                void addFiles(e.target.files ?? []);
-                e.target.value = "";
-              }}
-            />
-            <Button
-              appearance="outline" tone="neutral"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={loading}
-              disabledReason="応答中です"
-              aria-label="ファイルを添付"
-            >
-              <Icon name="paperclip" size={16} />
-            </Button>
-            <Textarea
-              className={styles.inputFlex}
-              aria-label="AIエージェントへのメッセージ"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key !== "Enter") return;
-                // 日本語入力の変換確定Enterでは絶対に送らない。
-                if (e.nativeEvent.isComposing) return;
-                const modPressed = e.metaKey || e.ctrlKey;
-                const shouldSend =
-                  sendKeyMode === "modEnter" ? modPressed : !e.shiftKey && !modPressed;
-                if (shouldSend) {
-                  e.preventDefault();
-                  send();
-                }
-              }}
-              placeholder={
-                sendKeyMode === "modEnter"
-                  ? `質問を入力（${MOD_KEY_LABEL}+Enterで送信・Enterで改行）`
-                  : "質問を入力（Enterで送信・Shift+Enterで改行）"
-              }
-              rows={2}
-              disabled={loading}
-            />
-            {loading ? (
-              <Button appearance="outline" tone="neutral" onClick={onStop}>
-                中断
+            <Row gap="sm" align="end" className={styles.inputRow}>
+              <input
+                ref={fileInputRef}
+                type="file"
+                multiple
+                accept={ATTACH_ACCEPT}
+                className={styles.hiddenFileInput}
+                onChange={(e) => {
+                  void addFiles(e.target.files ?? []);
+                  e.target.value = "";
+                }}
+              />
+              <Button
+                appearance="outline"
+                tone="neutral"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={loading}
+                disabledReason="応答中です"
+                aria-label="ファイルを添付"
+              >
+                <Icon name="paperclip" size={16} />
               </Button>
-            ) : (
-              <Button onClick={send}>送信</Button>
-            )}
-          </Row>
+              <Textarea
+                className={styles.inputFlex}
+                aria-label="AIエージェントへのメッセージ"
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key !== "Enter") return;
+                  // 日本語入力の変換確定Enterでは絶対に送らない。
+                  if (e.nativeEvent.isComposing) return;
+                  const modPressed = e.metaKey || e.ctrlKey;
+                  const shouldSend =
+                    sendKeyMode === "modEnter" ? modPressed : !e.shiftKey && !modPressed;
+                  if (shouldSend) {
+                    e.preventDefault();
+                    send();
+                  }
+                }}
+                placeholder={
+                  sendKeyMode === "modEnter"
+                    ? `質問を入力（${MOD_KEY_LABEL}+Enterで送信・Enterで改行）`
+                    : "質問を入力（Enterで送信・Shift+Enterで改行）"
+                }
+                rows={2}
+                disabled={loading}
+              />
+              {loading ? (
+                <Button appearance="outline" tone="neutral" onClick={onStop}>
+                  中断
+                </Button>
+              ) : (
+                <Button onClick={send}>送信</Button>
+              )}
+            </Row>
           )}
         </>
       )}

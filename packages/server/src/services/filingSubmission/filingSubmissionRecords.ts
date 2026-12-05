@@ -115,9 +115,7 @@ export async function attachFilingReceiptRecord(
   }
   if (before?.receiptFileId && before.receiptFileId !== fileId) {
     const storage = createStorageClient(loadStorageConfig());
-    await storage
-      .deleteObject(filingReceiptObjectKey(before.receiptFileId))
-      .catch(() => undefined);
+    await storage.deleteObject(filingReceiptObjectKey(before.receiptFileId)).catch(() => undefined);
   }
   return filingSubmissionToApi(saved);
 }

@@ -56,9 +56,7 @@ export const ConsumptionTaxComparison = ({
                   className={clsx(styles.barFill, styles.barFillColor[row.method])}
                   style={{
                     width:
-                      maxPayable > 0
-                        ? `${Math.max(0, (row.payable / maxPayable) * 100)}%`
-                        : "0%",
+                      maxPayable > 0 ? `${Math.max(0, (row.payable / maxPayable) * 100)}%` : "0%",
                   }}
                 />
               </span>

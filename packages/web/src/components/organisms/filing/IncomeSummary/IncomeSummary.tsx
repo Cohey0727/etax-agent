@@ -22,7 +22,11 @@ export interface IncomeSummaryProps {
  * 「収支」行の直下に置く収支の要約。収支（収入・支出・差引）を見直したら、
  * その結果である所得の数字を真下で確認して、そのまま「確定」にできるようにする。
  */
-export const IncomeSummary = ({ figures, filingType, ledgerTransactionCount }: IncomeSummaryProps) => {
+export const IncomeSummary = ({
+  figures,
+  filingType,
+  ledgerTransactionCount,
+}: IncomeSummaryProps) => {
   const isWhite = filingType === "white";
   return (
     <Col gap="md">

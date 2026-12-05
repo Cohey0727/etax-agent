@@ -8,10 +8,7 @@
  * 変えて LLM へ返す。
  */
 import { loadSystemOneConfig } from "../../lib/config";
-import {
-  filingStatusToApi,
-  listFilingStatusRows,
-} from "../../repositories/filingStatusRepository";
+import { filingStatusToApi, listFilingStatusRows } from "../../repositories/filingStatusRepository";
 import { saveJevPromptOverride } from "../../repositories/jevPromptRepository";
 import { saveRegexRulesOverride } from "../../repositories/regexRulesRepository";
 import { readStoredSystemOneSettings } from "../../repositories/systemOneSettingsRepository";
@@ -134,7 +131,8 @@ export function taxpayerProfileForAgent(profile: TaxpayerProfile) {
 export async function getTaxpayerProfileForAgent(year: number) {
   const db = requireDb();
   const own = await getTaxpayerProfileRow(db, year);
-  if (own) return { taxpayer: taxpayerProfileForAgent(taxpayerProfileToApi(own)), carried_from: null };
+  if (own)
+    return { taxpayer: taxpayerProfileForAgent(taxpayerProfileToApi(own)), carried_from: null };
   const carry = await findTaxpayerCarryRow(db, year);
   return carry
     ? { taxpayer: taxpayerProfileForAgent(taxpayerProfileToApi(carry)), carried_from: carry.year }

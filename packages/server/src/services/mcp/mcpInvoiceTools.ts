@@ -242,7 +242,9 @@ export const mcpInvoiceTools: McpToolModule = {
         status: args["status"],
       });
       if (!parsed.success) {
-        throw new Error("検索条件が不正です（from/to は YYYY-MM-DD、status は draft/issued で指定してください）");
+        throw new Error(
+          "検索条件が不正です（from/to は YYYY-MM-DD、status は draft/issued で指定してください）",
+        );
       }
       const filters: InvoiceListFilters = {};
       if (parsed.data.q) filters.q = parsed.data.q;

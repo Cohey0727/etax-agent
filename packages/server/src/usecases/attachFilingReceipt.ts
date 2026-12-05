@@ -92,7 +92,13 @@ export const attachFilingReceiptHandler: RouteHandler<typeof attachFilingReceipt
     });
   }
   // 登録と、差し替え時の旧ファイルの実体削除はサービス側で行う。
-  const submission: FilingSubmissionResponse = await attachFilingReceiptRecord(db, year, params.kind, fileId, mimeType);
+  const submission: FilingSubmissionResponse = await attachFilingReceiptRecord(
+    db,
+    year,
+    params.kind,
+    fileId,
+    mimeType,
+  );
   const response: SingleFilingSubmissionResponse = { submission };
   return c.json(response, 201);
 };

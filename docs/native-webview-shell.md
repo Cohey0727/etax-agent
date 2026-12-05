@@ -98,13 +98,13 @@ type BridgeError = {
 
 ### メソッド一覧
 
-| メソッド | 状態 | 内容 |
-|---|---|---|
-| `getAppInfo` | 実装済み | `{ appVersion, platform, bridgeVersion }` を返す。端末を識別する情報は含めない |
-| `mynumber.getStatus` | 定義のみ | NFC の利用可否を返す想定。現時点では `NOT_IMPLEMENTED` を返す |
-| `mynumber.readBasicInfo` | 定義のみ | 券面事項入力補助 AP から基本4情報を読む想定。現時点では `NOT_IMPLEMENTED` を返す |
-| `notifications.getPermissionStatus` | 定義のみ | 通知許可の状態を返す想定。現時点では `NOT_IMPLEMENTED` を返す |
-| `biometrics.authenticate` | 定義のみ | 生体認証でロック解除する想定。現時点では `NOT_IMPLEMENTED` を返す |
+| メソッド                            | 状態     | 内容                                                                             |
+| ----------------------------------- | -------- | -------------------------------------------------------------------------------- |
+| `getAppInfo`                        | 実装済み | `{ appVersion, platform, bridgeVersion }` を返す。端末を識別する情報は含めない   |
+| `mynumber.getStatus`                | 定義のみ | NFC の利用可否を返す想定。現時点では `NOT_IMPLEMENTED` を返す                    |
+| `mynumber.readBasicInfo`            | 定義のみ | 券面事項入力補助 AP から基本4情報を読む想定。現時点では `NOT_IMPLEMENTED` を返す |
+| `notifications.getPermissionStatus` | 定義のみ | 通知許可の状態を返す想定。現時点では `NOT_IMPLEMENTED` を返す                    |
+| `biometrics.authenticate`           | 定義のみ | 生体認証でロック解除する想定。現時点では `NOT_IMPLEMENTED` を返す                |
 
 - `bridgeVersion` はブリッジ仕様の版数で、現在は `1`。メソッドの
   追加は後方互換を保ち、破壊的変更時のみ版数を上げる。

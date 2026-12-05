@@ -105,9 +105,7 @@ export const LinkReceiptRequestSchema = z
 
 export type LinkReceiptRequest = z.infer<typeof LinkReceiptRequestSchema>;
 
-export const ReceiptIdParamSchema = z
-  .object({ id: IdSchema })
-  .openapi("ReceiptIdParam");
+export const ReceiptIdParamSchema = z.object({ id: IdSchema }).openapi("ReceiptIdParam");
 
 export type ReceiptIdParam = z.infer<typeof ReceiptIdParamSchema>;
 

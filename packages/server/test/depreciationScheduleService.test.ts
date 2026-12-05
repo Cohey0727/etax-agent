@@ -59,8 +59,17 @@ describe("除却した資産のスケジュール", () => {
       businessRatioPercent: 100,
       disposedDate: "2024-12-31",
     } as const;
-    await asUser(() => insertFixedAssetRow(db, { ...base, name: "一括", usefulLifeYears: 3, method: "lump_sum" }));
-    await asUser(() => insertFixedAssetRow(db, { ...base, name: "定額", usefulLifeYears: 4, method: "straight_line" }));
+    await asUser(() =>
+      insertFixedAssetRow(db, { ...base, name: "一括", usefulLifeYears: 3, method: "lump_sum" }),
+    );
+    await asUser(() =>
+      insertFixedAssetRow(db, {
+        ...base,
+        name: "定額",
+        usefulLifeYears: 4,
+        method: "straight_line",
+      }),
+    );
     const schedule = buildDepreciationSchedule(await asUser(() => listFixedAssetRows(db)), 2025);
     expect(schedule.rows.map((row) => [row.name, row.deductible])).toEqual([["一括", 60_000]]);
     expect(schedule.deductible_totals.business).toBe(60_000);

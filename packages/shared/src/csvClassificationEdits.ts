@@ -27,8 +27,9 @@ export async function applyCsvClassificationEdits<R extends ClassifiableLedgerRo
   const result = [...rows];
   // 日付・金額・摘要・口座ごとのインデックスを O(N) で構築し、同一キーは出現順に消費する。
   const indexBuckets = new Map<string, number[]>();
-  const keyOf = (item: Pick<ClassifiableLedgerRow, "date" | "amount" | "description" | "account">) =>
-    `${item.date}\0${item.amount}\0${item.description}\0${item.account}`;
+  const keyOf = (
+    item: Pick<ClassifiableLedgerRow, "date" | "amount" | "description" | "account">,
+  ) => `${item.date}\0${item.amount}\0${item.description}\0${item.account}`;
   for (let i = 0; i < result.length; i++) {
     const row = result[i];
     if (!row) continue;

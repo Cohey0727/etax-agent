@@ -46,9 +46,9 @@ export const createFilingSnapshotRoute = createRoute({
   },
 });
 
-export const createFilingSnapshotHandler: RouteHandler<
-  typeof createFilingSnapshotRoute
-> = async (c) => {
+export const createFilingSnapshotHandler: RouteHandler<typeof createFilingSnapshotRoute> = async (
+  c,
+) => {
   const db = requireDb();
   const { year } = c.req.valid("param");
   const body = c.req.valid("json");

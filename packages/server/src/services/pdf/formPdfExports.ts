@@ -13,10 +13,7 @@ import { TaxpayerProfile } from "../../schemas/taxpayer";
 import { buildBlueReturnPdf } from "./buildBlueReturnPdf";
 import { buildDomicilePdf } from "./buildDomicilePdf";
 import { buildOpeningNoticePdf } from "./buildOpeningNoticePdf";
-import {
-  buildBlueReturnFormValues,
-  buildOpeningNoticeFormValues,
-} from "./businessStartFormValues";
+import { buildBlueReturnFormValues, buildOpeningNoticeFormValues } from "./businessStartFormValues";
 import { buildDomicileFormValues } from "./domicileFormValues";
 import { loadBlueReturnFormTemplate } from "./loadBlueReturnFormTemplate";
 import { loadDomicileFormTemplate } from "./loadDomicileFormTemplate";
@@ -70,7 +67,9 @@ async function buildOrThrow(
  * computeIncomeTaxFiling。配当・一時行の印字と第三表の描画は扱わない（税額・
  * 合計には反映される。提出データは XTX を使う）。
  */
-export async function buildReturnPdfExport(request: IncomeTaxReturnRequest): Promise<FormPdfExport> {
+export async function buildReturnPdfExport(
+  request: IncomeTaxReturnRequest,
+): Promise<FormPdfExport> {
   const [template, font] = await Promise.all([
     loadTemplateOrThrow(
       loadReturnFormTemplate,

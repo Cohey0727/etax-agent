@@ -293,15 +293,12 @@ function splitExtras(
 }
 
 /** 農業所得の入力から決算書（青色・白色共通）の計算内訳を作る。 */
-export function computeAgricultureStatement(
-  input: AgricultureInput,
-): AgricultureStatement {
+export function computeAgricultureStatement(input: AgricultureInput): AgricultureStatement {
   const n = normalizeAgricultureInput(input);
   const totals = n.expenseTotals;
 
   const revenueSubtotal = n.salesAmount + n.householdConsumption + n.miscRevenue;
-  const revenueTotal =
-    revenueSubtotal + n.produceOpeningInventory - n.produceClosingInventory;
+  const revenueTotal = revenueSubtotal + n.produceOpeningInventory - n.produceClosingInventory;
 
   const blueFixed = new Set<string>(agricultureBlueExpenseCategories);
   const blue = splitExtras(totals, blueFixed);
@@ -343,10 +340,7 @@ export function computeAgricultureStatement(
     blueMiscExpense: blue.miscExpense,
     expensesSubtotal,
     whiteTopExpenseRows: fixedRows(totals, agricultureWhiteTopExpenseCategories),
-    whiteOtherExpenseRows: fixedRows(
-      totals,
-      agricultureWhiteOtherExpenseCategories,
-    ),
+    whiteOtherExpenseRows: fixedRows(totals, agricultureWhiteOtherExpenseCategories),
     whiteExtraExpenses: white.extras,
     whiteMiscExpense: white.miscExpense,
     whiteOtherExpensesSubtotal,
@@ -376,9 +370,7 @@ export function agricultureIncomeBeforeBlueDeduction(
 ): number {
   return white
     ? statement.balanceAmount - statement.familyWorkerDeduction
-    : statement.balanceAmount +
-        statement.provisionBackTotal -
-        statement.provisionInTotal;
+    : statement.balanceAmount + statement.provisionBackTotal - statement.provisionInTotal;
 }
 
 // ---------------------------------------------------------------------------

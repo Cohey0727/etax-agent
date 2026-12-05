@@ -49,8 +49,7 @@ import {
 const coreMcpTools: McpToolDef[] = [
   {
     name: "export_xtx",
-    description:
-      `帳簿DBの指定年の取引から、e-Tax ソフト/WEB版に組み込める申告等データ（XTX）を生成する。対応年分は${xtxSupportedYears()[0]}〜${xtxSupportedYears().at(-1)}。計算は income_tax と同じ。固定資産台帳の減価償却明細を決算書に載せる。REST の XTX 出力と同じ公式 XSD の検証を行い、違反ならエラー、検証できなければ理由を xsd_warning に入れて返す。生成物は署名なしの下書きで、送信は e-Tax 側で本人が行う。`,
+    description: `帳簿DBの指定年の取引から、e-Tax ソフト/WEB版に組み込める申告等データ（XTX）を生成する。対応年分は${xtxSupportedYears()[0]}〜${xtxSupportedYears().at(-1)}。計算は income_tax と同じ。固定資産台帳の減価償却明細を決算書に載せる。REST の XTX 出力と同じ公式 XSD の検証を行い、違反ならエラー、検証できなければ理由を xsd_warning に入れて返す。生成物は署名なしの下書きで、送信は e-Tax 側で本人が行う。`,
     inputSchema: {
       type: "object",
       properties: {
@@ -111,7 +110,8 @@ const coreMcpTools: McpToolDef[] = [
         method: {
           type: "string",
           enum: ["standard", "simplified", "special20"],
-          description: "計算方式: standard=本則課税（既定）、simplified=簡易課税、special20=2割特例",
+          description:
+            "計算方式: standard=本則課税（既定）、simplified=簡易課税、special20=2割特例",
         },
         business_category: {
           type: "integer",
@@ -126,18 +126,39 @@ const coreMcpTools: McpToolDef[] = [
         sales_by_category: {
           type: "object",
           description:
-            "簡易課税の事業区分ごとの課税売上（任意）: {\"1\"〜\"6\": {incl_10, incl_8}}（税込）。指定すると business_category と sales_incl_* より優先する",
+            '簡易課税の事業区分ごとの課税売上（任意）: {"1"〜"6": {incl_10, incl_8}}（税込）。指定すると business_category と sales_incl_* より優先する',
         },
-        returns_incl_10: { type: "number", description: "売上対価の返還等（税込）・税率10%分（簡易課税・2割特例、任意）" },
-        returns_incl_8: { type: "number", description: "売上対価の返還等（税込）・軽減税率8%分（簡易課税・2割特例、任意）" },
-        bad_debt_recovery_tax_10: { type: "number", description: "貸倒回収に係る消費税額・税率10%分（簡易課税・2割特例、任意）" },
-        bad_debt_recovery_tax_8: { type: "number", description: "貸倒回収に係る消費税額・軽減税率8%分（簡易課税・2割特例、任意）" },
-        bad_debt_tax_10: { type: "number", description: "貸倒れに係る税額・税率10%分（簡易課税・2割特例、任意）" },
-        bad_debt_tax_8: { type: "number", description: "貸倒れに係る税額・軽減税率8%分（簡易課税・2割特例、任意）" },
+        returns_incl_10: {
+          type: "number",
+          description: "売上対価の返還等（税込）・税率10%分（簡易課税・2割特例、任意）",
+        },
+        returns_incl_8: {
+          type: "number",
+          description: "売上対価の返還等（税込）・軽減税率8%分（簡易課税・2割特例、任意）",
+        },
+        bad_debt_recovery_tax_10: {
+          type: "number",
+          description: "貸倒回収に係る消費税額・税率10%分（簡易課税・2割特例、任意）",
+        },
+        bad_debt_recovery_tax_8: {
+          type: "number",
+          description: "貸倒回収に係る消費税額・軽減税率8%分（簡易課税・2割特例、任意）",
+        },
+        bad_debt_tax_10: {
+          type: "number",
+          description: "貸倒れに係る税額・税率10%分（簡易課税・2割特例、任意）",
+        },
+        bad_debt_tax_8: {
+          type: "number",
+          description: "貸倒れに係る税額・軽減税率8%分（簡易課税・2割特例、任意）",
+        },
         period_from: { type: "string", description: "課税期間の開始日（YYYY-MM-DD）" },
         period_to: { type: "string", description: "課税期間の終了日（YYYY-MM-DD）" },
         submission_date: { type: "string", description: "提出日（YYYY-MM-DD、任意）" },
-        filing_kind: { type: "integer", description: "申告の種類: 1=確定（期限後申告も1）、3=修正確定（任意、既定1）" },
+        filing_kind: {
+          type: "integer",
+          description: "申告の種類: 1=確定（期限後申告も1）、3=修正確定（任意、既定1）",
+        },
         base_period_sales_thousands: {
           type: "number",
           description: "基準期間の課税売上高（千円単位）",
@@ -146,11 +167,20 @@ const coreMcpTools: McpToolDef[] = [
         sales_incl_8: { type: "number", description: "課税売上（税込）・軽減税率8%分（任意）" },
         nontaxable_sales: { type: "number", description: "非課税売上（対価の額、任意）" },
         exempt_sales: { type: "number", description: "免税売上（対価の額、任意）" },
-        purchases_incl_10: { type: "number", description: "課税仕入の支払対価（税込）・税率10%分（本則課税、任意）" },
-        purchases_incl_8: { type: "number", description: "課税仕入の支払対価（税込）・軽減税率8%分（任意）" },
+        purchases_incl_10: {
+          type: "number",
+          description: "課税仕入の支払対価（税込）・税率10%分（本則課税、任意）",
+        },
+        purchases_incl_8: {
+          type: "number",
+          description: "課税仕入の支払対価（税込）・軽減税率8%分（任意）",
+        },
         interim_national: { type: "number", description: "中間納付税額（国税、任意）" },
         interim_local: { type: "number", description: "中間納付譲渡割額（任意）" },
-        original_national: { type: "number", description: "修正申告のときの既確定税額（国税、任意）" },
+        original_national: {
+          type: "number",
+          description: "修正申告のときの既確定税額（国税、任意）",
+        },
         original_local: { type: "number", description: "修正申告のときの既確定譲渡割額（任意）" },
       },
       required: ["period_from", "period_to", "base_period_sales_thousands"],
@@ -207,7 +237,6 @@ async function assertPlanForGatedTool(name: string): Promise<void> {
   throw new Error("この機能は有料プラン（月額490円）への加入が必要です");
 }
 
-
 /** MCP ツールの実行。例外は isError の結果として返す（呼び出し側で判断できるように）。 */
 export async function dispatchMcpTool(
   name: string,
@@ -238,7 +267,9 @@ export async function dispatchMcpTool(
         // 納税者情報を省いたら、課税期間の年の保存済みプロフィールを使う。課税期間が
         // 読めなければ探さず、スキーマの検証で period_from の不備として返す
         const periodYear =
-          typeof args["period_from"] === "string" ? /^(\d{4})-/.exec(args["period_from"])?.[1] : undefined;
+          typeof args["period_from"] === "string"
+            ? /^(\d{4})-/.exec(args["period_from"])?.[1]
+            : undefined;
         const taxpayer =
           args["taxpayer"] !== undefined
             ? taxpayerArg(args["taxpayer"])

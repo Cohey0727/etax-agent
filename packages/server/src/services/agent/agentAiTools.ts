@@ -20,10 +20,7 @@ import {
   databaseFailureMessage,
   databaseInputErrorMessage,
 } from "../../lib/errors";
-import {
-  getFilingInputRow,
-  upsertFilingInputRow,
-} from "../../repositories/filingInputRepository";
+import { getFilingInputRow, upsertFilingInputRow } from "../../repositories/filingInputRepository";
 import { TaxpayerProfile } from "../../schemas/taxpayer";
 import { classifyAccount } from "../classification/classifyAccount";
 import { loadClassifyDeps } from "../classification/loadClassifyDeps";
@@ -107,7 +104,7 @@ export function createAgentTools(ctx: AgentContext, log: ToolCallLog[]) {
     if (log.length >= MAX_TOTAL_TOOL_CALLS) return budgetExceeded(name, args);
     let result: unknown;
     try {
-      result = { ok: true, ...(await work()) as Record<string, unknown> };
+      result = { ok: true, ...((await work()) as Record<string, unknown>) };
     } catch (e) {
       result = { ok: false, error: sanitizeToolError(name, e) };
     }
@@ -180,13 +177,7 @@ export function createAgentTools(ctx: AgentContext, log: ToolCallLog[]) {
         query: z
           .string()
           .describe("検索キーワード（空白区切りで複数可。例: 簡易課税 みなし仕入率 第5種）"),
-        limit: z
-          .number()
-          .int()
-          .min(1)
-          .max(10)
-          .optional()
-          .describe("返す件数（既定5）"),
+        limit: z.number().int().min(1).max(10).optional().describe("返す件数（既定5）"),
       }),
       execute: async ({ query, limit }) => {
         if (log.length >= MAX_TOTAL_TOOL_CALLS) {
@@ -307,7 +298,8 @@ export function createAgentTools(ctx: AgentContext, log: ToolCallLog[]) {
       description:
         "自動分類の正規表現ルール一式を返す。custom_rules は手編集されたカスタムルール、generated_rules は学習履歴からの自動生成、effective_rules は実際に判定へ使われるルール（カスタムがあればカスタム優先）。ルールの確認・追加・変更の前に必ずこれで現状を読むこと。",
       inputSchema: z.object({}),
-      execute: async () => runSettings("get_classification_rules", {}, getClassificationRulesForAgent),
+      execute: async () =>
+        runSettings("get_classification_rules", {}, getClassificationRulesForAgent),
     }),
     set_classification_rules: tool({
       description:
@@ -323,7 +315,9 @@ export function createAgentTools(ctx: AgentContext, log: ToolCallLog[]) {
           .describe("ルール一式（優先順）"),
       }),
       execute: async ({ rules }) =>
-        runSettings("set_classification_rules", { rules }, () => setClassificationRulesForAgent(rules)),
+        runSettings("set_classification_rules", { rules }, () =>
+          setClassificationRulesForAgent(rules),
+        ),
     }),
     get_jev_prompt: tool({
       description:
@@ -396,9 +390,7 @@ export function createAgentTools(ctx: AgentContext, log: ToolCallLog[]) {
         "指定年の納税者情報を更新する。profile には変更する項目だけを snake_case のキーで渡す（name / name_kana / zip_code / address / address_line2 / birth_date / phone / tax_office_name / tax_office_code / occupation / shop_name / jan1_address / invoice_number / previous_zip_code / previous_address）。未指定の項目は現在の値を維持する。マイナンバー（my_number）と利用者識別番号（user_id）は外部 LLM を経由させない方針のためこのツールでは変更できず、納税者情報画面またはローカル MCP から入力してもらう。",
       inputSchema: z.object({
         year: YearSchema.describe("対象年（西暦）"),
-        profile: z
-          .record(z.string(), z.string())
-          .describe("変更する項目（snake_case のキーと値）"),
+        profile: z.record(z.string(), z.string()).describe("変更する項目（snake_case のキーと値）"),
       }),
       execute: async ({ year, profile }) =>
         // ログにはマイナンバー・利用者識別番号の値を残さない（登録有無だけに丸める）
@@ -427,7 +419,7 @@ export function createAgentTools(ctx: AgentContext, log: ToolCallLog[]) {
     }),
     set_deductions: tool({
       description:
-        "控除入力を変更する（画面側の保存値へ反映される）。deductions は DeductionInputs の部分JSON（例: {\"socialInsurancePaid\": 140080, \"donationsTotal\": 47000}。23歳未満の扶養親族がいる場合は {\"hasDependentUnder23\": true}。内訳がある控除は *_entries で明細を渡すと合計も自動で合う）。filing_type は blue65 / blue55 / blue10 / white。misc_income は雑所得（revenue / income / kubun）。expanded_income は配当・一時・株式等譲渡の入力。agriculture は農業所得の入力。",
+        '控除入力を変更する（画面側の保存値へ反映される）。deductions は DeductionInputs の部分JSON（例: {"socialInsurancePaid": 140080, "donationsTotal": 47000}。23歳未満の扶養親族がいる場合は {"hasDependentUnder23": true}。内訳がある控除は *_entries で明細を渡すと合計も自動で合う）。filing_type は blue65 / blue55 / blue10 / white。misc_income は雑所得（revenue / income / kubun）。expanded_income は配当・一時・株式等譲渡の入力。agriculture は農業所得の入力。',
       inputSchema: z.object({
         year: YearSchema.describe("対象年（西暦）"),
         deductions: z
@@ -476,7 +468,8 @@ export function createAgentTools(ctx: AgentContext, log: ToolCallLog[]) {
           .describe("医療費の内訳"),
       }),
       execute: async (args) => {
-        if (log.length >= MAX_TOTAL_TOOL_CALLS) return budgetExceeded("set_deductions", { ...args });
+        if (log.length >= MAX_TOTAL_TOOL_CALLS)
+          return budgetExceeded("set_deductions", { ...args });
         const result = dispatchTool("set_deductions", { ...args }, ctx);
         const rec = result as {
           ok?: unknown;
@@ -524,8 +517,7 @@ export function createAgentTools(ctx: AgentContext, log: ToolCallLog[]) {
         original: z.record(z.string(), z.unknown()).describe("申告済み内容のフラットなJSON"),
         corrected: z.record(z.string(), z.unknown()).describe("修正後内容のフラットなJSON"),
       }),
-      execute: async ({ original, corrected }) =>
-        run("amendment_delta", { original, corrected }),
+      execute: async ({ original, corrected }) => run("amendment_delta", { original, corrected }),
     }),
   };
 }

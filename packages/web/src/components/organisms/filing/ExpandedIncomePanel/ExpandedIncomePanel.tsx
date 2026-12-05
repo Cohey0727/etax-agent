@@ -33,7 +33,12 @@ const listedModeOptions: { value: ListedDividendMode; label: string }[] = [
  * へ反映する。対象外の所得（土地建物等の譲渡・退職・山林・先物取引・
  * 譲渡損失の繰越控除）は画面に明示し、入力欄は置かない。
  */
-export const ExpandedIncomePanel = ({ expandedIncome, breakdown, taxResult, onChange }: ExpandedIncomePanelProps) => {
+export const ExpandedIncomePanel = ({
+  expandedIncome,
+  breakdown,
+  taxResult,
+  onChange,
+}: ExpandedIncomePanelProps) => {
   const setTemp = (patch: Partial<TempIncomeInput>) =>
     onChange({ ...expandedIncome, temp: { ...expandedIncome.temp, ...patch } });
   const setDividend = (patch: Partial<DividendIncomeInput>) =>
@@ -49,8 +54,7 @@ export const ExpandedIncomePanel = ({ expandedIncome, breakdown, taxResult, onCh
             <Text variant="muted">
               帳簿（事業・不動産）に載らない配当所得と一時所得を入力します。
               株式等譲渡は下のカードで入力します。土地建物等の譲渡所得・
-              退職所得・山林所得・先物取引に係る雑所得等、譲渡損失の繰越控除は
-              対象外です。
+              退職所得・山林所得・先物取引に係る雑所得等、譲渡損失の繰越控除は 対象外です。
             </Text>
           </Col>
 
@@ -70,7 +74,10 @@ export const ExpandedIncomePanel = ({ expandedIncome, breakdown, taxResult, onCh
             onChange={(v) => setTemp({ expenses: v })}
           />
           <LabeledAmountValue label="一時所得の金額（特別控除後）" amount={breakdown.temp.amount} />
-          <LabeledAmountValue label="総合課税への算入額（2分の1）" amount={breakdown.temp.includedAmount} />
+          <LabeledAmountValue
+            label="総合課税への算入額（2分の1）"
+            amount={breakdown.temp.includedAmount}
+          />
 
           <Text variant="sectionTitle">配当所得</Text>
           <Row gap="sm">
@@ -132,7 +139,10 @@ export const ExpandedIncomePanel = ({ expandedIncome, breakdown, taxResult, onCh
             onChange={(v) => setDividend({ interestExpense: v })}
           />
           <LabeledAmountValue label="配当所得の金額（総合課税分）" amount={d.comprehensiveIncome} />
-          <LabeledAmountValue label="配当等の金額（申告分離課税分）" amount={breakdown.separateDividendIncome} />
+          <LabeledAmountValue
+            label="配当等の金額（申告分離課税分）"
+            amount={breakdown.separateDividendIncome}
+          />
         </Col>
       </Card>
       <ExpandedIncomeStockTransferFields

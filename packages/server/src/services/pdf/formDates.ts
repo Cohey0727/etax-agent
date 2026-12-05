@@ -7,9 +7,7 @@
 import { parseIsoDate as parseCalendarDate, toEraDate } from "@etax/shared";
 
 /** ISO 日付文字列を年月日に分解する（実在しない日付や不正形式は null）。 */
-export function parseIsoDate(
-  iso: string,
-): { year: number; month: number; day: number } | null {
+export function parseIsoDate(iso: string): { year: number; month: number; day: number } | null {
   const parsed = parseCalendarDate(iso);
   if (!parsed) return null;
   return {

@@ -181,11 +181,7 @@ describe("初回キーの提示 claim / 提示終了 dismiss（HTTP）", () => {
     expect(beforeDismiss?.initialApiKeyPresentedAt).toBeNull();
 
     // 閉じた（dismiss）時点で記録され、平文の保持が消える
-    const dismissRes = await postJson(
-      "/api/auth/api-keys/initial/dismiss",
-      {},
-      session,
-    );
+    const dismissRes = await postJson("/api/auth/api-keys/initial/dismiss", {}, session);
     expect(dismissRes.status).toBe(200);
     const afterDismiss = await getUserById(db, user.id);
     expect(afterDismiss?.initialApiKeyPresentedAt).not.toBeNull();

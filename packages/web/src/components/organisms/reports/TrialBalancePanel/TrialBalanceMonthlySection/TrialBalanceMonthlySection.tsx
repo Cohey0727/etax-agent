@@ -14,7 +14,11 @@ export interface TrialBalanceMonthlySectionProps {
  * 月次推移表（事業＋不動産）。当年の収入・支出・差引・累計収支に
  * 前年の同月を並べる。集計はサーバー側（日付の月で割り当て）。
  */
-export const TrialBalanceMonthlySection = ({ year, current, previous }: TrialBalanceMonthlySectionProps) => {
+export const TrialBalanceMonthlySection = ({
+  year,
+  current,
+  previous,
+}: TrialBalanceMonthlySectionProps) => {
   const totals = sumMonths(current);
   const previousTotals = sumMonths(previous);
   return (
@@ -42,9 +46,7 @@ export const TrialBalanceMonthlySection = ({ year, current, previous }: TrialBal
                 <span className={clsx(styles.cell, row.balance < 0 && styles.amountNegative)}>
                   {formatYen(row.balance)}
                 </span>
-                <span
-                  className={clsx(styles.cell, row.cumulative < 0 && styles.amountNegative)}
-                >
+                <span className={clsx(styles.cell, row.cumulative < 0 && styles.amountNegative)}>
                   {formatYen(row.cumulative)}
                 </span>
                 <span className={styles.cell}>{formatYen(prev?.revenue ?? 0)}</span>
@@ -64,13 +66,19 @@ export const TrialBalanceMonthlySection = ({ year, current, previous }: TrialBal
             <span className={styles.cell}>{formatYen(previousTotals.balance)}</span>
           </div>
         </div>
-        <Text variant="caption">{year}年の列が当年、前年の列が{year - 1}年の同月です。</Text>
+        <Text variant="caption">
+          {year}年の列が当年、前年の列が{year - 1}年の同月です。
+        </Text>
       </Col>
     </Card>
   );
 };
 
-function sumMonths(months: TrialBalanceMonth[]): { revenue: number; expenses: number; balance: number } {
+function sumMonths(months: TrialBalanceMonth[]): {
+  revenue: number;
+  expenses: number;
+  balance: number;
+} {
   return {
     revenue: months.reduce((sum, m) => sum + m.revenue, 0),
     expenses: months.reduce((sum, m) => sum + m.expenses, 0),

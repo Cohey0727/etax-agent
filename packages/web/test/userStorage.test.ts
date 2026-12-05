@@ -49,12 +49,10 @@ afterAll(() => {
   else delete globals.sessionStorage;
 });
 
-const { setStorageUserId, userScopedKey, clearCurrentUserStorage } = await import(
-  "../src/utils/userStorage"
-);
-const { loadAgentConnection, saveAgentConnection, clearStoredAgentApiKey } = await import(
-  "../src/utils/agentConnection"
-);
+const { setStorageUserId, userScopedKey, clearCurrentUserStorage } =
+  await import("../src/utils/userStorage");
+const { loadAgentConnection, saveAgentConnection, clearStoredAgentApiKey } =
+  await import("../src/utils/agentConnection");
 const { loadCurrentMessages, saveCurrentMessages } = await import("../src/utils/chatStorage");
 const { ChatRole } = await import("../src/types");
 

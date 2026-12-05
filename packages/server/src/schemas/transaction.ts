@@ -57,7 +57,13 @@ export type ListTransactionsQuery = z.infer<typeof ListTransactionsQuerySchema>;
 export const ListRecentTransactionHistoryQuerySchema = z
   .object({
     /** 不正な値は未指定として扱う（既定件数で返す）。 */
-    limit: z.coerce.number().int().positive().optional().catch(undefined).openapi({ type: "integer" }),
+    limit: z.coerce
+      .number()
+      .int()
+      .positive()
+      .optional()
+      .catch(undefined)
+      .openapi({ type: "integer" }),
   })
   .openapi("ListRecentTransactionHistoryQuery");
 
@@ -154,9 +160,7 @@ export const ReplaceYearTransactionsRequestSchema = z
   })
   .openapi("ReplaceYearTransactionsRequest");
 
-export type ReplaceYearTransactionsRequest = z.infer<
-  typeof ReplaceYearTransactionsRequestSchema
->;
+export type ReplaceYearTransactionsRequest = z.infer<typeof ReplaceYearTransactionsRequestSchema>;
 
 /** 取引の変更履歴1件（登録・更新・削除の記録）。 */
 export const TransactionHistoryEntrySchema = z
@@ -180,6 +184,4 @@ export const ListTransactionHistoryResponseSchema = z
   })
   .openapi("TransactionHistoryList");
 
-export type ListTransactionHistoryResponse = z.infer<
-  typeof ListTransactionHistoryResponseSchema
->;
+export type ListTransactionHistoryResponse = z.infer<typeof ListTransactionHistoryResponseSchema>;

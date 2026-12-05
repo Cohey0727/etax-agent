@@ -10,7 +10,10 @@
  * 確認用の PDF で、提出そのものは本人が行う。
  */
 import { Db } from "../../lib/db";
-import { getBusinessStartInputRow, upsertBusinessStartInputRow } from "../../repositories/businessStartRepository";
+import {
+  getBusinessStartInputRow,
+  upsertBusinessStartInputRow,
+} from "../../repositories/businessStartRepository";
 import {
   findTaxpayerCarryRow,
   getTaxpayerProfileRow,
@@ -37,8 +40,7 @@ const taxpayerProperty = {
 };
 const inputsProperty = {
   type: "object",
-  description:
-    "開業の専用入力（get_business_start_inputs と同じ形）。省略時は保存済みの入力を使う",
+  description: "開業の専用入力（get_business_start_inputs と同じ形）。省略時は保存済みの入力を使う",
 };
 const submissionDateProperty = {
   type: "string",
@@ -47,8 +49,7 @@ const submissionDateProperty = {
 
 /** 保存済みの納税者プロフィールを引く（対象年の行が無ければ引き継ぎ元）。 */
 export async function savedTaxpayerProfile(db: Db, year: number): Promise<TaxpayerProfile> {
-  const row =
-    (await getTaxpayerProfileRow(db, year)) ?? (await findTaxpayerCarryRow(db, year));
+  const row = (await getTaxpayerProfileRow(db, year)) ?? (await findTaxpayerCarryRow(db, year));
   if (!row) {
     throw new Error(
       "納税者プロフィールが保存されていません（taxpayer 引数で渡すか、先に save_taxpayer_profile で保存してください）",
@@ -103,7 +104,9 @@ async function resolveBusinessStartPdfArgs(
     inputs,
   });
   if (!parsed.success) {
-    throw new Error("様式 PDF の入力が不正です（taxpayer / inputs / submission_date を確認してください）");
+    throw new Error(
+      "様式 PDF の入力が不正です（taxpayer / inputs / submission_date を確認してください）",
+    );
   }
   return {
     taxpayer: parsed.data.taxpayer,
@@ -189,7 +192,9 @@ export const mcpBusinessStartTools: McpToolModule = {
       const db = requireDb();
       const parsed = BusinessStartInputsSchema.safeParse(args["state"]);
       if (!parsed.success) {
-        throw new Error("開業の専用入力が不正です（get_business_start_inputs の形で渡してください）");
+        throw new Error(
+          "開業の専用入力が不正です（get_business_start_inputs の形で渡してください）",
+        );
       }
       const row = await upsertBusinessStartInputRow(db, parsed.data);
       return textResult({
@@ -208,7 +213,9 @@ export const mcpBusinessStartTools: McpToolModule = {
     export_domicile_change_pdf: async (args) => {
       const submissionDate =
         typeof args["submission_date"] === "string" ? args["submission_date"] : todayInTokyo();
-      const derivedYear = Number(/^(\d{4})-/.exec(submissionDate)?.[1] ?? todayInTokyo().slice(0, 4));
+      const derivedYear = Number(
+        /^(\d{4})-/.exec(submissionDate)?.[1] ?? todayInTokyo().slice(0, 4),
+      );
       const year = args["year"] !== undefined ? yearArg(args) : derivedYear;
       const taxpayer =
         args["taxpayer"] !== undefined
@@ -220,7 +227,9 @@ export const mcpBusinessStartTools: McpToolModule = {
         taxpayer,
       });
       if (!parsed.success) {
-        throw new Error("申出書の入力が不正です（taxpayer / submission_date / year を確認してください）");
+        throw new Error(
+          "申出書の入力が不正です（taxpayer / submission_date / year を確認してください）",
+        );
       }
       return textResult(
         await buildDomicilePdfExport(parsed.data.taxpayer, parsed.data.submission_date),

@@ -64,13 +64,11 @@ function cashFlowReportToApi(report: CashFlowReport): CashFlowReportResponse {
       net_change: month.netChange,
       closing_balance: month.closingBalance,
     })),
-    upcoming_receipts: report.upcomingReceipts.map(
-      (receipt): CashFlowScheduledReceiptResponse => ({
-        ...receiptToApi(receipt),
-        scheduled_month: receipt.scheduledMonth,
-        overdue: receipt.overdue,
-      }),
-    ),
+    upcoming_receipts: report.upcomingReceipts.map((receipt): CashFlowScheduledReceiptResponse => ({
+      ...receiptToApi(receipt),
+      scheduled_month: receipt.scheduledMonth,
+      overdue: receipt.overdue,
+    })),
     undated_receipts: report.undatedReceipts.map(receiptToApi),
     total_actual_inflow: report.totalActualInflow,
     total_actual_outflow: report.totalActualOutflow,
@@ -97,7 +95,10 @@ export async function fetchCashFlowReport(
   const transactions = transactionRows.map((row) => ({ date: row.date, amount: row.amount }));
 
   const issuedRows = await listInvoiceRows(db, { status: "issued" });
-  const corrected = await listCorrectedInvoiceIds(db, issuedRows.map((row) => row.id));
+  const corrected = await listCorrectedInvoiceIds(
+    db,
+    issuedRows.map((row) => row.id),
+  );
   const invoiceRows = issuedRows.filter((row) => !corrected.has(row.id));
   const totals = new Map(invoiceRows.map((row) => [row.id, row.totalAmount]));
   const settlements = await settlementSummaries(db, totals);

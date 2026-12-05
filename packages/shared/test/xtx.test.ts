@@ -33,10 +33,20 @@ function tx(partial: Partial<Transaction>): Transaction {
 
 const sampleTransactions: Transaction[] = [
   tx({ description: "事業売上", amount: 12_000_000, category: "売上高", income_type: "business" }),
-  tx({ description: "家賃収入", amount: 1_764_000, category: "家賃収入", income_type: "real_estate" }),
+  tx({
+    description: "家賃収入",
+    amount: 1_764_000,
+    category: "家賃収入",
+    income_type: "real_estate",
+  }),
   tx({ description: "通信費", amount: -1_200_000, category: "通信費", income_type: "business" }),
   tx({ description: "消耗品費", amount: -900_000, category: "消耗品費", income_type: "business" }),
-  tx({ description: "固定資産税", amount: -300_000, category: "租税公課", income_type: "real_estate" }),
+  tx({
+    description: "固定資産税",
+    amount: -300_000,
+    category: "租税公課",
+    income_type: "real_estate",
+  }),
   tx({ description: "管理費", amount: -170_000, category: "管理費", income_type: "real_estate" }),
 ];
 
@@ -44,8 +54,7 @@ function buildSample(amendment: boolean, filingType?: "blue65" | "white") {
   const figures = computeCorrectedFigures(sampleTransactions, 2023, { filingType });
   const tax = computeIncomeTax({
     year: 2023,
-    totalIncome:
-      figures._detail.business_income + figures._detail.real_estate_income,
+    totalIncome: figures._detail.business_income + figures._detail.real_estate_income,
     deductions: {
       ...emptyDeductionInputs,
       socialInsurancePaid: 1_200_000,
@@ -200,10 +209,20 @@ describe("buildXtxFiling の減価償却明細と貸借対照表", () => {
       amendment: false,
       submissionDate: "2024-03-10",
       taxpayer: {
-        name: "テスト太郎", nameKana: "テストタロウ", zipCode: "7220062",
-        address: "広島県尾道市向東町3567-1", addressLine2: "", birthDate: "1980-04-01",
-        phone: "080-2500-7879", taxOfficeName: "尾道", taxOfficeCode: "08121",
-        myNumber: "", userId: "1234567890123456", occupation: "システムエンジニア", shopName: "", jan1Address: "",
+        name: "テスト太郎",
+        nameKana: "テストタロウ",
+        zipCode: "7220062",
+        address: "広島県尾道市向東町3567-1",
+        addressLine2: "",
+        birthDate: "1980-04-01",
+        phone: "080-2500-7879",
+        taxOfficeName: "尾道",
+        taxOfficeCode: "08121",
+        myNumber: "",
+        userId: "1234567890123456",
+        occupation: "システムエンジニア",
+        shopName: "",
+        jan1Address: "",
       },
       figures,
       deductionInputs: { ...emptyDeductionInputs },
@@ -313,7 +332,14 @@ describe("buildXtxFiling", () => {
 
   test("通常の医療費控除では区分（ABB00435）を書かない（区分1はセルフメディケーション税制の印）", () => {
     const transactions: Transaction[] = [
-      tx({ date: "2025-06-15", year: 2025, description: "事業売上", amount: 12_000_000, category: "売上高", income_type: "business" }),
+      tx({
+        date: "2025-06-15",
+        year: 2025,
+        description: "事業売上",
+        amount: 12_000_000,
+        category: "売上高",
+        income_type: "business",
+      }),
     ];
     const figures = computeCorrectedFigures(transactions, 2025);
     const deductions = { ...emptyDeductionInputs, medicalExpensesPaid: 528_000 };
@@ -328,10 +354,20 @@ describe("buildXtxFiling", () => {
       amendment: true,
       submissionDate: "2026-11-20",
       taxpayer: {
-        name: "テスト太郎", nameKana: "テストタロウ", zipCode: "7220062",
-        address: "広島県尾道市向東町3567-1", addressLine2: "", birthDate: "1980-04-01",
-        phone: "080-2500-7879", taxOfficeName: "尾道", taxOfficeCode: "08121",
-        myNumber: "", userId: "1234567890123456", occupation: "システムエンジニア", shopName: "", jan1Address: "",
+        name: "テスト太郎",
+        nameKana: "テストタロウ",
+        zipCode: "7220062",
+        address: "広島県尾道市向東町3567-1",
+        addressLine2: "",
+        birthDate: "1980-04-01",
+        phone: "080-2500-7879",
+        taxOfficeName: "尾道",
+        taxOfficeCode: "08121",
+        myNumber: "",
+        userId: "1234567890123456",
+        occupation: "システムエンジニア",
+        shopName: "",
+        jan1Address: "",
       },
       figures,
       deductionInputs: deductions,
@@ -346,7 +382,8 @@ describe("buildXtxFiling", () => {
     expect(xtx).toContain("<ABB00440>428000</ABB00440>");
   });
 
-  test("白色申告では決算書の代わりに収支内訳書（KOA110/KOA130）が入る", () => {    const white = buildSample(false, "white");
+  test("白色申告では決算書の代わりに収支内訳書（KOA110/KOA130）が入る", () => {
+    const white = buildSample(false, "white");
     expect(white).toContain("<KOA110 ");
     expect(white).toContain("<KOA130 ");
     expect(white).not.toContain("<KOA210 ");
@@ -403,7 +440,14 @@ describe("buildXtxFiling", () => {
 
   test("雑所得（その他）は収入金額ク・所得⑨・計⑩に出て、合計⑫に含まれる", () => {
     const transactions: Transaction[] = [
-      tx({ date: "2025-06-15", year: 2025, description: "事業売上", amount: 12_000_000, category: "売上高", income_type: "business" }),
+      tx({
+        date: "2025-06-15",
+        year: 2025,
+        description: "事業売上",
+        amount: 12_000_000,
+        category: "売上高",
+        income_type: "business",
+      }),
     ];
     const figures = computeCorrectedFigures(transactions, 2025);
     const miscIncome = { ...emptyMiscIncome, revenue: 175_122, income: 175_122, kubun: 2 };
@@ -419,10 +463,20 @@ describe("buildXtxFiling", () => {
       amendment: true,
       submissionDate: "2026-11-20",
       taxpayer: {
-        name: "テスト太郎", nameKana: "テストタロウ", zipCode: "7220062",
-        address: "広島県尾道市向東町3567-1", addressLine2: "", birthDate: "1980-04-01",
-        phone: "080-2500-7879", taxOfficeName: "尾道", taxOfficeCode: "08121",
-        myNumber: "", userId: "1234567890123456", occupation: "システムエンジニア", shopName: "", jan1Address: "",
+        name: "テスト太郎",
+        nameKana: "テストタロウ",
+        zipCode: "7220062",
+        address: "広島県尾道市向東町3567-1",
+        addressLine2: "",
+        birthDate: "1980-04-01",
+        phone: "080-2500-7879",
+        taxOfficeName: "尾道",
+        taxOfficeCode: "08121",
+        myNumber: "",
+        userId: "1234567890123456",
+        occupation: "システムエンジニア",
+        shopName: "",
+        jan1Address: "",
       },
       figures,
       deductionInputs: emptyDeductionInputs,
@@ -445,7 +499,14 @@ describe("buildXtxFiling", () => {
 
   test("給与（調整控除）・公的年金等・業務は第一表の各欄に出て、合計⑫に含まれる", () => {
     const transactions: Transaction[] = [
-      tx({ date: "2025-06-15", year: 2025, description: "事業売上", amount: 12_000_000, category: "売上高", income_type: "business" }),
+      tx({
+        date: "2025-06-15",
+        year: 2025,
+        description: "事業売上",
+        amount: 12_000_000,
+        category: "売上高",
+        income_type: "business",
+      }),
     ];
     const figures = computeCorrectedFigures(transactions, 2025);
     // 給与収入900万円・調整控除の対象 → 給与所得控除195万円、調整控除①5万円
@@ -481,10 +542,20 @@ describe("buildXtxFiling", () => {
       amendment: false,
       submissionDate: "2026-11-20",
       taxpayer: {
-        name: "テスト太郎", nameKana: "テストタロウ", zipCode: "7220062",
-        address: "広島県尾道市向東町3567-1", addressLine2: "", birthDate: "1980-04-01",
-        phone: "080-2500-7879", taxOfficeName: "尾道", taxOfficeCode: "08121",
-        myNumber: "", userId: "1234567890123456", occupation: "システムエンジニア", shopName: "", jan1Address: "",
+        name: "テスト太郎",
+        nameKana: "テストタロウ",
+        zipCode: "7220062",
+        address: "広島県尾道市向東町3567-1",
+        addressLine2: "",
+        birthDate: "1980-04-01",
+        phone: "080-2500-7879",
+        taxOfficeName: "尾道",
+        taxOfficeCode: "08121",
+        myNumber: "",
+        userId: "1234567890123456",
+        occupation: "システムエンジニア",
+        shopName: "",
+        jan1Address: "",
       },
       figures,
       deductionInputs: emptyDeductionInputs,
@@ -514,7 +585,9 @@ describe("buildXtxFiling", () => {
     const figures = computeCorrectedFigures([], 2025, { agriculture });
     const miscIncome = { ...emptyMiscIncome, pensionRevenue: 3_000_000, pensionOver65: true };
     const ledgerIncome =
-      figures._detail.business_income + figures._detail.real_estate_income + figures._detail.agriculture_income;
+      figures._detail.business_income +
+      figures._detail.real_estate_income +
+      figures._detail.agriculture_income;
     const manual = computeManualIncomes(2025, { revenue: 0 }, miscIncome, ledgerIncome);
     // 公的年金等以外の合計所得金額が1,000万円超なので控除は 110万 − 10万
     expect(manual.pension).toBe(2_000_000);
@@ -529,10 +602,20 @@ describe("buildXtxFiling", () => {
       amendment: false,
       submissionDate: "2026-03-10",
       taxpayer: {
-        name: "テスト太郎", nameKana: "テストタロウ", zipCode: "7220062",
-        address: "広島県尾道市向東町3567-1", addressLine2: "", birthDate: "1950-04-01",
-        phone: "080-2500-7879", taxOfficeName: "尾道", taxOfficeCode: "08121",
-        myNumber: "", userId: "1234567890123456", occupation: "農業", shopName: "", jan1Address: "",
+        name: "テスト太郎",
+        nameKana: "テストタロウ",
+        zipCode: "7220062",
+        address: "広島県尾道市向東町3567-1",
+        addressLine2: "",
+        birthDate: "1950-04-01",
+        phone: "080-2500-7879",
+        taxOfficeName: "尾道",
+        taxOfficeCode: "08121",
+        myNumber: "",
+        userId: "1234567890123456",
+        occupation: "農業",
+        shopName: "",
+        jan1Address: "",
       },
       figures,
       deductionInputs: emptyDeductionInputs,
@@ -556,7 +639,14 @@ describe("buildXtxFiling", () => {
 /** 年分だけ変えた最小の申告データ（バージョン・構造の確認用）。 */
 function buildMinimal(year: number) {
   const transactions: Transaction[] = [
-    tx({ date: `${year}-06-15`, year, description: "事業売上", amount: 12_000_000, category: "売上高", income_type: "business" }),
+    tx({
+      date: `${year}-06-15`,
+      year,
+      description: "事業売上",
+      amount: 12_000_000,
+      category: "売上高",
+      income_type: "business",
+    }),
   ];
   const figures = computeCorrectedFigures(transactions, year);
   const tax = computeIncomeTax({
@@ -570,11 +660,20 @@ function buildMinimal(year: number) {
     amendment: false,
     submissionDate: "2026-11-20",
     taxpayer: {
-      name: "テスト太郎", nameKana: "テストタロウ", zipCode: "7220062",
-      address: "広島県尾道市向東町3567-1", addressLine2: "", birthDate: "1980-04-01",
-      phone: "080-2500-7879", taxOfficeName: "尾道", taxOfficeCode: "08121",
-      myNumber: "", userId: "1234567890123456", occupation: "システムエンジニア",
-      shopName: "", jan1Address: "",
+      name: "テスト太郎",
+      nameKana: "テストタロウ",
+      zipCode: "7220062",
+      address: "広島県尾道市向東町3567-1",
+      addressLine2: "",
+      birthDate: "1980-04-01",
+      phone: "080-2500-7879",
+      taxOfficeName: "尾道",
+      taxOfficeCode: "08121",
+      myNumber: "",
+      userId: "1234567890123456",
+      occupation: "システムエンジニア",
+      shopName: "",
+      jan1Address: "",
     },
     figures,
     deductionInputs: emptyDeductionInputs,
@@ -602,8 +701,22 @@ describe("buildXtxFiling の仕様適合（公式XMLスキーマ準拠）", () =
 
   test("2026年分の決算書バージョンは KOA210=12.0 / KOA220=9.0（令和9年1月受付開始の帳票一覧）", () => {
     const transactions: Transaction[] = [
-      tx({ date: "2026-06-15", year: 2026, description: "事業売上", amount: 12_000_000, category: "売上高", income_type: "business" }),
-      tx({ date: "2026-06-15", year: 2026, description: "家賃収入", amount: 1_764_000, category: "家賃収入", income_type: "real_estate" }),
+      tx({
+        date: "2026-06-15",
+        year: 2026,
+        description: "事業売上",
+        amount: 12_000_000,
+        category: "売上高",
+        income_type: "business",
+      }),
+      tx({
+        date: "2026-06-15",
+        year: 2026,
+        description: "家賃収入",
+        amount: 1_764_000,
+        category: "家賃収入",
+        income_type: "real_estate",
+      }),
     ];
     const figures = computeCorrectedFigures(transactions, 2026);
     const tax = computeIncomeTax({
@@ -617,11 +730,20 @@ describe("buildXtxFiling の仕様適合（公式XMLスキーマ準拠）", () =
       amendment: false,
       submissionDate: "2027-02-01",
       taxpayer: {
-        name: "テスト太郎", nameKana: "テストタロウ", zipCode: "7220062",
-        address: "広島県尾道市向東町3567-1", addressLine2: "", birthDate: "1980-04-01",
-        phone: "080-2500-7879", taxOfficeName: "尾道", taxOfficeCode: "08121",
-        myNumber: "", userId: "1234567890123456", occupation: "システムエンジニア",
-        shopName: "", jan1Address: "",
+        name: "テスト太郎",
+        nameKana: "テストタロウ",
+        zipCode: "7220062",
+        address: "広島県尾道市向東町3567-1",
+        addressLine2: "",
+        birthDate: "1980-04-01",
+        phone: "080-2500-7879",
+        taxOfficeName: "尾道",
+        taxOfficeCode: "08121",
+        myNumber: "",
+        userId: "1234567890123456",
+        occupation: "システムエンジニア",
+        shopName: "",
+        jan1Address: "",
       },
       figures,
       deductionInputs: emptyDeductionInputs,
@@ -646,15 +768,27 @@ describe("buildXtxFiling の仕様適合（公式XMLスキーマ準拠）", () =
   test("IT部は ITdefinition.xsd のシーケンス順で必須要素を含む", () => {
     const xtx = buildSample(true);
     const order = [
-      "ZEIMUSHO", "TEISYUTSU_DAY", "NOZEISHA_ID", "NOZEISHA_NM_KN", "NOZEISHA_NM",
-      "NOZEISHA_ZIP", "NOZEISHA_ADR", "NOZEISHA_TEL", "BIRTHDAY", "SHOKUGYO",
-      "TETSUZUKI", "NENBUN", "SHINKOKU_KBN",
+      "ZEIMUSHO",
+      "TEISYUTSU_DAY",
+      "NOZEISHA_ID",
+      "NOZEISHA_NM_KN",
+      "NOZEISHA_NM",
+      "NOZEISHA_ZIP",
+      "NOZEISHA_ADR",
+      "NOZEISHA_TEL",
+      "BIRTHDAY",
+      "SHOKUGYO",
+      "TETSUZUKI",
+      "NENBUN",
+      "SHINKOKU_KBN",
     ];
     const positions = order.map((tag) => xtx.indexOf(`<${tag} ID=`));
     expect(positions.every((p) => p >= 0)).toBe(true);
     expect(positions).toEqual([...positions].sort((a, b) => a - b));
     expect(xtx).toContain('<NOZEISHA_ID ID="NOZEISHA_ID">1234567890123456</NOZEISHA_ID>');
-    expect(xtx).toContain('<TETSUZUKI ID="TETSUZUKI"><procedure_CD>RKO0010</procedure_CD></TETSUZUKI>');
+    expect(xtx).toContain(
+      '<TETSUZUKI ID="TETSUZUKI"><procedure_CD>RKO0010</procedure_CD></TETSUZUKI>',
+    );
     // ZEIMUSHO の子要素名は XSD 定義どおり先頭小文字
     expect(xtx).toContain("<gen:zeimusho_CD>08121</gen:zeimusho_CD>");
     expect(xtx).toContain("<gen:zeimusho_NM>尾道</gen:zeimusho_NM>");
@@ -683,10 +817,20 @@ describe("buildXtxFiling の仕様適合（公式XMLスキーマ準拠）", () =
         amendment: false,
         submissionDate: "2026-11-20",
         taxpayer: {
-          name: "テスト太郎", nameKana: "", zipCode: "", address: "広島県尾道市向東町3567-1",
-          addressLine2: "", birthDate: "", phone: "", taxOfficeName: "尾道",
-          taxOfficeCode: "08121", myNumber: "", userId: "", occupation: "",
-          shopName: "", jan1Address: "",
+          name: "テスト太郎",
+          nameKana: "",
+          zipCode: "",
+          address: "広島県尾道市向東町3567-1",
+          addressLine2: "",
+          birthDate: "",
+          phone: "",
+          taxOfficeName: "尾道",
+          taxOfficeCode: "08121",
+          myNumber: "",
+          userId: "",
+          occupation: "",
+          shopName: "",
+          jan1Address: "",
         },
         figures,
         deductionInputs: emptyDeductionInputs,
@@ -703,11 +847,20 @@ describe("buildXtxFiling の仕様適合（公式XMLスキーマ準拠）", () =
 
 describe("第一表の区分・欠落タグ・税額チェーン", () => {
   const sampleTaxpayer = {
-    name: "テスト太郎", nameKana: "テストタロウ", zipCode: "7220062",
-    address: "広島県尾道市向東町3567-1", addressLine2: "", birthDate: "1980-04-01",
-    phone: "080-2500-7879", taxOfficeName: "尾道", taxOfficeCode: "08121",
-    myNumber: "", userId: "1234567890123456", occupation: "システムエンジニア",
-    shopName: "", jan1Address: "",
+    name: "テスト太郎",
+    nameKana: "テストタロウ",
+    zipCode: "7220062",
+    address: "広島県尾道市向東町3567-1",
+    addressLine2: "",
+    birthDate: "1980-04-01",
+    phone: "080-2500-7879",
+    taxOfficeName: "尾道",
+    taxOfficeCode: "08121",
+    myNumber: "",
+    userId: "1234567890123456",
+    occupation: "システムエンジニア",
+    shopName: "",
+    jan1Address: "",
   };
 
   function buildCustom(opts: {
@@ -825,7 +978,12 @@ describe("第一表の区分・欠落タグ・税額チェーン", () => {
       year: 2024,
       totalIncome: figures._detail.business_income,
       deductions: emptyDeductionInputs,
-      taxCredits: { ...emptyTaxCreditInputs, flatReduction: 30_000, foreignTaxPaid: 50_000, foreignIncome: 1_000_000 },
+      taxCredits: {
+        ...emptyTaxCreditInputs,
+        flatReduction: 30_000,
+        foreignTaxPaid: 50_000,
+        foreignIncome: 1_000_000,
+      },
     });
     // 所得税分の控除限度額は定額減税前の額が基になるため、基準所得税額を上回りうる
     const base = computed.taxAfterOtherCredits;
@@ -909,9 +1067,27 @@ describe("第一表の区分・欠落タグ・税額チェーン", () => {
       tx({ date: "2025-06-15", year: 2025, amount: -50_000, category: "売上高" }),
       tx({ date: "2025-06-15", year: 2025, amount: -100_000, category: "通信費" }),
       tx({ date: "2025-06-15", year: 2025, amount: 10_000, category: "通信費" }),
-      tx({ date: "2025-06-15", year: 2025, amount: 1_200_000, category: "家賃収入", income_type: "real_estate" }),
-      tx({ date: "2025-06-15", year: 2025, amount: -200_000, category: "修繕費", income_type: "real_estate" }),
-      tx({ date: "2025-06-15", year: 2025, amount: 20_000, category: "修繕費", income_type: "real_estate" }),
+      tx({
+        date: "2025-06-15",
+        year: 2025,
+        amount: 1_200_000,
+        category: "家賃収入",
+        income_type: "real_estate",
+      }),
+      tx({
+        date: "2025-06-15",
+        year: 2025,
+        amount: -200_000,
+        category: "修繕費",
+        income_type: "real_estate",
+      }),
+      tx({
+        date: "2025-06-15",
+        year: 2025,
+        amount: 20_000,
+        category: "修繕費",
+        income_type: "real_estate",
+      }),
     ];
     for (const filingType of ["blue65", "white"] as const) {
       const figures = computeCorrectedFigures(txs, 2025, { filingType });
@@ -1062,7 +1238,14 @@ describe("第一表の区分・欠落タグ・税額チェーン", () => {
       year: 2025,
       // 配偶者控除は本人の合計所得1,000万円以下が要件なので小さい取引で組む
       txs: [
-        tx({ date: "2025-06-15", year: 2025, description: "事業売上", amount: 5_000_000, category: "売上高", income_type: "business" }),
+        tx({
+          date: "2025-06-15",
+          year: 2025,
+          description: "事業売上",
+          amount: 5_000_000,
+          category: "売上高",
+          income_type: "business",
+        }),
       ],
       deductions: { spouseCategory: "general", spouseTotalIncome: 400_000 },
     });
@@ -1088,11 +1271,20 @@ describe("toEraDate の元号境界", () => {
 
 describe("自由記述の正規化と様式の桁数", () => {
   const defaultTaxpayer = {
-    name: "テスト太郎", nameKana: "テストタロウ", zipCode: "7220062",
-    address: "広島県尾道市向東町3567-1", addressLine2: "", birthDate: "1980-04-01",
-    phone: "080-2500-7879", taxOfficeName: "尾道", taxOfficeCode: "08121",
-    myNumber: "", userId: "1234567890123456", occupation: "システムエンジニア",
-    shopName: "", jan1Address: "",
+    name: "テスト太郎",
+    nameKana: "テストタロウ",
+    zipCode: "7220062",
+    address: "広島県尾道市向東町3567-1",
+    addressLine2: "",
+    birthDate: "1980-04-01",
+    phone: "080-2500-7879",
+    taxOfficeName: "尾道",
+    taxOfficeCode: "08121",
+    myNumber: "",
+    userId: "1234567890123456",
+    occupation: "システムエンジニア",
+    shopName: "",
+    jan1Address: "",
   };
 
   function build(opts: {
@@ -1111,7 +1303,13 @@ describe("自由記述の正規化と様式の桁数", () => {
     const row = opts.depreciationName
       ? depreciationDetailRow(
           opts.depreciationName,
-          { acquisitionDate: "2025-04-01", cost: 600_000, usefulLifeYears: 4, method: "straight_line", businessRatioPercent: 100 },
+          {
+            acquisitionDate: "2025-04-01",
+            cost: 600_000,
+            usefulLifeYears: 4,
+            method: "straight_line",
+            businessRatioPercent: 100,
+          },
           2025,
         )
       : null;
@@ -1133,8 +1331,12 @@ describe("自由記述の正規化と様式の桁数", () => {
   }
 
   test("半角カナ・全角英数は NFKC で寄せて出す", () => {
-    const xtx = build({ taxpayer: { address: "広島県尾道市向東町３５６７－１ ｺｰﾎﾟ尾道101", shopName: "ﾃｽﾄ商店" } });
-    expect(xtx).toContain('<NOZEISHA_ADR ID="NOZEISHA_ADR">広島県尾道市向東町3567-1 コーポ尾道101</NOZEISHA_ADR>');
+    const xtx = build({
+      taxpayer: { address: "広島県尾道市向東町３５６７－１ ｺｰﾎﾟ尾道101", shopName: "ﾃｽﾄ商店" },
+    });
+    expect(xtx).toContain(
+      '<NOZEISHA_ADR ID="NOZEISHA_ADR">広島県尾道市向東町3567-1 コーポ尾道101</NOZEISHA_ADR>',
+    );
     expect(xtx).toContain('<NOZEISHA_YAGO ID="NOZEISHA_YAGO">テスト商店</NOZEISHA_YAGO>');
   });
 
@@ -1145,12 +1347,18 @@ describe("自由記述の正規化と様式の桁数", () => {
   });
 
   test("様式の上限桁を超える自由記述は項目名つきの例外にする", () => {
-    expect(() => build({ depreciationName: "MacBook Pro 14インチ M3 Max" })).toThrow(/資産の名称.*16文字/);
-    expect(() => build({ business: { クラウドサービス利用料: 10_000 } })).toThrow(/勘定科目.*10文字/);
+    expect(() => build({ depreciationName: "MacBook Pro 14インチ M3 Max" })).toThrow(
+      /資産の名称.*16文字/,
+    );
+    expect(() => build({ business: { クラウドサービス利用料: 10_000 } })).toThrow(
+      /勘定科目.*10文字/,
+    );
     expect(() => build({ taxpayer: { shopName: "あ".repeat(31) } })).toThrow(/屋号.*30文字/);
     expect(() => build({ taxpayer: { occupation: "い".repeat(21) } })).toThrow(/職業.*20文字/);
     // 上限ちょうどは出力できる
-    expect(build({ depreciationName: "あ".repeat(16) })).toContain(`<AMF01610>${"あ".repeat(16)}</AMF01610>`);
+    expect(build({ depreciationName: "あ".repeat(16) })).toContain(
+      `<AMF01610>${"あ".repeat(16)}</AMF01610>`,
+    );
   });
 });
 
@@ -1158,7 +1366,13 @@ describe("減価償却明細だけがある場合の様式の添付", () => {
   test("事業・不動産の固定資産だけがあっても決算書・収支内訳書を添付して明細を落とさない", () => {
     const row = depreciationDetailRow(
       "車両",
-      { acquisitionDate: "2025-04-01", cost: 600_000, usefulLifeYears: 4, method: "straight_line", businessRatioPercent: 100 },
+      {
+        acquisitionDate: "2025-04-01",
+        cost: 600_000,
+        usefulLifeYears: 4,
+        method: "straight_line",
+        businessRatioPercent: 100,
+      },
       2025,
     );
     expect(row).not.toBeNull();
@@ -1175,10 +1389,20 @@ describe("減価償却明細だけがある場合の様式の添付", () => {
         amendment: false,
         submissionDate: "2026-03-10",
         taxpayer: {
-          name: "テスト太郎", nameKana: "テストタロウ", zipCode: "7220062",
-          address: "広島県尾道市向東町3567-1", addressLine2: "", birthDate: "1980-04-01",
-          phone: "080-2500-7879", taxOfficeName: "尾道", taxOfficeCode: "08121",
-          myNumber: "", userId: "1234567890123456", occupation: "", shopName: "", jan1Address: "",
+          name: "テスト太郎",
+          nameKana: "テストタロウ",
+          zipCode: "7220062",
+          address: "広島県尾道市向東町3567-1",
+          addressLine2: "",
+          birthDate: "1980-04-01",
+          phone: "080-2500-7879",
+          taxOfficeName: "尾道",
+          taxOfficeCode: "08121",
+          myNumber: "",
+          userId: "1234567890123456",
+          occupation: "",
+          shopName: "",
+          jan1Address: "",
         },
         figures,
         filingType,
@@ -1192,11 +1416,11 @@ describe("減価償却明細だけがある場合の様式の添付", () => {
         depreciation: { business: row ? [row] : [], realEstate: row ? [row] : [] },
       });
       if (filingType === "blue65") {
-        expect(xtx).toContain("<KOA210-3 page=\"3\"><AMF01590>");
-        expect(xtx).toContain("<KOA220-3 page=\"3\"><ANF00880>");
+        expect(xtx).toContain('<KOA210-3 page="3"><AMF01590>');
+        expect(xtx).toContain('<KOA220-3 page="3"><ANF00880>');
       } else {
-        expect(xtx).toContain("<KOA110-2 page=\"2\"><AIM00000>");
-        expect(xtx).toContain("<KOA130-2 page=\"2\"><AKK00000>");
+        expect(xtx).toContain('<KOA110-2 page="2"><AIM00000>');
+        expect(xtx).toContain('<KOA130-2 page="2"><AKK00000>');
       }
     }
   });

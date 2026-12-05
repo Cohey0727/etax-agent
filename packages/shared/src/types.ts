@@ -51,8 +51,4 @@ export const taxCategories: readonly string[] = [
   "対象外",
 ];
 
-export const validIncomeTypes: ReadonlySet<string> = new Set([
-  "business",
-  "real_estate",
-  "other",
-]);
+export const validIncomeTypes: ReadonlySet<string> = new Set(["business", "real_estate", "other"]);

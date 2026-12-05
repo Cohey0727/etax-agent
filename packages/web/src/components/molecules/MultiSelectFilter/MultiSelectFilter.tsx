@@ -32,9 +32,7 @@ export const MultiSelectFilter = ({
   const labelOf = (value: string): string =>
     options.find((option) => option.value === value)?.label ?? value;
   const toggleValue = (value: string) => {
-    onChange(
-      values.includes(value) ? values.filter((v) => v !== value) : [...values, value],
-    );
+    onChange(values.includes(value) ? values.filter((v) => v !== value) : [...values, value]);
   };
   return (
     <div className={styles.wrap}>
@@ -75,7 +73,13 @@ export const MultiSelectFilter = ({
           />
           <div className={styles.panel} role="listbox" aria-label={ariaLabel}>
             {options.map((option) => (
-              <Row as="label" gap="sm" align="center" key={option.value} className={styles.optionRow}>
+              <Row
+                as="label"
+                gap="sm"
+                align="center"
+                key={option.value}
+                className={styles.optionRow}
+              >
                 <input
                   type="checkbox"
                   checked={values.includes(option.value)}

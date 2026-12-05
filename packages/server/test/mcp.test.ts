@@ -13,10 +13,7 @@
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { createTestDb } from "./testDb";
-import {
-  createApiKey,
-  createUser,
-} from "../src/repositories/userRepository";
+import { createApiKey, createUser } from "../src/repositories/userRepository";
 
 const testDatabaseUrl =
   process.env.TEST_DATABASE_URL ?? "postgres://etax:etax@127.0.0.1:5432/etaxagent_test";
@@ -193,11 +190,7 @@ describe("MCP エンドポイント", () => {
     expect(updatedTx.business_ratio_percent).toBe(25);
 
     // 集計（aggregate_year）は事業分で計算される: 経費は 120,000 × 25% = 30,000
-    const agg = await mcp(
-      "tools/call",
-      { name: "aggregate_year", arguments: { year: 2026 } },
-      key,
-    );
+    const agg = await mcp("tools/call", { name: "aggregate_year", arguments: { year: 2026 } }, key);
     expect(toolJson(agg)["business_expenses"]).toBe(30000);
   });
 

@@ -1,9 +1,5 @@
 import { useRef, useState } from "react";
-import {
-  MAX_CHAT_ATTACHMENTS,
-  PendingAttachment,
-  readAttachment,
-} from "@utils/chatAttachments";
+import { MAX_CHAT_ATTACHMENTS, PendingAttachment, readAttachment } from "@utils/chatAttachments";
 
 /**
  * 送信前の添付ファイルの保持・追加・取り消し。

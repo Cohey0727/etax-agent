@@ -5,11 +5,21 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { accountCriteria } from "@etax/shared";
 import { createLlmClient, LLMError } from "../src/gateways/llmGateway";
 import { recognizeImageText } from "../src/gateways/ocrGateway";
-import { createSystemOneClient, SystemOneClient, SystemOneError } from "../src/gateways/systemOneGateway";
+import {
+  createSystemOneClient,
+  SystemOneClient,
+  SystemOneError,
+} from "../src/gateways/systemOneGateway";
 import { AgentConfig, setSystemOneOverrides } from "../src/lib/config";
-import { classifyAccount, classifyAccountsBatch } from "../src/services/classification/classifyAccount";
+import {
+  classifyAccount,
+  classifyAccountsBatch,
+} from "../src/services/classification/classifyAccount";
 import { loadClassifyDeps } from "../src/services/classification/loadClassifyDeps";
-import { ReceiptAnalysisError, resolveReceiptImage } from "../src/services/receipts/resolveReceiptImage";
+import {
+  ReceiptAnalysisError,
+  resolveReceiptImage,
+} from "../src/services/receipts/resolveReceiptImage";
 
 const originalFetch = globalThis.fetch;
 
@@ -37,13 +47,15 @@ describe("llmGateway の互換性・異常応答処理", () => {
     globalThis.fetch = (async (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
       calledUrl = String(input);
       sentBody = JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>;
-      return new Response(
-        JSON.stringify({ content: [{ type: "text", text: "ok" }] }),
-        { status: 200, headers: { "Content-Type": "application/json" } },
-      );
+      return new Response(JSON.stringify({ content: [{ type: "text", text: "ok" }] }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
     }) as typeof fetch;
 
-    const client = createLlmClient(stubConfig({ schema: "claude", baseUrl: "https://api.anthropic.com/v1" }));
+    const client = createLlmClient(
+      stubConfig({ schema: "claude", baseUrl: "https://api.anthropic.com/v1" }),
+    );
     const res = await client.chat([
       { role: "user", content: "hi" },
       { role: "tool", tool_call_id: "t1", content: "r1" },

@@ -31,8 +31,7 @@ export function importToApi(row: ImportRow): ImportRecordResponse {
 export async function listImportRows(db: Db): Promise<ImportRow[]> {
   const owner = currentUserId();
   const query = db.select().from(importsTable);
-  const filtered =
-    owner !== undefined ? query.where(eq(importsTable.ownerUserId, owner)) : query;
+  const filtered = owner !== undefined ? query.where(eq(importsTable.ownerUserId, owner)) : query;
   return filtered.orderBy(desc(importsTable.id)).limit(100);
 }
 
@@ -75,9 +74,7 @@ export async function createImportWithDeduplicatedTransactions(
       }
     }
     const existing =
-      input.transactions.length > 0
-        ? await listTransactionFingerprintRows(tx, dateRange)
-        : [];
+      input.transactions.length > 0 ? await listTransactionFingerprintRows(tx, dateRange) : [];
     const { fresh, duplicates } = input.dedupe(input.transactions, existing);
     const [imp] = await tx
       .insert(importsTable)

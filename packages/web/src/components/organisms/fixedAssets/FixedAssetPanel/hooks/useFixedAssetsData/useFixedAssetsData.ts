@@ -59,33 +59,36 @@ export function useFixedAssetsData(year: number) {
   // 画像一覧を取得済み・取得中の資産。
   const imagesRequestedRef = useRef(new Set<number>());
 
-  const loadImagesOnce = useCallback((list: readonly FixedAssetRecord[]) => {
-    const queue = list.filter((asset) => !imagesRequestedRef.current.has(asset.id));
-    if (queue.length === 0) return;
-    for (const asset of queue) imagesRequestedRef.current.add(asset.id);
-    // 同時取得数を制限し、大量の資産で API 接続や状態更新が一斉に輻輳するのを防ぐ。
-    const concurrency = Math.min(MAX_IMAGE_FETCH_CONCURRENCY, queue.length);
-    let cursor = 0;
-    const batchUpdates: Record<number, FixedAssetImageRecord[]> = {};
-    void Promise.all(
-      Array.from({ length: concurrency }, async () => {
-        while (cursor < queue.length) {
-          const asset = queue[cursor++];
-          if (!asset) break;
-          try {
-            batchUpdates[asset.id] = await fetchFixedAssetImages(asset.id);
-          } catch (e: unknown) {
-            imagesRequestedRef.current.delete(asset.id);
-            setError(e instanceof Error ? e.message : "画像の取得に失敗しました");
+  const loadImagesOnce = useCallback(
+    (list: readonly FixedAssetRecord[]) => {
+      const queue = list.filter((asset) => !imagesRequestedRef.current.has(asset.id));
+      if (queue.length === 0) return;
+      for (const asset of queue) imagesRequestedRef.current.add(asset.id);
+      // 同時取得数を制限し、大量の資産で API 接続や状態更新が一斉に輻輳するのを防ぐ。
+      const concurrency = Math.min(MAX_IMAGE_FETCH_CONCURRENCY, queue.length);
+      let cursor = 0;
+      const batchUpdates: Record<number, FixedAssetImageRecord[]> = {};
+      void Promise.all(
+        Array.from({ length: concurrency }, async () => {
+          while (cursor < queue.length) {
+            const asset = queue[cursor++];
+            if (!asset) break;
+            try {
+              batchUpdates[asset.id] = await fetchFixedAssetImages(asset.id);
+            } catch (e: unknown) {
+              imagesRequestedRef.current.delete(asset.id);
+              setError(e instanceof Error ? e.message : "画像の取得に失敗しました");
+            }
           }
+        }),
+      ).then(() => {
+        if (Object.keys(batchUpdates).length > 0) {
+          setImages((prev) => ({ ...prev, ...batchUpdates }));
         }
-      }),
-    ).then(() => {
-      if (Object.keys(batchUpdates).length > 0) {
-        setImages((prev) => ({ ...prev, ...batchUpdates }));
-      }
-    });
-  }, [setError]);
+      });
+    },
+    [setError],
+  );
 
   /** 読み込んだ台帳を反映する。後から出した読み込みがあれば何もしない。 */
   const applyLedger = useCallback(

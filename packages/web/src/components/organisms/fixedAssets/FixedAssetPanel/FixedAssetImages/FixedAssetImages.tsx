@@ -16,7 +16,13 @@ export interface FixedAssetImagesProps {
  * 資産の画像ギャラリー。アップロードは署名付きURLでストレージへ直接行く。
  * クリックで拡大表示、ゴミ箱ボタンは2段階（確認）で削除する。
  */
-export const FixedAssetImages = ({ images, busy, onUpload, onDelete, uploadDisabled = false }: FixedAssetImagesProps) => {
+export const FixedAssetImages = ({
+  images,
+  busy,
+  onUpload,
+  onDelete,
+  uploadDisabled = false,
+}: FixedAssetImagesProps) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
   const [deleteArmedId, setDeleteArmedId] = useState<string | null>(null);
@@ -51,10 +57,15 @@ export const FixedAssetImages = ({ images, busy, onUpload, onDelete, uploadDisab
       <Row justify="spaceBetween" align="center">
         <Text variant="sectionTitle">画像</Text>
         <Button
-          appearance="outline" tone="neutral"
+          appearance="outline"
+          tone="neutral"
           onClick={() => fileInputRef.current?.click()}
           disabled={busy || uploadDisabled}
-          disabledReason={uploadDisabled ? "画像アップロードは現在のご利用形態では使えません" : "アップロード中です"}
+          disabledReason={
+            uploadDisabled
+              ? "画像アップロードは現在のご利用形態では使えません"
+              : "アップロード中です"
+          }
         >
           <Icon name="image" size={16} /> 画像を追加
         </Button>
@@ -100,7 +111,10 @@ export const FixedAssetImages = ({ images, busy, onUpload, onDelete, uploadDisab
         </div>
       )}
       {lightboxUrl ? (
-        <Row gap="none" align="center" justify="center"
+        <Row
+          gap="none"
+          align="center"
+          justify="center"
           className={styles.lightbox}
           role="dialog"
           aria-modal="true"

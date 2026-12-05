@@ -1,30 +1,30 @@
 /**
-* taxcalc.ts — 税額計算の純粋関数群（本モジュールが数字の計算の正本）。
-*
-* 金額の計算は LLM に一切依存しない。ここにある関数は
-* 決定的（同じ入力→同じ出力）で、テストで検証できる。
-*
-* 税率・控除額などの前提（2026年現在の個人事業主向け一般ルール）:
-* - 消費税の標準税率は 10%（本モジュールの概算関数は 10% 前提。
-* 軽減税率 8% を含む申告書計算は xtxShohi.ts / xtxShohiKanni.ts が担う）。
-* - 税込経理を前提とする（売上・仕入は税込金額で入力する）。
-* - 住宅の家賃は消費税非課税。本則課税の課税売上から除外する。
-* - 簡易課税: サービス業は第5種事業、みなし仕入率 50%。
-* - 2割特例（令和9・10年分は個人事業者の3割特例）: インボイス登録で課税事業者に
-* なった免税事業者等が対象。納付税額 = 売上税額 × 特例の率（年度パラメータ）。
-* 適用可否の判定は申告者側の前提条件とし、本関数は計算のみを行う。
-* - 消費税の金額は申告書と同じく国税（売上税額 = 課税標準額 × 7.8%）と
-* 地方消費税（差引税額 × 22/78）に分け、それぞれ100円未満を切り捨てる。
-* - 青色申告特別控除: 65万円（e-Tax申告または電子帳簿保存が前提の
-* 金額。紙申告等では 55万円、要件を満たさない青色申告者は 10万円）。
-* 55万円・65万円控除は不動産所得と事業所得の合計額が限度であり、
-* 控除は「不動産所得 → 事業所得」の順に順次行う（事業所得がある場合に
-* 不動産分 10万円が別枠で上乗せされることはない）。事業を営んでおらず、
-* 不動産貸付けが事業的規模でない場合は 10万円が限度。国税庁タックスアンサー
-* No.2072「青色申告特別控除」に基づく。
-* なお各所得区分の控除額は、その区分の所得金額（控除前）を上限とする
-* （控除によってその区分が赤字になることはない）。
-*/
+ * taxcalc.ts — 税額計算の純粋関数群（本モジュールが数字の計算の正本）。
+ *
+ * 金額の計算は LLM に一切依存しない。ここにある関数は
+ * 決定的（同じ入力→同じ出力）で、テストで検証できる。
+ *
+ * 税率・控除額などの前提（2026年現在の個人事業主向け一般ルール）:
+ * - 消費税の標準税率は 10%（本モジュールの概算関数は 10% 前提。
+ * 軽減税率 8% を含む申告書計算は xtxShohi.ts / xtxShohiKanni.ts が担う）。
+ * - 税込経理を前提とする（売上・仕入は税込金額で入力する）。
+ * - 住宅の家賃は消費税非課税。本則課税の課税売上から除外する。
+ * - 簡易課税: サービス業は第5種事業、みなし仕入率 50%。
+ * - 2割特例（令和9・10年分は個人事業者の3割特例）: インボイス登録で課税事業者に
+ * なった免税事業者等が対象。納付税額 = 売上税額 × 特例の率（年度パラメータ）。
+ * 適用可否の判定は申告者側の前提条件とし、本関数は計算のみを行う。
+ * - 消費税の金額は申告書と同じく国税（売上税額 = 課税標準額 × 7.8%）と
+ * 地方消費税（差引税額 × 22/78）に分け、それぞれ100円未満を切り捨てる。
+ * - 青色申告特別控除: 65万円（e-Tax申告または電子帳簿保存が前提の
+ * 金額。紙申告等では 55万円、要件を満たさない青色申告者は 10万円）。
+ * 55万円・65万円控除は不動産所得と事業所得の合計額が限度であり、
+ * 控除は「不動産所得 → 事業所得」の順に順次行う（事業所得がある場合に
+ * 不動産分 10万円が別枠で上乗せされることはない）。事業を営んでおらず、
+ * 不動産貸付けが事業的規模でない場合は 10万円が限度。国税庁タックスアンサー
+ * No.2072「青色申告特別控除」に基づく。
+ * なお各所得区分の控除額は、その区分の所得金額（控除前）を上限とする
+ * （控除によってその区分が赤字になることはない）。
+ */
 
 import { IncomeType, Transaction } from "./types";
 import {
@@ -65,12 +65,12 @@ const blueMainCaps: Record<FilingType, number> = {
 
 /** 簡易課税のみなし仕入率（事業区分ごと） */
 export const simplifiedRates = {
-wholesale: 0.9, // 第1種 卸売業
-retail: 0.8, // 第2種 小売業
-manufacturing: 0.7, // 第3種 製造業等
-other: 0.6, // 第4種 その他
-services: 0.5, // 第5種 サービス業等 ← 既定
-real_estate: 0.4, // 第6種 不動産業
+  wholesale: 0.9, // 第1種 卸売業
+  retail: 0.8, // 第2種 小売業
+  manufacturing: 0.7, // 第3種 製造業等
+  other: 0.6, // 第4種 その他
+  services: 0.5, // 第5種 サービス業等 ← 既定
+  real_estate: 0.4, // 第6種 不動産業
 } as const;
 
 export type BusinessKind = keyof typeof simplifiedRates;
@@ -91,11 +91,11 @@ export type ConsumptionMethod = "standard" | "simplified" | "special20";
  * 課税標準額 = 税抜金額（税込 × 100/110）の千円未満切捨て、売上税額 = 課税標準額 × 7.8%。
  */
 export function outputTaxFromTaxInclusive(salesInclTax: number): number {
-assertFiniteAmount(salesInclTax, "salesInclTax");
-const incl = Math.trunc(salesInclTax);
-if (incl <= 0) return 0;
-const taxBase = Math.floor(Math.floor((incl * 100) / 110) / 1000) * 1000;
-return Math.floor((taxBase * 78) / 1000);
+  assertFiniteAmount(salesInclTax, "salesInclTax");
+  const incl = Math.trunc(salesInclTax);
+  if (incl <= 0) return 0;
+  const taxBase = Math.floor(Math.floor((incl * 100) / 110) / 1000) * 1000;
+  return Math.floor((taxBase * 78) / 1000);
 }
 
 /**
@@ -103,18 +103,18 @@ return Math.floor((taxBase * 78) / 1000);
  * NaN・Infinity を黙って 0 や NaN の計算結果にせず、説明可能なエラーにする。
  */
 export function assertFiniteAmount(value: number, label: string): number {
-if (!Number.isFinite(value)) {
-throw new Error(`金額が有限数ではありません: ${label}=${String(value)}`);
-}
-return value;
+  if (!Number.isFinite(value)) {
+    throw new Error(`金額が有限数ではありません: ${label}=${String(value)}`);
+  }
+  return value;
 }
 
 /** 税込の課税仕入から仕入税額（国税分）を求める（税率10%: 税込 × 7.8/110、円未満切捨て）。 */
 export function inputTaxFromTaxInclusive(purchasesInclTax: number): number {
-assertFiniteAmount(purchasesInclTax, "purchasesInclTax");
-const incl = Math.trunc(purchasesInclTax);
-if (incl <= 0) return 0;
-return Math.floor((incl * 78) / 1100);
+  assertFiniteAmount(purchasesInclTax, "purchasesInclTax");
+  const incl = Math.trunc(purchasesInclTax);
+  if (incl <= 0) return 0;
+  return Math.floor((incl * 78) / 1100);
 }
 
 // ---------------------------------------------------------------------------
@@ -161,16 +161,16 @@ export function transactionBusinessAmount(transaction: Transaction): number {
 // ---------------------------------------------------------------------------
 
 export interface IncomeBreakdown {
-businessRevenue: number;
-businessExpenses: number;
-realEstateRevenue: number;
-realEstateExpenses: number;
-otherRevenue: number;
-otherExpenses: number;
-/** 事業所得（控除前）= 事業収入 − 事業経費 */
-businessIncome: number;
-/** 不動産所得（控除前）= 不動産収入 − 不動産経費 */
-realEstateIncome: number;
+  businessRevenue: number;
+  businessExpenses: number;
+  realEstateRevenue: number;
+  realEstateExpenses: number;
+  otherRevenue: number;
+  otherExpenses: number;
+  /** 事業所得（控除前）= 事業収入 − 事業経費 */
+  businessIncome: number;
+  /** 不動産所得（控除前）= 不動産収入 − 不動産経費 */
+  realEstateIncome: number;
 }
 
 /** 符号によらず収入側で集計する勘定科目（返品・返金は収入の減額になる）。 */
@@ -246,58 +246,60 @@ export function aggregateIncome(transactions: Transaction[]): IncomeBreakdown {
 // ---------------------------------------------------------------------------
 
 export interface BlueDeduction {
-realEstate: number;
-business: number;
-/** 農業所得（事業所得の一部）への配分額 */
-agriculture: number;
-total: number;
+  realEstate: number;
+  business: number;
+  /** 農業所得（事業所得の一部）への配分額 */
+  agriculture: number;
+  total: number;
 }
 
 /**
-* 青色申告特別控除を「不動産 → 事業」の順で計算する。農業所得は
-* 事業所得の一部であり、事業（営業等）の残りから配分する（配分順は
-* 控除の総額に影響しない。各様式の所得金額行のための決定的な規約）。
-* 国税庁タックスアンサー No.2072 の取扱い:
-* - 55万円・65万円控除は不動産所得と事業所得の合計額が限度で、
-*   不動産所得から先に控除し、残りを事業所得から控除する。
-* - 不動産所得のみで事業的規模でない場合は 10万円が限度。
-* - 10万円控除も合算した所得に対して 10万円が限度。
-* 申告の種類（青色55万円・10万円・白色）や不動産の事業的規模は
-* BlueDeductionOptions で切り替える（上限は blueMainCaps）。
-* 所得がマイナスの区分からは控除しない（控除で赤字は作らない）。
-*/
+ * 青色申告特別控除を「不動産 → 事業」の順で計算する。農業所得は
+ * 事業所得の一部であり、事業（営業等）の残りから配分する（配分順は
+ * 控除の総額に影響しない。各様式の所得金額行のための決定的な規約）。
+ * 国税庁タックスアンサー No.2072 の取扱い:
+ * - 55万円・65万円控除は不動産所得と事業所得の合計額が限度で、
+ *   不動産所得から先に控除し、残りを事業所得から控除する。
+ * - 不動産所得のみで事業的規模でない場合は 10万円が限度。
+ * - 10万円控除も合算した所得に対して 10万円が限度。
+ * 申告の種類（青色55万円・10万円・白色）や不動産の事業的規模は
+ * BlueDeductionOptions で切り替える（上限は blueMainCaps）。
+ * 所得がマイナスの区分からは控除しない（控除で赤字は作らない）。
+ */
 export function blueDeduction(
-realEstateIncome: number,
-businessIncome: number,
-options: BlueDeductionOptions = {},
-agricultureIncome: number = 0,
+  realEstateIncome: number,
+  businessIncome: number,
+  options: BlueDeductionOptions = {},
+  agricultureIncome: number = 0,
 ): BlueDeduction {
-assertFiniteAmount(realEstateIncome, "realEstateIncome");
-assertFiniteAmount(businessIncome, "businessIncome");
-assertFiniteAmount(agricultureIncome, "agricultureIncome");
-const filingType = options.filingType ?? "blue65";
-const mainCap = blueMainCaps[filingType] as number | undefined;
-if (mainCap === undefined) {
-throw new Error(`未知の申告の種類です: ${JSON.stringify(filingType)} (blue65 / blue55 / blue10 / white)`);
-}
-const rePos = Math.max(Math.trunc(realEstateIncome), 0);
-const bizPos = Math.max(Math.trunc(businessIncome), 0);
-const agrPos = Math.max(Math.trunc(agricultureIncome), 0);
-if (filingType === "white") {
-return { realEstate: 0, business: 0, agriculture: 0, total: 0 };
-}
-// 事業を営んでおらず、不動産貸付けが事業的規模でない場合は 10万円が限度。
-// 農業所得は事業所得の一部なので、農業を営んでいれば事業を営んでいる側。
-const operatesBusiness = options.operatesBusiness ?? bizPos + agrPos > 0;
-const cap =
-!operatesBusiness && !options.realEstateBusinessScale
-? Math.min(mainCap, BLUE_MAX_REAL_ESTATE)
-: mainCap;
-const pool = Math.min(cap, rePos + bizPos + agrPos);
-const realEstate = Math.min(rePos, pool);
-const business = Math.min(bizPos, pool - realEstate);
-const agriculture = pool - realEstate - business;
-return { realEstate, business, agriculture, total: pool };
+  assertFiniteAmount(realEstateIncome, "realEstateIncome");
+  assertFiniteAmount(businessIncome, "businessIncome");
+  assertFiniteAmount(agricultureIncome, "agricultureIncome");
+  const filingType = options.filingType ?? "blue65";
+  const mainCap = blueMainCaps[filingType] as number | undefined;
+  if (mainCap === undefined) {
+    throw new Error(
+      `未知の申告の種類です: ${JSON.stringify(filingType)} (blue65 / blue55 / blue10 / white)`,
+    );
+  }
+  const rePos = Math.max(Math.trunc(realEstateIncome), 0);
+  const bizPos = Math.max(Math.trunc(businessIncome), 0);
+  const agrPos = Math.max(Math.trunc(agricultureIncome), 0);
+  if (filingType === "white") {
+    return { realEstate: 0, business: 0, agriculture: 0, total: 0 };
+  }
+  // 事業を営んでおらず、不動産貸付けが事業的規模でない場合は 10万円が限度。
+  // 農業所得は事業所得の一部なので、農業を営んでいれば事業を営んでいる側。
+  const operatesBusiness = options.operatesBusiness ?? bizPos + agrPos > 0;
+  const cap =
+    !operatesBusiness && !options.realEstateBusinessScale
+      ? Math.min(mainCap, BLUE_MAX_REAL_ESTATE)
+      : mainCap;
+  const pool = Math.min(cap, rePos + bizPos + agrPos);
+  const realEstate = Math.min(rePos, pool);
+  const business = Math.min(bizPos, pool - realEstate);
+  const agriculture = pool - realEstate - business;
+  return { realEstate, business, agriculture, total: pool };
 }
 
 // ---------------------------------------------------------------------------
@@ -305,40 +307,43 @@ return { realEstate, business, agriculture, total: pool };
 // ---------------------------------------------------------------------------
 
 export interface ConsumptionTaxResult {
-method: ConsumptionMethod;
-/** 課税売上（税込） */
-taxableSalesIncl: number;
-/** 非課税売上（税込）— 住宅家賃など */
-nontaxableSalesIncl: number;
-/** 売上税額（国税分 = 課税標準額 × 7.8%） */
-outputTax: number;
-/** 控除する仕入税額（国税分。本則は実額の概算、簡易課税・2割特例はみなしの額） */
-inputTax: number;
-/** 納付税額のうち国税（差引税額。100円未満切捨て。マイナスは控除不足還付税額） */
-nationalPayable: number;
-/** 納付税額のうち地方消費税（譲渡割額。100円未満切捨て。マイナスは還付） */
-localPayable: number;
-/** 納付税額（国税＋地方消費税。マイナスは還付側） */
-payable: number;
-detail: Record<string, unknown>;
+  method: ConsumptionMethod;
+  /** 課税売上（税込） */
+  taxableSalesIncl: number;
+  /** 非課税売上（税込）— 住宅家賃など */
+  nontaxableSalesIncl: number;
+  /** 売上税額（国税分 = 課税標準額 × 7.8%） */
+  outputTax: number;
+  /** 控除する仕入税額（国税分。本則は実額の概算、簡易課税・2割特例はみなしの額） */
+  inputTax: number;
+  /** 納付税額のうち国税（差引税額。100円未満切捨て。マイナスは控除不足還付税額） */
+  nationalPayable: number;
+  /** 納付税額のうち地方消費税（譲渡割額。100円未満切捨て。マイナスは還付） */
+  localPayable: number;
+  /** 納付税額（国税＋地方消費税。マイナスは還付側） */
+  payable: number;
+  detail: Record<string, unknown>;
 }
 
 export interface ConsumptionTaxOptions {
-taxableSalesIncl: number;
-nontaxableSalesIncl?: number;
-/** 仕入税額（国税分）。本則課税で使う（estimateInputTax の値など） */
-inputTax?: number;
-method?: ConsumptionMethod;
-businessKind?: BusinessKind;
-/** special20 の特例の率（納付税額 = 売上税額 × 率）。既定は 0.2（2割特例） */
-specialRate?: number;
+  taxableSalesIncl: number;
+  nontaxableSalesIncl?: number;
+  /** 仕入税額（国税分）。本則課税で使う（estimateInputTax の値など） */
+  inputTax?: number;
+  method?: ConsumptionMethod;
+  businessKind?: BusinessKind;
+  /** special20 の特例の率（納付税額 = 売上税額 × 率）。既定は 0.2（2割特例） */
+  specialRate?: number;
 }
 
 /**
  * 課税売上割合（%、小数第2位未満切捨て）。分母は課税売上（税抜）＋非課税売上。
  * 売上が無いときは 100 とする（按分しない）。
  */
-export function taxableSalesRatioPercent(taxableSalesIncl: number, nontaxableSales: number): number {
+export function taxableSalesRatioPercent(
+  taxableSalesIncl: number,
+  nontaxableSales: number,
+): number {
   const taxableExcl = Math.floor((Math.max(Math.trunc(taxableSalesIncl), 0) * 100) / 110);
   const total = taxableExcl + Math.max(Math.trunc(nontaxableSales), 0);
   if (total <= 0) return 100;
@@ -346,93 +351,93 @@ export function taxableSalesRatioPercent(taxableSalesIncl: number, nontaxableSal
 }
 
 /**
-* 消費税の納付税額を計算する（税込経理・税率10%前提）。端数処理は申告書と同じで、
-* 差引税額（国税）を100円未満切捨て、地方消費税（譲渡割額）は差引税額 × 22/78 を
-* 100円未満切捨てにする。控除不足（還付）の場合は切り捨てない。
-* - standard （本則）: 売上税額 − 仕入税額。
-* 課税売上には非課税の住宅家賃を含めないこと（呼び出し側の
-* 責任。taxableSalesFromBreakdown がそれを担う）。課税売上割合が
-* 95%未満のときは、仕入税額に課税売上割合を掛ける（一括比例配分方式）。
-* - simplified（簡易課税）: 売上税額 −（売上税額 × みなし仕入率）。
-* 既定はサービス業（第5種・50%）。
-* - special20 （2割特例・3割特例）: 売上税額 −（売上税額 ×（1 − 特例の率））。
-* 特例の率は specialRate（既定 0.2）。
-*/
+ * 消費税の納付税額を計算する（税込経理・税率10%前提）。端数処理は申告書と同じで、
+ * 差引税額（国税）を100円未満切捨て、地方消費税（譲渡割額）は差引税額 × 22/78 を
+ * 100円未満切捨てにする。控除不足（還付）の場合は切り捨てない。
+ * - standard （本則）: 売上税額 − 仕入税額。
+ * 課税売上には非課税の住宅家賃を含めないこと（呼び出し側の
+ * 責任。taxableSalesFromBreakdown がそれを担う）。課税売上割合が
+ * 95%未満のときは、仕入税額に課税売上割合を掛ける（一括比例配分方式）。
+ * - simplified（簡易課税）: 売上税額 −（売上税額 × みなし仕入率）。
+ * 既定はサービス業（第5種・50%）。
+ * - special20 （2割特例・3割特例）: 売上税額 −（売上税額 ×（1 − 特例の率））。
+ * 特例の率は specialRate（既定 0.2）。
+ */
 export function consumptionTax(opts: ConsumptionTaxOptions): ConsumptionTaxResult {
-const {
-taxableSalesIncl,
-nontaxableSalesIncl = 0,
-inputTax = 0,
-method = "standard",
-businessKind = "services",
-specialRate = 0.2,
-} = opts;
+  const {
+    taxableSalesIncl,
+    nontaxableSalesIncl = 0,
+    inputTax = 0,
+    method = "standard",
+    businessKind = "services",
+    specialRate = 0.2,
+  } = opts;
 
-assertFiniteAmount(taxableSalesIncl, "taxableSalesIncl");
-assertFiniteAmount(nontaxableSalesIncl, "nontaxableSalesIncl");
-assertFiniteAmount(inputTax, "inputTax");
+  assertFiniteAmount(taxableSalesIncl, "taxableSalesIncl");
+  assertFiniteAmount(nontaxableSalesIncl, "nontaxableSalesIncl");
+  assertFiniteAmount(inputTax, "inputTax");
 
-const output = outputTaxFromTaxInclusive(taxableSalesIncl);
+  const output = outputTaxFromTaxInclusive(taxableSalesIncl);
 
-let detail: Record<string, unknown>;
-let usedInput: number;
+  let detail: Record<string, unknown>;
+  let usedInput: number;
 
-if (method === "standard") {
-const taxableExcl = Math.floor((Math.max(Math.trunc(taxableSalesIncl), 0) * 100) / 110);
-const ratio = taxableSalesRatioPercent(taxableSalesIncl, nontaxableSalesIncl);
-const fullDeduction = taxableExcl <= 500_000_000 && ratio >= 95;
-const rawInput = Math.trunc(inputTax);
-const ratioBasisPoints = Math.round(ratio * 100);
-usedInput = fullDeduction
-  ? rawInput
-  : Number((BigInt(rawInput) * BigInt(ratioBasisPoints)) / 10000n);
-detail = { formula: "output_tax - input_tax", taxable_sales_ratio_percent: ratio };
-} else if (method === "simplified") {
-const rate = simplifiedRates[businessKind] as number | undefined;
-if (rate === undefined) {
-throw new Error(
-`未知の事業区分です: ${JSON.stringify(businessKind)} (${businessKinds.join(" / ")})`,
-);
-}
-// みなし仕入率は10%刻みなので整数演算で切り捨てる
-usedInput = Math.floor((output * Math.round(rate * 10)) / 10);
-detail = {
-formula: "output_tax - output_tax * deemed_purchase_rate",
-deemed_purchase_rate: rate,
-business_kind: businessKind,
-};
-} else if (method === "special20") {
-assertFiniteAmount(specialRate, "specialRate");
-if (specialRate < 0 || specialRate > 1) {
-throw new Error(`特例の率が範囲外です: ${specialRate}（0〜1）`);
-}
-const creditPercent = 100 - Math.round(specialRate * 100);
-usedInput = Math.floor((output * creditPercent) / 100);
-detail = { formula: "output_tax - output_tax * (1 - special_rate)", special_rate: specialRate };
-} else {
-throw new Error(
-`未知の計算方式です: ${JSON.stringify(method)} (standard / simplified / special20)`,
-);
-}
+  if (method === "standard") {
+    const taxableExcl = Math.floor((Math.max(Math.trunc(taxableSalesIncl), 0) * 100) / 110);
+    const ratio = taxableSalesRatioPercent(taxableSalesIncl, nontaxableSalesIncl);
+    const fullDeduction = taxableExcl <= 500_000_000 && ratio >= 95;
+    const rawInput = Math.trunc(inputTax);
+    const ratioBasisPoints = Math.round(ratio * 100);
+    usedInput = fullDeduction
+      ? rawInput
+      : Number((BigInt(rawInput) * BigInt(ratioBasisPoints)) / 10000n);
+    detail = { formula: "output_tax - input_tax", taxable_sales_ratio_percent: ratio };
+  } else if (method === "simplified") {
+    const rate = simplifiedRates[businessKind] as number | undefined;
+    if (rate === undefined) {
+      throw new Error(
+        `未知の事業区分です: ${JSON.stringify(businessKind)} (${businessKinds.join(" / ")})`,
+      );
+    }
+    // みなし仕入率は10%刻みなので整数演算で切り捨てる
+    usedInput = Math.floor((output * Math.round(rate * 10)) / 10);
+    detail = {
+      formula: "output_tax - output_tax * deemed_purchase_rate",
+      deemed_purchase_rate: rate,
+      business_kind: businessKind,
+    };
+  } else if (method === "special20") {
+    assertFiniteAmount(specialRate, "specialRate");
+    if (specialRate < 0 || specialRate > 1) {
+      throw new Error(`特例の率が範囲外です: ${specialRate}（0〜1）`);
+    }
+    const creditPercent = 100 - Math.round(specialRate * 100);
+    usedInput = Math.floor((output * creditPercent) / 100);
+    detail = { formula: "output_tax - output_tax * (1 - special_rate)", special_rate: specialRate };
+  } else {
+    throw new Error(
+      `未知の計算方式です: ${JSON.stringify(method)} (standard / simplified / special20)`,
+    );
+  }
 
-const diff = output - usedInput;
-const nationalPayable = diff >= 0 ? Math.floor(diff / 100) * 100 : diff;
-const localPayable =
-  nationalPayable >= 0
-    ? Math.floor(Math.floor((nationalPayable * 22) / 78) / 100) * 100
-    : -Math.floor((-nationalPayable * 22) / 78);
+  const diff = output - usedInput;
+  const nationalPayable = diff >= 0 ? Math.floor(diff / 100) * 100 : diff;
+  const localPayable =
+    nationalPayable >= 0
+      ? Math.floor(Math.floor((nationalPayable * 22) / 78) / 100) * 100
+      : -Math.floor((-nationalPayable * 22) / 78);
 
-return {
-method,
-taxableSalesIncl: Math.trunc(taxableSalesIncl),
-nontaxableSalesIncl: Math.trunc(nontaxableSalesIncl),
-outputTax: output,
-inputTax: usedInput,
-nationalPayable,
-localPayable,
-payable: nationalPayable + localPayable,
-detail,
-};
+  return {
+    method,
+    taxableSalesIncl: Math.trunc(taxableSalesIncl),
+    nontaxableSalesIncl: Math.trunc(nontaxableSalesIncl),
+    outputTax: output,
+    inputTax: usedInput,
+    nationalPayable,
+    localPayable,
+    payable: nationalPayable + localPayable,
+    detail,
+  };
 }
 
 /** 非課税売上の勘定科目（住宅家賃）。事業用賃貸（事務所家賃等）は課税なので含めない。 */
@@ -452,28 +457,28 @@ export function residentialRentTotal(transactions: Transaction[]): number {
 }
 
 /**
-* (課税売上(税込), 非課税売上(税込)) を所得内訳から求める。
-*
-* IncomeBreakdown 単体では家賃額が分からないため、家賃収入額が
-* 分かっている場合は rentAmount で渡す。渡されない場合は
-* 「不動産収入はすべて住宅家賃＝非課税」とみなす
-* （本ツールの主用途：賃貸物件の家賃収入）。
-*/
+ * (課税売上(税込), 非課税売上(税込)) を所得内訳から求める。
+ *
+ * IncomeBreakdown 単体では家賃額が分からないため、家賃収入額が
+ * 分かっている場合は rentAmount で渡す。渡されない場合は
+ * 「不動産収入はすべて住宅家賃＝非課税」とみなす
+ * （本ツールの主用途：賃貸物件の家賃収入）。
+ */
 export function taxableSalesFromBreakdown(
-breakdown: IncomeBreakdown,
-rentAmount?: number,
+  breakdown: IncomeBreakdown,
+  rentAmount?: number,
 ): [taxable: number, nontaxable: number] {
-const rent = rentAmount?? breakdown.realEstateRevenue;
-const taxable = breakdown.businessRevenue + (breakdown.realEstateRevenue - rent);
-return [taxable, rent];
+  const rent = rentAmount ?? breakdown.realEstateRevenue;
+  const taxable = breakdown.businessRevenue + (breakdown.realEstateRevenue - rent);
+  return [taxable, rent];
 }
 
 /**
-* 仕入税額の概算で「課税仕入にならない」とする勘定科目。
-* （租税公課・保険料・給与・減価償却費などは消費税の課税仕入ではない）
-* 青色申告特別控除は経費ではなく所得控除だが、取引の category に
-* 紛れ込んだ場合に課税仕入として数えないよう除外対象に含めている。
-*/
+ * 仕入税額の概算で「課税仕入にならない」とする勘定科目。
+ * （租税公課・保険料・給与・減価償却費などは消費税の課税仕入ではない）
+ * 青色申告特別控除は経費ではなく所得控除だが、取引の category に
+ * 紛れ込んだ場合に課税仕入として数えないよう除外対象に含めている。
+ */
 export const nonTaxableExpenseCategories: ReadonlySet<string> = new Set([
   // 科目名は台帳の勘定科目（ledger.ts の accountCriteria）と一致させる。
   // ずれると課税仕入として数えてしまう。
@@ -487,22 +492,24 @@ export const nonTaxableExpenseCategories: ReadonlySet<string> = new Set([
 ]);
 
 /**
-* 経費取引から仕入税額（国税分）を概算する（税込経費 × 7.8/110、課税仕入のみ）。
-* 対象は事業・不動産の経費科目だけで、資金移動・私用（収入区分 other）は数えない。
-* 課税売上割合による按分前の額。
-* あくまで概算。本則課税の正式な仕入税額は請求書等で確定させること。
-*/
+ * 経費取引から仕入税額（国税分）を概算する（税込経費 × 7.8/110、課税仕入のみ）。
+ * 対象は事業・不動産の経費科目だけで、資金移動・私用（収入区分 other）は数えない。
+ * 課税売上割合による按分前の額。
+ * あくまで概算。本則課税の正式な仕入税額は請求書等で確定させること。
+ */
 export function estimateInputTax(transactions: Transaction[]): number {
-// 課税仕入れの母数は事業分のみ（家事按分後の金額。消基通11-1-5）で、
-// 経費の返金は同じ科目の中で差し引く。
-let total = 0;
-for (const incomeType of ["business", "real_estate"] as const) {
-for (const [category, amount] of Object.entries(categoryIncomeLines(transactions, incomeType).expenses)) {
-if (nonTaxableExpenseCategories.has(category)) continue;
-total += amount;
-}
-}
-return inputTaxFromTaxInclusive(total);
+  // 課税仕入れの母数は事業分のみ（家事按分後の金額。消基通11-1-5）で、
+  // 経費の返金は同じ科目の中で差し引く。
+  let total = 0;
+  for (const incomeType of ["business", "real_estate"] as const) {
+    for (const [category, amount] of Object.entries(
+      categoryIncomeLines(transactions, incomeType).expenses,
+    )) {
+      if (nonTaxableExpenseCategories.has(category)) continue;
+      total += amount;
+    }
+  }
+  return inputTaxFromTaxInclusive(total);
 }
 
 // ---------------------------------------------------------------------------
@@ -659,7 +666,8 @@ export function computeCorrectedFigures(
       ...options,
       operatesBusiness:
         options.operatesBusiness ??
-        (agricultureStatement !== undefined || transactions.some((t) => t.income_type === "business")),
+        (agricultureStatement !== undefined ||
+          transactions.some((t) => t.income_type === "business")),
     },
     agricultureBeforeDeduction,
   );
@@ -702,70 +710,70 @@ export function computeCorrectedFigures(
 // ---------------------------------------------------------------------------
 
 export interface FieldDiff {
-original: unknown;
-corrected: unknown;
-/** 数値差分。数値でない場合は null */
-diff: number | null;
+  original: unknown;
+  corrected: unknown;
+  /** 数値差分。数値でない場合は null */
+  diff: number | null;
 }
 
 export interface AmendmentDelta {
-year: number;
-fieldDiffs: Record<string, FieldDiff>;
-/** 税額フィールドの差分。無ければ null */
-taxDelta: number | null;
+  year: number;
+  fieldDiffs: Record<string, FieldDiff>;
+  /** 税額フィールドの差分。無ければ null */
+  taxDelta: number | null;
 }
 
 /** 税額とみなすフィールド名（差分を「税額の増減」として拾う） */
 const taxFields = ["income_tax_payable", "income_tax", "tax_payable", "tax"] as const;
 
 function isNum(v: unknown): v is number {
-return typeof v === "number" && Number.isFinite(v);
+  return typeof v === "number" && Number.isFinite(v);
 }
 
 /**
-* 申告済み（original）と修正後（corrected）の JSON を突き合わせ、
-* フィールドごとの差分と税額の増減を返す。
-*
-* 数値でないフィールドは差分対象外（ただし両者にあり値が違う場合は
-* そのまま記録する）。片方にしか無い数値フィールドは 0 との差分にする。
-* "_" で始まるキー（注記）は差分対象外。
-*/
+ * 申告済み（original）と修正後（corrected）の JSON を突き合わせ、
+ * フィールドごとの差分と税額の増減を返す。
+ *
+ * 数値でないフィールドは差分対象外（ただし両者にあり値が違う場合は
+ * そのまま記録する）。片方にしか無い数値フィールドは 0 との差分にする。
+ * "_" で始まるキー（注記）は差分対象外。
+ */
 export function amendmentDelta(
-original: Record<string, unknown>,
-corrected: Record<string, unknown>,
-year = 0,
+  original: Record<string, unknown>,
+  corrected: Record<string, unknown>,
+  year = 0,
 ): AmendmentDelta {
-const diffs: Record<string, FieldDiff> = {};
-const keys = [...new Set([...Object.keys(original),...Object.keys(corrected)])].sort();
-for (const k of keys) {
-if (k.startsWith("_")) continue; // "_comment" のような注記キーは差分対象外
-const ov = original[k];
-const cv = corrected[k];
-if (isNum(ov) || isNum(cv)) {
-const oNum = isNum(ov)? ov: 0;
-const cNum = isNum(cv)? cv: 0;
-if (oNum!== cNum) {
-diffs[k] = { original: oNum, corrected: cNum, diff: cNum - oNum};
-}
-} else if (ov!== cv) {
-diffs[k] = { original: ov?? null, corrected: cv?? null, diff: null};
-}
-}
+  const diffs: Record<string, FieldDiff> = {};
+  const keys = [...new Set([...Object.keys(original), ...Object.keys(corrected)])].sort();
+  for (const k of keys) {
+    if (k.startsWith("_")) continue; // "_comment" のような注記キーは差分対象外
+    const ov = original[k];
+    const cv = corrected[k];
+    if (isNum(ov) || isNum(cv)) {
+      const oNum = isNum(ov) ? ov : 0;
+      const cNum = isNum(cv) ? cv : 0;
+      if (oNum !== cNum) {
+        diffs[k] = { original: oNum, corrected: cNum, diff: cNum - oNum };
+      }
+    } else if (ov !== cv) {
+      diffs[k] = { original: ov ?? null, corrected: cv ?? null, diff: null };
+    }
+  }
 
-let taxDelta: number | null = null;
-for (const f of taxFields) {
-const d = diffs[f];
-if (d && d.diff!== null) {
-taxDelta = d.diff;
-break;
-}
-}
+  let taxDelta: number | null = null;
+  for (const f of taxFields) {
+    const d = diffs[f];
+    if (d && d.diff !== null) {
+      taxDelta = d.diff;
+      break;
+    }
+  }
 
-const origYear = isNum(original["year"])? (original["year"] as number): 0;
-const corrYear = isNum(corrected["year"])? (corrected["year"] as number): 0;
-return {
-year: year || origYear || corrYear,
-fieldDiffs: diffs,
-taxDelta,
-};
+  const origYear = isNum(original["year"]) ? (original["year"] as number) : 0;
+  const corrYear = isNum(corrected["year"]) ? (corrected["year"] as number) : 0;
+  return {
+    year: year || origYear || corrYear,
+    fieldDiffs: diffs,
+    taxDelta,
+  };
 }

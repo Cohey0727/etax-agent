@@ -140,12 +140,7 @@ export function drawMultilineText(
 }
 
 /** 枠幅に合わせて文字単位で折り返す簡易ラッパー（日本語は禁則処理なし）。 */
-function wrapText(
-  ctx: DrawContext,
-  text: string,
-  size: number,
-  maxWidthRatio: number,
-): string[] {
+function wrapText(ctx: DrawContext, text: string, size: number, maxWidthRatio: number): string[] {
   const maxWidth = maxWidthRatio * ctx.width;
   const s = size * ctx.scale;
   const lines: string[] = [];

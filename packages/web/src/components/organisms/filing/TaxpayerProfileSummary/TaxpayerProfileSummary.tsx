@@ -9,7 +9,10 @@ export interface TaxpayerProfileSummaryProps {
 }
 
 /** 提出パネルに出す納税者情報の要約（申告書の見出しに入る項目）。 */
-export const TaxpayerProfileSummary = ({ taxpayer, onOpenProfile }: TaxpayerProfileSummaryProps) => (
+export const TaxpayerProfileSummary = ({
+  taxpayer,
+  onOpenProfile,
+}: TaxpayerProfileSummaryProps) => (
   <Col gap="md">
     <Text className={styles.subhead}>納税者情報</Text>
     {summaryRows(taxpayer).map((row) => (
@@ -30,8 +33,15 @@ export const TaxpayerProfileSummary = ({ taxpayer, onOpenProfile }: TaxpayerProf
 
 /** 要約の行。未入力の項目は空文字（表示で「未入力」にする）。 */
 function summaryRows(taxpayer: XtxTaxpayerInput): readonly { label: string; value: string }[] {
-  const name = taxpayer.name && taxpayer.name_kana ? `${taxpayer.name}（${taxpayer.name_kana}）` : taxpayer.name;
-  const address = [taxpayer.zip_code ? `〒${taxpayer.zip_code}` : "", taxpayer.address, taxpayer.address_line2]
+  const name =
+    taxpayer.name && taxpayer.name_kana
+      ? `${taxpayer.name}（${taxpayer.name_kana}）`
+      : taxpayer.name;
+  const address = [
+    taxpayer.zip_code ? `〒${taxpayer.zip_code}` : "",
+    taxpayer.address,
+    taxpayer.address_line2,
+  ]
     .filter((part) => part.length > 0)
     .join(" ");
   return [

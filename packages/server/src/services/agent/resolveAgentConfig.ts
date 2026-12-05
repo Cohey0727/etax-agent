@@ -9,11 +9,7 @@
  * 検証（assertSafeUserBaseUrl）を通す。
  */
 import { billingEnabled } from "../../gateways/stripeGateway";
-import {
-  AgentConfig,
-  loadAgentConfig,
-  pairApiKeyWithBaseUrl,
-} from "../../lib/config";
+import { AgentConfig, loadAgentConfig, pairApiKeyWithBaseUrl } from "../../lib/config";
 import { getDb } from "../../lib/db";
 import { assertSafeUserBaseUrl } from "../../lib/ssrfGuard";
 import { authRequired, currentUserId } from "../../lib/tenantContext";

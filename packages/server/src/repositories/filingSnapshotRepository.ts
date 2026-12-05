@@ -18,10 +18,7 @@ export function filingSnapshotToApi(row: FilingSnapshotRow): FilingSnapshotRespo
 }
 
 /** 対象年の確定スナップショットを確定日時の昇順で取得する（テナント文脈があれば所有者で絞る）。 */
-export async function listFilingSnapshotRows(
-  db: Db,
-  year: number,
-): Promise<FilingSnapshotRow[]> {
+export async function listFilingSnapshotRows(db: Db, year: number): Promise<FilingSnapshotRow[]> {
   const owner = currentUserId();
   const conditions = [eq(filingSnapshotsTable.year, year)];
   if (owner !== undefined) conditions.push(eq(filingSnapshotsTable.ownerUserId, owner));

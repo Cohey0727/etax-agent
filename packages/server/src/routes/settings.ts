@@ -20,10 +20,7 @@ import {
   testSystemOneSettingsHandler,
   testSystemOneSettingsRoute,
 } from "../usecases/testSystemOneSettings";
-import {
-  testAgentSettingsHandler,
-  testAgentSettingsRoute,
-} from "../usecases/testAgentSettings";
+import { testAgentSettingsHandler, testAgentSettingsRoute } from "../usecases/testAgentSettings";
 import {
   updateSystemOneSettingsHandler,
   updateSystemOneSettingsRoute,

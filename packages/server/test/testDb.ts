@@ -79,9 +79,7 @@ const resetTables = async (db: Db): Promise<void> => {
     try {
       await db.transaction(async (tx) => {
         await tx.execute(sql.raw(`SELECT pg_advisory_xact_lock(${RESET_LOCK_KEY})`));
-        await tx.execute(
-          sql.raw(`TRUNCATE ${allTables.join(", ")} RESTART IDENTITY CASCADE`),
-        );
+        await tx.execute(sql.raw(`TRUNCATE ${allTables.join(", ")} RESTART IDENTITY CASCADE`));
       });
       return;
     } catch (err) {

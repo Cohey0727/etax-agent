@@ -42,11 +42,15 @@ export const exportBlueReturnPdfRoute = createRoute({
   },
 });
 
-export const exportBlueReturnPdfHandler: RouteHandler<
-  typeof exportBlueReturnPdfRoute
-> = async (c) => {
+export const exportBlueReturnPdfHandler: RouteHandler<typeof exportBlueReturnPdfRoute> = async (
+  c,
+) => {
   const body = c.req.valid("json");
-  const result: FormPdfExport = await buildBlueReturnPdfExport(body.taxpayer, body.inputs, body.submission_date);
+  const result: FormPdfExport = await buildBlueReturnPdfExport(
+    body.taxpayer,
+    body.inputs,
+    body.submission_date,
+  );
   const response: ExportBusinessStartPdfResponse = result;
   return c.json(response, 200);
 };

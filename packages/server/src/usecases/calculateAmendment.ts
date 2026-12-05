@@ -40,7 +40,15 @@ export const calculateAmendmentRoute = createRoute({
  * original / corrected の不備はその旨、それ以外（JSONとして読めない等）はボディ不備。
  */
 export function calculateAmendmentValidationMessage(issuePaths: string[]): string {
-  if (issuePaths.some((p) => p === "original" || p === "corrected" || p.startsWith("original.") || p.startsWith("corrected."))) {
+  if (
+    issuePaths.some(
+      (p) =>
+        p === "original" ||
+        p === "corrected" ||
+        p.startsWith("original.") ||
+        p.startsWith("corrected."),
+    )
+  ) {
     return "original と corrected（JSONオブジェクト）が必要です";
   }
   return "JSONボディが必要です";

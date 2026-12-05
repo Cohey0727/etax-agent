@@ -105,7 +105,12 @@ export const BreakdownEntriesFields = ({
                 onChange={(e) => update(entry.id, { amount: toAmount(e.target.value) })}
                 aria-label="金額"
               />
-              <Button appearance="outline" tone="neutral" size="sm" onClick={() => remove(entry.id)}>
+              <Button
+                appearance="outline"
+                tone="neutral"
+                size="sm"
+                onClick={() => remove(entry.id)}
+              >
                 削除
               </Button>
             </Row>

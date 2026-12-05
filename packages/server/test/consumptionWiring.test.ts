@@ -79,9 +79,16 @@ function mcpJson(result: McpToolResult): Record<string, unknown> {
 
 describe("POST /api/calc/consumption", () => {
   test("令和9年分は3割特例、簡易課税は business_kind のみなし仕入率、国税分と地方分の合計が納付税額", async () => {
-    const body = await postConsumption({ transactions: [sales(2027)], year: 2027, business_kind: "retail" });
+    const body = await postConsumption({
+      transactions: [sales(2027)],
+      year: 2027,
+      business_kind: "retail",
+    });
     expect(body.small_business_special_rate).toBe(0.3);
-    const results = body.results as (MethodResult & { nationalPayable: number; localPayable: number })[];
+    const results = body.results as (MethodResult & {
+      nationalPayable: number;
+      localPayable: number;
+    })[];
     const special = results.find((r) => r.method === "special20");
     expect(special?.payable).toBe(408_900);
     expect(special?.detail.special_rate).toBe(0.3);
@@ -109,7 +116,10 @@ describe("MCP の consumption_tax", () => {
     expect(added.isError).toBeUndefined();
     const body = mcpJson(await mcp("consumption_tax", { year: 2027, business_kind: "retail" }));
     expect(body.small_business_special_rate).toBe(0.3);
-    const methods = body.methods as (MethodResult & { national_payable: number; local_payable: number })[];
+    const methods = body.methods as (MethodResult & {
+      national_payable: number;
+      local_payable: number;
+    })[];
     const special = methods.find((r) => r.method === "special20");
     expect(special?.payable).toBe(408_900);
     expect(special?.national_payable).toBe(319_000);
@@ -121,7 +131,11 @@ describe("MCP の consumption_tax", () => {
 describe("エージェントの consumption_tax", () => {
   test("令和9年分の特例は3割で計算し、business_kind を簡易課税に使う", () => {
     const ctx = { transactions: [sales(2027)] };
-    const special = dispatchTool("consumption_tax", { year: 2027, method: "special20" }, ctx) as Record<string, unknown>;
+    const special = dispatchTool(
+      "consumption_tax",
+      { year: 2027, method: "special20" },
+      ctx,
+    ) as Record<string, unknown>;
     expect(special.payable).toBe(408_900);
     expect(special.national_payable).toBe(319_000);
     expect(special.local_payable).toBe(89_900);
@@ -134,7 +148,11 @@ describe("エージェントの consumption_tax", () => {
   });
 
   test("特例の無い年分に特例を求めたら、計算せずにエラーを返す", () => {
-    const result = dispatchTool("consumption_tax", { year: 2022, method: "special20" }, { transactions: [sales(2022)] }) as Record<string, unknown>;
+    const result = dispatchTool(
+      "consumption_tax",
+      { year: 2022, method: "special20" },
+      { transactions: [sales(2022)] },
+    ) as Record<string, unknown>;
     expect(String(result.error)).toContain("特例");
   });
 });

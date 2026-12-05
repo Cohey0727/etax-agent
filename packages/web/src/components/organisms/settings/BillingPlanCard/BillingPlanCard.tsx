@@ -29,7 +29,8 @@ type BillingStatus = keyof typeof billingStatuses;
 
 export const BillingPlanCard = ({ billing, busy, onCheckout }: BillingPlanCardProps) => {
   // 課金の状態はサーバーが決済サービスの値をそのまま返すので、知っている値だけを状態として扱う。
-  const status = billing && isBillingStatus(billing.status) ? billingStatuses[billing.status] : null;
+  const status =
+    billing && isBillingStatus(billing.status) ? billingStatuses[billing.status] : null;
   const billingLabel = billing ? (status?.label ?? billing.status) : "取得できませんでした";
   const subscribed = status?.subscribed ?? false;
 
@@ -38,7 +39,8 @@ export const BillingPlanCard = ({ billing, busy, onCheckout }: BillingPlanCardPr
       <Col gap="md">
         <Text variant="sectionTitle">課金プラン</Text>
         <Text variant="caption">
-          有料は Pro プラン（月額490円・税込）だけです。税務シーズンだけの利用もでき、月単位で解約できます。
+          有料は Pro
+          プラン（月額490円・税込）だけです。税務シーズンだけの利用もでき、月単位で解約できます。
         </Text>
         {!billing || !billing.billing_enabled ? (
           <Text variant="caption">課金は現在準備中です。</Text>
@@ -56,7 +58,7 @@ export const BillingPlanCard = ({ billing, busy, onCheckout }: BillingPlanCardPr
             ) : null}
             {!subscribed ? (
               <Row gap="sm">
-                <Button size="sm" onClick={onCheckout} disabled={busy} disabledReason="処理中です" >
+                <Button size="sm" onClick={onCheckout} disabled={busy} disabledReason="処理中です">
                   月額490円で始める
                 </Button>
               </Row>

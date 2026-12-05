@@ -93,7 +93,10 @@ export function computeInvoiceTotals(
       throw new Error(`税率は0以上で指定してください: ${line.taxRatePercent}`);
     }
     const amount = invoiceLineAmount(line);
-    subtotalByRate.set(line.taxRatePercent, (subtotalByRate.get(line.taxRatePercent) ?? 0) + amount);
+    subtotalByRate.set(
+      line.taxRatePercent,
+      (subtotalByRate.get(line.taxRatePercent) ?? 0) + amount,
+    );
   }
   const groups: InvoiceRateGroup[] = [...subtotalByRate.entries()]
     .sort((a, b) => b[0] - a[0])

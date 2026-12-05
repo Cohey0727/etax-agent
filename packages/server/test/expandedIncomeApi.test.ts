@@ -10,10 +10,7 @@
  *   拡張分を自動加算する
  */
 import { beforeAll, describe, expect, test } from "bun:test";
-import {
-  emptyDeductionInputs,
-  emptyTaxCreditInputs,
-} from "@etax/shared";
+import { emptyDeductionInputs, emptyTaxCreditInputs } from "@etax/shared";
 
 process.env.DATABASE_URL =
   process.env.TEST_DATABASE_URL ?? "postgres://etax:etax@127.0.0.1:5432/etaxagent_test";
@@ -75,11 +72,30 @@ const expandedCamel = {
     interestExpense: 100_000,
   },
   stocks: {
-    general: { revenue: 1_000_000, otherRevenue: 0, acquisitionCost: 600_000, transferFees: 0, otherExpenses: 0 },
-    listed: { revenue: 500_000, otherRevenue: 0, acquisitionCost: 900_000, transferFees: 0, otherExpenses: 0 },
+    general: {
+      revenue: 1_000_000,
+      otherRevenue: 0,
+      acquisitionCost: 600_000,
+      transferFees: 0,
+      otherExpenses: 0,
+    },
+    listed: {
+      revenue: 500_000,
+      otherRevenue: 0,
+      acquisitionCost: 900_000,
+      transferFees: 0,
+      otherExpenses: 0,
+    },
     listedWithholding: 0,
     specialAccounts: [
-      { brokerName: "テスト証券", branchName: "本店", withholdingAccount: true, revenue: 2_000_000, cost: 1_900_000, withholding: 15_315 },
+      {
+        brokerName: "テスト証券",
+        branchName: "本店",
+        withholdingAccount: true,
+        revenue: 2_000_000,
+        cost: 1_900_000,
+        withholding: 15_315,
+      },
     ],
   },
 };
@@ -98,11 +114,30 @@ const expandedWire = {
     interest_expense: 100_000,
   },
   stocks: {
-    general: { revenue: 1_000_000, other_revenue: 0, acquisition_cost: 600_000, transfer_fees: 0, other_expenses: 0 },
-    listed: { revenue: 500_000, other_revenue: 0, acquisition_cost: 900_000, transfer_fees: 0, other_expenses: 0 },
+    general: {
+      revenue: 1_000_000,
+      other_revenue: 0,
+      acquisition_cost: 600_000,
+      transfer_fees: 0,
+      other_expenses: 0,
+    },
+    listed: {
+      revenue: 500_000,
+      other_revenue: 0,
+      acquisition_cost: 900_000,
+      transfer_fees: 0,
+      other_expenses: 0,
+    },
     listed_withholding: 0,
     special_accounts: [
-      { broker_name: "テスト証券", branch_name: "本店", withholding_account: true, revenue: 2_000_000, cost: 1_900_000, withholding: 15_315 },
+      {
+        broker_name: "テスト証券",
+        branch_name: "本店",
+        withholding_account: true,
+        revenue: 2_000_000,
+        cost: 1_900_000,
+        withholding: 15_315,
+      },
     ],
   },
 };

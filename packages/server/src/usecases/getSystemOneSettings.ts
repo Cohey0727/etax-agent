@@ -26,11 +26,8 @@ export const getSystemOneSettingsRoute = createRoute({
   },
 });
 
-export const getSystemOneSettingsHandler: RouteHandler<
-  typeof getSystemOneSettingsRoute
-> = async (c) => {
-  return c.json(
-    toSystemOneSettingsResponse(getSystemOneOverrides(), loadSystemOneConfig()),
-    200,
-  );
+export const getSystemOneSettingsHandler: RouteHandler<typeof getSystemOneSettingsRoute> = async (
+  c,
+) => {
+  return c.json(toSystemOneSettingsResponse(getSystemOneOverrides(), loadSystemOneConfig()), 200);
 };

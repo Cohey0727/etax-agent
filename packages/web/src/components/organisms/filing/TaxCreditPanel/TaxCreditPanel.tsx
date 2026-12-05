@@ -148,11 +148,16 @@ export const TaxCreditPanel = ({
         <Col gap="sm">
           <TaxCreditSummaryRow label="合計所得金額" value={result.totalIncome} />
           <TaxCreditSummaryRow label="所得控除の合計" value={result.deductionsTotal} />
-          <TaxCreditSummaryRow label="課税所得金額（1,000円未満切捨て）" value={result.taxableIncome} />
+          <TaxCreditSummaryRow
+            label="課税所得金額（1,000円未満切捨て）"
+            value={result.taxableIncome}
+          />
           <TaxCreditSummaryRow label="所得税額（税額控除前）" value={result.incomeTaxBase} />
-          {creditLabels.filter(({ key }) => credits[key] > 0).map(({ key, label }) => (
-            <TaxCreditSummaryRow key={key} label={label} value={credits[key]} muted />
-          ))}
+          {creditLabels
+            .filter(({ key }) => credits[key] > 0)
+            .map(({ key, label }) => (
+              <TaxCreditSummaryRow key={key} label={label} value={credits[key]} muted />
+            ))}
           <TaxCreditSummaryRow label="税額控除の合計" value={result.taxCreditsTotal} />
           <TaxCreditSummaryRow label="復興特別所得税" value={result.reconstructionTax} />
           <Row gap="sm" justify="spaceBetween">

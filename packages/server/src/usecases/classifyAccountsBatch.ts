@@ -37,9 +37,9 @@ export const classifyAccountsBatchRoute = createRoute({
   },
 });
 
-export const classifyAccountsBatchHandler: RouteHandler<
-  typeof classifyAccountsBatchRoute
-> = async (c) => {
+export const classifyAccountsBatchHandler: RouteHandler<typeof classifyAccountsBatchRoute> = async (
+  c,
+) => {
   const body = c.req.valid("json");
   const deps = await loadClassifyDeps();
   const results = await classifyAccountsBatch(

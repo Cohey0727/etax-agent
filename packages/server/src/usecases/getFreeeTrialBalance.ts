@@ -36,15 +36,17 @@ export const getFreeeTrialBalanceRoute = createRoute({
   },
 });
 
-export const getFreeeTrialBalanceHandler: RouteHandler<
-  typeof getFreeeTrialBalanceRoute
-> = async (c) => {
+export const getFreeeTrialBalanceHandler: RouteHandler<typeof getFreeeTrialBalanceRoute> = async (
+  c,
+) => {
   const result = await readFreeeTrialBalance();
   if (result.status === "not_found") {
     throw new HTTPException(404, { message: "freee試算表データがまだ取り込まれていません" });
   }
   if (result.status === "invalid") {
-    throw new HTTPException(500, { message: "freee試算表データの形式が正しくないため読み込めません" });
+    throw new HTTPException(500, {
+      message: "freee試算表データの形式が正しくないため読み込めません",
+    });
   }
   return c.json(result.data, 200);
 };

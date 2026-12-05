@@ -19,7 +19,12 @@ import {
 import { emptyDeductionInputs, emptyTaxCreditInputs } from "../src/deductions";
 import { Transaction } from "../src/types";
 
-const tx = (date: string, amount: number, category: string, extra: Partial<Transaction> = {}): Transaction => ({
+const tx = (
+  date: string,
+  amount: number,
+  category: string,
+  extra: Partial<Transaction> = {},
+): Transaction => ({
   date,
   year: Number(date.slice(0, 4)),
   description: category,
@@ -114,7 +119,9 @@ describe("parseDeductionState", () => {
     });
     expect(state.deductions.spouseCategory).toBe("none");
     expect(state.filingType).toBe("blue65");
-    expect(state.donationEntries).toEqual([{ id: "breakdown-loaded-0", recipient: "", amount: 1000 }]);
+    expect(state.donationEntries).toEqual([
+      { id: "breakdown-loaded-0", recipient: "", amount: 1000 },
+    ]);
   });
 });
 
@@ -288,13 +295,31 @@ describe("特定口座の明細の id", () => {
         stocks: {
           ...base.stocks,
           specialAccounts: [
-            { id: "account-a", brokerName: "A証券", branchName: "", withholdingAccount: true, revenue: 1, cost: 0, withholding: 0 },
-            { brokerName: "B証券", branchName: "", withholdingAccount: true, revenue: 2, cost: 0, withholding: 0 },
+            {
+              id: "account-a",
+              brokerName: "A証券",
+              branchName: "",
+              withholdingAccount: true,
+              revenue: 1,
+              cost: 0,
+              withholding: 0,
+            },
+            {
+              brokerName: "B証券",
+              branchName: "",
+              withholdingAccount: true,
+              revenue: 2,
+              cost: 0,
+              withholding: 0,
+            },
           ],
         },
       },
     });
-    expect(state.expandedIncome.stocks.specialAccounts.map((a) => a.id)).toEqual(["account-a", undefined]);
+    expect(state.expandedIncome.stocks.specialAccounts.map((a) => a.id)).toEqual([
+      "account-a",
+      undefined,
+    ]);
     expect(state.expandedIncome.stocks.specialAccounts[1]?.brokerName).toBe("B証券");
   });
 });

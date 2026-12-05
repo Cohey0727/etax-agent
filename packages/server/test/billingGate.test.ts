@@ -7,10 +7,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { createTestDb } from "./testDb";
 import { runWithTenant } from "../src/lib/tenantContext";
 import { createUser } from "../src/repositories/userRepository";
-import {
-  hasActivePlan,
-  upsertSubscriptionRow,
-} from "../src/repositories/subscriptionRepository";
+import { hasActivePlan, upsertSubscriptionRow } from "../src/repositories/subscriptionRepository";
 import { dispatchMcpTool } from "../src/services/mcp/mcpTools";
 
 const TEST_DB_URL =

@@ -15,8 +15,17 @@ export interface TrialBalanceOtherSectionProps {
  * 「その他」区分（資金移動など）の参考集計。決算書には載らないため
  * 損益計算書とは分けて出す。科目から帳簿へドリルダウンできる。
  */
-export const TrialBalanceOtherSection = ({ current, previous, onDrillDown }: TrialBalanceOtherSectionProps) => {
-  if (current.revenue === 0 && current.expenses === 0 && previous.revenue === 0 && previous.expenses === 0) {
+export const TrialBalanceOtherSection = ({
+  current,
+  previous,
+  onDrillDown,
+}: TrialBalanceOtherSectionProps) => {
+  if (
+    current.revenue === 0 &&
+    current.expenses === 0 &&
+    previous.revenue === 0 &&
+    previous.expenses === 0
+  ) {
     return null;
   }
   const lines = [

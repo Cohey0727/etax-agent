@@ -31,7 +31,10 @@ export type XtxXsdValidation =
 /** 生成した XTX が公式スキーマに適合しなかったことを表すエラー（400）。 */
 export class XtxXsdInvalidError extends BusinessError {
   constructor(readonly errors: string[]) {
-    super(400, `生成したXTXが公式XMLスキーマに適合しませんでした: ${errors.slice(0, 3).join(" / ")}`);
+    super(
+      400,
+      `生成したXTXが公式XMLスキーマに適合しませんでした: ${errors.slice(0, 3).join(" / ")}`,
+    );
   }
 }
 

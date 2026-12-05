@@ -23,7 +23,6 @@ export const FixedAssetSummary = ({ assets, summary, year }: FixedAssetSummaryPr
     ? Math.min(100, (smallSpecial.total / smallSpecial.cap) * 100)
     : 0;
 
-
   return (
     <Col gap="md">
       <div className={styles.statGrid}>
@@ -56,7 +55,10 @@ export const FixedAssetSummary = ({ assets, summary, year }: FixedAssetSummaryPr
             </Row>
             <div className={styles.progressTrack}>
               <div
-                className={clsx(styles.progressFill, smallSpecial.exceeded && styles.progressFillExceeded)}
+                className={clsx(
+                  styles.progressFill,
+                  smallSpecial.exceeded && styles.progressFillExceeded,
+                )}
                 style={{ width: `${smallSpecialPercent}%` }}
               />
             </div>

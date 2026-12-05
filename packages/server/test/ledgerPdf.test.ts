@@ -62,7 +62,13 @@ describe("表の行は1行で描く", () => {
     const pdf = await buildLedgerPdf(
       [
         transaction({ id: 1, description: "振込 カ）テスト\n請求書No.123 1月分", amount: 300000 }),
-        transaction({ id: 2, date: "2025-01-06", description: "AWS\r\n利用料", amount: -5000, category: "通信費" }),
+        transaction({
+          id: 2,
+          date: "2025-01-06",
+          description: "AWS\r\n利用料",
+          amount: -5000,
+          category: "通信費",
+        }),
       ],
       2025,
       new Date("2025-02-01T00:00:00Z"),

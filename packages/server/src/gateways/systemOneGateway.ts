@@ -64,9 +64,7 @@ const JUDGE_GUIDANCE = [
 const MAX_CHOICE_CANDIDATES = 24;
 const journalOnlyAccounts: readonly string[] = ["減価償却費", "貸倒金"];
 
-function capCandidates(
-  accounts: readonly AccountCriterion[],
-): readonly AccountCriterion[] {
+function capCandidates(accounts: readonly AccountCriterion[]): readonly AccountCriterion[] {
   if (accounts.length <= MAX_CHOICE_CANDIDATES) return accounts;
   const trimmed = accounts.filter((a) => !journalOnlyAccounts.includes(a.account));
   return trimmed.slice(0, MAX_CHOICE_CANDIDATES);
@@ -140,9 +138,7 @@ class SystemOneHttpClient implements SystemOneClient {
     for (const { account, criteria: text } of capCandidates(accounts)) criteria[account] = text;
     const allowedAccounts = new Set(Object.keys(criteria));
     const baseInstructions = `この支出または収入は、どの勘定科目に該当しますか？\n${JUDGE_GUIDANCE}`;
-    const instructions = learnedPrompt
-      ? `${baseInstructions}\n${learnedPrompt}`
-      : baseInstructions;
+    const instructions = learnedPrompt ? `${baseInstructions}\n${learnedPrompt}` : baseInstructions;
     const payload: Record<string, unknown> = {
       state,
       questions: {
@@ -165,23 +161,23 @@ class SystemOneHttpClient implements SystemOneClient {
     })();
     let resp: Response;
     try {
-        const timeoutSignal = AbortSignal.timeout(SYSTEMONE_REQUEST_TIMEOUT_MS);
-        resp = await fetch(url, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "User-Agent": USER_AGENT,
-            ...(this.config.apiKey ? { Authorization: `Bearer ${this.config.apiKey}` } : {}),
-          },
-          body: JSON.stringify(payload),
-          // 接続先は利用者が指定できるため、リダイレクトで検証済みの宛先から
-          // 内部アドレスへ誘導されないよう、リダイレクトは追わずに失敗にする。
-          redirect: "error",
-          // 判定モデル（Ollama の tev1 等）はアイドル後にアンロードされ、
-          // 初回はモデルの読み込み＋24候補の推論で 30 秒を超えることがある。
-          // コールドスタートでも失敗にしないよう長めに取る。
-          signal: signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal,
-        });
+      const timeoutSignal = AbortSignal.timeout(SYSTEMONE_REQUEST_TIMEOUT_MS);
+      resp = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "User-Agent": USER_AGENT,
+          ...(this.config.apiKey ? { Authorization: `Bearer ${this.config.apiKey}` } : {}),
+        },
+        body: JSON.stringify(payload),
+        // 接続先は利用者が指定できるため、リダイレクトで検証済みの宛先から
+        // 内部アドレスへ誘導されないよう、リダイレクトは追わずに失敗にする。
+        redirect: "error",
+        // 判定モデル（Ollama の tev1 等）はアイドル後にアンロードされ、
+        // 初回はモデルの読み込み＋24候補の推論で 30 秒を超えることがある。
+        // コールドスタートでも失敗にしないよう長めに取る。
+        signal: signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal,
+      });
     } catch (e) {
       throw new SystemOneError(
         `接続失敗 ${safeUrl}: ${e instanceof Error ? e.message : String(e)}`,
@@ -206,7 +202,8 @@ class SystemOneHttpClient implements SystemOneClient {
     }
     const envelope = systemOneResponseSchema.safeParse(data);
     const answers = envelope.success ? envelope.data.answers : undefined;
-    const answer = answers?.["account"] ?? (envelope.success ? envelope.data.answer : undefined) ?? data;
+    const answer =
+      answers?.["account"] ?? (envelope.success ? envelope.data.answer : undefined) ?? data;
     const probabilities = extractProbabilities(answer, allowedAccounts);
     if (Object.keys(probabilities).length === 0) {
       console.warn(

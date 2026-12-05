@@ -30,8 +30,22 @@ const header = (overrides: Partial<InvoiceHeaderDraft> = {}): InvoiceHeaderDraft
 });
 
 const lines: InvoiceLineDraft[] = [
-  { item_name: "開発支援業務", quantity: 10, unit: "時間", unit_price: 7000, tax_rate_percent: 10, is_reduced_rate: false },
-  { item_name: "食品サンプル", quantity: 2, unit: "個", unit_price: 500, tax_rate_percent: 8, is_reduced_rate: true },
+  {
+    item_name: "開発支援業務",
+    quantity: 10,
+    unit: "時間",
+    unit_price: 7000,
+    tax_rate_percent: 10,
+    is_reduced_rate: false,
+  },
+  {
+    item_name: "食品サンプル",
+    quantity: 2,
+    unit: "個",
+    unit_price: 500,
+    tax_rate_percent: 8,
+    is_reduced_rate: true,
+  },
 ];
 
 /** db.select の呼び出し回数を数えるラッパー（それ以外はそのまま委譲する）。 */

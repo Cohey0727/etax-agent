@@ -119,7 +119,7 @@ export function addMonthsToMonth(month: string, count: number): string {
   const year = Number(month.slice(0, 4));
   const monthIndex = Number(month.slice(5, 7)) - 1 + count;
   const nextYear = year + Math.floor(monthIndex / 12);
-  const nextMonth = ((monthIndex % 12) + 12) % 12 + 1;
+  const nextMonth = (((monthIndex % 12) + 12) % 12) + 1;
   return `${String(nextYear).padStart(4, "0")}-${String(nextMonth).padStart(2, "0")}`;
 }
 

@@ -3,8 +3,7 @@ import { theme } from "@configs";
 
 const styles = {
   // 推移グラフのセンタリング（実物は chartWrap で中央寄せ）。
-  chartCenter: style({
-  }),
+  chartCenter: style({}),
   chartInner: style({
     width: "fit-content",
   }),
@@ -18,11 +17,9 @@ const styles = {
     borderBottom: `2px solid ${theme.color.lineSoft}`,
   }),
   // 年度1グループ分（3本の棒）。
-  chartGroup: style({
-  }),
+  chartGroup: style({}),
   // 棒1本分（値ラベル＋棒）。
-  barCol: style({
-  }),
+  barCol: style({}),
   // 年度ラベルの並び（棒グループと同じ幅・間隔で揃える）。
   yearRow: style({
     display: "flex",
@@ -40,8 +37,7 @@ const styles = {
     padding: "8px 0",
     borderTop: `1px solid ${theme.color.lineSoft}`,
   }),
-  tableCellRight: style({
-  }),
+  tableCellRight: style({}),
 };
 
 export default styles;

@@ -6,10 +6,7 @@
  */
 import { readFile } from "node:fs/promises";
 import { ownerIdForWrite } from "../lib/tenantContext";
-import {
-  FreeeTrialBalanceResponse,
-  FreeeTrialBalanceResponseSchema,
-} from "../schemas/freee";
+import { FreeeTrialBalanceResponse, FreeeTrialBalanceResponseSchema } from "../schemas/freee";
 import { settingsFilePath } from "./settingsFiles";
 
 export type ReadFreeeTrialBalanceResult =
@@ -21,10 +18,7 @@ export type ReadFreeeTrialBalanceResult =
 export async function readFreeeTrialBalance(): Promise<ReadFreeeTrialBalanceResult> {
   let text: string;
   try {
-    text = await readFile(
-      settingsFilePath("freee-trial-balance.json", ownerIdForWrite()),
-      "utf-8",
-    );
+    text = await readFile(settingsFilePath("freee-trial-balance.json", ownerIdForWrite()), "utf-8");
   } catch {
     return { status: "not_found" };
   }

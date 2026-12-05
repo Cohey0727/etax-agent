@@ -21,7 +21,10 @@ import {
 } from "@etax/shared";
 import { Db } from "../../lib/db";
 import { BusinessError } from "../../lib/errors";
-import { depreciationDetailRowsForYear, listFixedAssetRows } from "../../repositories/fixedAssetRepository";
+import {
+  depreciationDetailRowsForYear,
+  listFixedAssetRows,
+} from "../../repositories/fixedAssetRepository";
 import { ExportXtxRequest } from "../../schemas/etax";
 
 /** 入力が原因で XTX を組み立てられなかったことを表すエラー（400）。 */
@@ -66,7 +69,9 @@ export function incomeTaxReturnFromWire(body: ExportXtxRequest): IncomeTaxReturn
       agriculture: body.agriculture ? agricultureFromWire(body.agriculture) : undefined,
       salaryIncome: normalizeSalaryIncomeInput(body.salary_income),
       miscIncome: normalizeMiscIncomeInput(body.misc_income),
-      expandedIncome: body.expanded_income ? expandedIncomeFromWire(body.expanded_income) : undefined,
+      expandedIncome: body.expanded_income
+        ? expandedIncomeFromWire(body.expanded_income)
+        : undefined,
       deductions: body.deductions,
       taxCredits: body.tax_credits,
     },
@@ -99,13 +104,13 @@ export function incomeTaxXtxRequestFromWire(body: ExportXtxRequest): IncomeTaxXt
  * リクエストの固定資産入力から減価償却明細行（事業・不動産・農業別）を組み立てる。
  * 償却計算が失敗した資産は、どの資産かが分かる XtxInputError にする。
  */
-export function depreciationFromWire(
-  body: Pick<ExportXtxRequest, "fixed_assets" | "year">,
-): {
-  business: DepreciationDetailRow[];
-  realEstate: DepreciationDetailRow[];
-  agriculture: DepreciationDetailRow[];
-} | undefined {
+export function depreciationFromWire(body: Pick<ExportXtxRequest, "fixed_assets" | "year">):
+  | {
+      business: DepreciationDetailRow[];
+      realEstate: DepreciationDetailRow[];
+      agriculture: DepreciationDetailRow[];
+    }
+  | undefined {
   if (!body.fixed_assets || body.fixed_assets.length === 0) return undefined;
   const business: DepreciationDetailRow[] = [];
   const realEstate: DepreciationDetailRow[] = [];
@@ -173,7 +178,9 @@ function isBalanceSheetAccount(key: string): key is BalanceSheetAccount {
 }
 
 /** 勘定キー → 金額のうち、貸借対照表の勘定だけを取り出す。 */
-function balanceSheetAmounts(side: Record<string, number>): Partial<Record<BalanceSheetAccount, number>> {
+function balanceSheetAmounts(
+  side: Record<string, number>,
+): Partial<Record<BalanceSheetAccount, number>> {
   const amounts: Partial<Record<BalanceSheetAccount, number>> = {};
   for (const [key, value] of Object.entries(side)) {
     if (isBalanceSheetAccount(key)) amounts[key] = value;
@@ -204,13 +211,25 @@ export function balanceSheetFromWire(
     opening: balanceSheetAmounts(bs.opening),
     closing: balanceSheetAmounts(bs.closing),
     extraAsset: bs.extra_asset
-      ? { name: bs.extra_asset.name, opening: bs.extra_asset.opening, closing: bs.extra_asset.closing }
+      ? {
+          name: bs.extra_asset.name,
+          opening: bs.extra_asset.opening,
+          closing: bs.extra_asset.closing,
+        }
       : undefined,
     extraLiability1: bs.extra_liability1
-      ? { name: bs.extra_liability1.name, opening: bs.extra_liability1.opening, closing: bs.extra_liability1.closing }
+      ? {
+          name: bs.extra_liability1.name,
+          opening: bs.extra_liability1.opening,
+          closing: bs.extra_liability1.closing,
+        }
       : undefined,
     extraLiability2: bs.extra_liability2
-      ? { name: bs.extra_liability2.name, opening: bs.extra_liability2.opening, closing: bs.extra_liability2.closing }
+      ? {
+          name: bs.extra_liability2.name,
+          opening: bs.extra_liability2.opening,
+          closing: bs.extra_liability2.closing,
+        }
       : undefined,
     ownerLoan: bs.owner_loan,
     ownerBorrowing: bs.owner_borrowing,

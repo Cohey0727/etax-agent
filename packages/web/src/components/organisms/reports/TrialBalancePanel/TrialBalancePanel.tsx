@@ -107,7 +107,8 @@ export const TrialBalancePanel = ({ transactions, year, onNavigate }: TrialBalan
         <Col gap="sm">
           <Text variant="statLabel">残高試算表</Text>
           <Text variant="muted">
-            {year}年の取引はまだありません。帳簿に取引が入ると、ここに決算書と一致する試算表が表示されます。
+            {year}
+            年の取引はまだありません。帳簿に取引が入ると、ここに決算書と一致する試算表が表示されます。
           </Text>
         </Col>
       </Card>
@@ -136,8 +137,14 @@ export const TrialBalancePanel = ({ transactions, year, onNavigate }: TrialBalan
         previous={report.previous.other}
         onDrillDown={handleDrillDown}
       />
-      <TrialBalanceMonthlySection year={year} current={report.monthly} previous={report.previous.monthly} />
-      {report.balance_sheet ? <TrialBalanceBalanceSheetSection balanceSheet={report.balance_sheet} /> : null}
+      <TrialBalanceMonthlySection
+        year={year}
+        current={report.monthly}
+        previous={report.previous.monthly}
+      />
+      {report.balance_sheet ? (
+        <TrialBalanceBalanceSheetSection balanceSheet={report.balance_sheet} />
+      ) : null}
     </Col>
   );
 };

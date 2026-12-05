@@ -70,8 +70,8 @@ export const CashFlowPanel = () => {
             <Text variant="muted">
               登録済みの取引実績と未入金の請求書に基づく試算です。
               {yearMonthLabel(report.from_month)}から{yearMonthLabel(report.to_month)}
-              までを表示しています。
-              最終月の月末残高（試算）は {formatYen(report.projected_closing_balance)} です。
+              までを表示しています。 最終月の月末残高（試算）は{" "}
+              {formatYen(report.projected_closing_balance)} です。
             </Text>
           ) : null}
           <Row gap="sm">
@@ -87,7 +87,12 @@ export const CashFlowPanel = () => {
                 )
               }
             />
-            <Button appearance="plain" tone="muted" shape="pill" onClick={handleApplyOpeningBalance}>
+            <Button
+              appearance="plain"
+              tone="muted"
+              shape="pill"
+              onClick={handleApplyOpeningBalance}
+            >
               反映
             </Button>
           </Row>

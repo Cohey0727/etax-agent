@@ -72,7 +72,10 @@ function assertAmount(amount: number | undefined): number {
   }
   const truncated = Math.trunc(amount);
   if (truncated === 0) {
-    throw new TransactionInputError(400, "amount は 0 以外の数値で指定してください（収入は正、支出は負）");
+    throw new TransactionInputError(
+      400,
+      "amount は 0 以外の数値で指定してください（収入は正、支出は負）",
+    );
   }
   if (truncated < MIN_INT4 || truncated > MAX_INT4) {
     throw new TransactionInputError(400, "amount が保存できる数値の範囲を超えています");
@@ -118,7 +121,9 @@ export async function recordClassificationsAfterSave(
 ): Promise<string | null> {
   if (descriptions.length === 0) return null;
   try {
-    await recordClassificationsBatch(descriptions.map((description) => ({ description, account: category })));
+    await recordClassificationsBatch(
+      descriptions.map((description) => ({ description, account: category })),
+    );
     return null;
   } catch (e) {
     console.warn(`[transactions] 分類の学習履歴に記録できませんでした: ${errorMessage(e)}`);
@@ -190,7 +195,10 @@ export async function updateTransaction(
   if (input.category !== undefined) patch.category = categoryOrUnclassified(input.category);
   if (input.incomeType !== undefined) patch.incomeType = input.incomeType;
   if (input.taxCategory !== undefined) patch.taxCategory = input.taxCategory;
-  if (typeof input.businessRatioPercent === "number" && Number.isFinite(input.businessRatioPercent)) {
+  if (
+    typeof input.businessRatioPercent === "number" &&
+    Number.isFinite(input.businessRatioPercent)
+  ) {
     patch.businessRatioPercent = normalizeBusinessRatio(input.businessRatioPercent);
   }
   if (input.businessRatioBasis !== undefined) patch.businessRatioBasis = input.businessRatioBasis;

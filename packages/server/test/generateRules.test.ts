@@ -9,11 +9,7 @@ import {
   patternFromDescription,
 } from "../src/services/classification/generateRules";
 
-const record = (
-  description: string,
-  account: string,
-  count = 1,
-): ClassificationHistoryRecord => ({
+const record = (description: string, account: string, count = 1): ClassificationHistoryRecord => ({
   key: normalizeDescriptionKey(description),
   description,
   account,
@@ -51,18 +47,12 @@ describe("generateRules", () => {
   });
 
   test("科目が割れて拮抗するパターンは採用されない", () => {
-    const rules = generateRules([
-      record("謎の店", "消耗品費", 2),
-      record("謎の店", "雑費", 2),
-    ]);
+    const rules = generateRules([record("謎の店", "消耗品費", 2), record("謎の店", "雑費", 2)]);
     expect(rules.regexRules).toHaveLength(0);
   });
 
   test("最多の科目が次点の2倍以上なら採用される", () => {
-    const rules = generateRules([
-      record("謎の店", "消耗品費", 4),
-      record("謎の店", "雑費", 1),
-    ]);
+    const rules = generateRules([record("謎の店", "消耗品費", 4), record("謎の店", "雑費", 1)]);
     expect(rules.regexRules).toHaveLength(1);
     expect(rules.regexRules[0]?.category).toBe("消耗品費");
   });
@@ -72,7 +62,9 @@ describe("generateRules", () => {
       record("スターバックス コーヒー - 東京駅店", "会議費", 1),
       record("スターバックス コーヒー - 大阪駅店", "会議費", 1),
     ]);
-    const head = rules.regexRules.find((r) => !r.pattern.includes("東京") && !r.pattern.includes("大阪"));
+    const head = rules.regexRules.find(
+      (r) => !r.pattern.includes("東京") && !r.pattern.includes("大阪"),
+    );
     expect(head?.category).toBe("会議費");
     expect(head?.count).toBe(2);
   });
@@ -97,9 +89,7 @@ describe("generateRules", () => {
 
 describe("matchGeneratedRule", () => {
   test("数字が違うだけの摘要にも当たる", () => {
-    const { regexRules } = generateRules([
-      record("V202734 ドン・キホーテ福山店", "消耗品費", 1),
-    ]);
+    const { regexRules } = generateRules([record("V202734 ドン・キホーテ福山店", "消耗品費", 1)]);
     const hit = matchGeneratedRule("V999999 ドン・キホーテ福山店", regexRules);
     expect(hit?.category).toBe("消耗品費");
   });

@@ -54,7 +54,7 @@ export const mcpImportTools: McpToolModule = {
           mapping: {
             type: "object",
             description:
-              "列マッピングの明示指定（任意）。dateColumn / descriptionColumn / amountColumn（符号つき金額1列）/ debitColumn（出金）/ creditColumn（入金）/ balanceColumn / accountColumn / categoryColumn / incomeTypeColumn / taxCategoryColumn / counterpartyColumn に、対応する列のヘッダー文字列そのもの（無い項目は null）を入れる。dateFormat は日付書式（空文字ならサーバーが実データから検出）、amountSign は \"as-is\"（収入が正）/ \"inverted\"（反転）/ \"split\"（出金・入金の2列）のいずれか。",
+              '列マッピングの明示指定（任意）。dateColumn / descriptionColumn / amountColumn（符号つき金額1列）/ debitColumn（出金）/ creditColumn（入金）/ balanceColumn / accountColumn / categoryColumn / incomeTypeColumn / taxCategoryColumn / counterpartyColumn に、対応する列のヘッダー文字列そのもの（無い項目は null）を入れる。dateFormat は日付書式（空文字ならサーバーが実データから検出）、amountSign は "as-is"（収入が正）/ "inverted"（反転）/ "split"（出金・入金の2列）のいずれか。',
           },
         },
       },
@@ -69,7 +69,9 @@ export const mcpImportTools: McpToolModule = {
     import_csv: async (args) => {
       const db = requireDb();
       const filename =
-        typeof args["filename"] === "string" && args["filename"] !== "" ? args["filename"] : "upload.csv";
+        typeof args["filename"] === "string" && args["filename"] !== ""
+          ? args["filename"]
+          : "upload.csv";
       const sourceName = typeof args["source_name"] === "string" ? args["source_name"] : "";
       const mapping = mappingArg(args["mapping"]);
       let decoded: { text: string; encoding: string };

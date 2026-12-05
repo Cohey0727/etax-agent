@@ -86,7 +86,10 @@ export function comprehensiveTotalIncome(ordinaryIncome: number, tempIncomeAmoun
  * 金額から差し引いてから1/2にし（損益の通算の計算書の「所得金額」の一時）、
  * 引き切れなければ 0。経常所得が黒字なら一時所得の金額の1/2。
  */
-export function tempIncomeIncludedAfterOffset(ordinaryIncome: number, tempIncomeAmount: number): number {
+export function tempIncomeIncludedAfterOffset(
+  ordinaryIncome: number,
+  tempIncomeAmount: number,
+): number {
   const ordinary = signed(ordinaryIncome);
   const temp = amount(tempIncomeAmount);
   return Math.floor(Math.max(temp + Math.min(ordinary, 0), 0) / 2);
@@ -199,7 +202,8 @@ export function computeDividendIncome(input: DividendIncomeInput): DividendIncom
   let creditTrust = 0;
   if (comprehensiveIncome > 0 && comprehensiveRevenue > 0) {
     creditTrust = Number(
-      (BigInt(comprehensiveIncome) * BigInt(trustRevenueComprehensive)) / BigInt(comprehensiveRevenue),
+      (BigInt(comprehensiveIncome) * BigInt(trustRevenueComprehensive)) /
+        BigInt(comprehensiveRevenue),
     );
     creditCorporate = comprehensiveIncome - creditTrust;
   }
@@ -458,13 +462,18 @@ export function computeExpandedIncomes(input: ExpandedIncomeInput): ExpandedInco
  * 分離課税の所得税額（1区分分）。課税所得金額 × 年度パラメータの税率で、
  * 円未満は切り捨てる。住民税分（5%）は確定申告の計算対象外。
  */
-export function separateTaxAmount(year: number, kind: "stocks" | "listedDividend", taxable: number): number {
+export function separateTaxAmount(
+  year: number,
+  kind: "stocks" | "listedDividend",
+  taxable: number,
+): number {
   if (kind !== "stocks" && kind !== "listedDividend") {
     throw new Error(`未知の分離課税区分です: ${JSON.stringify(kind)} (stocks / listedDividend)`);
   }
   assertFiniteAmount(taxable, "taxable");
   const params = taxParametersFor(year);
-  const rate = kind === "stocks" ? params.stockSeparateTaxRate : params.listedDividendSeparateTaxRate;
+  const rate =
+    kind === "stocks" ? params.stockSeparateTaxRate : params.listedDividendSeparateTaxRate;
   const t = amount(taxable);
   return Math.floor(t * rate + 1e-9);
 }
@@ -513,7 +522,14 @@ function normalizeSpecialAccount(
   partial: Partial<SpecialAccountInput> | undefined,
 ): SpecialAccountInput {
   if (!partial) {
-    return { brokerName: "", branchName: "", withholdingAccount: true, revenue: 0, cost: 0, withholding: 0 };
+    return {
+      brokerName: "",
+      branchName: "",
+      withholdingAccount: true,
+      revenue: 0,
+      cost: 0,
+      withholding: 0,
+    };
   }
   return {
     ...(typeof partial.id === "string" && partial.id ? { id: partial.id } : {}),

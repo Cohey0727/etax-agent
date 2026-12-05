@@ -247,7 +247,14 @@ const toolOnlyArgs: Record<string, string[]> = {
   linkReceipt: ["transaction_id"],
   presignUploadFile: ["content_base64"],
   replaceYearTransactions: ["year", "transactions"],
-  runAgentChat: ["messages", "transactions", "csv_text", "attachments", "deductions", "agent_config"],
+  runAgentChat: [
+    "messages",
+    "transactions",
+    "csv_text",
+    "attachments",
+    "deductions",
+    "agent_config",
+  ],
   saveFilingSubmission: ["acceptance_number", "submitted_date"],
   // REST はプロフィール自体をボディで受け、ツールは taxpayer に包む
   saveTaxpayerProfile: ["taxpayer"],
@@ -327,8 +334,7 @@ interface OpenApiDoc {
   components?: { schemas?: Record<string, JsonSchema> };
 }
 
-const camelToSnake = (name: string): string =>
-  name.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
+const camelToSnake = (name: string): string => name.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
 
 function resolveRef(doc: OpenApiDoc, schema: JsonSchema): JsonSchema {
   if (!schema.$ref) return schema;

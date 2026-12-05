@@ -27,7 +27,9 @@ export async function loadClassifyDeps(): Promise<ClassifyAccountDeps> {
       await assertSafeUserBaseUrl(customBaseUrl);
     } catch (e) {
       if (e instanceof UnsafeUrlError) {
-        console.warn(`[classify] 保存済み SystemOne URL が安全基準を満たさないため無効化します: ${e.message}`);
+        console.warn(
+          `[classify] 保存済み SystemOne URL が安全基準を満たさないため無効化します: ${e.message}`,
+        );
         systemOneAllowed = false;
       } else {
         throw e;

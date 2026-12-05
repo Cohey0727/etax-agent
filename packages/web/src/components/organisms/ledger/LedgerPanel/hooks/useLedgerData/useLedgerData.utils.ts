@@ -19,10 +19,8 @@ export const ledgerRowsLoaded = (rows: LedgerTransaction[]): LedgerRowsState => 
 });
 
 /** 行の入力欄に出す値。手を入れていなければ保存済みの値。 */
-export const ledgerRowInput = (
-  state: LedgerRowsState,
-  row: LedgerTransaction,
-): LedgerRowDraft => state.edits[row.id] ?? toDraft(row);
+export const ledgerRowInput = (state: LedgerRowsState, row: LedgerTransaction): LedgerRowDraft =>
+  state.edits[row.id] ?? toDraft(row);
 
 export const editLedgerRow = (
   state: LedgerRowsState,

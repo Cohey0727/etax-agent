@@ -7,10 +7,7 @@
  */
 import { describe, expect, test } from "bun:test";
 import { categoryRules, sampleTransactions } from "@etax/shared";
-import {
-  categoryOptions,
-  categoryOptionsWith,
-} from "../src/utils/ledgerOptions";
+import { categoryOptions, categoryOptionsWith } from "../src/utils/ledgerOptions";
 
 describe("categoryOptionsWith", () => {
   test("一覧に無い科目を末尾に足し、重複はさせない", () => {

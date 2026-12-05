@@ -40,18 +40,31 @@ export interface BalanceSummaryProps {
  * MonthlyBalance と BalanceRecords がそれぞれ別カードで並べる。
  * 未分類が残っていれば注意も出す。
  */
-export const BalanceSummary = ({ transactions, figures, filingType, onOpenUnclassified }: BalanceSummaryProps) => {
+export const BalanceSummary = ({
+  transactions,
+  figures,
+  filingType,
+  onOpenUnclassified,
+}: BalanceSummaryProps) => {
   const scopedTransactions = useMemo(
     () => transactions.filter((t) => t.income_type !== "other"),
     [transactions],
   );
   // 内訳も見出し（申告数値）と同じ事業分で集計し、合計が一致するようにする。
   const income = useMemo(
-    () => sumByCategory(scopedTransactions.filter((t) => transactionBusinessAmount(t) > 0), false),
+    () =>
+      sumByCategory(
+        scopedTransactions.filter((t) => transactionBusinessAmount(t) > 0),
+        false,
+      ),
     [scopedTransactions],
   );
   const expenses = useMemo(
-    () => sumByCategory(scopedTransactions.filter((t) => transactionBusinessAmount(t) < 0), true),
+    () =>
+      sumByCategory(
+        scopedTransactions.filter((t) => transactionBusinessAmount(t) < 0),
+        true,
+      ),
     [scopedTransactions],
   );
   const otherFlow = useMemo(() => {
@@ -85,7 +98,11 @@ export const BalanceSummary = ({ transactions, figures, filingType, onOpenUnclas
       </div>
 
       <div className={styles.breakdownGrid}>
-        <BalanceSummaryDivision title="事業の収支" revenue={c.business_revenue} expenses={c.business_expenses} />
+        <BalanceSummaryDivision
+          title="事業の収支"
+          revenue={c.business_revenue}
+          expenses={c.business_expenses}
+        />
         <BalanceSummaryDivision
           title="不動産の収支"
           revenue={c.real_estate_revenue}
@@ -123,7 +140,8 @@ export const BalanceSummary = ({ transactions, figures, filingType, onOpenUnclas
         <AlertBox variant="notice">
           <Row gap="sm" align="center" justify="spaceBetween" wrap>
             <Text>
-              未分類の取引が {unclassifiedCount} 件あります。帳簿で勘定科目を付けてから確認済みにしてください。
+              未分類の取引が {unclassifiedCount}{" "}
+              件あります。帳簿で勘定科目を付けてから確認済みにしてください。
             </Text>
             {onOpenUnclassified ? (
               <Button appearance="outline" tone="neutral" size="sm" onClick={onOpenUnclassified}>

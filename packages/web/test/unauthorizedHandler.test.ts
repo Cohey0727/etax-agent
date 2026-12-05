@@ -24,7 +24,9 @@ afterEach(() => {
 
 const respondWith = (status: number) => {
   globalThis.fetch = (async () =>
-    new Response(JSON.stringify({ error: "ログインしていません" }), { status })) as unknown as typeof fetch;
+    new Response(JSON.stringify({ error: "ログインしていません" }), {
+      status,
+    })) as unknown as typeof fetch;
 };
 
 describe("401 の通知", () => {

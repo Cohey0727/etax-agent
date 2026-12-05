@@ -50,9 +50,7 @@ export const SingleFilingSubmissionResponseSchema = z
   })
   .openapi("SingleFilingSubmission");
 
-export type SingleFilingSubmissionResponse = z.infer<
-  typeof SingleFilingSubmissionResponseSchema
->;
+export type SingleFilingSubmissionResponse = z.infer<typeof SingleFilingSubmissionResponseSchema>;
 
 export const FilingSubmissionYearParamSchema = z
   .object({

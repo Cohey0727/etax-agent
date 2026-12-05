@@ -57,9 +57,13 @@ describe("REST と MCP のリクエスト制限・権限境界の一貫性", () 
     // read スコープは書き込み系 POST / PUT / DELETE を拒否
     expect(apiKeyRestDenialReason("read", "POST", "/api/transactions")).toContain("読み取り専用");
     expect(apiKeyRestDenialReason("read", "PUT", "/api/transactions/1")).toContain("読み取り専用");
-    expect(apiKeyRestDenialReason("read", "DELETE", "/api/transactions/1")).toContain("読み取り専用");
+    expect(apiKeyRestDenialReason("read", "DELETE", "/api/transactions/1")).toContain(
+      "読み取り専用",
+    );
     expect(apiKeyRestDenialReason("read", "POST", "/api/invoices")).toContain("読み取り専用");
-    expect(apiKeyRestDenialReason("read", "POST", "/api/billing/checkout")).toContain("読み取り専用");
+    expect(apiKeyRestDenialReason("read", "POST", "/api/billing/checkout")).toContain(
+      "読み取り専用",
+    );
     expect(apiKeyRestDenialReason("read", "POST", "/api/agent/chat")).toContain("読み取り専用");
 
     // write スコープは書き込み操作も許可
@@ -188,9 +192,9 @@ describe("MCP ツールの契約・入力検証の整合性", () => {
 
   test("update_classify_settings と register_fixed_asset の入力スキーマ記述が実装と一致する", () => {
     const classify = mcpToolDefs.find((t) => t.name === "update_classify_settings");
-    const regexDesc = (
-      classify?.inputSchema.properties["regex_rules"] as { description?: string } | undefined
-    )?.description ?? "";
+    const regexDesc =
+      (classify?.inputSchema.properties["regex_rules"] as { description?: string } | undefined)
+        ?.description ?? "";
     expect(regexDesc).toContain("category");
     expect(regexDesc).not.toContain("account");
 
@@ -224,7 +228,9 @@ describe("OpenAPI スキーマ契約の整合性", () => {
     }
 
     // POST /api/calc/trial-balance に 200 レスポンススキーマがあること
-    const tb200 = doc.paths["/api/calc/trial-balance"]?.post?.responses?.["200"]?.content?.["application/json"]?.schema;
+    const tb200 =
+      doc.paths["/api/calc/trial-balance"]?.post?.responses?.["200"]?.content?.["application/json"]
+        ?.schema;
     expect(tb200).toBeDefined();
 
     // 認証 5 エンドポイントが AuthSessionResponse.partial() の誤用ではなく実レスポンス型であること
@@ -248,7 +254,10 @@ describe("OpenAPI スキーマ契約の整合性", () => {
       );
       const props = (schema.properties ?? {}) as Record<string, unknown>;
       expect(props["token"], `${method} ${path} should not expose token`).toBeUndefined();
-      expect(props["initial_api_key"], `${method} ${path} should not expose initial_api_key`).toBeUndefined();
+      expect(
+        props["initial_api_key"],
+        `${method} ${path} should not expose initial_api_key`,
+      ).toBeUndefined();
     }
 
     // DELETE /api/auth/api-keys/{id} の id パラメータが数値型（IdSchema）であること

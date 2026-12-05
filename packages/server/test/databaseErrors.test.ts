@@ -23,10 +23,12 @@ describe("databaseErrorKind", () => {
   });
 
   test("接続断などそれ以外の DB エラーは利用不可", () => {
-    expect(databaseErrorKind(new DrizzleQueryError("select", [], pgError("08006")))).toBe("unavailable");
-    expect(databaseErrorKind(new DrizzleQueryError("select", [], socketError("ECONNREFUSED")))).toBe(
+    expect(databaseErrorKind(new DrizzleQueryError("select", [], pgError("08006")))).toBe(
       "unavailable",
     );
+    expect(
+      databaseErrorKind(new DrizzleQueryError("select", [], socketError("ECONNREFUSED"))),
+    ).toBe("unavailable");
     expect(databaseErrorKind(socketError("ECONNREFUSED"))).toBe("unavailable");
     expect(databaseErrorKind(pgError("57P01"))).toBe("unavailable");
   });

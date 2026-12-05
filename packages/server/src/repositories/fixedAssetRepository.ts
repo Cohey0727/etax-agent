@@ -8,16 +8,16 @@
  * 償却を続ける（所得税法施行令139条）。除却時の未償却残高の必要経費算入は扱わない。
  */
 import { and, asc, eq } from "drizzle-orm";
-import { DepreciationDetailRow, DepreciationMethod, FixedAssetInput, depreciationDetailRow } from "@etax/shared";
+import {
+  DepreciationDetailRow,
+  DepreciationMethod,
+  FixedAssetInput,
+  depreciationDetailRow,
+} from "@etax/shared";
 import { Db } from "../lib/db";
 import { currentUserId, ownerIdForWrite } from "../lib/tenantContext";
 import { FixedAssetResponse } from "../schemas/fixedAsset";
-import {
-  FixedAssetRow,
-  NewFixedAssetRow,
-  fixedAssetImagesTable,
-  fixedAssetsTable,
-} from "./schema";
+import { FixedAssetRow, NewFixedAssetRow, fixedAssetImagesTable, fixedAssetsTable } from "./schema";
 
 /** DB行を API レスポンス形式（snake_case）に変換する。 */
 export function fixedAssetToApi(row: FixedAssetRow): FixedAssetResponse {
@@ -54,9 +54,7 @@ export function fixedAssetToInput(row: FixedAssetRow): FixedAssetInput {
 export async function listFixedAssetRows(db: Db): Promise<FixedAssetRow[]> {
   const owner = currentUserId();
   const query = db.select().from(fixedAssetsTable);
-  const scoped = owner !== undefined
-    ? query.where(eq(fixedAssetsTable.ownerUserId, owner))
-    : query;
+  const scoped = owner !== undefined ? query.where(eq(fixedAssetsTable.ownerUserId, owner)) : query;
   return scoped.orderBy(asc(fixedAssetsTable.acquisitionDate), asc(fixedAssetsTable.id));
 }
 
@@ -73,10 +71,7 @@ function fixedAssetIdCondition(id: number) {
 }
 
 export async function getFixedAssetRow(db: Db, id: number): Promise<FixedAssetRow | null> {
-  const rows = await db
-    .select()
-    .from(fixedAssetsTable)
-    .where(fixedAssetIdCondition(id));
+  const rows = await db.select().from(fixedAssetsTable).where(fixedAssetIdCondition(id));
   return rows[0] ?? null;
 }
 
@@ -105,10 +100,7 @@ export async function updateFixedAssetRow(
 }
 
 export async function deleteFixedAssetRow(db: Db, id: number): Promise<boolean> {
-  const deleted = await db
-    .delete(fixedAssetsTable)
-    .where(fixedAssetIdCondition(id))
-    .returning();
+  const deleted = await db.delete(fixedAssetsTable).where(fixedAssetIdCondition(id)).returning();
   return deleted.length > 0;
 }
 

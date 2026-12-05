@@ -20,7 +20,8 @@ export const TaxpayerWorkspace = ({ year }: { year: number }) => {
   return (
     <Col gap="md">
       <Text variant="muted">
-        {year}年分の納税者情報と申告の種類です。対象年を切り替えると、過去の年分（履歴）も同じように見られます。
+        {year}
+        年分の納税者情報と申告の種類です。対象年を切り替えると、過去の年分（履歴）も同じように見られます。
       </Text>
       <Card>
         <Col gap="sm">

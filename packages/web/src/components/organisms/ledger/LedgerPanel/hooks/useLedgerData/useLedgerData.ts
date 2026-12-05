@@ -8,7 +8,12 @@ import {
   recordClassificationFeedback,
   updateLedgerTransaction,
 } from "@utils/api";
-import { ROW_REMOVE_ANIMATION_MS, emptyDraft, ledgerDraftToInput, LedgerRowDraft } from "@utils/ledgerOptions";
+import {
+  ROW_REMOVE_ANIMATION_MS,
+  emptyDraft,
+  ledgerDraftToInput,
+  LedgerRowDraft,
+} from "@utils/ledgerOptions";
 import {
   editLedgerRow,
   isLedgerRowDirty,
@@ -41,9 +46,7 @@ export function useLedgerData(
   const [status, setStatus] = useState<LoadStatus>("loading");
   const [rowsState, setRowsState] = useState<LedgerRowsState>(() => ledgerRowsLoaded([]));
   const stateRef = useRef(rowsState);
-  const [draft, setDraft] = useState<LedgerRowDraft>(() =>
-    emptyDraft(new Date().getFullYear()),
-  );
+  const [draft, setDraft] = useState<LedgerRowDraft>(() => emptyDraft(new Date().getFullYear()));
   const [deleteArmedId, setDeleteArmedId] = useState<number | null>(null);
   // 削除アニメーション中の行。アニメーションが終わるまで行を残す。
   const [deletingId, setDeletingId] = useState<number | null>(null);

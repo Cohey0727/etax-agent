@@ -87,10 +87,16 @@ function buildSimplified(body: ExportConsumptionXtxRequest): BuiltConsumptionXtx
   const salesByCategory: SimplifiedConsumptionInput["salesByCategory"] = {};
   if (body.sales_by_category) {
     for (const [key, value] of Object.entries(body.sales_by_category)) {
-      salesByCategory[Number(key) as SimplifiedCategory] = { incl10: value.incl_10, incl8: value.incl_8 };
+      salesByCategory[Number(key) as SimplifiedCategory] = {
+        incl10: value.incl_10,
+        incl8: value.incl_8,
+      };
     }
   } else {
-    salesByCategory[body.business_category ?? 5] = { incl10: body.sales_incl_10, incl8: body.sales_incl_8 };
+    salesByCategory[body.business_category ?? 5] = {
+      incl10: body.sales_incl_10,
+      incl8: body.sales_incl_8,
+    };
   }
   const input: SimplifiedConsumptionInput = { salesByCategory, ...adjustmentInputs(body) };
   const result = computeSimplifiedConsumptionReturn(input);

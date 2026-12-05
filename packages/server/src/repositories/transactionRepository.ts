@@ -25,10 +25,7 @@ export function chunkArray<T>(items: readonly T[], size: number): T[][] {
   return chunks;
 }
 import { currentUserId, ownerIdForWrite } from "../lib/tenantContext";
-import {
-  TransactionHistoryEntryResponse,
-  TransactionResponse,
-} from "../schemas/transaction";
+import { TransactionHistoryEntryResponse, TransactionResponse } from "../schemas/transaction";
 import {
   ReceiptRow,
   receiptHistoryTable,
@@ -194,7 +191,11 @@ export async function findActiveTransactionsExact(
     eq(transactionsTable.amount, match.amount),
   ];
   if (owner !== undefined) conditions.push(eq(transactionsTable.ownerUserId, owner));
-  return db.select().from(transactionsTable).where(and(...conditions)).orderBy(asc(transactionsTable.id));
+  return db
+    .select()
+    .from(transactionsTable)
+    .where(and(...conditions))
+    .orderBy(asc(transactionsTable.id));
 }
 
 /**
@@ -263,10 +264,7 @@ export async function listRecentTransactionHistoryRows(
   const rows = await db
     .select({ history: transactionHistoryTable })
     .from(transactionHistoryTable)
-    .innerJoin(
-      transactionsTable,
-      eq(transactionHistoryTable.transactionId, transactionsTable.id),
-    )
+    .innerJoin(transactionsTable, eq(transactionHistoryTable.transactionId, transactionsTable.id))
     .where(eq(transactionsTable.ownerUserId, owner))
     .orderBy(desc(transactionHistoryTable.id))
     .limit(limit);

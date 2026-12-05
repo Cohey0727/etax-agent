@@ -3,10 +3,7 @@
  */
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { taxYearValidationMessage, validationHook } from "../lib/validationHook";
-import {
-  calculateAggregateHandler,
-  calculateAggregateRoute,
-} from "../usecases/calculateAggregate";
+import { calculateAggregateHandler, calculateAggregateRoute } from "../usecases/calculateAggregate";
 import {
   calculateTrialBalanceHandler,
   calculateTrialBalanceRoute,
@@ -21,10 +18,7 @@ import {
   calculateConsumptionHandler,
   calculateConsumptionRoute,
 } from "../usecases/calculateConsumption";
-import {
-  calculateIncomeTaxHandler,
-  calculateIncomeTaxRoute,
-} from "../usecases/calculateIncomeTax";
+import { calculateIncomeTaxHandler, calculateIncomeTaxRoute } from "../usecases/calculateIncomeTax";
 
 const app = new OpenAPIHono();
 app.openapi(

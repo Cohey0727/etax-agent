@@ -78,7 +78,9 @@ describe("APIキーの有効期限（リポジトリ）", () => {
     const user = await createUser(db, "a@example.com", "password-123");
     const expiresAt = new Date("2026-01-01T00:00:00.000Z");
     const { key } = await createApiKey(db, user.id, "expired", expiresAt);
-    expect(await resolveApiKeyUserId(db, key, new Date("2026-06-01T00:00:00.000Z"))).toBeUndefined();
+    expect(
+      await resolveApiKeyUserId(db, key, new Date("2026-06-01T00:00:00.000Z")),
+    ).toBeUndefined();
     const [listed] = await listApiKeyRows(db, user.id);
     expect(listed.lastUsedAt).toBeNull();
   });
@@ -97,7 +99,9 @@ describe("APIキーの失効と状態（リポジトリ）", () => {
     expect(listed.revokedAt).not.toBeNull();
     expect(apiKeyStatus(listed, new Date("2026-06-01T00:00:00.000Z"))).toBe("revoked");
     // 期限内の時点で使っても、失効済みなので拒否される
-    expect(await resolveApiKeyUserId(db, key, new Date("2025-12-01T00:00:00.000Z"))).toBeUndefined();
+    expect(
+      await resolveApiKeyUserId(db, key, new Date("2025-12-01T00:00:00.000Z")),
+    ).toBeUndefined();
   });
 
   test("他人のキーは失効できず、一覧にも混ざらない", async () => {
@@ -196,7 +200,10 @@ describe("APIキー REST API（HTTP）", () => {
         body: JSON.stringify({ name: "minted", expires_at: null }),
       }),
       new Request("http://localhost/api/auth/api-keys", { headers: byKey }),
-      new Request(`http://localhost/api/auth/api-keys/${row.id}`, { method: "DELETE", headers: byKey }),
+      new Request(`http://localhost/api/auth/api-keys/${row.id}`, {
+        method: "DELETE",
+        headers: byKey,
+      }),
       new Request("http://localhost/api/auth/totp/setup", {
         method: "POST",
         headers: byKey,

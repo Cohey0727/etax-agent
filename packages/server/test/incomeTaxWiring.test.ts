@@ -6,11 +6,7 @@
  * 合計所得金額は (1,500,000 − 1,000,000) × 1/2 = 250,000。
  */
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
-import {
-  emptyDeductionInputs,
-  emptyExpandedIncome,
-  emptyTaxCreditInputs,
-} from "@etax/shared";
+import { emptyDeductionInputs, emptyExpandedIncome, emptyTaxCreditInputs } from "@etax/shared";
 import { createTestDb } from "./testDb";
 import { runWithTenant } from "../src/lib/tenantContext";
 import { createUser } from "../src/repositories/userRepository";
@@ -36,7 +32,10 @@ beforeEach(async () => {
   userId = (await createUser(db, "income-tax-wiring@example.com", "password-123")).id;
 });
 
-async function requestJson(path: string, json: unknown): Promise<{ status: number; body: Record<string, unknown> }> {
+async function requestJson(
+  path: string,
+  json: unknown,
+): Promise<{ status: number; body: Record<string, unknown> }> {
   const res = await appFetch(
     new Request(`http://localhost${path}`, {
       method: "POST",
@@ -93,8 +92,20 @@ const tempWire = {
     interest_expense: 0,
   },
   stocks: {
-    general: { revenue: 0, other_revenue: 0, acquisition_cost: 0, transfer_fees: 0, other_expenses: 0 },
-    listed: { revenue: 0, other_revenue: 0, acquisition_cost: 0, transfer_fees: 0, other_expenses: 0 },
+    general: {
+      revenue: 0,
+      other_revenue: 0,
+      acquisition_cost: 0,
+      transfer_fees: 0,
+      other_expenses: 0,
+    },
+    listed: {
+      revenue: 0,
+      other_revenue: 0,
+      acquisition_cost: 0,
+      transfer_fees: 0,
+      other_expenses: 0,
+    },
     listed_withholding: 0,
     special_accounts: [],
   },
@@ -150,7 +161,11 @@ describe("合計所得金額は事業の損失と一時所得を通算してか�
     expect(tax.isError).toBeUndefined();
     expect(json(tax).totalIncome).toBe(250_000);
 
-    const xtx = await call("export_xtx", { year: 2025, taxpayer: sampleTaxpayer, expanded_income: tempCamel });
+    const xtx = await call("export_xtx", {
+      year: 2025,
+      taxpayer: sampleTaxpayer,
+      expanded_income: tempCamel,
+    });
     expect(xtx.isError).toBeUndefined();
     expect(String(json(xtx).xtx)).toContain("<ABB00410>250000</ABB00410>");
   }, 30_000);
@@ -160,13 +175,19 @@ describe("MCP の XTX 出力は REST と同じ生成・XSD 検証を使う", () 
   test("export_xtx は taxpayer を省くと保存済みプロフィールを使い、xsd_warning を返す", async () => {
     const saved = await call("save_taxpayer_profile", { year: 2025, taxpayer: sampleTaxpayer });
     expect(saved.isError).toBeUndefined();
-    await call("add_transaction", { date: "2025-03-01", description: "売上", amount: 1_000_000, category: "売上高", income_type: "business" });
+    await call("add_transaction", {
+      date: "2025-03-01",
+      description: "売上",
+      amount: 1_000_000,
+      category: "売上高",
+      income_type: "business",
+    });
     const result = await call("export_xtx", { year: 2025 });
     expect(result.isError).toBeUndefined();
     const body = json(result);
     expect(body.filename).toBe("etax-shotoku-2025-kakutei.xtx");
     expect(body).toHaveProperty("xsd_warning");
-    expect(String(body.xtx)).toContain("<NOZEISHA_NM ID=\"NOZEISHA_NM\">テスト太郎</NOZEISHA_NM>");
+    expect(String(body.xtx)).toContain('<NOZEISHA_NM ID="NOZEISHA_NM">テスト太郎</NOZEISHA_NM>');
   }, 30_000);
 
   test("export_consumption_xtx は事業区分ごとの売上を受け、REST と同じ合計税額とファイル名を返す", async () => {
@@ -177,7 +198,10 @@ describe("MCP の XTX 出力は REST と同じ生成・XSD 検証を使う", () 
       submission_date: "2026-03-10",
       base_period_sales_thousands: 9_000,
       method: "simplified",
-      sales_by_category: { "1": { incl_10: 1_100_000, incl_8: 0 }, "5": { incl_10: 1_100_000, incl_8: 0 } },
+      sales_by_category: {
+        "1": { incl_10: 1_100_000, incl_8: 0 },
+        "5": { incl_10: 1_100_000, incl_8: 0 },
+      },
     };
     const mcp = await call("export_consumption_xtx", args);
     expect(mcp.isError).toBeUndefined();
@@ -221,7 +245,10 @@ describe("MCP の XTX 出力は REST と同じ生成・XSD 検証を使う", () 
 
   test("export_consumption_xtx は課税期間が無ければ、保存済みプロフィールを探さずに period_from の不備を返す", async () => {
     await call("save_taxpayer_profile", { year: 2025, taxpayer: sampleTaxpayer });
-    const result = await call("export_consumption_xtx", { period_to: "2025-12-31", base_period_sales_thousands: 5_000 });
+    const result = await call("export_consumption_xtx", {
+      period_to: "2025-12-31",
+      base_period_sales_thousands: 5_000,
+    });
     expect(result.isError).toBe(true);
     expect(result.content[0]?.text).toContain("period_from");
   });

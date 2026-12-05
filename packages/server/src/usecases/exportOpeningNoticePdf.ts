@@ -47,7 +47,11 @@ export const exportOpeningNoticePdfHandler: RouteHandler<
   typeof exportOpeningNoticePdfRoute
 > = async (c) => {
   const body = c.req.valid("json");
-  const result: FormPdfExport = await buildOpeningNoticePdfExport(body.taxpayer, body.inputs, body.submission_date);
+  const result: FormPdfExport = await buildOpeningNoticePdfExport(
+    body.taxpayer,
+    body.inputs,
+    body.submission_date,
+  );
   const response: ExportBusinessStartPdfResponse = result;
   return c.json(response, 200);
 };

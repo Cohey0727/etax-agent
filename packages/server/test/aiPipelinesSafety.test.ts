@@ -101,7 +101,9 @@ describe("extractReceipt の厳密検証", () => {
 
     const overflow = await extractReceipt(
       { mimeType: "image/png", dataBase64: "" },
-      stubLlm(JSON.stringify({ date: "2025-03-15", amount: 9_999_999_999, payee: "店", description: "" })),
+      stubLlm(
+        JSON.stringify({ date: "2025-03-15", amount: 9_999_999_999, payee: "店", description: "" }),
+      ),
     );
     expect(overflow.amount).toBeNull();
   });
@@ -159,7 +161,12 @@ describe("税務知識ベースの品質と複数語検索ランキング", () =
     const terms = splitTerms("確定申告 医療費控除 確定申告 控除 上限 対象 範囲 期限 書類");
     expect(terms.length).toBe(6);
 
-    const makeRow = (id: number, number: string, title: string, content: string): KnowledgeDocRow => ({
+    const makeRow = (
+      id: number,
+      number: string,
+      title: string,
+      content: string,
+    ): KnowledgeDocRow => ({
       id,
       slug: `nta-${number}`,
       number,
@@ -172,7 +179,12 @@ describe("税務知識ベースの品質と複数語検索ランキング", () =
     const ranked = rankKnowledgeCandidates(
       [
         makeRow(1, "2020", "確定申告", "確定申告の一般的な手順です"),
-        makeRow(2, "1120", "医療費を支払ったとき（医療費控除）", "確定申告で医療費控除を受ける方法"),
+        makeRow(
+          2,
+          "1120",
+          "医療費を支払ったとき（医療費控除）",
+          "確定申告で医療費控除を受ける方法",
+        ),
       ],
       ["確定申告", "医療費控除"],
     );

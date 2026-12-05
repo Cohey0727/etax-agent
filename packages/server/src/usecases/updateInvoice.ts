@@ -53,6 +53,8 @@ export const updateInvoiceHandler: RouteHandler<typeof updateInvoiceRoute> = asy
   if (!parsed.success) {
     throw new HTTPException(400, { message: "請求書の入力が不正です" });
   }
-  const response: SingleInvoiceResponse = { invoice: await updateInvoiceDocument(db, id, parsed.data) };
+  const response: SingleInvoiceResponse = {
+    invoice: await updateInvoiceDocument(db, id, parsed.data),
+  };
   return c.json(response, 200);
 };

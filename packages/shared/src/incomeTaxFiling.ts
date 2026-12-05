@@ -30,7 +30,12 @@ import {
   expandedWithholdingTotal,
   resolveTaxCreditInputs,
 } from "./expandedIncome";
-import { CorrectedFigures, FilingType, assertFiniteAmount, computeCorrectedFigures } from "./taxcalc";
+import {
+  CorrectedFigures,
+  FilingType,
+  assertFiniteAmount,
+  computeCorrectedFigures,
+} from "./taxcalc";
 import { Transaction } from "./types";
 
 export interface ComprehensiveIncomeTaxInput {
@@ -64,7 +69,10 @@ export function computeComprehensiveIncomeTax(input: ComprehensiveIncomeTaxInput
     deductions: input.deductions,
     taxCredits: expanded ? resolveTaxCreditInputs(input.taxCredits, expanded) : input.taxCredits,
     separateTaxation: expanded
-      ? { stockIncome: expanded.separateStockIncome, dividendIncome: expanded.separateDividendIncome }
+      ? {
+          stockIncome: expanded.separateStockIncome,
+          dividendIncome: expanded.separateDividendIncome,
+        }
       : undefined,
   });
 }

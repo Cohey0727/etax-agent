@@ -11,7 +11,6 @@ import { ApiKeyRow } from "../../repositories/schema";
 import { ApiKeyResponseSchema } from "../../schemas/auth";
 import { requireDb } from "../../lib/errors";
 
-
 /** ログイン済みセッションを前提に、DB と現在のユーザー ID を返す。 */
 export function requireApiKeyUser(): { db: Db; userId: number } {
   const db = requireDb();

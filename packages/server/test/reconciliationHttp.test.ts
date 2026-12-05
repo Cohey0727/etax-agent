@@ -8,10 +8,7 @@
  */
 import { beforeAll, describe, expect, test } from "bun:test";
 import { createTestDb } from "./testDb";
-import {
-  insertInvoice,
-  markInvoiceIssued,
-} from "../src/repositories/invoiceRepository";
+import { insertInvoice, markInvoiceIssued } from "../src/repositories/invoiceRepository";
 import { insertTransactionRow } from "../src/repositories/transactionRepository";
 
 const testDatabaseUrl =

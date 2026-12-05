@@ -100,7 +100,10 @@ export function createOcrServer(
       return jsonResponse({ error: "リクエストボディが JSON ではありません" }, 400);
     }
     if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-      return jsonResponse({ error: "リクエストボディは JSON オブジェクトである必要があります" }, 400);
+      return jsonResponse(
+        { error: "リクエストボディは JSON オブジェクトである必要があります" },
+        400,
+      );
     }
     const { imageBase64, mimeType } = parsed as { imageBase64?: unknown; mimeType?: unknown };
     if (typeof imageBase64 !== "string" || imageBase64.length === 0) {
@@ -136,7 +139,11 @@ export function createOcrServer(
     inFlight += 1;
     try {
       const result = await engine.recognize({ mimeType, dataBase64: normalizedBase64 });
-      return jsonResponse({ text: result.text, confidence: result.confidence, engine: engine.name });
+      return jsonResponse({
+        text: result.text,
+        confidence: result.confidence,
+        engine: engine.name,
+      });
     } catch (e) {
       console.error("[ocr] 読み取りエラー:", e instanceof Error ? e.message : String(e));
       return jsonResponse({ error: "OCR の処理に失敗しました" }, 500);

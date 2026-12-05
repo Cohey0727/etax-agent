@@ -50,7 +50,8 @@ export const FilingStatusToggle = ({
       <Row gap="sm" align="center">
         {children}
         <Button
-          appearance={done ? "outline" : "filled"} tone={done ? "neutral" : "accent"}
+          appearance={done ? "outline" : "filled"}
+          tone={done ? "neutral" : "accent"}
           disabled={!available || savingKey === statusKey}
           disabledReason={
             savingKey === statusKey ? "保存中です" : "ステータス保存サーバーに接続できていません"

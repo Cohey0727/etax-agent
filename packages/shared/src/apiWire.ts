@@ -11,11 +11,7 @@ import { ExpandedIncomeWire } from "./expandedIncome";
 import { FilingSnapshotFigures } from "./filingInputs";
 import { FixedAssetIncomeType } from "./fixedAssetLedger";
 import { InvoiceTaxRounding } from "./invoice";
-import {
-  InvoicePaymentKind,
-  InvoicePaymentStatus,
-  ReconciliationReason,
-} from "./reconciliation";
+import { InvoicePaymentKind, InvoicePaymentStatus, ReconciliationReason } from "./reconciliation";
 import { FilingType } from "./taxcalc";
 import {
   TrialBalanceBs,
@@ -784,7 +780,9 @@ export interface ExportConsumptionXtxRequest {
   /** 簡易課税: 売上の事業区分（1〜6、省略時は5）。 */
   business_category?: 1 | 2 | 3 | 4 | 5 | 6;
   /** 簡易課税: 事業区分ごとの課税売上（税込）。 */
-  sales_by_category?: Partial<Record<"1" | "2" | "3" | "4" | "5" | "6", { incl_10: number; incl_8: number }>>;
+  sales_by_category?: Partial<
+    Record<"1" | "2" | "3" | "4" | "5" | "6", { incl_10: number; incl_8: number }>
+  >;
   returns_incl_10?: number;
   returns_incl_8?: number;
   bad_debt_recovery_tax_10?: number;

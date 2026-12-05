@@ -45,7 +45,9 @@ export const FixedAssetForm = ({
     <Col gap="md">
       <div className={styles.formGrid}>
         <div>
-          <label className={styles.fieldLabel} htmlFor="fa-name">名称</label>
+          <label className={styles.fieldLabel} htmlFor="fa-name">
+            名称
+          </label>
           <Input
             id="fa-name"
             type="text"
@@ -55,7 +57,9 @@ export const FixedAssetForm = ({
           />
         </div>
         <div>
-          <label className={styles.fieldLabel} htmlFor="fa-quantity">数量</label>
+          <label className={styles.fieldLabel} htmlFor="fa-quantity">
+            数量
+          </label>
           <Input
             id="fa-quantity"
             type="text"
@@ -65,7 +69,9 @@ export const FixedAssetForm = ({
           />
         </div>
         <div>
-          <label className={styles.fieldLabel} htmlFor="fa-income-type">所得区分</label>
+          <label className={styles.fieldLabel} htmlFor="fa-income-type">
+            所得区分
+          </label>
           <Select
             id="fa-income-type"
             value={value.income_type}
@@ -82,7 +88,9 @@ export const FixedAssetForm = ({
           </Select>
         </div>
         <div>
-          <label className={styles.fieldLabel} htmlFor="fa-acquisition">取得日</label>
+          <label className={styles.fieldLabel} htmlFor="fa-acquisition">
+            取得日
+          </label>
           <Input
             id="fa-acquisition"
             type="date"
@@ -91,7 +99,9 @@ export const FixedAssetForm = ({
           />
         </div>
         <div>
-          <label className={styles.fieldLabel} htmlFor="fa-service-start">事業供用日（空欄なら取得日）</label>
+          <label className={styles.fieldLabel} htmlFor="fa-service-start">
+            事業供用日（空欄なら取得日）
+          </label>
           <Input
             id="fa-service-start"
             type="date"
@@ -100,7 +110,9 @@ export const FixedAssetForm = ({
           />
         </div>
         <div>
-          <label className={styles.fieldLabel} htmlFor="fa-cost">取得価額（円）</label>
+          <label className={styles.fieldLabel} htmlFor="fa-cost">
+            取得価額（円）
+          </label>
           <Input
             id="fa-cost"
             type="number"
@@ -112,7 +124,9 @@ export const FixedAssetForm = ({
           />
         </div>
         <div>
-          <label className={styles.fieldLabel} htmlFor="fa-life">耐用年数（年）</label>
+          <label className={styles.fieldLabel} htmlFor="fa-life">
+            耐用年数（年）
+          </label>
           <Row gap="sm" align="center">
             {lifeCustom ? (
               <Input
@@ -159,7 +173,9 @@ export const FixedAssetForm = ({
           </Row>
         </div>
         <div>
-          <label className={styles.fieldLabel} htmlFor="fa-method">償却方法</label>
+          <label className={styles.fieldLabel} htmlFor="fa-method">
+            償却方法
+          </label>
           <Select
             id="fa-method"
             value={value.method}
@@ -173,7 +189,9 @@ export const FixedAssetForm = ({
           </Select>
         </div>
         <div>
-          <label className={styles.fieldLabel} htmlFor="fa-ratio">事業専用割合（%）</label>
+          <label className={styles.fieldLabel} htmlFor="fa-ratio">
+            事業専用割合（%）
+          </label>
           <Input
             id="fa-ratio"
             type="number"
@@ -185,7 +203,9 @@ export const FixedAssetForm = ({
           />
         </div>
         <div>
-          <label className={styles.fieldLabel} htmlFor="fa-disposed">除却日（除却した場合のみ）</label>
+          <label className={styles.fieldLabel} htmlFor="fa-disposed">
+            除却日（除却した場合のみ）
+          </label>
           <Input
             id="fa-disposed"
             type="date"

@@ -44,7 +44,9 @@ export const MagicLinkForm = ({
           size="md"
           className={styles.submit}
           disabled={busy || !email}
-          disabledReason={busy ? "送信中です" : !email ? "メールアドレスを入力してください" : undefined}
+          disabledReason={
+            busy ? "送信中です" : !email ? "メールアドレスを入力してください" : undefined
+          }
         >
           {busy ? (
             <>

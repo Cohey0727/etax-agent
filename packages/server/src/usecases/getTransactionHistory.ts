@@ -40,9 +40,9 @@ export const getTransactionHistoryRoute = createRoute({
   },
 });
 
-export const getTransactionHistoryHandler: RouteHandler<
-  typeof getTransactionHistoryRoute
-> = async (c) => {
+export const getTransactionHistoryHandler: RouteHandler<typeof getTransactionHistoryRoute> = async (
+  c,
+) => {
   const db = requireDb();
   const { id } = c.req.valid("param");
   const rows = await listTransactionHistoryRows(db, id);

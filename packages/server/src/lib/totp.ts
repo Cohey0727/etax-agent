@@ -85,9 +85,7 @@ export function matchTotpCounter(
   const counter = Math.floor(nowMs / 30_000);
   for (const delta of [-1, 0, 1]) {
     const expected = totpCode(secretBase32, counter + delta);
-    if (
-      timingSafeEqual(Buffer.from(expected, "utf8"), Buffer.from(normalized, "utf8"))
-    ) {
+    if (timingSafeEqual(Buffer.from(expected, "utf8"), Buffer.from(normalized, "utf8"))) {
       return counter + delta;
     }
   }

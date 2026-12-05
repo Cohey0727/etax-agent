@@ -91,7 +91,9 @@ export const TaxpayerPanel = ({
     tax_credits: state.taxCredits,
     misc_income: state.miscIncome,
     salary_income: state.salaryIncome,
-    expanded_income: isExpandedIncomeEmpty(expandedIncome) ? undefined : expandedIncomeToWire(expandedIncome),
+    expanded_income: isExpandedIncomeEmpty(expandedIncome)
+      ? undefined
+      : expandedIncomeToWire(expandedIncome),
     agriculture: isAgricultureEmpty(agriculture) ? undefined : agricultureToWire(agriculture),
     filing_type: state.filingType,
     real_estate_business_scale: state.realEstateBusinessScale,
@@ -99,7 +101,9 @@ export const TaxpayerPanel = ({
     prepaid_tax: incomeTaxPayments.prepaidTax,
     original_third_period_tax: null,
     balance_sheet:
-      balanceSheet && !isBalanceSheetEmpty(balanceSheet) ? balanceSheetToWire(balanceSheet) : undefined,
+      balanceSheet && !isBalanceSheetEmpty(balanceSheet)
+        ? balanceSheetToWire(balanceSheet)
+        : undefined,
   });
 
   // 貸借対照表の貸借チェック（警告のみ。出力ボタンは止めないが、
@@ -179,7 +183,10 @@ export const TaxpayerPanel = ({
           </Text>
         </Col>
 
-        <TaxpayerProfileSummary taxpayer={taxpayer} onOpenProfile={() => onOpenSection("taxpayer")} />
+        <TaxpayerProfileSummary
+          taxpayer={taxpayer}
+          onOpenProfile={() => onOpenSection("taxpayer")}
+        />
 
         <Text className={styles.subhead}>出力の条件</Text>
         <Row gap="sm">
@@ -254,11 +261,7 @@ export const TaxpayerPanel = ({
           >
             {exporting ? "出力中…" : "e-Tax用データを出力（XTX）"}
           </Button>
-          <Button
-            onClick={handleExportPdf}
-            disabled={exportingPdf}
-            disabledReason={"出力中です"}
-          >
+          <Button onClick={handleExportPdf} disabled={exportingPdf} disabledReason={"出力中です"}>
             {exportingPdf ? "出力中…" : "申告書の紙イメージ（PDF）"}
           </Button>
           <Button

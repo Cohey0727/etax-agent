@@ -20,10 +20,7 @@ const manualItems: readonly ManualItem[] = [
 ];
 
 // スケルトン表示用の項目名（実データと同じ並び）。
-const skeletonLabels: readonly string[] = [
-  "帳簿",
-  ...manualItems.map((item) => item.label),
-];
+const skeletonLabels: readonly string[] = ["帳簿", ...manualItems.map((item) => item.label)];
 
 interface StatusRowData {
   label: string;
@@ -74,8 +71,8 @@ export const FilingStatusPanel = ({ transactions, year, onNavigate }: FilingStat
           <Col gap="sm">
             <Text variant="sectionTitle">申告ステータス — {year}年分</Text>
             <Text variant="muted">
-              収支と控除・計算の進捗表示です。ステータスの変更は確定申告画面で行います。
-              提出は e-Tax で行います。
+              収支と控除・計算の進捗表示です。ステータスの変更は確定申告画面で行います。 提出は
+              e-Tax で行います。
             </Text>
           </Col>
           <Col gap="sm" aria-hidden="true">
@@ -117,8 +114,8 @@ export const FilingStatusPanel = ({ transactions, year, onNavigate }: FilingStat
         <Col gap="sm">
           <Text variant="sectionTitle">申告ステータス — {year}年分</Text>
           <Text variant="muted">
-            収支と控除・計算の進捗表示です。ステータスの変更は確定申告画面で行います。
-            提出は e-Tax で行います。
+            収支と控除・計算の進捗表示です。ステータスの変更は確定申告画面で行います。 提出は e-Tax
+            で行います。
           </Text>
         </Col>
 
@@ -138,7 +135,12 @@ export const FilingStatusPanel = ({ transactions, year, onNavigate }: FilingStat
 
         {onNavigate ? (
           <Row gap="sm">
-            <Button appearance="outline" tone="neutral" size="sm" onClick={() => onNavigate(AppView.Filing)}>
+            <Button
+              appearance="outline"
+              tone="neutral"
+              size="sm"
+              onClick={() => onNavigate(AppView.Filing)}
+            >
               確定申告画面を開く →
             </Button>
           </Row>

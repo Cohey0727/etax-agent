@@ -5,10 +5,7 @@
  * 納税者情報・取引先は東京のダミー値を使う。
  */
 import { describe, expect, test } from "bun:test";
-import {
-  computeInvoiceSettlement,
-  suggestReconciliations,
-} from "@etax/shared";
+import { computeInvoiceSettlement, suggestReconciliations } from "@etax/shared";
 import { createTestDb } from "./testDb";
 import { Db } from "../src/lib/db";
 import {
@@ -45,15 +42,32 @@ const header = (overrides: Partial<InvoiceHeaderDraft> = {}): InvoiceHeaderDraft
 
 // 税込合計 78,080（10%: 70,000+税7,000、8%: 1,000+税80）
 const lines: InvoiceLineDraft[] = [
-  { item_name: "開発支援業務", quantity: 10, unit: "時間", unit_price: 7000, tax_rate_percent: 10, is_reduced_rate: false },
-  { item_name: "食品サンプル", quantity: 2, unit: "個", unit_price: 500, tax_rate_percent: 8, is_reduced_rate: true },
+  {
+    item_name: "開発支援業務",
+    quantity: 10,
+    unit: "時間",
+    unit_price: 7000,
+    tax_rate_percent: 10,
+    is_reduced_rate: false,
+  },
+  {
+    item_name: "食品サンプル",
+    quantity: 2,
+    unit: "個",
+    unit_price: 500,
+    tax_rate_percent: 8,
+    is_reduced_rate: true,
+  },
 ];
 
 // 発行済み番号はテナント内で一意（unique index）のため、テストごとに
 // プロセス内で重ならない番号を使う（同一テストで2枚発行するケースもある）。
 let issuedSeq = 0;
 
-async function issuedInvoice(db: Db, overrides: Partial<InvoiceHeaderDraft> = {}): Promise<DocumentRow> {
+async function issuedInvoice(
+  db: Db,
+  overrides: Partial<InvoiceHeaderDraft> = {},
+): Promise<DocumentRow> {
   const row = await insertInvoice(db, header(overrides), lines, null);
   const issued = await markInvoiceIssued(db, row!.id, `2026-${process.pid}-${++issuedSeq}`, {
     name: "山田太郎",
@@ -88,9 +102,11 @@ async function incomeTransaction(
 describe("消込集計（shared）", () => {
   test("未消込・一部消込・消込済みと過入金の扱い", () => {
     expect(computeInvoiceSettlement(10000, []).status).toBe("unpaid");
-    expect(
-      computeInvoiceSettlement(10000, [{ kind: "payment", amount: 4000 }]),
-    ).toMatchObject({ settledAmount: 4000, remainingAmount: 6000, status: "partial" });
+    expect(computeInvoiceSettlement(10000, [{ kind: "payment", amount: 4000 }])).toMatchObject({
+      settledAmount: 4000,
+      remainingAmount: 6000,
+      status: "partial",
+    });
     // 手数料・値引の調整も消込済みに数える
     expect(
       computeInvoiceSettlement(10000, [
@@ -119,7 +135,13 @@ describe("候補推測（shared）", () => {
 
   test("金額一致＋名称一致が最上位に来る", () => {
     const candidates = suggestReconciliations(invoice, [
-      { id: 1, date: "2026-04-15", description: "カ）サンプル フリコミ", amount: 78080, appliedAmount: 0 },
+      {
+        id: 1,
+        date: "2026-04-15",
+        description: "カ）サンプル フリコミ",
+        amount: 78080,
+        appliedAmount: 0,
+      },
       { id: 2, date: "2026-04-15", description: "別件の入金", amount: 78080, appliedAmount: 0 },
       { id: 3, date: "2026-04-15", description: "関係ない少額", amount: 100, appliedAmount: 0 },
     ]);
@@ -131,7 +153,13 @@ describe("候補推測（shared）", () => {
 
   test("全額消込済みの取引と、金額も名称も合わない取引は候補に出ない", () => {
     const candidates = suggestReconciliations(invoice, [
-      { id: 1, date: "2026-04-15", description: "株式会社サンプル", amount: 78080, appliedAmount: 78080 },
+      {
+        id: 1,
+        date: "2026-04-15",
+        description: "株式会社サンプル",
+        amount: 78080,
+        appliedAmount: 78080,
+      },
       { id: 2, date: "2025-01-05", description: "無関係", amount: 5000, appliedAmount: 0 },
     ]);
     expect(candidates).toEqual([]);

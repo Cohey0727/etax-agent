@@ -43,13 +43,35 @@ const sampleTransactions: Transaction[] = [
   tx({ description: "配送費", amount: -70_000, category: "配送費" }),
   tx({ description: "雑費", amount: -10_000, category: "雑費" }),
   // 不動産
-  tx({ description: "家賃収入", amount: 1_764_000, category: "家賃収入", income_type: "real_estate" }),
-  tx({ description: "固定資産税", amount: -300_000, category: "租税公課", income_type: "real_estate" }),
+  tx({
+    description: "家賃収入",
+    amount: 1_764_000,
+    category: "家賃収入",
+    income_type: "real_estate",
+  }),
+  tx({
+    description: "固定資産税",
+    amount: -300_000,
+    category: "租税公課",
+    income_type: "real_estate",
+  }),
   tx({ description: "管理費", amount: -170_000, category: "管理費", income_type: "real_estate" }),
   tx({ description: "修繕費", amount: -50_000, category: "修繕費", income_type: "real_estate" }),
   // その他区分（決算書には載らない）
-  tx({ date: "2023-03-01", description: "チャージ", amount: 100_000, category: "その他", income_type: "other" }),
-  tx({ date: "2023-03-02", description: "カード決済", amount: -30_000, category: "その他", income_type: "other" }),
+  tx({
+    date: "2023-03-01",
+    description: "チャージ",
+    amount: 100_000,
+    category: "その他",
+    income_type: "other",
+  }),
+  tx({
+    date: "2023-03-02",
+    description: "カード決済",
+    amount: -30_000,
+    category: "その他",
+    income_type: "other",
+  }),
 ];
 
 /** XTX内の金額タグを取り出す（無い場合はテストを落とす）。 */
@@ -59,7 +81,9 @@ function tagValue(xtx: string, tag: string): number {
   return Number(match[1]);
 }
 
-function buildSampleXtx(balanceSheet?: Parameters<typeof buildXtxFiling>[0]["balanceSheet"]): string {
+function buildSampleXtx(
+  balanceSheet?: Parameters<typeof buildXtxFiling>[0]["balanceSheet"],
+): string {
   const figures = computeCorrectedFigures(sampleTransactions, 2023);
   const tax = computeIncomeTax({
     year: 2023,
@@ -174,9 +198,18 @@ describe("buildTrialBalance の損益計算書（XTX決算書との一致）", (
 describe("buildTrialBalance: 農業所得がある場合の青色申告特別控除", () => {
   test("農業所得を含めて配分し、XTX と同じ不動産分になる", () => {
     const rentOnly: Transaction[] = [
-      tx({ description: "家賃", amount: 1_200_000, category: "家賃収入", income_type: "real_estate" }),
+      tx({
+        description: "家賃",
+        amount: 1_200_000,
+        category: "家賃収入",
+        income_type: "real_estate",
+      }),
     ];
-    const agriculture = { ...emptyAgricultureInput, salesAmount: 2_000_000, expenseTotals: { 肥料費: 500_000 } };
+    const agriculture = {
+      ...emptyAgricultureInput,
+      salesAmount: 2_000_000,
+      expenseTotals: { 肥料費: 500_000 },
+    };
     const tb = buildTrialBalance(rentOnly, 2023, { agriculture });
     const figures = computeCorrectedFigures(rentOnly, 2023, { agriculture });
     expect(tb.real_estate.blue_deduction).toBe(figures._detail.blue_deduction_real_estate);
@@ -222,7 +255,21 @@ describe("buildTrialBalance の月次推移", () => {
     const june = tb.monthly[5];
     expect(june?.revenue).toBe(7_000_000 + 1_764_000);
     const juneExpenses =
-      2_000_000 + 1_200_000 + 900_000 + 500_000 + 10_000 + 20_000 + 30_000 + 40_000 + 50_000 + 60_000 + 70_000 + 10_000 + 300_000 + 170_000 + 50_000;
+      2_000_000 +
+      1_200_000 +
+      900_000 +
+      500_000 +
+      10_000 +
+      20_000 +
+      30_000 +
+      40_000 +
+      50_000 +
+      60_000 +
+      70_000 +
+      10_000 +
+      300_000 +
+      170_000 +
+      50_000;
     expect(june?.expenses).toBe(juneExpenses);
     expect(june?.balance).toBe((june?.revenue ?? 0) - juneExpenses);
   });
@@ -232,7 +279,11 @@ describe("buildTrialBalance の月次推移", () => {
     const expenses = tb.monthly.reduce((a, m) => a + m.expenses, 0);
     expect(revenue).toBe(tb.business.revenue + tb.real_estate.revenue);
     expect(expenses).toBe(
-      tb.business.revenue - tb.business.purchases + tb.business.purchases - tb.business.income_before_blue + tb.real_estate.expenses,
+      tb.business.revenue -
+        tb.business.purchases +
+        tb.business.purchases -
+        tb.business.income_before_blue +
+        tb.real_estate.expenses,
     );
     const last = tb.monthly[11];
     expect(last?.cumulative).toBe(revenue - expenses);

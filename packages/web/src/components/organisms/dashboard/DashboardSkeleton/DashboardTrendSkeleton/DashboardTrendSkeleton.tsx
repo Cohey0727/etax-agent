@@ -29,7 +29,13 @@ export const DashboardTrendSkeleton = () => (
           ))}
         </Row>
       </Row>
-      <Row gap="none" align="stretch" justify="center" className={styles.chartCenter} aria-hidden="true">
+      <Row
+        gap="none"
+        align="stretch"
+        justify="center"
+        className={styles.chartCenter}
+        aria-hidden="true"
+      >
         <div className={styles.chartInner}>
           <div className={styles.chart}>
             {trendBarHeights.map((group, groupIndex) => (
@@ -45,7 +51,13 @@ export const DashboardTrendSkeleton = () => (
           </div>
           <div className={styles.yearRow}>
             {trendYears.map((label) => (
-              <Row gap="none" align="stretch" justify="center" key={label} className={styles.yearCell}>
+              <Row
+                gap="none"
+                align="stretch"
+                justify="center"
+                key={label}
+                className={styles.yearCell}
+              >
                 <Text variant="muted">{label}</Text>
               </Row>
             ))}

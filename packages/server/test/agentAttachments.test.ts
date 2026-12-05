@@ -73,7 +73,11 @@ describe("validateChatAttachments", () => {
   test("マジックバイトが MIME タイプと一致しない偽装ファイルは弾く", () => {
     expect(() =>
       validateChatAttachments([
-        { name: "fake.png", mimeType: "image/png", dataBase64: Buffer.from("<html></html>").toString("base64") },
+        {
+          name: "fake.png",
+          mimeType: "image/png",
+          dataBase64: Buffer.from("<html></html>").toString("base64"),
+        },
       ]),
     ).toThrow("一致しません");
     expect(() =>

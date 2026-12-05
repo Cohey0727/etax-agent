@@ -3,8 +3,7 @@ import { InputHTMLAttributes, ReactNode, useId } from "react";
 import { Col, Icon, IconName, Input, Row } from "@components/atoms";
 import styles from "./FormField.css";
 
-export interface FormFieldProps
-  extends Omit<InputHTMLAttributes<HTMLInputElement>, "size"> {
+export interface FormFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "size"> {
   /** 項目ラベル。クリックで入力欄にフォーカスする。 */
   label: string;
   /** 入力欄の左端に重ねるアイコン。 */

@@ -149,10 +149,7 @@ export function spouseSpecialDeduction(
  * 呼び出し側で1人ずつ計算して合計すること。
  * relativeTotalIncome が null なら 0。
  */
-export function specialRelativeDeduction(
-  year: number,
-  relativeTotalIncome: number | null,
-): number {
+export function specialRelativeDeduction(year: number, relativeTotalIncome: number | null): number {
   if (relativeTotalIncome === null) return 0;
   const params = taxParametersFor(year);
   if (!params.specialRelativeTiers) return 0;
@@ -315,11 +312,7 @@ export function earthquakeInsuranceDeduction(premiums: EarthquakeInsurancePremiu
  * 足切り額は総所得金額等が200万円未満なら その5%、それ以外は100,000円。
  * 上限は2,000,000円。
  */
-export function medicalDeduction(
-  paid: number,
-  reimbursement: number,
-  totalIncome: number,
-): number {
+export function medicalDeduction(paid: number, reimbursement: number, totalIncome: number): number {
   const base = amount(paid) - amount(reimbursement);
   if (base <= 0) return 0;
   const t = amount(totalIncome);
@@ -467,8 +460,7 @@ export function computeIncomeDeductions(
   const widow =
     inputs.isWidow && !inputs.isSingleParent && withinSingleParentLimit ? params.widowDeduction : 0;
   // 勤労学生は合計所得金額が年度パラメータの上限以下が要件
-  const workingStudent =
-    inputs.isWorkingStudent && tg <= params.workingStudentLimit ? 270_000 : 0;
+  const workingStudent = inputs.isWorkingStudent && tg <= params.workingStudentLimit ? 270_000 : 0;
   const lifeInsuranceGeneralCap =
     inputs.hasDependentUnder23 === true && params.lifeInsuranceGeneralYoungDependentCap !== null
       ? params.lifeInsuranceGeneralYoungDependentCap
@@ -610,7 +602,11 @@ export function dividendCredit(
  * 寄附金控除（所得控除）と各特別控除の寄附金の合計で1回だけかかるため、
  * 先に使った寄附金の額（priorDonations）を差し引いた残りで判定する。
  */
-function donationCreditBase(donations: number, totalIncome: number, priorDonations: number): number {
+function donationCreditBase(
+  donations: number,
+  totalIncome: number,
+  priorDonations: number,
+): number {
   const prior = amount(priorDonations);
   const capRemaining = Math.max(Math.floor((amount(totalIncome) * 4) / 10) - prior, 0);
   const eligible = Math.min(amount(donations), capRemaining);
@@ -744,8 +740,7 @@ export function computeTaxCredits(
     inputs.housingLoanLimit,
     inputs.housingLoanRate,
   );
-  const flatReductionApplies =
-    year === undefined || taxParametersFor(year).flatReductionApplies;
+  const flatReductionApplies = year === undefined || taxParametersFor(year).flatReductionApplies;
   const flatReduction = flatReductionApplies ? amount(inputs.flatReduction) : 0;
   const dividend = dividendCredit(inputs.dividendCorporate, inputs.dividendTrust, taxableIncome);
   // 40%の上限と2,000円の足切りは 寄附金控除 → 政党等 → 認定NPO等 の順に使う。
@@ -866,9 +861,12 @@ export const emptyMiscIncome: MiscIncomeInput = {
 };
 
 /** 部分的な雑所得入力（API の任意項目など）を完全な入力へ寄せる。 */
-export function normalizeMiscIncomeInput(partial: Partial<MiscIncomeInput> | undefined): MiscIncomeInput {
+export function normalizeMiscIncomeInput(
+  partial: Partial<MiscIncomeInput> | undefined,
+): MiscIncomeInput {
   if (!partial) return { ...emptyMiscIncome };
-  const num = (v: number | undefined): number => (typeof v === "number" && Number.isFinite(v) ? Math.trunc(v) : 0);
+  const num = (v: number | undefined): number =>
+    typeof v === "number" && Number.isFinite(v) ? Math.trunc(v) : 0;
   return {
     revenue: num(partial.revenue),
     income: num(partial.income),
@@ -882,7 +880,9 @@ export function normalizeMiscIncomeInput(partial: Partial<MiscIncomeInput> | und
 }
 
 /** 部分的な給与所得入力（API の任意項目など）を完全な入力へ寄せる。 */
-export function normalizeSalaryIncomeInput(partial: Partial<SalaryIncomeInput> | undefined): SalaryIncomeInput {
+export function normalizeSalaryIncomeInput(
+  partial: Partial<SalaryIncomeInput> | undefined,
+): SalaryIncomeInput {
   if (!partial) return { ...emptySalaryIncome };
   return {
     revenue:
@@ -974,7 +974,10 @@ export function salaryAdjustmentDeduction1(revenue: number, eligible: boolean): 
  * 10万円を超える場合に、給与所得の金額から控除する。
  * 控除額 = min(給与所得, 10万円) + min(年金雑所得, 10万円) − 10万円。
  */
-export function salaryAdjustmentDeduction2(salaryIncomeAfterAdj1: number, pensionIncome: number): number {
+export function salaryAdjustmentDeduction2(
+  salaryIncomeAfterAdj1: number,
+  pensionIncome: number,
+): number {
   const s = amount(salaryIncomeAfterAdj1);
   const p = amount(pensionIncome);
   if (s <= 0 || p <= 0 || s + p <= 100_000) return 0;
@@ -990,7 +993,11 @@ export function salaryAdjustmentDeduction2(salaryIncomeAfterAdj1: number, pensio
  * （例: 65歳以上・年金95万円・他所得1,500万円 → 控除 110万−10万 =
  * 100万円を収入95万円でキャップし、年金所得は 0。）
  */
-export function publicPensionDeduction(revenue: number, over65: boolean, otherTotalIncome: number): number {
+export function publicPensionDeduction(
+  revenue: number,
+  over65: boolean,
+  otherTotalIncome: number,
+): number {
   const a = amount(revenue);
   if (a <= 0) return 0;
   let deduction: number;
@@ -1015,7 +1022,11 @@ export function publicPensionDeduction(revenue: number, over65: boolean, otherTo
 }
 
 /** 公的年金等に係る雑所得の金額（収入金額 − 公的年金等控除額、0未満は0）。 */
-export function publicPensionIncome(revenue: number, over65: boolean, otherTotalIncome: number): number {
+export function publicPensionIncome(
+  revenue: number,
+  over65: boolean,
+  otherTotalIncome: number,
+): number {
   const a = amount(revenue);
   if (a <= 0) return 0;
   return Math.max(a - publicPensionDeduction(a, over65, otherTotalIncome), 0);
@@ -1087,7 +1098,11 @@ export function computeManualIncomes(
       0,
     );
     const otherTotal = comprehensiveOther + separateIncomeTotal;
-    const nextPension = publicPensionIncome(miscInput.pensionRevenue, miscInput.pensionOver65, otherTotal);
+    const nextPension = publicPensionIncome(
+      miscInput.pensionRevenue,
+      miscInput.pensionOver65,
+      otherTotal,
+    );
     const nextAdjustment2 = salaryAdjustmentDeduction2(salaryAfterAdj1, nextPension);
     if (nextPension === pension && nextAdjustment2 === adjustment2) break;
     pension = nextPension;
@@ -1196,7 +1211,12 @@ export function computeIncomeTax(options: IncomeTaxOptions): IncomeTaxResult {
   const separateStocks = amount(options.separateTaxation?.stockIncome ?? 0);
   const separateDividends = amount(options.separateTaxation?.dividendIncome ?? 0);
   const grandTotalIncome = totalIncome + separateStocks + separateDividends;
-  const deductions = computeIncomeDeductions(year, totalIncome, options.deductions, grandTotalIncome);
+  const deductions = computeIncomeDeductions(
+    year,
+    totalIncome,
+    options.deductions,
+    grandTotalIncome,
+  );
   const taxableRaw = Math.max(totalIncome - deductions.total, 0);
   const taxableIncome = Math.floor(taxableRaw / 1000) * 1000;
   // 所得控除の配分: 総合課税分で引き切れなかった分は、株式等→上場配当の
@@ -1210,7 +1230,11 @@ export function computeIncomeTax(options: IncomeTaxOptions): IncomeTaxResult {
   const taxableSeparateDividends = Math.floor(dividendsAfterDeductions / 1000) * 1000;
   const incomeTaxComprehensive = incomeTaxOnTaxableIncome(taxableIncome);
   const incomeTaxSeparateStocks = separateTaxAmount(year, "stocks", taxableSeparateStocks);
-  const incomeTaxSeparateDividends = separateTaxAmount(year, "listedDividend", taxableSeparateDividends);
+  const incomeTaxSeparateDividends = separateTaxAmount(
+    year,
+    "listedDividend",
+    taxableSeparateDividends,
+  );
   const incomeTaxSeparateTotal = incomeTaxSeparateStocks + incomeTaxSeparateDividends;
   const incomeTaxBase = incomeTaxComprehensive + incomeTaxSeparateTotal;
   // 配当控除の1,000万円枠の判定に使う課税総所得金額等には、申告分離課税の
@@ -1291,7 +1315,10 @@ export function incomeTaxSettlementOf(
  * 修正申告の「第3期分の税額の増加額」（修正後 − 修正前の第3期分の税額。0未満は0）。
  * 修正申告で納める税額なので100円未満を切り捨てる（国税通則法119条）。
  */
-export function amendmentTaxIncreaseOf(thirdPeriodTax: number, originalThirdPeriodTax: number): number {
+export function amendmentTaxIncreaseOf(
+  thirdPeriodTax: number,
+  originalThirdPeriodTax: number,
+): number {
   assertFiniteAmount(thirdPeriodTax, "thirdPeriodTax");
   assertFiniteAmount(originalThirdPeriodTax, "originalThirdPeriodTax");
   return Math.floor(Math.max(thirdPeriodTax - originalThirdPeriodTax, 0) / 100) * 100;

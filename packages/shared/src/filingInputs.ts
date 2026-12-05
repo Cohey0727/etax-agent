@@ -554,7 +554,10 @@ export function filingIncomeStatCards(figures: FilingFigures, isWhite: boolean):
  * あるときの一時所得は、金額と、通算して1/2にしたあと総所得金額に入らない分の
  * 2行で示す。
  */
-export function filingIncomeBridgeRows(figures: FilingFigures, isWhite: boolean): FilingIncomeRow[] {
+export function filingIncomeBridgeRows(
+  figures: FilingFigures,
+  isWhite: boolean,
+): FilingIncomeRow[] {
   const c = figures.corrected;
   const { manual, expanded } = figures;
   const agriculture: FilingIncomeRow[] = [

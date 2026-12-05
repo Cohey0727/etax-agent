@@ -24,7 +24,11 @@ interface PendingMapping {
   sampleRows: string[][];
 }
 
-export const CsvImportPanel = ({ onUseTransactions, onUseImportedCsv, onLoadSample }: CsvImportPanelProps) => {
+export const CsvImportPanel = ({
+  onUseTransactions,
+  onUseImportedCsv,
+  onLoadSample,
+}: CsvImportPanelProps) => {
   const [result, setResult] = useState<ImportCsvResponse | null>(null);
   // 科目判定で書き換わるため、取込結果の取引は編集可能なコピーで保持する
   const [txs, setTxs] = useState<Transaction[]>([]);
@@ -90,8 +94,8 @@ export const CsvImportPanel = ({ onUseTransactions, onUseImportedCsv, onLoadSamp
           <Text variant="muted">
             銀行やカード会社の明細CSVをそのまま選んでください。列の対応付け（どの列が日付・摘要・金額か）は、
             プランに応じてサーバーが自動で判定するか、この画面で指定します
-            （MCPで接続したAIから取り込む場合は、AIが判定して指定できます）。
-            Shift_JIS のCSVにも対応しています。
+            （MCPで接続したAIから取り込む場合は、AIが判定して指定できます）。 Shift_JIS
+            のCSVにも対応しています。
           </Text>
           <Row gap="sm" align="center" wrap>
             <input
@@ -105,7 +109,11 @@ export const CsvImportPanel = ({ onUseTransactions, onUseImportedCsv, onLoadSamp
                 e.target.value = "";
               }}
             />
-            <Button disabled={loading} disabledReason="取込中です" onClick={() => fileRef.current?.click()}>
+            <Button
+              disabled={loading}
+              disabledReason="取込中です"
+              onClick={() => fileRef.current?.click()}
+            >
               {loading ? "取込中…" : "CSVファイルを選ぶ"}
             </Button>
             <Button appearance="outline" tone="neutral" onClick={onLoadSample}>

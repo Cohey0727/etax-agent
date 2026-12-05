@@ -10,11 +10,7 @@
 import { describe, expect, test } from "bun:test";
 import { toTransactionTimelineEntry } from "../src/components/organisms/ledger/TransactionHistoryDrawer/TransactionHistoryDrawer.utils";
 import { toSubmissionTimelineEntry } from "../src/components/organisms/filing/SubmissionHistoryDrawer/SubmissionHistoryDrawer.utils";
-import {
-  FilingSubmission,
-  LedgerTransactionSnapshot,
-  TransactionHistoryEntry,
-} from "../src/types";
+import { FilingSubmission, LedgerTransactionSnapshot, TransactionHistoryEntry } from "../src/types";
 
 const snapshot: LedgerTransactionSnapshot = {
   id: 7,
@@ -67,9 +63,7 @@ describe("取引履歴の表示変換", () => {
     };
     const timeline = toTransactionTimelineEntry(entry);
     expect(timeline.actionLabel).toBe("訂正");
-    expect(timeline.changes).toEqual([
-      { label: "金額", before: "-5,500円", after: "-6,600円" },
-    ]);
+    expect(timeline.changes).toEqual([{ label: "金額", before: "-5,500円", after: "-6,600円" }]);
   });
 
   test("削除は削除日時の差分として表れる", () => {
@@ -129,8 +123,6 @@ describe("提出の記録の履歴の表示変換", () => {
       },
       created_at: "2026-02-16T02:00:00.000Z",
     });
-    expect(timeline.changes).toEqual([
-      { label: "受信通知PDF", before: "なし", after: "添付あり" },
-    ]);
+    expect(timeline.changes).toEqual([{ label: "受信通知PDF", before: "なし", after: "添付あり" }]);
   });
 });

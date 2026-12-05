@@ -72,14 +72,15 @@ export const AgentConnectPanel = ({ onNavigate }: AgentConnectPanelProps) => {
         <Col gap="sm">
           <Text variant="sectionTitle">AIエージェントと接続する</Text>
           <Text variant="body">
-            eTaxAgent は、Claude Code などの外部 AI
-            クライアントから MCP（Model Context
-            Protocol）で操作できます。接続すると、帳簿の操作・集計・申告データの生成を、お使いの
-            AI アプリのチャットから依頼できるようになります。
+            eTaxAgent は、Claude Code などの外部 AI クライアントから MCP（Model Context
+            Protocol）で操作できます。接続すると、帳簿の操作・集計・申告データの生成を、お使いの AI
+            アプリのチャットから依頼できるようになります。
           </Text>
         </Col>
         <Col gap="sm">
-          <Text variant="body" className={styles.fieldLabel}>接続手順</Text>
+          <Text variant="body" className={styles.fieldLabel}>
+            接続手順
+          </Text>
           <Text variant="body">1. MCP設定画面で APIキーを発行し、控えます。</Text>
           <Text variant="body">
             2. 使うクライアントの設定に、下のスニペットを貼り付け、YOUR_API_KEY
@@ -95,7 +96,9 @@ export const AgentConnectPanel = ({ onNavigate }: AgentConnectPanelProps) => {
           ) : null}
         </Col>
         <Col gap="sm">
-          <Text variant="body" className={styles.fieldLabel}>エンドポイント</Text>
+          <Text variant="body" className={styles.fieldLabel}>
+            エンドポイント
+          </Text>
           <div className={styles.fieldWrap}>
             <Input
               value={endpoint}
@@ -117,12 +120,15 @@ export const AgentConnectPanel = ({ onNavigate }: AgentConnectPanelProps) => {
           </Text>
         </Col>
         <Col gap="sm">
-          <Text variant="body" className={styles.fieldLabel}>クライアント別の設定</Text>
+          <Text variant="body" className={styles.fieldLabel}>
+            クライアント別の設定
+          </Text>
           <Tabs items={mcpClientGuides} activeId={clientId} onChange={setClientId} />
           <pre className={styles.codeBlock}>{snippet}</pre>
           <Row gap="sm" align="center">
             <Button
-              appearance="outline" tone="neutral"
+              appearance="outline"
+              tone="neutral"
               size="sm"
               onClick={() => void handleCopy(snippet, "設定スニペットをコピーしました")}
             >
@@ -132,10 +138,8 @@ export const AgentConnectPanel = ({ onNavigate }: AgentConnectPanelProps) => {
           <Text variant="body">{client.hint}</Text>
         </Col>
         <Text variant="body">
-          ※
-          無料プランでは、eTaxAgent の画面内での画像の自動判定はできません。お手元の Claude
-          Code などの AI
-          アプリで画像を判定し、その結果を MCP 経由で eTaxAgent
+          ※ 無料プランでは、eTaxAgent の画面内での画像の自動判定はできません。お手元の Claude Code
+          などの AI アプリで画像を判定し、その結果を MCP 経由で eTaxAgent
           に登録することはできます（画像ファイルのアップロード自体は全プランで可能です）。
         </Text>
         {message ? (

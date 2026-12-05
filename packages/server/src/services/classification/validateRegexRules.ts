@@ -9,8 +9,7 @@ import { accountNames } from "@etax/shared";
 import { RegexRule } from "./generateRules";
 
 export type ValidateRegexRulesResult =
-  | { ok: true; rules: RegexRule[] }
-  | { ok: false; message: string };
+  { ok: true; rules: RegexRule[] } | { ok: false; message: string };
 
 /** パターンの最大長（極端に長いパターンは照合コストが読めないため）。 */
 export const MAX_REGEX_PATTERN_LENGTH = 200;
@@ -25,7 +24,14 @@ function isQuantifierAt(pattern: string, index: number): boolean {
     // 非キャプチャグループ (?:...) や先読み (?=...) の ? は量指定子ではない。
     // 直前が別の量指定子のとき（+? / *? / ?? / }?）の非貪欲指定子も除外する。
     const prev = index > 0 ? pattern[index - 1] : undefined;
-    return prev !== undefined && prev !== "(" && prev !== "+" && prev !== "*" && prev !== "?" && prev !== "}";
+    return (
+      prev !== undefined &&
+      prev !== "(" &&
+      prev !== "+" &&
+      prev !== "*" &&
+      prev !== "?" &&
+      prev !== "}"
+    );
   }
   if (ch === "{") {
     const next = pattern[index + 1];

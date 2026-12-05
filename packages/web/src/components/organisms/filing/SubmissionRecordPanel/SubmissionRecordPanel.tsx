@@ -153,8 +153,7 @@ export const SubmissionRecordPanel = ({ year, kind }: SubmissionRecordPanelProps
           <>
             {recorded ? (
               <AlertBox>
-                {label}は申告済みとして記録されています（受付番号:{" "}
-                {submission.acceptance_number}
+                {label}は申告済みとして記録されています（受付番号: {submission.acceptance_number}
                 {submission.submitted_date ? `、提出日: ${submission.submitted_date}` : ""}）。
               </AlertBox>
             ) : null}
@@ -189,7 +188,8 @@ export const SubmissionRecordPanel = ({ year, kind }: SubmissionRecordPanelProps
               </Button>
               {submission ? (
                 <Button
-                  appearance="outline" tone="neutral"
+                  appearance="outline"
+                  tone="neutral"
                   onClick={() => void handleDelete()}
                   disabled={busy}
                   disabledReason="処理中です"
@@ -217,7 +217,8 @@ export const SubmissionRecordPanel = ({ year, kind }: SubmissionRecordPanelProps
                     受信通知PDFを開く
                   </a>
                   <Button
-                    appearance="outline" tone="neutral"
+                    appearance="outline"
+                    tone="neutral"
                     size="sm"
                     onClick={() => fileInputRef.current?.click()}
                     disabled={busy}
@@ -228,7 +229,8 @@ export const SubmissionRecordPanel = ({ year, kind }: SubmissionRecordPanelProps
                 </Row>
               ) : (
                 <Button
-                  appearance="outline" tone="neutral"
+                  appearance="outline"
+                  tone="neutral"
                   size="sm"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={busy}

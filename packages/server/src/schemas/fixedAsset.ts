@@ -28,9 +28,7 @@ export const FixedAssetSchema = z
 
 export type FixedAssetResponse = z.infer<typeof FixedAssetSchema>;
 
-export const FixedAssetIdParamSchema = z
-  .object({ id: IdSchema })
-  .openapi("FixedAssetIdParam");
+export const FixedAssetIdParamSchema = z.object({ id: IdSchema }).openapi("FixedAssetIdParam");
 
 export const CreateFixedAssetRequestSchema = z
   .object({
@@ -51,9 +49,8 @@ export const CreateFixedAssetRequestSchema = z
 
 export type CreateFixedAssetRequest = z.infer<typeof CreateFixedAssetRequestSchema>;
 
-export const UpdateFixedAssetRequestSchema = CreateFixedAssetRequestSchema.partial().openapi(
-  "UpdateFixedAssetRequest",
-);
+export const UpdateFixedAssetRequestSchema =
+  CreateFixedAssetRequestSchema.partial().openapi("UpdateFixedAssetRequest");
 
 export type UpdateFixedAssetRequest = z.infer<typeof UpdateFixedAssetRequestSchema>;
 

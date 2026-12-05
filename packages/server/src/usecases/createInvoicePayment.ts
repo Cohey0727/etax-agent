@@ -56,6 +56,9 @@ export const createInvoicePaymentHandler: RouteHandler<typeof createInvoicePayme
     throw new HTTPException(400, { message: "消込の入力が不正です" });
   }
   const { id } = c.req.valid("param");
-  const response: InvoicePaymentsResponse = await applyInvoicePayment(db, { invoiceId: id, ...parsed.data });
+  const response: InvoicePaymentsResponse = await applyInvoicePayment(db, {
+    invoiceId: id,
+    ...parsed.data,
+  });
   return c.json(response, 201);
 };

@@ -34,10 +34,7 @@ import { databaseUnavailableMessage } from "../../lib/errors";
 import { TransactionRow } from "../../repositories/schema";
 import { emptyTaxpayerProfile } from "../../repositories/taxpayerRepository";
 import { XtxTaxpayerRequest, XtxTaxpayerSchema } from "../../schemas/etax";
-import {
-  effectiveFiscalYear,
-  listTransactionRows,
-} from "../../repositories/transactionRepository";
+import { effectiveFiscalYear, listTransactionRows } from "../../repositories/transactionRepository";
 
 export interface McpToolDef {
   name: string;
@@ -191,9 +188,10 @@ const filingTypes: readonly string[] = ["blue65", "blue55", "blue10", "white"];
 export function filingOptionsArg(args: Record<string, unknown>): BlueDeductionOptions {
   const filingType = args["filing_type"];
   return {
-    filingType: typeof filingType === "string" && filingTypes.includes(filingType)
-      ? (filingType as FilingType)
-      : undefined,
+    filingType:
+      typeof filingType === "string" && filingTypes.includes(filingType)
+        ? (filingType as FilingType)
+        : undefined,
     realEstateBusinessScale: args["real_estate_business_scale"] === true,
   };
 }
@@ -203,7 +201,8 @@ export function miscIncomeArg(args: Record<string, unknown>): MiscIncomeInput {
   const raw = args["misc_income"];
   if (typeof raw !== "object" || raw === null) return emptyMiscIncome;
   const rec = raw as Record<string, unknown>;
-  const num = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) ? Math.trunc(v) : 0);
+  const num = (v: unknown): number =>
+    typeof v === "number" && Number.isFinite(v) ? Math.trunc(v) : 0;
   return {
     revenue: num(rec["revenue"]),
     income: num(rec["income"]),
@@ -222,9 +221,10 @@ export function salaryIncomeArg(args: Record<string, unknown>): SalaryIncomeInpu
   if (typeof raw !== "object" || raw === null) return emptySalaryIncome;
   const rec = raw as Record<string, unknown>;
   return {
-    revenue: typeof rec["revenue"] === "number" && Number.isFinite(rec["revenue"])
-      ? Math.trunc(rec["revenue"])
-      : 0,
+    revenue:
+      typeof rec["revenue"] === "number" && Number.isFinite(rec["revenue"])
+        ? Math.trunc(rec["revenue"])
+        : 0,
     adjustmentEligible: rec["adjustmentEligible"] === true,
   };
 }
@@ -291,7 +291,8 @@ export function expandedIncomeArg(args: Record<string, unknown>): ExpandedIncome
         return {
           brokerName: str(pickKey(account, "brokerName", "broker_name")),
           branchName: str(pickKey(account, "branchName", "branch_name")),
-          withholdingAccount: pickKey(account, "withholdingAccount", "withholding_account") === true,
+          withholdingAccount:
+            pickKey(account, "withholdingAccount", "withholding_account") === true,
           revenue: num(account["revenue"]),
           cost: num(account["cost"]),
           withholding: num(account["withholding"]),

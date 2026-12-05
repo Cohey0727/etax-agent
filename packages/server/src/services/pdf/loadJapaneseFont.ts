@@ -9,7 +9,11 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { serverDataDir } from "../../lib/config";
 
-const fontFileCandidates = ["ipaexg.ttf", "NotoSansJP-Regular.ttf", "NotoSansCJKjp-Regular.otf"] as const;
+const fontFileCandidates = [
+  "ipaexg.ttf",
+  "NotoSansJP-Regular.ttf",
+  "NotoSansCJKjp-Regular.otf",
+] as const;
 /** Linux コンテナ等でパッケージ導入される既定パス。 */
 const systemFontCandidates = [
   "/usr/share/fonts/opentype/ipaexfont-gothic/ipaexg.ttf",

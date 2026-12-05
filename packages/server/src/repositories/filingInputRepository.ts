@@ -9,17 +9,12 @@ import { ownerIdForWrite } from "../lib/tenantContext";
 import { FilingInputRow, filingInputsTable } from "./schema";
 
 /** 対象年の申告入力を取得する。無ければ undefined。 */
-export async function getFilingInputRow(
-  db: Db,
-  year: number,
-): Promise<FilingInputRow | undefined> {
+export async function getFilingInputRow(db: Db, year: number): Promise<FilingInputRow | undefined> {
   const owner = ownerIdForWrite();
   const [row] = await db
     .select()
     .from(filingInputsTable)
-    .where(
-      and(eq(filingInputsTable.ownerUserId, owner), eq(filingInputsTable.year, year)),
-    );
+    .where(and(eq(filingInputsTable.ownerUserId, owner), eq(filingInputsTable.year, year)));
   return row;
 }
 

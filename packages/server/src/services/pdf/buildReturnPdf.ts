@@ -10,21 +10,15 @@
 import fontkit from "@pdf-lib/fontkit";
 import { PDFDocument } from "pdf-lib";
 import { eraDateOf, parseIsoDate, splitPhone, splitZip } from "./formDates";
-import {
-  DrawContext,
-  drawText,
-  drawTextCentered,
-  drawTextFitted,
-  drawTextRight,
-} from "./pdfDraw";
+import { DrawContext, drawText, drawTextCentered, drawTextFitted, drawTextRight } from "./pdfDraw";
 import { ReturnAmountKey, ReturnFormValues } from "./returnFormValues";
 
 /** 第一表の金額行の中心位置（ページ高さに対する比率、上から）。38 行共通グリッド。 */
 const rowCenters: readonly number[] = [
-  0.2392, 0.2578, 0.2763, 0.2949, 0.3135, 0.332, 0.3506, 0.3692, 0.3877, 0.4063, 0.4249,
-  0.4434, 0.462, 0.4806, 0.4991, 0.5177, 0.5363, 0.5548, 0.5734, 0.592, 0.6105, 0.6291,
-  0.6477, 0.6662, 0.6848, 0.7034, 0.7219, 0.7405, 0.7591, 0.7776, 0.7962, 0.8148, 0.8333,
-  0.8519, 0.8705, 0.889, 0.9076, 0.9262,
+  0.2392, 0.2578, 0.2763, 0.2949, 0.3135, 0.332, 0.3506, 0.3692, 0.3877, 0.4063, 0.4249, 0.4434,
+  0.462, 0.4806, 0.4991, 0.5177, 0.5363, 0.5548, 0.5734, 0.592, 0.6105, 0.6291, 0.6477, 0.6662,
+  0.6848, 0.7034, 0.7219, 0.7405, 0.7591, 0.7776, 0.7962, 0.8148, 0.8333, 0.8519, 0.8705, 0.889,
+  0.9076, 0.9262,
 ];
 
 interface AmountCell {
@@ -98,11 +92,7 @@ const RIGHT_EDGE = 0.96;
 const ZERO_WIDTH = 0.0195;
 
 /** 金額を描く。印字済み 0 のあるセルは、その桁を落として右端もずらす。 */
-function drawAmount(
-  ctx: DrawContext,
-  value: number,
-  cell: AmountCell,
-): void {
+function drawAmount(ctx: DrawContext, value: number, cell: AmountCell): void {
   const zeros = cell.zeros ?? 0;
   const scaled = zeros > 0 ? Math.floor(Math.abs(value) / 10 ** zeros) : Math.abs(value);
   const digits = String(scaled);
@@ -199,24 +189,14 @@ function drawSecondPage(ctx: DrawContext, values: ReturnFormValues): void {
   // 保険料等の内訳表: 支払計の右端 0.359 / 年末調整等以外の右端 0.494
   const paidEdge = 0.359;
   const otherEdge = 0.494;
-  const insuranceRow = (
-    label: string,
-    paid: number,
-    center: number,
-    labelSize = 10,
-  ): void => {
+  const insuranceRow = (label: string, paid: number, center: number, labelSize = 10): void => {
     if (paid === 0) return;
     if (label) drawText(ctx, label, 0.066, center, labelSize);
     drawTextRight(ctx, String(paid), paidEdge, center, 10.5);
     drawTextRight(ctx, String(paid), otherEdge, center, 10.5);
   };
   insuranceRow(values.socialLabel, values.socialPaid, 0.1919);
-  insuranceRow(
-    "小規模企業共済等掛金",
-    values.smallBusinessPaid,
-    0.2135,
-    8.5,
-  );
+  insuranceRow("小規模企業共済等掛金", values.smallBusinessPaid, 0.2135, 8.5);
   const life = values.lifePremiums;
   const premiumRow = (paid: number, center: number): void => {
     if (paid !== 0) {
@@ -258,10 +238,7 @@ export async function buildReturnPdf(
   const { width, height } = first.getSize();
   const ctx1: DrawContext = { page: first, font, width, height, scale: height / 841.89 };
   drawHeader(ctx1, values);
-  for (const [key, cell] of Object.entries(amountCells) as [
-    ReturnAmountKey,
-    AmountCell,
-  ][]) {
+  for (const [key, cell] of Object.entries(amountCells) as [ReturnAmountKey, AmountCell][]) {
     const value = values.amounts[key];
     if (value === undefined) continue;
     if (value === 0 && !cell.always) continue;

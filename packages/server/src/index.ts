@@ -59,10 +59,7 @@ import { isSecureDeployment, publicBaseUrl } from "./lib/publicUrl";
 import { defaultValidationHook } from "./lib/validationHook";
 import { MAX_UPLOAD_BYTES } from "./lib/uploadTypes";
 import { billingEnabled } from "./gateways/stripeGateway";
-import {
-  agentChatDenialReason,
-  imageAnalysisDenialReason,
-} from "./lib/accessProfile";
+import { agentChatDenialReason, imageAnalysisDenialReason } from "./lib/accessProfile";
 import { closeOcrWorker } from "./gateways/ocrGateway";
 import {
   closeStorageClients,
@@ -245,10 +242,7 @@ app.use("/mcp", waitTablesReady);
  * API キーの発行・失効と2段階認証の設定は、API キーでは 403 にする。
  * 認証オフ（既定）のローカル運用では文脈だけ載せて素通しする。
  */
-async function authMiddleware(
-  c: Context,
-  next: Next,
-): Promise<Response | void> {
+async function authMiddleware(c: Context, next: Next): Promise<Response | void> {
   const path = c.req.path;
   const isPublic =
     path.startsWith("/api/auth/") || path === "/api/health" || path === "/api/billing/webhook";
@@ -278,8 +272,7 @@ async function authMiddleware(
     anonymous: credential.anonymous,
     // MCP の権限境界: API キー接続はキーのスコープに従う（未指定は none =
     // 操作不可）。セッション（本人）は読み書き可。
-    mcpScope:
-      credential.kind === "apiKey" ? (credential.apiKeyScope ?? "none") : "write",
+    mcpScope: credential.kind === "apiKey" ? (credential.apiKeyScope ?? "none") : "write",
   });
 }
 app.use("/api/*", authMiddleware);
@@ -291,10 +284,7 @@ app.use("/mcp", authMiddleware);
  * 添付）自体は全プランで可能なため、ファイル系の受け口はここでは止めない。
  * 画面側の出し分けは補助で、制約の実効はここで担保する。
  */
-async function capabilityGateMiddleware(
-  c: Context,
-  next: Next,
-): Promise<Response | void> {
+async function capabilityGateMiddleware(c: Context, next: Next): Promise<Response | void> {
   const path = c.req.path;
   if (path === "/api/agent/chat" || path === "/api/settings/agent/test") {
     const reason = agentChatDenialReason();
@@ -318,10 +308,7 @@ async function planGateMiddleware(c: Context, next: Next): Promise<Response | vo
   const db = getDb();
   if (!db) return c.json({ error: databaseUnavailableMessage }, 503);
   if (await hasActivePlan(db)) return next();
-  return c.json(
-    { error: "この機能は有料プラン（月額490円）への加入が必要です" },
-    402,
-  );
+  return c.json({ error: "この機能は有料プラン（月額490円）への加入が必要です" }, 402);
 }
 app.use("/api/etax/*", planGateMiddleware);
 
@@ -376,7 +363,8 @@ app.use("/*", serveStatic({ root: webDistRoot }));
 app.onError((err, c) => {
   if (err instanceof HTTPException) {
     // JSON として読めないボディでバリデータが投げる文言は、他の不備と同じ文言にそろえる。
-    const message = err.message === "Malformed JSON in request body" ? "JSONボディが必要です" : err.message;
+    const message =
+      err.message === "Malformed JSON in request body" ? "JSONボディが必要です" : err.message;
     return c.json({ error: message }, err.status);
   }
   if (err instanceof BusinessError) return c.json({ error: err.message }, err.status);

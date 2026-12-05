@@ -26,23 +26,25 @@ export const CashFlowBalanceChart = ({ months }: CashFlowBalanceChartProps) => {
             const heightRatio = range > 0 ? Math.abs(row.closing_balance) / range : 0;
             const topRatio = row.closing_balance >= 0 ? zeroRatio - heightRatio : zeroRatio;
             return (
-              <Col gap="none" align="stretch" justify="end" key={row.month} className={styles.chartColumn}>
+              <Col
+                gap="none"
+                align="stretch"
+                justify="end"
+                key={row.month}
+                className={styles.chartColumn}
+              >
                 <div style={{ height: `${topRatio * 100}%` }} />
                 <div
                   className={row.closing_balance >= 0 ? styles.chartBar : styles.chartBarNegative}
                   style={{ height: `${heightRatio * 100}%` }}
                   title={`${row.month}: ${formatYen(row.closing_balance)}`}
                 />
-                <div className={styles.chartLabel}>
-                  {Number(row.month.slice(5, 7))}月
-                </div>
+                <div className={styles.chartLabel}>{Number(row.month.slice(5, 7))}月</div>
               </Col>
             );
           })}
         </div>
-        <Text variant="caption">
-          各月の月末残高です。マイナスの月は残高不足を示します。
-        </Text>
+        <Text variant="caption">各月の月末残高です。マイナスの月は残高不足を示します。</Text>
       </Col>
     </Card>
   );

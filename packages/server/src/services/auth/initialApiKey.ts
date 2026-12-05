@@ -42,9 +42,7 @@ export interface IssuedInitialApiKey {
 /** 保持中の平文に対応する、有効な初回キー行を引く。 */
 async function findInitialKeyRow(db: Db, userId: number): Promise<ApiKeyRow | undefined> {
   const rows = await listApiKeyRows(db, userId);
-  return rows.find(
-    (row) => row.name === INITIAL_API_KEY_NAME && apiKeyStatus(row) === "active",
-  );
+  return rows.find((row) => row.name === INITIAL_API_KEY_NAME && apiKeyStatus(row) === "active");
 }
 
 /**

@@ -110,7 +110,13 @@ describe("税務パラメータの無い年分は 400", () => {
   const deductions = {
     socialInsurancePaid: 0,
     smallBusinessMutualAidPaid: 0,
-    lifeInsurance: { newGeneral: 0, newCareMedical: 0, newPension: 0, oldGeneral: 0, oldPension: 0 },
+    lifeInsurance: {
+      newGeneral: 0,
+      newCareMedical: 0,
+      newPension: 0,
+      oldGeneral: 0,
+      oldPension: 0,
+    },
     earthquakeInsurance: { earthquake: 0, oldLongTerm: 0 },
     medicalExpensesPaid: 0,
     medicalReimbursement: 0,
@@ -140,9 +146,20 @@ describe("税務パラメータの無い年分は 400", () => {
     flatReduction: 0,
   };
   const taxpayer = {
-    name: "", name_kana: "", zip_code: "", address: "", address_line2: "", birth_date: "",
-    phone: "", tax_office_name: "", tax_office_code: "", my_number: "", user_id: "",
-    occupation: "", shop_name: "", jan1_address: "",
+    name: "",
+    name_kana: "",
+    zip_code: "",
+    address: "",
+    address_line2: "",
+    birth_date: "",
+    phone: "",
+    tax_office_name: "",
+    tax_office_code: "",
+    my_number: "",
+    user_id: "",
+    occupation: "",
+    shop_name: "",
+    jan1_address: "",
   };
 
   test("所得税額の計算", async () => {
@@ -166,9 +183,16 @@ describe("税務パラメータの無い年分は 400", () => {
     const r = await req("/api/etax/export-xtx", {
       method: "POST",
       json: {
-        year: 2022, amendment: false, submission_date: "2023-03-01", taxpayer,
-        transactions: [], deductions, tax_credits: taxCredits,
-        withholding_tax: 0, prepaid_tax: 0, original_third_period_tax: null,
+        year: 2022,
+        amendment: false,
+        submission_date: "2023-03-01",
+        taxpayer,
+        transactions: [],
+        deductions,
+        tax_credits: taxCredits,
+        withholding_tax: 0,
+        prepaid_tax: 0,
+        original_third_period_tax: null,
       },
     });
     expect(r.status).toBe(400);
@@ -263,7 +287,10 @@ describe("数値パラメータの不正は DB に渡さず 400 で返す", () =
   });
 
   test("取引の更新: id が integer の範囲外", async () => {
-    const r = await req("/api/transactions/99999999999", { method: "PUT", json: { description: "x" } });
+    const r = await req("/api/transactions/99999999999", {
+      method: "PUT",
+      json: { description: "x" },
+    });
     expect(r.status).toBe(400);
     expect(r.body["error"]).toBe("id が不正です");
   });
@@ -277,7 +304,10 @@ describe("数値パラメータの不正は DB に渡さず 400 で返す", () =
     await createTestDb();
     const r = await req("/api/transactions/replace-year", {
       method: "POST",
-      json: { year: 2025, transactions: [{ date: "2025-01-01", amount: 1, fiscal_year: 3_000_000_000 }] },
+      json: {
+        year: 2025,
+        transactions: [{ date: "2025-01-01", amount: 1, fiscal_year: 3_000_000_000 }],
+      },
     });
     expect(r.status).toBe(200);
     const rows = r.body["transactions"] as { fiscal_year: number }[];
@@ -301,7 +331,12 @@ describe("DB エラーと壊れた保存データの応答", () => {
     await createTestDb();
     const r = await req("/api/fixed-assets", {
       method: "POST",
-      json: { name: "PC", acquisition_date: "2025-04-01", cost: 3_000_000_000, useful_life_years: 4 },
+      json: {
+        name: "PC",
+        acquisition_date: "2025-04-01",
+        cost: 3_000_000_000,
+        useful_life_years: 4,
+      },
     });
     expect(r.status).toBe(400);
     const text = JSON.stringify(r.body);
@@ -344,7 +379,10 @@ describe("取引・固定資産の日付と収入区分", () => {
     });
     expect(leap.status).toBe(201);
     const id = (leap.body["transaction"] as { id: number }).id;
-    const updated = await req(`/api/transactions/${id}`, { method: "PUT", json: { date: "2025-02-29" } });
+    const updated = await req(`/api/transactions/${id}`, {
+      method: "PUT",
+      json: { date: "2025-02-29" },
+    });
     expect(updated.status).toBe(400);
   });
 
@@ -415,7 +453,10 @@ describe("freee 試算表の所有者別ファイル", () => {
     const second = await createUser(db, "freee-2@example.com", "password-123");
     expect(first.id).toBe(1);
     const dir = serverDataDir();
-    await writeFile(join(dir, "freee-trial-balance.json"), JSON.stringify({ source: "shared", years: [] }));
+    await writeFile(
+      join(dir, "freee-trial-balance.json"),
+      JSON.stringify({ source: "shared", years: [] }),
+    );
     await writeFile(
       join(dir, `freee-trial-balance-${second.id}.json`),
       JSON.stringify({ source: "second", years: [] }),
@@ -435,7 +476,10 @@ describe("freee 試算表の所有者別ファイル", () => {
 
 describe("入力系の保存の文言", () => {
   test("開業入力の形が不正なら固有の文言", async () => {
-    const r = await req("/api/business-start-inputs", { method: "PUT", json: { state: { start_date: 1 } } });
+    const r = await req("/api/business-start-inputs", {
+      method: "PUT",
+      json: { state: { start_date: 1 } },
+    });
     expect(r.body["error"]).toBe("専用入力の形が不正です");
   });
 

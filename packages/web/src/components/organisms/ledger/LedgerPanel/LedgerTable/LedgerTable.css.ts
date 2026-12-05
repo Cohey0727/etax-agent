@@ -9,7 +9,10 @@ const styles = {
     boxShadow: "none",
     zIndex: 1,
     "@media": {
-      [mediaquery.sm]: { position: "sticky", boxShadow: "-10px 0 14px -10px rgba(34, 26, 99, 0.35)" },
+      [mediaquery.sm]: {
+        position: "sticky",
+        boxShadow: "-10px 0 14px -10px rgba(34, 26, 99, 0.35)",
+      },
     },
   }),
   // 表の受け皿。背景は白（カードと同じ面の色）にし、幅が足りないときは

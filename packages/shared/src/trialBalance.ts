@@ -209,7 +209,7 @@ function businessPl(yearTx: Transaction[], figures: CorrectedFigures): TrialBala
       koa210ExpenseLines.map(([name]) => name),
       6,
       new Set(["仕入高", "売上高"]),
-      outsourcing > 0 ? { "外注費": ["外注費", "外注工賃"] } : undefined,
+      outsourcing > 0 ? { 外注費: ["外注費", "外注工賃"] } : undefined,
     ),
     // 決算書の経費計は仕入高（売上原価）を除いた金額
     expenses: figures.business_expenses - purchases,

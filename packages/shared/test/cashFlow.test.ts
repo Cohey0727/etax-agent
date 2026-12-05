@@ -163,16 +163,20 @@ describe("buildCashFlowReport", () => {
   });
 
   test("残高は期首残高から実績と予定を通して累計される", () => {
-    const transactions: CashFlowTransactionInput[] = [
-      { date: "2026-11-10", amount: -30000 },
-    ];
-    const report = buildCashFlowReport(transactions, [receipt()], options({ openingBalance: 100000 }));
+    const transactions: CashFlowTransactionInput[] = [{ date: "2026-11-10", amount: -30000 }];
+    const report = buildCashFlowReport(
+      transactions,
+      [receipt()],
+      options({ openingBalance: 100000 }),
+    );
     expect(report.months[2]?.closingBalance).toBe(100000 - 30000 + 110000);
     expect(report.projectedClosingBalance).toBe(180000);
   });
 
   test("不正なオプションは例外にする", () => {
-    expect(() => buildCashFlowReport([], [], options({ fromMonth: "2026-13" }))).toThrow(/fromMonth/);
+    expect(() => buildCashFlowReport([], [], options({ fromMonth: "2026-13" }))).toThrow(
+      /fromMonth/,
+    );
     expect(() => buildCashFlowReport([], [], options({ monthCount: 0 }))).toThrow(/monthCount/);
     expect(() => buildCashFlowReport([], [], options({ today: "2026/11/25" }))).toThrow(/today/);
   });

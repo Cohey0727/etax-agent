@@ -57,9 +57,7 @@ export const BusinessStartInputsSchema = z
     /** 青色申告を開始する年分（申請書の「◯年分以後」）。0 は未入力（開業年を使う）。 */
     blue_start_year: z.number().int().min(0),
     /** 青色申告承認申請書 1: 事業所又は所得の基因となる資産（最大2件）。 */
-    offices: z
-      .array(z.object({ name: z.string(), location: z.string() }))
-      .max(2),
+    offices: z.array(z.object({ name: z.string(), location: z.string() })).max(2),
     /** 青色申告承認申請書 3: 青色申告承認の取消し・取りやめの有無。 */
     blue_cancellation_has: z.boolean().nullable(),
     blue_cancellation_date: z.string(),
@@ -97,18 +95,14 @@ export const BusinessStartInputsResponseSchema = z
     updated_at: z.string().nullable(),
   })
   .openapi("BusinessStartInputsResponse");
-export type BusinessStartInputsResponse = z.infer<
-  typeof BusinessStartInputsResponseSchema
->;
+export type BusinessStartInputsResponse = z.infer<typeof BusinessStartInputsResponseSchema>;
 
 export const SaveBusinessStartInputsRequestSchema = z
   .object({
     state: BusinessStartInputsSchema,
   })
   .openapi("SaveBusinessStartInputsRequest");
-export type SaveBusinessStartInputsRequest = z.infer<
-  typeof SaveBusinessStartInputsRequestSchema
->;
+export type SaveBusinessStartInputsRequest = z.infer<typeof SaveBusinessStartInputsRequestSchema>;
 
 /** 開業届・青色申告承認申請書 PDF 出力のリクエスト（プロフィール＋専用入力）。 */
 export const ExportBusinessStartPdfRequestSchema = z
@@ -118,9 +112,7 @@ export const ExportBusinessStartPdfRequestSchema = z
     inputs: BusinessStartInputsSchema,
   })
   .openapi("ExportBusinessStartPdfRequest");
-export type ExportBusinessStartPdfRequest = z.infer<
-  typeof ExportBusinessStartPdfRequestSchema
->;
+export type ExportBusinessStartPdfRequest = z.infer<typeof ExportBusinessStartPdfRequestSchema>;
 
 export const ExportBusinessStartPdfResponseSchema = z
   .object({
@@ -128,6 +120,4 @@ export const ExportBusinessStartPdfResponseSchema = z
     pdf_base64: z.string(),
   })
   .openapi("ExportBusinessStartPdfResponse");
-export type ExportBusinessStartPdfResponse = z.infer<
-  typeof ExportBusinessStartPdfResponseSchema
->;
+export type ExportBusinessStartPdfResponse = z.infer<typeof ExportBusinessStartPdfResponseSchema>;

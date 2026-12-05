@@ -8,10 +8,7 @@ import { getInvoiceRow } from "../repositories/invoiceRepository";
 import { fetchPaymentsResponse } from "../repositories/reconciliationRepository";
 import { ErrorSchema } from "../schemas/common";
 import { InvoiceIdParamSchema } from "../schemas/invoice";
-import {
-  InvoicePaymentsResponse,
-  InvoicePaymentsResponseSchema,
-} from "../schemas/reconciliation";
+import { InvoicePaymentsResponse, InvoicePaymentsResponseSchema } from "../schemas/reconciliation";
 
 export const listInvoicePaymentsRoute = createRoute({
   method: "get",

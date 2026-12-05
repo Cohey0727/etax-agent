@@ -291,7 +291,10 @@ export async function createMagicLinkToken(db: Db, email: string): Promise<strin
  * usedAt が NULL の行だけを更新し、実際に更新できた場合だけ成功とする
  * （並行した二重消費で片方が0行更新になっても成功扱いにしない TOCTOU 対策）。
  */
-export async function consumeMagicLinkToken(db: DbOrTx, token: string): Promise<string | undefined> {
+export async function consumeMagicLinkToken(
+  db: DbOrTx,
+  token: string,
+): Promise<string | undefined> {
   const [row] = await db
     .select()
     .from(magicLinkTokensTable)
@@ -456,7 +459,14 @@ export async function createApiKey(
   const key = `etax_${randomBytes(24).toString("base64url")}`;
   const [row] = await db
     .insert(apiKeysTable)
-    .values({ userId, name, keyHash: hashToken(key), keyPrefix: key.slice(0, 10), expiresAt, scope })
+    .values({
+      userId,
+      name,
+      keyHash: hashToken(key),
+      keyPrefix: key.slice(0, 10),
+      expiresAt,
+      scope,
+    })
     .returning();
   return { row, key };
 }
@@ -543,10 +553,7 @@ export async function storeInitialApiKeyCiphertext(
 }
 
 /** 初回 API キーの平文（暗号文）の保持を消す。 */
-export async function clearInitialApiKeyCiphertext(
-  db: Db,
-  userId: number,
-): Promise<void> {
+export async function clearInitialApiKeyCiphertext(db: Db, userId: number): Promise<void> {
   await db
     .update(usersTable)
     .set({ initialApiKeyCiphertext: null })

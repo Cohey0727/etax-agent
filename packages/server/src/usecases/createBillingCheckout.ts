@@ -10,10 +10,7 @@ import { publicBaseUrl } from "../lib/publicUrl";
 import { currentUserId } from "../lib/tenantContext";
 import { getSubscriptionRow } from "../repositories/subscriptionRepository";
 import { getUserById } from "../repositories/userRepository";
-import {
-  CreateCheckoutRequestSchema,
-  CreateCheckoutResponseSchema,
-} from "../schemas/billing";
+import { CreateCheckoutRequestSchema, CreateCheckoutResponseSchema } from "../schemas/billing";
 import { requireDb } from "../lib/errors";
 
 export const createBillingCheckoutRoute = createRoute({
@@ -51,9 +48,9 @@ export function isAllowedCheckoutRedirectUrl(
   }
 }
 
-export const createBillingCheckoutHandler: RouteHandler<
-  typeof createBillingCheckoutRoute
-> = async (c) => {
+export const createBillingCheckoutHandler: RouteHandler<typeof createBillingCheckoutRoute> = async (
+  c,
+) => {
   const db = requireDb();
   if (!billingEnabled()) {
     throw new HTTPException(503, { message: "課金が設定されていません" });
@@ -62,9 +59,10 @@ export const createBillingCheckoutHandler: RouteHandler<
   if (userId === undefined) {
     throw new HTTPException(401, { message: "ログインが必要です" });
   }
-  const body = (await c.req.json().catch(() => null)) as
-    | { success_url?: unknown; cancel_url?: unknown }
-    | null;
+  const body = (await c.req.json().catch(() => null)) as {
+    success_url?: unknown;
+    cancel_url?: unknown;
+  } | null;
   const successUrl = typeof body?.success_url === "string" ? body.success_url : "";
   const cancelUrl = typeof body?.cancel_url === "string" ? body.cancel_url : "";
   if (!successUrl || !cancelUrl) {

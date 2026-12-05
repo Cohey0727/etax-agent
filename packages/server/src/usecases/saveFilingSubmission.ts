@@ -44,9 +44,9 @@ export const saveFilingSubmissionRoute = createRoute({
   },
 });
 
-export const saveFilingSubmissionHandler: RouteHandler<
-  typeof saveFilingSubmissionRoute
-> = async (c) => {
+export const saveFilingSubmissionHandler: RouteHandler<typeof saveFilingSubmissionRoute> = async (
+  c,
+) => {
   const db = requireDb();
   const params = c.req.valid("param");
   const { year } = params;
@@ -56,7 +56,12 @@ export const saveFilingSubmissionHandler: RouteHandler<
   if (!parsed.success) {
     throw new HTTPException(400, { message: "受付番号・提出日が不正です" });
   }
-  const submission: FilingSubmissionResponse = await saveFilingSubmissionRecord(db, year, params.kind, parsed.data);
+  const submission: FilingSubmissionResponse = await saveFilingSubmissionRecord(
+    db,
+    year,
+    params.kind,
+    parsed.data,
+  );
   const response: SingleFilingSubmissionResponse = { submission };
   return c.json(response, 200);
 };

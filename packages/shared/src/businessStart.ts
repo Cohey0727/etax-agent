@@ -37,12 +37,7 @@ function lastDayOfMonth(year: number, month: number): number {
 }
 
 /** 第n月曜日などの日付を求める（weekday: 0=日曜〜6=土曜）。 */
-function nthWeekdayOfMonth(
-  year: number,
-  month: number,
-  weekday: number,
-  n: number,
-): Date {
+function nthWeekdayOfMonth(year: number, month: number, weekday: number, n: number): Date {
   const first = new Date(Date.UTC(year, month - 1, 1));
   const offset = (weekday - first.getUTCDay() + 7) % 7;
   return new Date(Date.UTC(year, month - 1, 1 + offset + (n - 1) * 7));
@@ -50,16 +45,12 @@ function nthWeekdayOfMonth(
 
 /** 春分の日（3月、1980〜2099年に有効な近似式）。 */
 function vernalEquinoxDay(year: number): number {
-  return (
-    Math.floor(20.8431 + 0.242194 * (year - 1980)) - Math.floor((year - 1980) / 4)
-  );
+  return Math.floor(20.8431 + 0.242194 * (year - 1980)) - Math.floor((year - 1980) / 4);
 }
 
 /** 秋分の日（9月、1980〜2099年に有効な近似式）。 */
 function autumnalEquinoxDay(year: number): number {
-  return (
-    Math.floor(23.2488 + 0.242194 * (year - 1980)) - Math.floor((year - 1980) / 4)
-  );
+  return Math.floor(23.2488 + 0.242194 * (year - 1980)) - Math.floor((year - 1980) / 4);
 }
 
 /**
@@ -233,9 +224,7 @@ export function businessStartDeadlines(startDateIso: string): BusinessStartDeadl
       ? shiftDeadlineToBusinessDay(toIsoDate(new Date(Date.UTC(startYear, 2, 15))))
       : shiftDeadlineToBusinessDay(toIsoDate(monthsWithinDeadline(start, 2)));
 
-  const salaryOfficeDate = shiftDeadlineToBusinessDay(
-    toIsoDate(monthsWithinDeadline(start, 1)),
-  );
+  const salaryOfficeDate = shiftDeadlineToBusinessDay(toIsoDate(monthsWithinDeadline(start, 1)));
 
   return {
     startDate: startDateIso,

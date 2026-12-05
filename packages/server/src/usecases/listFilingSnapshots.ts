@@ -37,9 +37,9 @@ export const listFilingSnapshotsRoute = createRoute({
   },
 });
 
-export const listFilingSnapshotsHandler: RouteHandler<
-  typeof listFilingSnapshotsRoute
-> = async (c) => {
+export const listFilingSnapshotsHandler: RouteHandler<typeof listFilingSnapshotsRoute> = async (
+  c,
+) => {
   const db = requireDb();
   const { year } = c.req.valid("param");
   const rows = await listFilingSnapshotRows(db, year);

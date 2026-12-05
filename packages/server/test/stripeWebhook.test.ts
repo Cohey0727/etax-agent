@@ -113,7 +113,10 @@ describe("サブスクリプションイベントの適用（HTTP）", () => {
     const res = await appFetch(
       new Request("http://localhost/api/billing/webhook", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "stripe-signature": `t=${timestamp},v1=${signature}` },
+        headers: {
+          "Content-Type": "application/json",
+          "stripe-signature": `t=${timestamp},v1=${signature}`,
+        },
         body: payload,
       }),
     );
@@ -138,10 +141,7 @@ describe("サブスクリプションイベントの適用（HTTP）", () => {
           customer: "cus_items",
           status: "active",
           items: {
-            data: [
-              { current_period_end: 1_800_000_000 },
-              { current_period_end: 1_790_000_000 },
-            ],
+            data: [{ current_period_end: 1_800_000_000 }, { current_period_end: 1_790_000_000 }],
           },
         },
       },

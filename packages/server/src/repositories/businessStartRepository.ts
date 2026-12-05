@@ -10,9 +10,7 @@ import { ownerIdForWrite } from "../lib/tenantContext";
 import { BusinessStartInputRow, businessStartInputsTable } from "./schema";
 
 /** 専用入力を取得する。無ければ undefined。 */
-export async function getBusinessStartInputRow(
-  db: Db,
-): Promise<BusinessStartInputRow | undefined> {
+export async function getBusinessStartInputRow(db: Db): Promise<BusinessStartInputRow | undefined> {
   const owner = ownerIdForWrite();
   const [row] = await db
     .select()

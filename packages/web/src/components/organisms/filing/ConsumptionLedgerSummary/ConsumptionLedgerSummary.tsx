@@ -24,7 +24,10 @@ const summaryRows: readonly { key: keyof ConsumptionTaxSummary; label: string }[
  * 消費税申告書の、帳簿の税区分から決まる金額（自動）。税区分が未設定・
  * 符号と不一致で集計から外れた取引があれば、帳簿で直す動線と一緒に知らせる。
  */
-export const ConsumptionLedgerSummary = ({ summary, onOpenLedger }: ConsumptionLedgerSummaryProps) => (
+export const ConsumptionLedgerSummary = ({
+  summary,
+  onOpenLedger,
+}: ConsumptionLedgerSummaryProps) => (
   <Col gap="md">
     <Text className={styles.subhead}>帳簿からの集計（自動）</Text>
     {summaryRows.map((row) => (
@@ -43,7 +46,12 @@ export const ConsumptionLedgerSummary = ({ summary, onOpenLedger }: ConsumptionL
             ）あります。集計に含まれていません。
           </Text>
           {onOpenLedger ? (
-            <Button appearance="outline" tone="neutral" size="sm" onClick={() => onOpenLedger("taxUnset")}>
+            <Button
+              appearance="outline"
+              tone="neutral"
+              size="sm"
+              onClick={() => onOpenLedger("taxUnset")}
+            >
               帳簿で確認する →
             </Button>
           ) : null}

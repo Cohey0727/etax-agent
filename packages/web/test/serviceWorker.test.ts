@@ -10,7 +10,10 @@ import { readFileSync } from "node:fs";
 
 const source = readFileSync(new URL("../public/sw.js", import.meta.url), "utf-8");
 
-type FetchListener = (event: { request: Request; respondWith: (r: Promise<Response>) => void }) => void;
+type FetchListener = (event: {
+  request: Request;
+  respondWith: (r: Promise<Response>) => void;
+}) => void;
 
 /** sw.js を偽のサービスワーカー環境で読み込み、ナビゲーションを1回流して "/" に控えた内容を返す。 */
 const navigate = async (path: string, response: Response): Promise<string | null> => {

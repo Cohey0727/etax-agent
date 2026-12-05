@@ -19,9 +19,7 @@ function iso(y: number, m: number, d: number): string | null {
 /** 日付セル文字列を YYYY-MM-DD に正規化する。解釈できなければ null。 */
 export function parseDateCell(raw: string): string | null {
   // 全角数字は半角へ寄せてから解釈する（例: ２０２４年１月５日）。
-  const s = raw
-    .trim()
-    .replace(/[０-９]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xfee0));
+  const s = raw.trim().replace(/[０-９]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xfee0));
   if (!s) return null;
   // 和暦（令和6年1月5日）と、その略記（R6.1.5・令和6/1/5）。略記はセルの先頭が
   // 元号の場合に限る（R・H の1文字は文中にも現れるため）。

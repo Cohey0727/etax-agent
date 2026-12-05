@@ -72,10 +72,10 @@ export function validateInvoiceIssue(
   if (target.lines.some((line) => !qualifiedTaxRates.includes(line.tax_rate_percent))) {
     problems.push("税率は 10%・8%（軽減）・対象外（0%）のいずれかにしてください");
   }
-  if (
-    target.lines.some((line) => line.tax_rate_percent === 8 && !line.is_reduced_rate)
-  ) {
-    problems.push("税率8%の明細は軽減税率の対象として明示してください（取引内容への記載が必要です）");
+  if (target.lines.some((line) => line.tax_rate_percent === 8 && !line.is_reduced_rate)) {
+    problems.push(
+      "税率8%の明細は軽減税率の対象として明示してください（取引内容への記載が必要です）",
+    );
   }
   if (target.lines.some((line) => line.tax_rate_percent !== 8 && line.is_reduced_rate)) {
     problems.push("軽減税率の対象にできるのは税率8%の明細だけです");

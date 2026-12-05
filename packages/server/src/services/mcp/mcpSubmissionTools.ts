@@ -9,10 +9,7 @@
  * 「記録」と確認用 PDF までで、e-Tax への送信そのものは MCP の対象外
  * （送信は本人が行う）。
  */
-import {
-  createStorageClient,
-  filingReceiptObjectKey,
-} from "../../gateways/storageGateway";
+import { createStorageClient, filingReceiptObjectKey } from "../../gateways/storageGateway";
 import { loadStorageConfig } from "../../lib/config";
 import {
   MAX_UPLOAD_BYTES,
@@ -65,8 +62,7 @@ export const mcpSubmissionTools: McpToolModule = {
   tools: [
     {
       name: "list_filing_submissions",
-      description:
-        "対象年の提出の記録（税目ごとの受付番号・提出日・受信通知の添付有無）を返す。",
+      description: "対象年の提出の記録（税目ごとの受付番号・提出日・受信通知の添付有無）を返す。",
       inputSchema: {
         type: "object",
         properties: { year: { type: "integer" } },

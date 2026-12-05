@@ -81,18 +81,17 @@ describe("OCR サービス（tesseract エンジン）", () => {
     expect(res.body.engine).toBe("tesseract");
   });
 
-  test(
-    "POST /ocr が領収書画像のテキストと信頼度を返す（実 OCR・同梱データ）",
-    async () => {
-      const res = await callHttp("POST", "/ocr", { imageBase64: fixtureBase64, mimeType: "image/png" });
-      expect(res.status).toBe(200);
-      expect(res.body.engine).toBe("tesseract");
-      expect(String(res.body.text)).toContain("テスト商店");
-      expect(String(res.body.text)).toContain("3,480");
-      expect(Number(res.body.confidence)).toBeGreaterThanOrEqual(50);
-    },
-    60_000,
-  );
+  test("POST /ocr が領収書画像のテキストと信頼度を返す（実 OCR・同梱データ）", async () => {
+    const res = await callHttp("POST", "/ocr", {
+      imageBase64: fixtureBase64,
+      mimeType: "image/png",
+    });
+    expect(res.status).toBe(200);
+    expect(res.body.engine).toBe("tesseract");
+    expect(String(res.body.text)).toContain("テスト商店");
+    expect(String(res.body.text)).toContain("3,480");
+    expect(Number(res.body.confidence)).toBeGreaterThanOrEqual(50);
+  }, 60_000);
 
   test("POST /ocr は入力不備を 400 で返す", async () => {
     const noBody = await callHttp("POST", "/ocr", { mimeType: "image/png" });
@@ -101,9 +100,15 @@ describe("OCR サービス（tesseract エンジン）", () => {
     expect(nullBody.status).toBe(400);
     const arrayBody = await callHttp("POST", "/ocr", []);
     expect(arrayBody.status).toBe(400);
-    const badMime = await callHttp("POST", "/ocr", { imageBase64: fixtureBase64, mimeType: "text/plain" });
+    const badMime = await callHttp("POST", "/ocr", {
+      imageBase64: fixtureBase64,
+      mimeType: "text/plain",
+    });
     expect(badMime.status).toBe(400);
-    const badBase64 = await callHttp("POST", "/ocr", { imageBase64: "%%%not-base64%%%", mimeType: "image/png" });
+    const badBase64 = await callHttp("POST", "/ocr", {
+      imageBase64: "%%%not-base64%%%",
+      mimeType: "image/png",
+    });
     expect(badBase64.status).toBe(400);
     const mismatchMagic = await callHttp("POST", "/ocr", {
       imageBase64: fixtureBase64,
@@ -173,13 +178,12 @@ describe("OCR サービス（tesseract エンジン）", () => {
 });
 
 describe.skipIf(process.env.OCR_TEST_PADDLE !== "1")("OCR サービス（PaddleOCR ワーカー）", () => {
-  test(
-    "PaddleOCR が領収書画像を読み取る（実ワーカー・実モデル）",
-    async () => {
-      const result = await paddleEngine.recognize({ mimeType: "image/png", dataBase64: fixtureBase64 });
-      expect(result.text).toContain("テスト商店");
-      expect(result.confidence).toBeGreaterThanOrEqual(50);
-    },
-    300_000,
-  );
+  test("PaddleOCR が領収書画像を読み取る（実ワーカー・実モデル）", async () => {
+    const result = await paddleEngine.recognize({
+      mimeType: "image/png",
+      dataBase64: fixtureBase64,
+    });
+    expect(result.text).toContain("テスト商店");
+    expect(result.confidence).toBeGreaterThanOrEqual(50);
+  }, 300_000);
 });

@@ -39,7 +39,8 @@ describe("downloadLedgerPdf", () => {
       createElement: () => anchor,
       body: { append: (node: unknown) => attached.add(node) },
     };
-    globalThis.fetch = (async () => new Response(new Blob(["%PDF"]), { status: 200 })) as unknown as typeof fetch;
+    globalThis.fetch = (async () =>
+      new Response(new Blob(["%PDF"]), { status: 200 })) as unknown as typeof fetch;
     URL.createObjectURL = () => "blob:ledger";
     URL.revokeObjectURL = (url: string) => {
       events.push(`revoke(${url})`);

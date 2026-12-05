@@ -18,9 +18,8 @@ import { inflateSync } from "node:zlib";
 
 /** パスワードのパディング（PDF 仕様の固定32バイト）。 */
 const passwordPadding = Buffer.from([
-  0x28, 0xbf, 0x4e, 0x5e, 0x4e, 0x75, 0x8a, 0x41, 0x64, 0x00, 0x4e, 0x56,
-  0xff, 0xfa, 0x01, 0x08, 0x2e, 0x2e, 0x00, 0xb6, 0xd0, 0x68, 0x3e, 0x80,
-  0x2f, 0x0c, 0xa9, 0xfe, 0x64, 0x53, 0x69, 0x7a,
+  0x28, 0xbf, 0x4e, 0x5e, 0x4e, 0x75, 0x8a, 0x41, 0x64, 0x00, 0x4e, 0x56, 0xff, 0xfa, 0x01, 0x08,
+  0x2e, 0x2e, 0x00, 0xb6, 0xd0, 0x68, 0x3e, 0x80, 0x2f, 0x0c, 0xa9, 0xfe, 0x64, 0x53, 0x69, 0x7a,
 ]);
 
 function md5(data: Buffer): Buffer {
@@ -85,10 +84,7 @@ function skipWhitespaceAndComments(bytes: Buffer, pos: number): number {
 }
 
 /** リテラル文字列を開始位置（'(' の位置）から読み、デコード済みバイト列と終了位置を返す。 */
-function readLiteralString(
-  bytes: Buffer,
-  pos: number,
-): { data: Buffer; end: number } {
+function readLiteralString(bytes: Buffer, pos: number): { data: Buffer; end: number } {
   const out: number[] = [];
   let depth = 1;
   let p = pos + 1;
@@ -97,13 +93,25 @@ function readLiteralString(
     if (c === 0x5c) {
       // バックスラッシュエスケープ
       const next = bytes[p + 1];
-      if (next === 0x6e) { out.push(0x0a); p += 2; }
-      else if (next === 0x72) { out.push(0x0d); p += 2; }
-      else if (next === 0x74) { out.push(0x09); p += 2; }
-      else if (next === 0x62) { out.push(0x08); p += 2; }
-      else if (next === 0x66) { out.push(0x0c); p += 2; }
-      else if (next === 0x28 || next === 0x29 || next === 0x5c) { out.push(next); p += 2; }
-      else if (next >= 0x30 && next <= 0x37) {
+      if (next === 0x6e) {
+        out.push(0x0a);
+        p += 2;
+      } else if (next === 0x72) {
+        out.push(0x0d);
+        p += 2;
+      } else if (next === 0x74) {
+        out.push(0x09);
+        p += 2;
+      } else if (next === 0x62) {
+        out.push(0x08);
+        p += 2;
+      } else if (next === 0x66) {
+        out.push(0x0c);
+        p += 2;
+      } else if (next === 0x28 || next === 0x29 || next === 0x5c) {
+        out.push(next);
+        p += 2;
+      } else if (next >= 0x30 && next <= 0x37) {
         let octal = "";
         let q = p + 1;
         while (q < bytes.length && octal.length < 3 && bytes[q] >= 0x30 && bytes[q] <= 0x37) {
@@ -404,12 +412,7 @@ function computeFileKey(enc: EncryptionInfo): Buffer {
   const data = Buffer.concat([
     passwordPadding,
     enc.o,
-    Buffer.from([
-      enc.p & 0xff,
-      (enc.p >> 8) & 0xff,
-      (enc.p >> 16) & 0xff,
-      (enc.p >> 24) & 0xff,
-    ]),
+    Buffer.from([enc.p & 0xff, (enc.p >> 8) & 0xff, (enc.p >> 16) & 0xff, (enc.p >> 24) & 0xff]),
     enc.id0,
     ...(enc.encryptMetadata ? [] : [Buffer.from([0xff, 0xff, 0xff, 0xff])]),
   ]);
@@ -442,13 +445,9 @@ function decryptObjectData(fileKey: Buffer, num: number, gen: number, data: Buff
   const iv = data.subarray(0, 16);
   const decipher = createDecipheriv("aes-128-cbc", objectKey, iv);
   try {
-    return Buffer.from(
-      Buffer.concat([decipher.update(data.subarray(16)), decipher.final()]),
-    );
+    return Buffer.from(Buffer.concat([decipher.update(data.subarray(16)), decipher.final()]));
   } catch {
-    throw new Error(
-      `様式 PDF のオブジェクト復号に失敗しました (obj ${num}, ${data.length} bytes)`,
-    );
+    throw new Error(`様式 PDF のオブジェクト復号に失敗しました (obj ${num}, ${data.length} bytes)`);
   }
 }
 
@@ -550,10 +549,7 @@ function readXrefAt(
     const ranges: [number, number][] = [];
     if (indexValue?.type === "array") {
       for (let i = 0; i + 1 < indexValue.items.length; i += 2) {
-        ranges.push([
-          numberOf(indexValue.items[i]) ?? 0,
-          numberOf(indexValue.items[i + 1]) ?? 0,
-        ]);
+        ranges.push([numberOf(indexValue.items[i]) ?? 0, numberOf(indexValue.items[i + 1]) ?? 0]);
       }
     } else {
       ranges.push([0, size]);
@@ -689,7 +685,13 @@ export function decryptPdfTemplate(input: Uint8Array): Uint8Array {
   const cf = dictGet(encryptDict, "CF");
   const stdCf = cf ? dictGet(cf, "StdCF") : undefined;
   const cfm = stdCf ? dictGet(stdCf, "CFM") : undefined;
-  if (v !== 4 || (r !== 3 && r !== 4) || lengthBits !== 128 || cfm?.type !== "name" || cfm.name !== "AESV2") {
+  if (
+    v !== 4 ||
+    (r !== 3 && r !== 4) ||
+    lengthBits !== 128 ||
+    cfm?.type !== "name" ||
+    cfm.name !== "AESV2"
+  ) {
     throw new Error(`未対応の様式 PDF 暗号化です (V=${v} R=${r} Length=${lengthBits})`);
   }
   const oValue = dictGet(encryptDict, "O");
@@ -731,10 +733,7 @@ export function decryptPdfTemplate(input: Uint8Array): Uint8Array {
       let body: Buffer<ArrayBufferLike> = bytes.subarray(obj.valueStart, obj.valueEnd);
       let streamData: Buffer<ArrayBufferLike> | null = null;
       if (obj.stream) {
-        const rawStream = bytes.subarray(
-          obj.stream.start,
-          obj.stream.start + obj.stream.length,
-        );
+        const rawStream = bytes.subarray(obj.stream.start, obj.stream.start + obj.stream.length);
         streamData = decryptObjectData(fileKey, num, obj.gen, rawStream);
       }
       body = decryptStringsInBody(
@@ -765,7 +764,10 @@ export function decryptPdfTemplate(input: Uint8Array): Uint8Array {
     const n = numberOf(dictGet(obj.value, "N")) ?? 0;
     const first = numberOf(dictGet(obj.value, "First")) ?? 0;
     const headerText = data.toString("latin1", 0, first);
-    const pairs = headerText.trim().split(/\s+/).map((s) => parseInt(s, 10));
+    const pairs = headerText
+      .trim()
+      .split(/\s+/)
+      .map((s) => parseInt(s, 10));
     for (let i = 0; i < n; i++) {
       const objNum = pairs[i * 2];
       const offsetInStm = pairs[i * 2 + 1];
@@ -806,9 +808,7 @@ export function decryptPdfTemplate(input: Uint8Array): Uint8Array {
   const rootRef = refOf(dictGet(trailer, "Root"));
   if (!rootRef) throw new Error("様式 PDF の /Root が読めません");
   const infoRef = refOf(dictGet(trailer, "Info"));
-  const trailerParts = [
-    `trailer\n<< /Size ${maxNum + 1} /Root ${rootRef.num} ${rootRef.gen} R`,
-  ];
+  const trailerParts = [`trailer\n<< /Size ${maxNum + 1} /Root ${rootRef.num} ${rootRef.gen} R`];
   if (infoRef && bodies.has(infoRef.num)) {
     trailerParts.push(`/Info ${infoRef.num} ${infoRef.gen} R`);
   }

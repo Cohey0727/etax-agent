@@ -22,10 +22,21 @@ import { buildReturnFormValues, ReturnFormValues } from "../src/services/pdf/ret
 const YEAR = 2025;
 
 function businessTransactions(revenue: number, expenses: number): Transaction[] {
-  const base = { year: YEAR, account: "普通預金", income_type: "business" as const, tax_category: "" };
+  const base = {
+    year: YEAR,
+    account: "普通預金",
+    income_type: "business" as const,
+    tax_category: "",
+  };
   return [
     { ...base, date: `${YEAR}-03-01`, description: "売上", amount: revenue, category: "売上高" },
-    { ...base, date: `${YEAR}-03-02`, description: "通信費", amount: -expenses, category: "通信費" },
+    {
+      ...base,
+      date: `${YEAR}-03-02`,
+      description: "通信費",
+      amount: -expenses,
+      category: "通信費",
+    },
   ];
 }
 
@@ -39,7 +50,12 @@ function formValues(options: {
   overrideTax?: (tax: IncomeTaxResult) => IncomeTaxResult;
 }): { values: ReturnFormValues; tax: IncomeTaxResult } {
   const figures = computeCorrectedFigures(businessTransactions(12_000_000, 2_000_000), YEAR, {});
-  const manual = computeManualIncomes(YEAR, { revenue: 0 }, emptyMiscIncome, figures._detail.business_income);
+  const manual = computeManualIncomes(
+    YEAR,
+    { revenue: 0 },
+    emptyMiscIncome,
+    figures._detail.business_income,
+  );
   const computed = computeIncomeTax({
     year: YEAR,
     totalIncome: figures._detail.business_income + manual.total,
@@ -87,7 +103,9 @@ describe("buildReturnFormValues の税金の計算", () => {
     const a = values.amounts;
     expect((a.taxAfterCredits2 ?? 0) + (a.taxReconstruction ?? 0)).toBe(a.taxTotal ?? 0);
     expect(a.creditForeign).toBe(tax.taxCredits.foreignTax);
-    expect(Math.floor(((a.taxTotal ?? 0) - (a.creditForeign ?? 0)) / 100) * 100).toBe(a.declaredTax ?? 0);
+    expect(Math.floor(((a.taxTotal ?? 0) - (a.creditForeign ?? 0)) / 100) * 100).toBe(
+      a.declaredTax ?? 0,
+    );
   });
 
   test("外国税額控除の所得税分が基準所得税額を超えても、所得税部分は0で止め、外国税額控除等は実際に控除できた額にする", () => {

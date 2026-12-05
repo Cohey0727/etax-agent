@@ -11,10 +11,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { createTestDb } from "./testDb";
 import { runWithTenant } from "../src/lib/tenantContext";
-import {
-  insertInvoice,
-  markInvoiceIssued,
-} from "../src/repositories/invoiceRepository";
+import { insertInvoice, markInvoiceIssued } from "../src/repositories/invoiceRepository";
 import { createApiKey, createUser } from "../src/repositories/userRepository";
 
 const testDatabaseUrl =

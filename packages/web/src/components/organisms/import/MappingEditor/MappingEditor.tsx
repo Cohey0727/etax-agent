@@ -1,5 +1,15 @@
 import { useState } from "react";
-import { Button, Card, Col, Row, Select, Table, TableCell, TableHeaderCell, Text } from "@components/atoms";
+import {
+  Button,
+  Card,
+  Col,
+  Row,
+  Select,
+  Table,
+  TableCell,
+  TableHeaderCell,
+  Text,
+} from "@components/atoms";
 import { CsvMapping } from "@types";
 import styles from "./MappingEditor.css";
 
@@ -40,15 +50,25 @@ const emptySelections = (): Selections =>
  * CSV の各列がどの項目に対応するかをユーザーに指定してもらう。
  * 日付列と金額列（符号つき1列、または出金/入金のいずれか）が必須。
  */
-export const MappingEditor = ({ headers, sampleRows, submitting, onSubmit, onCancel }: MappingEditorProps) => {
+export const MappingEditor = ({
+  headers,
+  sampleRows,
+  submitting,
+  onSubmit,
+  onCancel,
+}: MappingEditorProps) => {
   const [selections, setSelections] = useState<Selections>(emptySelections);
   const [amountSign, setAmountSign] = useState<"as-is" | "inverted">("as-is");
 
   const hasAmount =
-    selections.amountColumn !== "" || selections.debitColumn !== "" || selections.creditColumn !== "";
+    selections.amountColumn !== "" ||
+    selections.debitColumn !== "" ||
+    selections.creditColumn !== "";
   const canSubmit = selections.dateColumn !== "" && hasAmount && !submitting;
   const usesSingleAmountColumn =
-    selections.amountColumn !== "" && selections.debitColumn === "" && selections.creditColumn === "";
+    selections.amountColumn !== "" &&
+    selections.debitColumn === "" &&
+    selections.creditColumn === "";
 
   const handleSubmit = () => {
     const col = (key: ColumnKey): string | null => selections[key] || null;
@@ -143,10 +163,16 @@ export const MappingEditor = ({ headers, sampleRows, submitting, onSubmit, onCan
           </tbody>
         </Table>
         {!canSubmit && !submitting && (
-          <Text variant="muted">日付の列と、金額の列（符号つき1列、または出金/入金のいずれか）を指定してください。</Text>
+          <Text variant="muted">
+            日付の列と、金額の列（符号つき1列、または出金/入金のいずれか）を指定してください。
+          </Text>
         )}
         <Row gap="sm" align="center" wrap>
-          <Button disabled={!canSubmit} disabledReason="日付と金額の列を指定してください" onClick={handleSubmit}>
+          <Button
+            disabled={!canSubmit}
+            disabledReason="日付と金額の列を指定してください"
+            onClick={handleSubmit}
+          >
             {submitting ? "取込中…" : "この対応付けで取り込む"}
           </Button>
           <Button appearance="outline" tone="neutral" disabled={submitting} onClick={onCancel}>

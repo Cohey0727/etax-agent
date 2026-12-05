@@ -66,16 +66,12 @@ describe("computeAgricultureStatement", () => {
     const stmt = computeAgricultureStatement(base);
     expect(stmt.provisionInTotal).toBe(615_000);
     expect(stmt.provisionBackTotal).toBe(5_000);
-    expect(agricultureIncomeBeforeBlueDeduction(stmt, false)).toBe(
-      1_480_000 + 5_000 - 615_000,
-    );
+    expect(agricultureIncomeBeforeBlueDeduction(stmt, false)).toBe(1_480_000 + 5_000 - 615_000);
   });
 
   test("白色の所得金額は専従者控除を差し引く", () => {
     const stmt = computeAgricultureStatement(base);
-    expect(agricultureIncomeBeforeBlueDeduction(stmt, true)).toBe(
-      1_480_000 - 860_000,
-    );
+    expect(agricultureIncomeBeforeBlueDeduction(stmt, true)).toBe(1_480_000 - 860_000);
   });
 
   test("青色の固定行は様式の並び順で、貸倒金は追加科目になる", () => {
@@ -111,8 +107,7 @@ describe("computeAgricultureStatement", () => {
     );
     // 白色の経費計は青色の経費計と一致する（科目の置き場所が違うだけ）
     expect(
-      stmt.whiteTopExpenseRows.reduce((s, r) => s + r.amount, 0) +
-        stmt.whiteOtherExpensesSubtotal,
+      stmt.whiteTopExpenseRows.reduce((s, r) => s + r.amount, 0) + stmt.whiteOtherExpensesSubtotal,
     ).toBe(stmt.expensesTotal);
   });
 

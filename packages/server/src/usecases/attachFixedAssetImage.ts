@@ -96,7 +96,9 @@ export const attachFixedAssetImageHandler: RouteHandler<typeof attachFixedAssetI
   const mimeType = normalizeContentType(head.contentType);
   if (!isAllowedUploadContentType(mimeType)) {
     await storage.deleteObject(fixedAssetObjectKey(fileId)).catch(() => undefined);
-    throw new HTTPException(400, { message: "対応していないファイル形式です（画像のみ添付できます）" });
+    throw new HTTPException(400, {
+      message: "対応していないファイル形式です（画像のみ添付できます）",
+    });
   }
   const row = await insertFixedAssetImageRow(db, { assetId: id, fileId, mimeType });
   const url = await fixedAssetImageDisplayUrl(storage, fileId);

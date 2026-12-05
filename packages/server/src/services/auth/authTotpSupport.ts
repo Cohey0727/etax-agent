@@ -14,7 +14,6 @@ import { requireDb } from "../../lib/errors";
 export const TOTP_MANAGE_WINDOW_MS = 5 * 60 * 1000;
 export const TOTP_MANAGE_LIMIT = 10;
 
-
 /** ログイン済みセッションを前提に、DB と現在のユーザー行を返す。 */
 export async function requireTotpUser(): Promise<{ db: Db; user: UserRow }> {
   const db = requireDb();

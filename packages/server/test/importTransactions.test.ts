@@ -28,7 +28,7 @@ const mapping: CsvMapping = {
   categoryColumn: null,
   incomeTypeColumn: null,
   counterpartyColumn: null,
-    taxCategoryColumn: null,
+  taxCategoryColumn: null,
   dateFormat: "YYYY/MM/DD",
   amountSign: "as-is",
 };
@@ -112,11 +112,7 @@ describe("CSV取込の保存と割り当て年度", () => {
     );
     const after = await listTransactionRows(db);
     expect(after.length).toBe(3);
-    expect(after.map((r) => r.description).sort()).toEqual([
-      "取込分A",
-      "取込分B",
-      "手入力の取引",
-    ]);
+    expect(after.map((r) => r.description).sort()).toEqual(["取込分A", "取込分B", "手入力の取引"]);
   });
 
   test("500件を超える取込でも全件が欠落なく残る", async () => {

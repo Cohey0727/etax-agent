@@ -22,8 +22,7 @@ const SWEEP_INTERVAL_MS = 60_000;
 let nextSweepAt = 0;
 
 /** 制限を超えたときの文言。 */
-export const RATE_LIMITED_MESSAGE =
-  "リクエストが多すぎます。しばらく待ってから再試行してください";
+export const RATE_LIMITED_MESSAGE = "リクエストが多すぎます。しばらく待ってから再試行してください";
 
 /** ウィンドウを過ぎたバケットを消し、消した件数を返す。 */
 export function pruneExpiredRateLimitBuckets(now: number): number {

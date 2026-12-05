@@ -27,7 +27,6 @@ export interface LogoProps {
   className?: string;
 }
 
-
 export interface GradientIds {
   brand: string;
   coneTop: string;

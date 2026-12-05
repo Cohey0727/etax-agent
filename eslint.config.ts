@@ -39,10 +39,7 @@ const localPlugin = {
     "no-year-literal-branch": {
       meta: { type: "problem", schema: [] },
       create(context: { report: (descriptor: { node: object; message: string }) => void }) {
-        const isYearLiteral = (node: {
-          type?: string;
-          value?: unknown;
-        }): boolean =>
+        const isYearLiteral = (node: { type?: string; value?: unknown }): boolean =>
           node?.type === "Literal" &&
           typeof node.value === "number" &&
           node.value >= 1900 &&
@@ -59,11 +56,7 @@ const localPlugin = {
         const yearBranchMessage =
           "年度リテラルとの比較で分岐しないでください（年度パラメータは parameters[year] で引く）。";
         return {
-          BinaryExpression(node: {
-            operator: string;
-            left: object;
-            right: object;
-          }) {
+          BinaryExpression(node: { operator: string; left: object; right: object }) {
             if (!["===", "!==", "==", "!="].includes(node.operator)) return;
             const left = node.left as { type?: string; value?: unknown; name?: string };
             const right = node.right as { type?: string; value?: unknown; name?: string };
@@ -74,10 +67,7 @@ const localPlugin = {
               context.report({ node, message: yearBranchMessage });
             }
           },
-          SwitchStatement(node: {
-            discriminant: object;
-            cases: Array<{ test: object | null }>;
-          }) {
+          SwitchStatement(node: { discriminant: object; cases: Array<{ test: object | null }> }) {
             if (!isYearRef(node.discriminant as { type?: string; name?: string })) return;
             for (const c of node.cases) {
               if (c.test && isYearLiteral(c.test as { type?: string; value?: unknown })) {

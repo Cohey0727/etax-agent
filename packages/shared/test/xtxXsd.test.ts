@@ -90,7 +90,16 @@ function incomeSample(year: number): string {
 /** 配当・一時・株式等譲渡あり（第三表＋KOC080 の XSD 検証用） */
 function expandedSample(year: number): string {
   const transactions: Transaction[] = [
-    { date: `${year}-06-15`, year, description: "事業売上", amount: 12_000_000, account: "普通預金", category: "売上高", income_type: "business", tax_category: "" },
+    {
+      date: `${year}-06-15`,
+      year,
+      description: "事業売上",
+      amount: 12_000_000,
+      account: "普通預金",
+      category: "売上高",
+      income_type: "business",
+      tax_category: "",
+    },
   ];
   const figures = computeCorrectedFigures(transactions, year);
   const expandedIncome: ExpandedIncomeInput = {
@@ -106,11 +115,30 @@ function expandedSample(year: number): string {
       interestExpense: 100_000,
     },
     stocks: {
-      general: { revenue: 1_000_000, otherRevenue: 0, acquisitionCost: 600_000, transferFees: 0, otherExpenses: 0 },
-      listed: { revenue: 500_000, otherRevenue: 0, acquisitionCost: 900_000, transferFees: 0, otherExpenses: 0 },
+      general: {
+        revenue: 1_000_000,
+        otherRevenue: 0,
+        acquisitionCost: 600_000,
+        transferFees: 0,
+        otherExpenses: 0,
+      },
+      listed: {
+        revenue: 500_000,
+        otherRevenue: 0,
+        acquisitionCost: 900_000,
+        transferFees: 0,
+        otherExpenses: 0,
+      },
       listedWithholding: 0,
       specialAccounts: [
-        { brokerName: "テスト証券", branchName: "本店", withholdingAccount: true, revenue: 2_000_000, cost: 1_900_000, withholding: 15_315 },
+        {
+          brokerName: "テスト証券",
+          branchName: "本店",
+          withholdingAccount: true,
+          revenue: 2_000_000,
+          cost: 1_900_000,
+          withholding: 15_315,
+        },
       ],
     },
   };
@@ -118,7 +146,9 @@ function expandedSample(year: number): string {
   const tax = computeIncomeTax({
     year,
     totalIncome:
-      figures._detail.business_income + figures._detail.real_estate_income + expanded.comprehensiveAddition,
+      figures._detail.business_income +
+      figures._detail.real_estate_income +
+      expanded.comprehensiveAddition,
     deductions: emptyDeductionInputs,
     taxCredits: resolveTaxCreditInputs({ ...emptyTaxCreditInputs }, expanded),
     separateTaxation: {
@@ -172,5 +202,3 @@ describe("拡張所得ありのXTX構造", () => {
     expect(xml).not.toContain("<ABA00250>");
   });
 });
-
-

@@ -26,7 +26,11 @@ interface SetupItem {
  * 順序を強制するステッパーにはしない（各項目から直接その画面へ移動できる）。
  * 全部そろったら表示しない。
  */
-export const SetupChecklistPanel = ({ transactions, year, onNavigate }: SetupChecklistPanelProps) => {
+export const SetupChecklistPanel = ({
+  transactions,
+  year,
+  onNavigate,
+}: SetupChecklistPanelProps) => {
   // 取得した設定状況は取得した年度と組にして持ち、表示中の年度のものだけを使う。
   const [setupStatus, setSetupStatus] = useState<{
     year: number;
@@ -60,7 +64,9 @@ export const SetupChecklistPanel = ({ transactions, year, onNavigate }: SetupChe
     {
       label: "納税者情報",
       done: profileDone,
-      detail: profileDone ? "氏名などが登録されています" : "氏名・住所・マイナンバーなどを登録します",
+      detail: profileDone
+        ? "氏名などが登録されています"
+        : "氏名・住所・マイナンバーなどを登録します",
       view: AppView.Taxpayer,
       action: "納税者情報を開く →",
     },
@@ -102,12 +108,21 @@ export const SetupChecklistPanel = ({ transactions, year, onNavigate }: SetupChe
               <Text className={styles.itemLabel}>
                 <Row as="span" gap="sm" align="center">
                   {item.label}
-                  <Badge tone={item.done ? "accent" : "muted"}>{item.done ? "設定済み" : "未設定"}</Badge>
+                  <Badge tone={item.done ? "accent" : "muted"}>
+                    {item.done ? "設定済み" : "未設定"}
+                  </Badge>
                 </Row>
               </Text>
-              <Text variant="muted" className={styles.detail}>{item.detail}</Text>
+              <Text variant="muted" className={styles.detail}>
+                {item.detail}
+              </Text>
               {!item.done && onNavigate ? (
-                <Button appearance="outline" tone="neutral" size="sm" onClick={() => onNavigate(item.view)}>
+                <Button
+                  appearance="outline"
+                  tone="neutral"
+                  size="sm"
+                  onClick={() => onNavigate(item.view)}
+                >
                   {item.action}
                 </Button>
               ) : null}

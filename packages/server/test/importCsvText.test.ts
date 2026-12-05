@@ -16,7 +16,9 @@ const testDatabaseUrl =
   process.env.TEST_DATABASE_URL ?? "postgres://etax:etax@127.0.0.1:5432/etaxagent_test";
 process.env.DATABASE_URL = testDatabaseUrl;
 
-const csv = ["日付,摘要,金額", "2025/03/01,NTT 通信料,-5000", "2025/03/02,A社 売上,50000"].join("\n");
+const csv = ["日付,摘要,金額", "2025/03/01,NTT 通信料,-5000", "2025/03/02,A社 売上,50000"].join(
+  "\n",
+);
 const input = { text: csv, encoding: "utf-8", filename: "bank.csv", sourceName: "" };
 
 let db: Db;
@@ -46,7 +48,9 @@ describe("importCsvText", () => {
   });
 
   test("空の CSV は取込の入力エラー", async () => {
-    await expect(importCsvText(null, { ...input, text: "" })).rejects.toBeInstanceOf(CsvImportError);
+    await expect(importCsvText(null, { ...input, text: "" })).rejects.toBeInstanceOf(
+      CsvImportError,
+    );
   });
 
   test("マッピングを明示指定すると、その指定で取り込む（mappingSource は manual）", async () => {
@@ -103,7 +107,10 @@ describe("importCsvText", () => {
 
   test("MCP の import_csv も同じ形の結果を返す", async () => {
     const result = await asUser(() =>
-      dispatchMcpTool("import_csv", { content_base64: Buffer.from(csv).toString("base64"), filename: "bank.csv" }),
+      dispatchMcpTool("import_csv", {
+        content_base64: Buffer.from(csv).toString("base64"),
+        filename: "bank.csv",
+      }),
     );
     const body = JSON.parse(result.content[0]?.text ?? "") as Record<string, unknown>;
     expect(body["count"]).toBe(2);
@@ -121,7 +128,9 @@ describe("年度の一括置き換え（MCP）", () => {
         transactions: [{ date: "2025-04-01", description: "x", amount: -1000, fiscal_year: 99999 }],
       }),
     );
-    const body = JSON.parse(result.content[0]?.text ?? "") as { transactions: { fiscal_year: number }[] };
+    const body = JSON.parse(result.content[0]?.text ?? "") as {
+      transactions: { fiscal_year: number }[];
+    };
     expect(body.transactions[0]?.fiscal_year).toBe(2025);
   });
 });

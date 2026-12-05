@@ -153,7 +153,10 @@ export function useLedgerSync(options: {
  * 保存されなかった取込を画面の取引へ重ねる。取込に含まれる年度は取込分に差し替え、
  * それ以外の年度は残す（同じ CSV を取り込み直しても重ならない）。
  */
-export function mergeImportedPreview(current: Transaction[], imported: Transaction[]): Transaction[] {
+export function mergeImportedPreview(
+  current: Transaction[],
+  imported: Transaction[],
+): Transaction[] {
   const importedYears = new Set(imported.map((tx) => tx.year));
   return [...current.filter((tx) => !importedYears.has(tx.year)), ...imported];
 }

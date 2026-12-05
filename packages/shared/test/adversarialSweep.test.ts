@@ -134,9 +134,7 @@ describe("本則課税（computeConsumptionReturn）", () => {
 
   test("非有限の金額は例外になる", () => {
     expect(() => computeConsumptionReturn({ ...base, salesIncl10: NaN })).toThrow(/有限数/);
-    expect(() => computeConsumptionReturn({ ...base, purchasesIncl8: Infinity })).toThrow(
-      /有限数/,
-    );
+    expect(() => computeConsumptionReturn({ ...base, purchasesIncl8: Infinity })).toThrow(/有限数/);
     expect(() => computeConsumptionReturn({ ...base, interimLocal: NaN })).toThrow(/有限数/);
   });
 
@@ -200,7 +198,11 @@ describe("消費税の概算（taxcalc consumptionTax）", () => {
       /未知の計算方式/,
     );
     expect(() =>
-      consumptionTax({ taxableSalesIncl: 110_000, method: "simplified", businessKind: "bogus" as never }),
+      consumptionTax({
+        taxableSalesIncl: 110_000,
+        method: "simplified",
+        businessKind: "bogus" as never,
+      }),
     ).toThrow(/未知の事業区分/);
   });
 
@@ -251,12 +253,8 @@ describe("請求書（computeInvoiceTotals）", () => {
 
   test("非有限の数量・単価・税率は例外になる", () => {
     expect(() => computeInvoiceTotals([line({ quantity: NaN })], "floor")).toThrow(/有限数/);
-    expect(() => computeInvoiceTotals([line({ unitPrice: Infinity })], "floor")).toThrow(
-      /有限数/,
-    );
-    expect(() => computeInvoiceTotals([line({ taxRatePercent: NaN })], "floor")).toThrow(
-      /有限数/,
-    );
+    expect(() => computeInvoiceTotals([line({ unitPrice: Infinity })], "floor")).toThrow(/有限数/);
+    expect(() => computeInvoiceTotals([line({ taxRatePercent: NaN })], "floor")).toThrow(/有限数/);
   });
 
   test("未知の端数処理は税額が NaN にならず例外になる", () => {
@@ -492,9 +490,9 @@ describe("青色申告特別控除・金額ヘルパー・請求書明細・減�
     expect(() => depreciationSchedule({ ...base, method: "bogus" as never }, 2025)).toThrow(
       /償却方法/,
     );
-    expect(() => depreciationSchedule({ ...base, cost: 10, usefulLifeYears: 100 }, Infinity)).toThrow(
-      /対象年/,
-    );
+    expect(() =>
+      depreciationSchedule({ ...base, cost: 10, usefulLifeYears: 100 }, Infinity),
+    ).toThrow(/対象年/);
     expect(() => depreciationSchedule({ ...base, cost: 100_000.5 }, 2025)).toThrow(/取得価額/);
     expect(() =>
       depreciationSchedule(

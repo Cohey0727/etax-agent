@@ -43,7 +43,9 @@ describe("applyCsvClassificationEdits", () => {
         return edited;
       },
     );
-    expect(saved.map((r) => [r.id, r.category, r.income_type])).toEqual([[1, "通信費", "business"]]);
+    expect(saved.map((r) => [r.id, r.category, r.income_type])).toEqual([
+      [1, "通信費", "business"],
+    ]);
     expect(result.map((r) => r.category)).toEqual(["通信費", "会議費"]);
   });
 
@@ -61,18 +63,26 @@ describe("applyCsvClassificationEdits", () => {
   });
 
   test("保存が失敗しても、返す行は編集後の値にする", async () => {
-    const result = await applyCsvClassificationEdits([row(1, "AWS")], [imported("AWS", "通信費")], async () => {
-      throw new Error("offline");
-    });
+    const result = await applyCsvClassificationEdits(
+      [row(1, "AWS")],
+      [imported("AWS", "通信費")],
+      async () => {
+        throw new Error("offline");
+      },
+    );
     expect(result[0]?.category).toBe("通信費");
   });
 
   test("対応する帳簿の行が無い取込分は無視する", async () => {
     const saved: Row[] = [];
-    const result = await applyCsvClassificationEdits([row(1, "AWS")], [imported("別の摘要", "通信費")], async (e) => {
-      saved.push(e);
-      return e;
-    });
+    const result = await applyCsvClassificationEdits(
+      [row(1, "AWS")],
+      [imported("別の摘要", "通信費")],
+      async (e) => {
+        saved.push(e);
+        return e;
+      },
+    );
     expect(saved).toEqual([]);
     expect(result).toEqual([row(1, "AWS")]);
   });

@@ -109,9 +109,7 @@ const storeLikeKeys: readonly string[] = [
 ];
 
 /** 照合用に正規化した店舗キーワード（半角カタカナ等を吸収する）。 */
-const storeLikeKeysNormalized: readonly string[] = storeLikeKeys.map((k) =>
-  normalizeSearchText(k),
-);
+const storeLikeKeysNormalized: readonly string[] = storeLikeKeys.map((k) => normalizeSearchText(k));
 
 export function isStoreLikeDescription(description: string): boolean {
   // 銀行明細の半角カタカナ（例: ｾﾌﾞﾝ-ｲﾚﾌﾞﾝ）を正規化してから照合する。
@@ -144,7 +142,11 @@ const allowedAccountNames: ReadonlySet<string> = new Set(
 export async function classifyAccount(
   description: string,
   deps: ClassifyAccountDeps,
-  options?: { signal?: AbortSignal; onSystemOneError?: () => void; onSystemOneSuccess?: () => void },
+  options?: {
+    signal?: AbortSignal;
+    onSystemOneError?: () => void;
+    onSystemOneSuccess?: () => void;
+  },
 ): Promise<AccountClassification> {
   // 学習履歴から適用ルールを自動生成する（正規表現ルール＋jev用プロンプト）。
   // 履歴が変われば生成結果も変わるため、判定のたびに作り直す。
@@ -166,7 +168,9 @@ export async function classifyAccount(
       const clipped = description.slice(0, MAX_STATE_DESCRIPTION_LENGTH);
       const state = deps.stateHint ? `【${deps.stateHint}】${clipped}` : clipped;
       // 手編集されたプロンプトがあれば、自動生成よりそちらを優先する。
-      const jevPrompt = deps.jevPromptOverride?.trim() ? deps.jevPromptOverride : generated.jevPrompt;
+      const jevPrompt = deps.jevPromptOverride?.trim()
+        ? deps.jevPromptOverride
+        : generated.jevPrompt;
       const judgement = await deps.systemOne.judgeAccount(
         state,
         accountCriteria,
@@ -175,11 +179,12 @@ export async function classifyAccount(
       );
       options?.onSystemOneSuccess?.();
       const candidates = Object.entries(judgement.probabilities)
-        .filter(([account, probability]) =>
-          allowedAccountNames.has(account) &&
-          Number.isFinite(probability) &&
-          probability >= 0 &&
-          probability <= 1,
+        .filter(
+          ([account, probability]) =>
+            allowedAccountNames.has(account) &&
+            Number.isFinite(probability) &&
+            probability >= 0 &&
+            probability <= 1,
         )
         .map(([account, probability]) => ({ account, probability }))
         .sort((a, b) => b.probability - a.probability)
@@ -187,9 +192,7 @@ export async function classifyAccount(
       const top = candidates[0];
       if (top) {
         const chosen =
-          judgement.top && allowedAccountNames.has(judgement.top)
-            ? judgement.top
-            : top.account;
+          judgement.top && allowedAccountNames.has(judgement.top) ? judgement.top : top.account;
         const confidence =
           judgement.probabilities[chosen] !== undefined &&
           Number.isFinite(judgement.probabilities[chosen])

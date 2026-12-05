@@ -62,7 +62,11 @@ describe("消費税の素計算（申告書と同じ端数処理）", () => {
   });
 
   test("本則: 仕入税額が売上税額を超えると還付（国税・地方とも端数を切り捨てない）", () => {
-    const r = consumptionTax({ taxableSalesIncl: 1_100_000, inputTax: 200_000, method: "standard" });
+    const r = consumptionTax({
+      taxableSalesIncl: 1_100_000,
+      inputTax: 200_000,
+      method: "standard",
+    });
     // 売上税額 1,000,000 × 7.8% = 78,000、控除不足 122,000、地方 122,000 × 22/78 = 34,410
     expect(r.nationalPayable).toBe(-122_000);
     expect(r.localPayable).toBe(-34_410);
@@ -73,10 +77,26 @@ describe("消費税の素計算（申告書と同じ端数処理）", () => {
     for (const salesIncl10 of [1_234_567, 9_876_543, 15_000_000]) {
       const purchasesIncl10 = Math.floor(salesIncl10 / 3);
       const inputTax = Math.floor((purchasesIncl10 * 78) / 1100);
-      const zero = { salesIncl8: 0, nontaxableSales: 0, exemptSales: 0, interimNational: 0, interimLocal: 0 };
-      const adjustments = { returnsIncl10: 0, returnsIncl8: 0, badDebtRecoveryTax10: 0, badDebtRecoveryTax8: 0, badDebtTax10: 0, badDebtTax8: 0 };
-      expect(consumptionTax({ taxableSalesIncl: salesIncl10, inputTax, method: "standard" }).payable).toBe(
-        computeConsumptionReturn({ ...zero, salesIncl10, purchasesIncl10, purchasesIncl8: 0 }).totalPayable,
+      const zero = {
+        salesIncl8: 0,
+        nontaxableSales: 0,
+        exemptSales: 0,
+        interimNational: 0,
+        interimLocal: 0,
+      };
+      const adjustments = {
+        returnsIncl10: 0,
+        returnsIncl8: 0,
+        badDebtRecoveryTax10: 0,
+        badDebtRecoveryTax8: 0,
+        badDebtTax10: 0,
+        badDebtTax8: 0,
+      };
+      expect(
+        consumptionTax({ taxableSalesIncl: salesIncl10, inputTax, method: "standard" }).payable,
+      ).toBe(
+        computeConsumptionReturn({ ...zero, salesIncl10, purchasesIncl10, purchasesIncl8: 0 })
+          .totalPayable,
       );
       expect(consumptionTax({ taxableSalesIncl: salesIncl10, method: "simplified" }).payable).toBe(
         computeSimplifiedConsumptionReturn({
@@ -94,7 +114,14 @@ describe("消費税の素計算（申告書と同じ端数処理）", () => {
 
 describe("小規模事業者の特例（2割特例・3割特例）と簡易課税の事業区分", () => {
   const sales = normalizeTransactions([
-    { date: "2026-03-01", year: 2026, description: "売上", amount: 15_000_000, category: "売上高", income_type: "business" },
+    {
+      date: "2026-03-01",
+      year: 2026,
+      description: "売上",
+      amount: 15_000_000,
+      category: "売上高",
+      income_type: "business",
+    },
   ]);
   const at = (year: number) => sales.map((t) => ({ ...t, year, date: `${year}-03-01` }));
 
@@ -122,7 +149,8 @@ describe("小規模事業者の特例（2割特例・3割特例）と簡易課�
     const retail = computeCorrectedFigures(at(2026), 2026, { businessKind: "retail" });
     expect(services.consumption_tax_simplified).toBe(681_700);
     expect(retail.consumption_tax_simplified).toBe(
-      consumptionTax({ taxableSalesIncl: 15_000_000, method: "simplified", businessKind: "retail" }).payable,
+      consumptionTax({ taxableSalesIncl: 15_000_000, method: "simplified", businessKind: "retail" })
+        .payable,
     );
     expect(retail.consumption_tax_simplified).toBeLessThan(services.consumption_tax_simplified);
   });
@@ -131,9 +159,30 @@ describe("小規模事業者の特例（2割特例・3割特例）と簡易課�
 describe("compareConsumptionMethods（3方式の比較）", () => {
   const tx = (year: number) =>
     normalizeTransactions([
-      { date: `${year}-03-01`, year, description: "売上", amount: 11_000_000, category: "売上高", income_type: "business" },
-      { date: `${year}-04-01`, year, description: "家賃", amount: 9_000_000, category: "家賃収入", income_type: "real_estate" },
-      { date: `${year}-05-01`, year, description: "仕入", amount: -5_500_000, category: "仕入高", income_type: "business" },
+      {
+        date: `${year}-03-01`,
+        year,
+        description: "売上",
+        amount: 11_000_000,
+        category: "売上高",
+        income_type: "business",
+      },
+      {
+        date: `${year}-04-01`,
+        year,
+        description: "家賃",
+        amount: 9_000_000,
+        category: "家賃収入",
+        income_type: "real_estate",
+      },
+      {
+        date: `${year}-05-01`,
+        year,
+        description: "仕入",
+        amount: -5_500_000,
+        category: "仕入高",
+        income_type: "business",
+      },
     ]);
 
   test("computeCorrectedFigures の3方式の納付税額と同じ結果を、国税分・地方分つきで返す", () => {
@@ -153,7 +202,9 @@ describe("compareConsumptionMethods（3方式の比較）", () => {
     // 課税売上（税抜）10,000,000・非課税売上（住宅家賃）9,000,000 → 課税売上割合 52.63%
     expect(comparison.nontaxableSalesIncl).toBe(9_000_000);
     expect(comparison.standard.detail.taxable_sales_ratio_percent).toBe(52.63);
-    expect(comparison.standard.inputTax).toBe(Math.floor((comparison.inputTaxEstimate * 52.63) / 100));
+    expect(comparison.standard.inputTax).toBe(
+      Math.floor((comparison.inputTaxEstimate * 52.63) / 100),
+    );
     expect(comparison.standard.inputTax).toBeLessThan(comparison.inputTaxEstimate);
   });
 
@@ -211,7 +262,10 @@ describe("青色申告特別控除の振り分け", () => {
   });
 
   test("事業を営んでいれば、事業所得が赤字でも不動産から65万円まで控除する（No.2072）", () => {
-    const blue = blueDeduction(1_000_000, -200_000, { filingType: "blue65", operatesBusiness: true });
+    const blue = blueDeduction(1_000_000, -200_000, {
+      filingType: "blue65",
+      operatesBusiness: true,
+    });
     expect(blue.realEstate).toBe(650_000);
     expect(blue.business).toBe(0);
     expect(blue.total).toBe(650_000);
@@ -225,8 +279,22 @@ describe("青色申告特別控除の振り分け", () => {
   test("修正後の数値: 事業の取引があれば事業所得が赤字でも65万円の限度", () => {
     const figures = computeCorrectedFigures(
       normalizeTransactions([
-        { date: "2025-03-01", year: 2025, description: "家賃", amount: 1_000_000, category: "家賃収入", income_type: "real_estate" },
-        { date: "2025-03-05", year: 2025, description: "回線", amount: -200_000, category: "通信費", income_type: "business" },
+        {
+          date: "2025-03-01",
+          year: 2025,
+          description: "家賃",
+          amount: 1_000_000,
+          category: "家賃収入",
+          income_type: "real_estate",
+        },
+        {
+          date: "2025-03-05",
+          year: 2025,
+          description: "回線",
+          amount: -200_000,
+          category: "通信費",
+          income_type: "business",
+        },
       ]),
       2025,
     );
@@ -287,7 +355,12 @@ describe("サンプルCSV（2024年分）", () => {
     const [taxable, nontaxable] = taxableSalesFromBreakdown(b, rent);
     expect(nontaxable).toBe(1_764_000);
     expect(taxable).toBe(11_400_000);
-    const r = consumptionTax({ taxableSalesIncl: taxable, nontaxableSalesIncl: nontaxable, method: "standard", inputTax: estimateInputTax(tx2024) });
+    const r = consumptionTax({
+      taxableSalesIncl: taxable,
+      nontaxableSalesIncl: nontaxable,
+      method: "standard",
+      inputTax: estimateInputTax(tx2024),
+    });
     expect(r.outputTax).toBe(808_314);
   });
 
@@ -302,9 +375,30 @@ describe("サンプルCSV（2024年分）", () => {
     const [taxable, nontaxable] = taxableSalesFromBreakdown(b, rent);
     const inputTax = estimateInputTax(tx2024);
     expect(inputTax).toBe(122_708);
-    expect(consumptionTax({ taxableSalesIncl: taxable, nontaxableSalesIncl: nontaxable, inputTax, method: "standard" }).payable).toBe(901_700);
-    expect(consumptionTax({ taxableSalesIncl: taxable, nontaxableSalesIncl: nontaxable, inputTax, method: "simplified" }).payable).toBe(518_000);
-    expect(consumptionTax({ taxableSalesIncl: taxable, nontaxableSalesIncl: nontaxable, inputTax, method: "special20" }).payable).toBe(207_100);
+    expect(
+      consumptionTax({
+        taxableSalesIncl: taxable,
+        nontaxableSalesIncl: nontaxable,
+        inputTax,
+        method: "standard",
+      }).payable,
+    ).toBe(901_700);
+    expect(
+      consumptionTax({
+        taxableSalesIncl: taxable,
+        nontaxableSalesIncl: nontaxable,
+        inputTax,
+        method: "simplified",
+      }).payable,
+    ).toBe(518_000);
+    expect(
+      consumptionTax({
+        taxableSalesIncl: taxable,
+        nontaxableSalesIncl: nontaxable,
+        inputTax,
+        method: "special20",
+      }).payable,
+    ).toBe(207_100);
   });
 
   test("内部形式CSVの再パースでも件数が一致する", () => {
@@ -334,9 +428,30 @@ describe("サンプルCSV（2024年分）", () => {
 
   test("estimateInputTax は収入区分 other（資金移動・私用）の出金を数えない", () => {
     const txs = normalizeTransactions([
-      { date: "2025-03-05", year: 2025, description: "回線", amount: -110_000, category: "通信費", income_type: "business" },
-      { date: "2025-04-01", year: 2025, description: "定期預金へ振替", amount: -1_100_000, category: "未分類", income_type: "other" },
-      { date: "2025-04-02", year: 2025, description: "生活費", amount: -550_000, category: "未分類", income_type: "other" },
+      {
+        date: "2025-03-05",
+        year: 2025,
+        description: "回線",
+        amount: -110_000,
+        category: "通信費",
+        income_type: "business",
+      },
+      {
+        date: "2025-04-01",
+        year: 2025,
+        description: "定期預金へ振替",
+        amount: -1_100_000,
+        category: "未分類",
+        income_type: "other",
+      },
+      {
+        date: "2025-04-02",
+        year: 2025,
+        description: "生活費",
+        amount: -550_000,
+        category: "未分類",
+        income_type: "other",
+      },
     ]);
     expect(estimateInputTax(txs)).toBe(7_800);
   });
@@ -344,9 +459,30 @@ describe("サンプルCSV（2024年分）", () => {
   test("経費の返金は課税売上ではなく仕入の減額として扱う", () => {
     const figures = computeCorrectedFigures(
       normalizeTransactions([
-        { date: "2025-03-01", year: 2025, description: "売上", amount: 1_100_000, category: "売上高", income_type: "business" },
-        { date: "2025-03-05", year: 2025, description: "回線", amount: -110_000, category: "通信費", income_type: "business" },
-        { date: "2025-03-20", year: 2025, description: "回線 返金", amount: 55_000, category: "通信費", income_type: "business" },
+        {
+          date: "2025-03-01",
+          year: 2025,
+          description: "売上",
+          amount: 1_100_000,
+          category: "売上高",
+          income_type: "business",
+        },
+        {
+          date: "2025-03-05",
+          year: 2025,
+          description: "回線",
+          amount: -110_000,
+          category: "通信費",
+          income_type: "business",
+        },
+        {
+          date: "2025-03-20",
+          year: 2025,
+          description: "回線 返金",
+          amount: 55_000,
+          category: "通信費",
+          income_type: "business",
+        },
       ]),
       2025,
     );
@@ -358,8 +494,22 @@ describe("サンプルCSV（2024年分）", () => {
 
   test("家賃収入の返金は住宅家賃（非課税売上）を減らし、課税売上を負にしない", () => {
     const txs = normalizeTransactions([
-      { date: "2025-03-01", year: 2025, description: "家賃", amount: 100_000, category: "家賃収入", income_type: "real_estate" },
-      { date: "2025-03-02", year: 2025, description: "家賃 日割り返金", amount: -10_000, category: "家賃収入", income_type: "real_estate" },
+      {
+        date: "2025-03-01",
+        year: 2025,
+        description: "家賃",
+        amount: 100_000,
+        category: "家賃収入",
+        income_type: "real_estate",
+      },
+      {
+        date: "2025-03-02",
+        year: 2025,
+        description: "家賃 日割り返金",
+        amount: -10_000,
+        category: "家賃収入",
+        income_type: "real_estate",
+      },
     ]);
     expect(residentialRentTotal(txs)).toBe(90_000);
     const figures = computeCorrectedFigures(txs, 2025);
@@ -426,13 +576,21 @@ describe("行の分類（classifyTransactionRow）", () => {
   });
 
   test("収入区分の列自体が無い場合は区分推定（家賃まわりは不動産所得）", () => {
-    const r = classifyTransactionRow({ description: "賃貸管理費", category: null, incomeType: null });
+    const r = classifyTransactionRow({
+      description: "賃貸管理費",
+      category: null,
+      incomeType: null,
+    });
     expect(r.category).toBe("管理費");
     expect(r.income_type).toBe("real_estate");
   });
 
   test("科目が地代家賃（家賃の支払い）なら摘要に「家賃」があっても事業所得", () => {
-    const r = classifyTransactionRow({ description: "事務所家賃 6月分", category: "地代家賃", incomeType: null });
+    const r = classifyTransactionRow({
+      description: "事務所家賃 6月分",
+      category: "地代家賃",
+      incomeType: null,
+    });
     expect(r.income_type).toBe("business");
   });
 

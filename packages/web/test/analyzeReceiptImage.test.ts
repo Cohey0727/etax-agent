@@ -33,7 +33,8 @@ const recordCalls = (respond: (url: string, init?: RequestInit) => Response): st
   const calls: string[] = [];
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
-    const body = typeof init?.body === "string" ? (JSON.parse(init.body) as Record<string, unknown>) : null;
+    const body =
+      typeof init?.body === "string" ? (JSON.parse(init.body) as Record<string, unknown>) : null;
     calls.push(body && "imageBase64" in body ? `${url} (base64)` : url);
     return respond(url, init);
   }) as typeof fetch;
@@ -46,7 +47,11 @@ describe("analyzeReceiptImage", () => {
   test("アップロード後の解析が失敗したら、Base64 で解析し直さずにエラーを返す", async () => {
     const calls = recordCalls((url) => {
       if (url === "/api/files/presign-upload") {
-        return json(200, { fileId: "file-1", uploadUrl: "https://storage.example/upload", expiresInSeconds: 600 });
+        return json(200, {
+          fileId: "file-1",
+          uploadUrl: "https://storage.example/upload",
+          expiresInSeconds: 600,
+        });
       }
       if (url === "https://storage.example/upload") return new Response(null, { status: 200 });
       return json(503, { error: "AIの接続が設定されていません" });
@@ -73,7 +78,11 @@ describe("analyzeReceiptImage", () => {
   test("受け口URL経由の解析は証憑の fileId を返す", async () => {
     recordCalls((url) => {
       if (url === "/api/files/presign-upload") {
-        return json(200, { fileId: "file-1", uploadUrl: "https://storage.example/upload", expiresInSeconds: 600 });
+        return json(200, {
+          fileId: "file-1",
+          uploadUrl: "https://storage.example/upload",
+          expiresInSeconds: 600,
+        });
       }
       if (url === "https://storage.example/upload") return new Response(null, { status: 200 });
       return json(200, analyzed);

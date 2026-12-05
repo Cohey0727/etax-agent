@@ -27,7 +27,9 @@ export async function authOAuthStartHandler(c: Context): Promise<Response> {
   }
   const uri = redirectUri(provider);
   if (!uri) {
-    throw new HTTPException(503, { message: "公開オリジン（ETAX_PUBLIC_URL）が設定されていません" });
+    throw new HTTPException(503, {
+      message: "公開オリジン（ETAX_PUBLIC_URL）が設定されていません",
+    });
   }
   const config = oauthProviders[provider];
   const state = issueChallenge(0, `oauth:${provider}`, OAUTH_STATE_TTL_MS);

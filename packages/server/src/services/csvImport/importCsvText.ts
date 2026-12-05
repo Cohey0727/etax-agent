@@ -91,7 +91,10 @@ async function resolveMappingAgentConfig(): Promise<AgentConfig | null> {
 }
 
 /** CSV テキストを取り込む。db が null ならプレビューとして返す。 */
-export async function importCsvText(db: Db | null, input: CsvImportInput): Promise<ImportCsvResponse> {
+export async function importCsvText(
+  db: Db | null,
+  input: CsvImportInput,
+): Promise<ImportCsvResponse> {
   const sourceName = input.sourceName || input.filename.replace(/\.[^.]+$/, "") || "CSV取込";
   let rows: string[][];
   try {

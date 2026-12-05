@@ -1,4 +1,11 @@
-import { dashboardFigures, DeductionState, filterYear, freshDeductionState, isAgricultureEmpty, Transaction } from "@etax/shared";
+import {
+  dashboardFigures,
+  DeductionState,
+  filterYear,
+  freshDeductionState,
+  isAgricultureEmpty,
+  Transaction,
+} from "@etax/shared";
 import { useEffect, useMemo, useState } from "react";
 import { Col, Text } from "@components/atoms";
 import { fetchDeductionState } from "@utils";

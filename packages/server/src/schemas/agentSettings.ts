@@ -46,9 +46,7 @@ export const AgentConnectionSettingsResponseSchema = z
   })
   .openapi("AgentConnectionSettingsResponse");
 
-export type AgentConnectionSettingsResponse = z.infer<
-  typeof AgentConnectionSettingsResponseSchema
->;
+export type AgentConnectionSettingsResponse = z.infer<typeof AgentConnectionSettingsResponseSchema>;
 
 export const UpdateAgentConnectionSettingsRequestSchema = z
   .object({

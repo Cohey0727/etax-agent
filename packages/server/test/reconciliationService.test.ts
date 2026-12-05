@@ -142,7 +142,11 @@ describe("消込サービスの検証ルール", () => {
     // 充当額が請求残額を超える
     expect(
       await errorStatus(() =>
-        applyInvoicePayment(db, { invoiceId: invoice.id, transaction_id: income.id, amount: 120000 }),
+        applyInvoicePayment(db, {
+          invoiceId: invoice.id,
+          transaction_id: income.id,
+          amount: 120000,
+        }),
       ),
     ).toBe(400);
     // 充当＋手数料が請求残額を超える
@@ -238,7 +242,9 @@ describe("消込の所有者分離", () => {
       ),
     ).toBe(404);
     expect(
-      await runWithTenant(userB.id, () => errorStatus(() => suggestInvoicePayments(db, invoiceA.id))),
+      await runWithTenant(userB.id, () =>
+        errorStatus(() => suggestInvoicePayments(db, invoiceA.id)),
+      ),
     ).toBe(404);
 
     // B の請求書に A の取引は紐付けできない（取引が見えないため 400）
@@ -326,7 +332,11 @@ describe("消込の同時実行", () => {
     const income = await makeTx(db, 22000, "振込 株式会社テスト商事");
     const results = await Promise.allSettled(
       Array.from({ length: 5 }, () =>
-        applyInvoicePayment(db, { invoiceId: invoice.id, transaction_id: income.id, amount: 11000 }),
+        applyInvoicePayment(db, {
+          invoiceId: invoice.id,
+          transaction_id: income.id,
+          amount: 11000,
+        }),
       ),
     );
     expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);

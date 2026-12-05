@@ -1,5 +1,15 @@
 import { Transaction } from "@etax/shared";
-import { Badge, Button, Card, Col, Row, Table, TableCell, TableHeaderCell, Text } from "@components/atoms";
+import {
+  Badge,
+  Button,
+  Card,
+  Col,
+  Row,
+  Table,
+  TableCell,
+  TableHeaderCell,
+  Text,
+} from "@components/atoms";
 import styles from "./MappingSummary.css";
 import { AlertBox } from "@components/molecules";
 import { CsvMapping, ImportCsvResponse } from "@types";

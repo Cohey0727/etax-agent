@@ -3,10 +3,7 @@
  */
 import { createRoute, RouteHandler } from "@hono/zod-openapi";
 import { requireDb } from "../lib/errors";
-import {
-  filingStatusToApi,
-  listFilingStatusRows,
-} from "../repositories/filingStatusRepository";
+import { filingStatusToApi, listFilingStatusRows } from "../repositories/filingStatusRepository";
 import { ErrorSchema } from "../schemas/common";
 import {
   ListFilingStatusesResponse,

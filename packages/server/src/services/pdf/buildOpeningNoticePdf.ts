@@ -11,18 +11,8 @@
  * 描画ではなく AcroForm フィールドのチェック状態で表す。
  */
 import fontkit from "@pdf-lib/fontkit";
-import {
-  PDFArray,
-  PDFDict,
-  PDFDocument,
-  PDFName,
-  PDFNumber,
-  PDFRawStream,
-} from "pdf-lib";
-import {
-  OpeningNoticeFormValues,
-  SalaryRowValues,
-} from "./businessStartFormValues";
+import { PDFArray, PDFDict, PDFDocument, PDFName, PDFNumber, PDFRawStream } from "pdf-lib";
+import { OpeningNoticeFormValues, SalaryRowValues } from "./businessStartFormValues";
 import {
   DrawContext,
   drawMultilineText,
@@ -252,10 +242,8 @@ export async function buildOpeningNoticePdf(
   const font = await doc.embedFont(fontBytes, { subset: false });
   const first = doc.getPages()[0];
   const { width, height } = first.getSize();
-  drawForm(
-    { page: first, font, width, height, scale: height / 841.89 },
-    values,
-    (fieldName) => checkFieldWithVectorAppearance(doc, fieldName),
+  drawForm({ page: first, font, width, height, scale: height / 841.89 }, values, (fieldName) =>
+    checkFieldWithVectorAppearance(doc, fieldName),
   );
   return doc.save();
 }

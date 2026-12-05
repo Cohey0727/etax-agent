@@ -12,10 +12,7 @@
  * - 農業なしでは農業様式は出ない（従来どおり）
  */
 import { beforeAll, describe, expect, test } from "bun:test";
-import {
-  emptyDeductionInputs,
-  emptyTaxCreditInputs,
-} from "@etax/shared";
+import { emptyDeductionInputs, emptyTaxCreditInputs } from "@etax/shared";
 
 process.env.DATABASE_URL ??=
   process.env.TEST_DATABASE_URL ?? "postgres://etax:etax@127.0.0.1:5432/etaxagent_test";

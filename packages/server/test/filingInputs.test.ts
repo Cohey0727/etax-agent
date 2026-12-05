@@ -5,10 +5,7 @@
 import { describe, expect, test } from "bun:test";
 import { createTestDb } from "./testDb";
 import { runWithTenant } from "../src/lib/tenantContext";
-import {
-  getFilingInputRow,
-  upsertFilingInputRow,
-} from "../src/repositories/filingInputRepository";
+import { getFilingInputRow, upsertFilingInputRow } from "../src/repositories/filingInputRepository";
 
 describe("申告入力リポジトリ", () => {
   test("保存→取得で JSON が往復し、上書きできる", async () => {

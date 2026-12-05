@@ -49,8 +49,7 @@ export const importCsvRoute = createRoute({
           schema: ImportCsvMappingErrorSchema.or(ImportCsvMappingRequiredErrorSchema),
         },
       },
-      description:
-        "マッピングは決まったがパースに失敗、またはマッピングの明示指定が必要",
+      description: "マッピングは決まったがパースに失敗、またはマッピングの明示指定が必要",
     },
   },
 });

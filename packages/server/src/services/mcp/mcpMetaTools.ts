@@ -309,7 +309,9 @@ export const mcpMetaTools: McpToolModule = {
       return textResult({ year, months });
     },
     get_systemone_settings: async () => {
-      return textResult(toSystemOneSettingsResponse(getSystemOneOverrides(), loadSystemOneConfig()));
+      return textResult(
+        toSystemOneSettingsResponse(getSystemOneOverrides(), loadSystemOneConfig()),
+      );
     },
     update_systemone_settings: async (args) => {
       const optionalText = (value: unknown): string | undefined =>

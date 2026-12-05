@@ -83,13 +83,20 @@ describe("createCheckoutSession の応答検証", () => {
 
   test("決済ページの URL が返れば、その id と url を返す", async () => {
     const session = await withStripeResponse(
-      { id: "cs_test_1", url: "https://checkout.stripe.com/c/pay/cs_test_1", object: "checkout.session" },
+      {
+        id: "cs_test_1",
+        url: "https://checkout.stripe.com/c/pay/cs_test_1",
+        object: "checkout.session",
+      },
       () => createCheckoutSession(input),
     );
-    expect(session).toEqual({ id: "cs_test_1", url: "https://checkout.stripe.com/c/pay/cs_test_1" });
+    expect(session).toEqual({
+      id: "cs_test_1",
+      url: "https://checkout.stripe.com/c/pay/cs_test_1",
+    });
   });
 
-  test("url の無い応答は失敗にする（\"undefined\" を決済ページとして返さない）", async () => {
+  test('url の無い応答は失敗にする（"undefined" を決済ページとして返さない）', async () => {
     await expect(
       withStripeResponse({ id: "cs_test_2" }, () => createCheckoutSession(input)),
     ).rejects.toThrow();

@@ -10,7 +10,6 @@ import { getUserById } from "../repositories/userRepository";
 import { AuthMeResponseSchema } from "../schemas/auth";
 import { requireDb } from "../lib/errors";
 
-
 export const authMeRoute = createRoute({
   method: "get",
   path: "/api/auth/me",

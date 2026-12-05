@@ -188,68 +188,74 @@ export const AccountPanel = () => {
               }}
             />
           ) : (
-          <Col gap="sm">
-            <Text variant="statLabel">2要素認証（Authenticator アプリ）</Text>
-            {user.totp_enabled ? (
-              <Row gap="sm">
-                <Input
-                  inputMode="numeric"
-                  aria-label="2要素認証を無効にする6桁コード"
-                  placeholder="6桁コード"
-                  value={totpDisableCode}
-                  onChange={(e) => setTotpDisableCode(e.target.value)}
-                />
-                <Button
-                  appearance="outline" tone="neutral"
-                  size="sm"
-                  onClick={handleTotpDisable}
-                  disabled={busy || totpDisableCode.length < 6}
-                  disabledReason={busy ? "処理中です" : "6桁のコードを入力してください"}
-                >
-                  無効にする
-                </Button>
-              </Row>
-            ) : totpSetup ? (
-              <Col gap="sm">
-                <Text variant="caption">
-                  認証アプリで次のキーを登録してください（登録用リンクを読み込むか、
-                  セットアップキーを手入力）。
-                </Text>
-                <Text variant="caption" className={styles.longValue}>{totpSetup.otpauth_url}</Text>
-                <Text variant="caption" className={styles.longValue}>シークレット: {totpSetup.secret}</Text>
+            <Col gap="sm">
+              <Text variant="statLabel">2要素認証（Authenticator アプリ）</Text>
+              {user.totp_enabled ? (
                 <Row gap="sm">
                   <Input
                     inputMode="numeric"
-                    aria-label="2要素認証を有効にする6桁コード"
+                    aria-label="2要素認証を無効にする6桁コード"
                     placeholder="6桁コード"
-                    value={totpCode}
-                    onChange={(e) => setTotpCode(e.target.value)}
+                    value={totpDisableCode}
+                    onChange={(e) => setTotpDisableCode(e.target.value)}
                   />
                   <Button
+                    appearance="outline"
+                    tone="neutral"
                     size="sm"
-                    onClick={handleTotpEnable}
-                    disabled={busy || totpCode.length < 6}
+                    onClick={handleTotpDisable}
+                    disabled={busy || totpDisableCode.length < 6}
                     disabledReason={busy ? "処理中です" : "6桁のコードを入力してください"}
                   >
-                    有効にする
+                    無効にする
                   </Button>
                 </Row>
-              </Col>
-            ) : (
-              <Row gap="sm">
-                <Text variant="caption">未設定</Text>
-                <Button
-                  appearance="outline" tone="neutral"
-                  size="sm"
-                  onClick={handleTotpSetup}
-                  disabled={busy}
-                  disabledReason="処理中です"
-                >
-                  設定する
-                </Button>
-              </Row>
-            )}
-          </Col>
+              ) : totpSetup ? (
+                <Col gap="sm">
+                  <Text variant="caption">
+                    認証アプリで次のキーを登録してください（登録用リンクを読み込むか、
+                    セットアップキーを手入力）。
+                  </Text>
+                  <Text variant="caption" className={styles.longValue}>
+                    {totpSetup.otpauth_url}
+                  </Text>
+                  <Text variant="caption" className={styles.longValue}>
+                    シークレット: {totpSetup.secret}
+                  </Text>
+                  <Row gap="sm">
+                    <Input
+                      inputMode="numeric"
+                      aria-label="2要素認証を有効にする6桁コード"
+                      placeholder="6桁コード"
+                      value={totpCode}
+                      onChange={(e) => setTotpCode(e.target.value)}
+                    />
+                    <Button
+                      size="sm"
+                      onClick={handleTotpEnable}
+                      disabled={busy || totpCode.length < 6}
+                      disabledReason={busy ? "処理中です" : "6桁のコードを入力してください"}
+                    >
+                      有効にする
+                    </Button>
+                  </Row>
+                </Col>
+              ) : (
+                <Row gap="sm">
+                  <Text variant="caption">未設定</Text>
+                  <Button
+                    appearance="outline"
+                    tone="neutral"
+                    size="sm"
+                    onClick={handleTotpSetup}
+                    disabled={busy}
+                    disabledReason="処理中です"
+                  >
+                    設定する
+                  </Button>
+                </Row>
+              )}
+            </Col>
           )}
 
           <Row gap="sm">

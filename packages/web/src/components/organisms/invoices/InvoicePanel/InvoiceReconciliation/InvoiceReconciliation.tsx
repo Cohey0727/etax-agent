@@ -4,7 +4,19 @@ import {
   reconciliationReasonLabels,
 } from "@etax/shared";
 import { useState } from "react";
-import { Badge, Button, Col, Input, LoadingCircle, Row, Select, Table, TableCell, TableHeaderCell, Text } from "@components/atoms";
+import {
+  Badge,
+  Button,
+  Col,
+  Input,
+  LoadingCircle,
+  Row,
+  Select,
+  Table,
+  TableCell,
+  TableHeaderCell,
+  Text,
+} from "@components/atoms";
 import { AlertBox } from "@components/molecules";
 import { InvoiceRecord } from "@types";
 import { formatYen } from "@utils/format";
@@ -120,15 +132,14 @@ export const InvoiceReconciliation = ({ invoice, onChanged }: InvoiceReconciliat
               {result.payments.map((payment) => (
                 <tr key={payment.id}>
                   <TableCell>{payment.transaction?.date ?? "—"}</TableCell>
-                  <TableCell>
-                    {payment.transaction?.description ?? "（取引は削除済み）"}
-                  </TableCell>
+                  <TableCell>{payment.transaction?.description ?? "（取引は削除済み）"}</TableCell>
                   <TableCell>{invoicePaymentKindLabels[payment.kind]}</TableCell>
                   <TableCell>{formatYen(payment.amount)}</TableCell>
                   <TableCell>
                     {payment.kind === "payment" ? (
                       <Button
-                        appearance="outline" tone="neutral"
+                        appearance="outline"
+                        tone="neutral"
                         onClick={() => void releasePayment(payment.id)}
                         disabled={busy}
                       >
@@ -163,7 +174,9 @@ export const InvoiceReconciliation = ({ invoice, onChanged }: InvoiceReconciliat
                 <Badge key={reason}>{reconciliationReasonLabels[reason]}</Badge>
               ))}
               <Button
-                appearance="plain" tone="muted" shape="pill"
+                appearance="plain"
+                tone="muted"
+                shape="pill"
                 onClick={() =>
                   void applyPayment({
                     transaction_id: candidate.transaction.id,
@@ -186,7 +199,9 @@ export const InvoiceReconciliation = ({ invoice, onChanged }: InvoiceReconciliat
         <Col gap="sm">
           <Text variant="sectionTitle">入金取引を選んで消し込む</Text>
           <div>
-            <label className={styles.fieldLabel} htmlFor="recon-transaction">入金取引</label>
+            <label className={styles.fieldLabel} htmlFor="recon-transaction">
+              入金取引
+            </label>
             <Select
               id="recon-transaction"
               value={selectedTxId ?? ""}

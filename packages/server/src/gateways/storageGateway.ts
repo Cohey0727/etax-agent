@@ -218,7 +218,9 @@ function createLocalStorageClient(filesDir: string): StorageClient {
     async download(key) {
       const { bytes, mimeType } = await this.downloadBytes(key);
       return {
-        dataBase64: Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString("base64"),
+        dataBase64: Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString(
+          "base64",
+        ),
         mimeType,
       };
     },
@@ -387,7 +389,9 @@ function createS3StorageClient(config: S3StorageConfig): StorageClient {
     async download(key) {
       const { bytes, mimeType } = await this.downloadBytes(key);
       return {
-        dataBase64: Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString("base64"),
+        dataBase64: Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString(
+          "base64",
+        ),
         mimeType,
       };
     },

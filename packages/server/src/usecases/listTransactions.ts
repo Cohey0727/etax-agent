@@ -3,10 +3,7 @@
  */
 import { createRoute, RouteHandler } from "@hono/zod-openapi";
 import { requireDb } from "../lib/errors";
-import {
-  listTransactionRows,
-  transactionToApi,
-} from "../repositories/transactionRepository";
+import { listTransactionRows, transactionToApi } from "../repositories/transactionRepository";
 import { ErrorSchema } from "../schemas/common";
 import {
   ListTransactionsQuerySchema,

@@ -99,14 +99,18 @@ export async function updateTransactionsBulk(rawArgs: UpdateTransactionsArgs) {
     args.category !== undefined ||
     args.incomeType !== undefined;
   if (!hasCriterion) {
-    throw new Error("変更対象の絞り込み条件（keyword / year / category / income_type）が最低1つ必要です");
+    throw new Error(
+      "変更対象の絞り込み条件（keyword / year / category / income_type）が最低1つ必要です",
+    );
   }
   const patch: Partial<TransactionRow> = {};
   if (args.setCategory !== undefined) patch.category = args.setCategory;
   if (args.setIncomeType !== undefined) patch.incomeType = args.setIncomeType;
   if (args.setTaxCategory !== undefined) patch.taxCategory = args.setTaxCategory;
   if (Object.keys(patch).length === 0) {
-    throw new Error("変更内容（set_category / set_income_type / set_tax_category）が最低1つ必要です");
+    throw new Error(
+      "変更内容（set_category / set_income_type / set_tax_category）が最低1つ必要です",
+    );
   }
   const rows = await listTransactionRows(db, args.incomeType, args.year);
   const matched = matchRows(rows, args);

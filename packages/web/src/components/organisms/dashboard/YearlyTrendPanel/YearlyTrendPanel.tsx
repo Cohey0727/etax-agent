@@ -14,7 +14,12 @@ const trendSeries: readonly {
   swatchClass: string;
 }[] = [
   { key: "revenue", label: "売上", barClass: styles.barRevenue, swatchClass: styles.swatchRevenue },
-  { key: "expenses", label: "経費", barClass: styles.barExpense, swatchClass: styles.swatchExpense },
+  {
+    key: "expenses",
+    label: "経費",
+    barClass: styles.barExpense,
+    swatchClass: styles.swatchExpense,
+  },
   { key: "balance", label: "収支", barClass: styles.barBalance, swatchClass: styles.swatchBalance },
 ];
 
@@ -40,7 +45,10 @@ export const YearlyTrendPanel = ({ transactions }: YearlyTrendPanelProps) => {
 
   if (years.length === 0) return null;
 
-  const maxPositive = Math.max(1, ...years.flatMap((y) => [y.revenue, y.expenses, Math.max(y.balance, 0)]));
+  const maxPositive = Math.max(
+    1,
+    ...years.flatMap((y) => [y.revenue, y.expenses, Math.max(y.balance, 0)]),
+  );
   const maxNegative = Math.max(1, ...years.map((y) => Math.max(-y.balance, 0)));
   const posScale = (BASELINE_Y - TOP_Y) / maxPositive;
   const negScale = (CHART_HEIGHT - 24 - BASELINE_Y) / maxNegative;
@@ -89,7 +97,11 @@ export const YearlyTrendPanel = ({ transactions }: YearlyTrendPanelProps) => {
                             height={height}
                             rx="4"
                           />
-                          <text className={styles.valueLabel} x={center} y={BASELINE_Y - height - 5}>
+                          <text
+                            className={styles.valueLabel}
+                            x={center}
+                            y={BASELINE_Y - height - 5}
+                          >
                             {formatCompactYen(value)}
                           </text>
                         </g>

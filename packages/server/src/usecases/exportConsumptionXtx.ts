@@ -37,7 +37,9 @@ export const exportConsumptionXtxRoute = createRoute({
   },
 });
 
-export const exportConsumptionXtxHandler: RouteHandler<typeof exportConsumptionXtxRoute> = async (c) => {
+export const exportConsumptionXtxHandler: RouteHandler<typeof exportConsumptionXtxRoute> = async (
+  c,
+) => {
   const body = c.req.valid("json");
   const generated = await generateConsumptionTaxXtx(body);
   const response: ExportConsumptionXtxResponse = {

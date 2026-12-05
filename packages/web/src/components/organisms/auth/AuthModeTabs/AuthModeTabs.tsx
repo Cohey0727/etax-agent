@@ -25,7 +25,9 @@ export const AuthModeTabs = ({ mode, onChange }: AuthModeTabsProps) => {
           type="button"
           role="tab"
           aria-selected={mode === tab.key}
-          appearance={mode === tab.key ? "filled" : "plain"} tone={mode === tab.key ? "accent" : "muted"} shape="pill"
+          appearance={mode === tab.key ? "filled" : "plain"}
+          tone={mode === tab.key ? "accent" : "muted"}
+          shape="pill"
           size="md"
           className={styles.tab}
           onClick={() => onChange(tab.key)}

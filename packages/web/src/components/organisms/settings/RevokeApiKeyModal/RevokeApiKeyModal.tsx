@@ -23,11 +23,13 @@ export const RevokeApiKeyModal = ({ target, busy, onClose, onConfirm }: RevokeAp
           ）を失効させます。
         </Text>
         <Text variant="caption">
-          このキーを使っている連携（MCP クライアント等）は直ちに使えなくなります。失効は取り消せません。必要になったら新しいキーを発行してください。
+          このキーを使っている連携（MCP
+          クライアント等）は直ちに使えなくなります。失効は取り消せません。必要になったら新しいキーを発行してください。
         </Text>
         <Row gap="sm" align="center">
           <Button
-            appearance="outline" tone="neutral"
+            appearance="outline"
+            tone="neutral"
             size="sm"
             onClick={onClose}
             disabled={busy}

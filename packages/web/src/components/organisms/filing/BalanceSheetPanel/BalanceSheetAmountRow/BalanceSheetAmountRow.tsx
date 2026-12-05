@@ -12,7 +12,13 @@ export interface BalanceSheetAmountRowProps {
 }
 
 /** 科目1行（期首・期末の金額入力）。 */
-export const BalanceSheetAmountRow = ({ label, opening, closing, onOpening, onClosing }: BalanceSheetAmountRowProps) => (
+export const BalanceSheetAmountRow = ({
+  label,
+  opening,
+  closing,
+  onOpening,
+  onClosing,
+}: BalanceSheetAmountRowProps) => (
   <div className={styles.row}>
     <Text variant="muted">{label}</Text>
     {opening === null || !onOpening ? (

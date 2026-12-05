@@ -70,10 +70,7 @@ export async function listFilingSubmissionHistoryRows(
 /** 現在のテナントで対象（年度×税目）の行を引く条件。 */
 function targetConditions(year: number, kind: FilingSubmissionKind) {
   const owner = currentUserId();
-  const conditions = [
-    eq(filingSubmissionsTable.year, year),
-    eq(filingSubmissionsTable.kind, kind),
-  ];
+  const conditions = [eq(filingSubmissionsTable.year, year), eq(filingSubmissionsTable.kind, kind)];
   if (owner !== undefined) conditions.push(eq(filingSubmissionsTable.ownerUserId, owner));
   return and(...conditions);
 }
@@ -85,10 +82,7 @@ export async function getFilingSubmissionRow(
   kind: FilingSubmissionKind,
   options?: { forUpdate?: boolean },
 ): Promise<FilingSubmissionRow | null> {
-  const query = db
-    .select()
-    .from(filingSubmissionsTable)
-    .where(targetConditions(year, kind));
+  const query = db.select().from(filingSubmissionsTable).where(targetConditions(year, kind));
   const rows = await (options?.forUpdate ? query.for("update") : query);
   return rows[0] ?? null;
 }
@@ -167,9 +161,7 @@ export async function upsertFilingSubmissionRowWith(
           : {}),
         ...(patch.submittedDate !== undefined ? { submittedDate: patch.submittedDate } : {}),
         ...(patch.receiptFileId !== undefined ? { receiptFileId: patch.receiptFileId } : {}),
-        ...(patch.receiptMimeType !== undefined
-          ? { receiptMimeType: patch.receiptMimeType }
-          : {}),
+        ...(patch.receiptMimeType !== undefined ? { receiptMimeType: patch.receiptMimeType } : {}),
         updatedAt: now,
       },
     })
@@ -196,7 +188,9 @@ export async function upsertFilingSubmissionRow(
   kind: FilingSubmissionKind,
   patch: FilingSubmissionPatch,
 ): Promise<FilingSubmissionRow> {
-  const { row } = await db.transaction((tx) => upsertFilingSubmissionRowWith(tx, year, kind, patch));
+  const { row } = await db.transaction((tx) =>
+    upsertFilingSubmissionRowWith(tx, year, kind, patch),
+  );
   return row;
 }
 

@@ -42,7 +42,8 @@ export const OAuthButtons = ({ providers, onSelect }: OAuthButtonsProps) => {
         return (
           <Button
             key={provider.key}
-            appearance="outline" tone="neutral"
+            appearance="outline"
+            tone="neutral"
             size="md"
             className={styles.button}
             onClick={() => onSelect(provider.key)}

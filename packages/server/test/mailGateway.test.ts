@@ -12,7 +12,10 @@ let calls: { url: string; body: unknown }[] = [];
 function stubFetch(status: number, body: unknown): void {
   globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
     calls.push({ url: String(url), body: JSON.parse(String(init?.body ?? "null")) });
-    return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+    return new Response(JSON.stringify(body), {
+      status,
+      headers: { "Content-Type": "application/json" },
+    });
   }) as typeof fetch;
 }
 
@@ -34,7 +37,11 @@ describe("sendMail", () => {
     stubFetch(200, { id: "email_123" });
     expect(await sendMail(mail)).toBe(true);
     expect(calls[0]?.url).toBe("https://api.resend.com/emails");
-    expect(calls[0]?.body).toMatchObject({ to: ["user@example.com"], subject: "件名", text: "本文" });
+    expect(calls[0]?.body).toMatchObject({
+      to: ["user@example.com"],
+      subject: "件名",
+      text: "本文",
+    });
   });
 
   test("応答の形が想定と違えば失敗として扱う", async () => {

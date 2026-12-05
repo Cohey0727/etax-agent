@@ -108,7 +108,9 @@ function transactionInputArg(args: Record<string, unknown>): TransactionInput {
     incomeType: parseIncomeType(args["income_type"]),
     taxCategory: text("tax_category"),
     businessRatioPercent:
-      typeof args["business_ratio_percent"] === "number" ? args["business_ratio_percent"] : undefined,
+      typeof args["business_ratio_percent"] === "number"
+        ? args["business_ratio_percent"]
+        : undefined,
     businessRatioBasis: text("business_ratio_basis"),
     counterparty: text("counterparty"),
   };
@@ -259,7 +261,10 @@ export const mcpLedgerTools: McpToolModule = {
         properties: {
           file_id: { type: "string", description: "アップロード済みの証憑ファイルID" },
           date: { type: "string", description: "日付（YYYY-MM-DD）。読み取れていなければ省略" },
-          amount: { type: "number", description: "合計金額（税込・円・正の数）。読み取れていなければ省略" },
+          amount: {
+            type: "number",
+            description: "合計金額（税込・円・正の数）。読み取れていなければ省略",
+          },
           payee: { type: "string", description: "支払先（店名・発行者）" },
           description: { type: "string", description: "摘要（品目の要約）" },
           category: { type: "string", description: "勘定科目（判定済みのものがあれば）" },
@@ -321,7 +326,8 @@ export const mcpLedgerTools: McpToolModule = {
           },
           tax_category: {
             type: "string",
-            description: "消費税の税区分（任意。課税売上10% / 課対仕入10% / 非課売上 / 対象外 など）",
+            description:
+              "消費税の税区分（任意。課税売上10% / 課対仕入10% / 非課売上 / 対象外 など）",
           },
           fiscal_year: {
             type: "integer",
@@ -394,7 +400,8 @@ export const mcpLedgerTools: McpToolModule = {
     },
     {
       name: "classify_feedback",
-      description: "確定した勘定科目を学習履歴に記録する。次回以降の classify_account で優先される。",
+      description:
+        "確定した勘定科目を学習履歴に記録する。次回以降の classify_account で優先される。",
       inputSchema: {
         type: "object",
         properties: {
@@ -431,7 +438,8 @@ export const mcpLedgerTools: McpToolModule = {
     },
     {
       name: "link_receipt",
-      description: "証憑（file_id）を取引（transaction_id）へ紐付ける。帳簿から証憑を辿れるようにするための操作。",
+      description:
+        "証憑（file_id）を取引（transaction_id）へ紐付ける。帳簿から証憑を辿れるようにするための操作。",
       inputSchema: {
         type: "object",
         properties: {
@@ -560,9 +568,7 @@ export const mcpLedgerTools: McpToolModule = {
         throw new Error("content_base64（画像の Base64）が必要です");
       }
       if (typeof contentType !== "string" || !isAllowedUploadContentType(contentType)) {
-        throw new Error(
-          "対応していないファイル形式です（領収書画像は JPEG/PNG/WebP/GIF のみ）",
-        );
+        throw new Error("対応していないファイル形式です（領収書画像は JPEG/PNG/WebP/GIF のみ）");
       }
       const mimeType = normalizeContentType(contentType);
       const bytes = Buffer.from(contentBase64, "base64");
@@ -608,7 +614,13 @@ export const mcpLedgerTools: McpToolModule = {
       if (!parsed.success) {
         const fields = [...new Set(parsed.error.issues.map((issue) => issue.path.join(".")))];
         const mapped = fields.map((f) =>
-          f === "fileId" ? "file_id" : f === "imageBase64" ? "image_base64" : f === "mimeType" ? "mime_type" : f,
+          f === "fileId"
+            ? "file_id"
+            : f === "imageBase64"
+              ? "image_base64"
+              : f === "mimeType"
+                ? "mime_type"
+                : f,
         );
         throw new Error(`領収書解析の入力が不正です（${mapped.join("、")}）`);
       }
@@ -627,7 +639,8 @@ export const mcpLedgerTools: McpToolModule = {
     },
     add_transaction: async (args) => {
       const db = requireDb();
-      if (typeof args["date"] !== "string") throw new Error("date は YYYY-MM-DD 形式で渡してください");
+      if (typeof args["date"] !== "string")
+        throw new Error("date は YYYY-MM-DD 形式で渡してください");
       if (typeof args["description"] !== "string") {
         throw new Error("description（摘要）は文字列で渡してください");
       }

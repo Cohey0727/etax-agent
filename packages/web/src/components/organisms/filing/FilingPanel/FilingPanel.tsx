@@ -64,14 +64,16 @@ const manualItems = [
   {
     key: "confirmed",
     label: "収支",
-    description: "収支の金額・科目・区分に誤りがないか見直したら確定します。見直しは収支タブで行います。",
+    description:
+      "収支の金額・科目・区分に誤りがないか見直したら確定します。見直しは収支タブで行います。",
     section: "balance",
     Figures: FilingIncomeItemFigures,
   },
   {
     key: "calculated",
     label: "控除・計算",
-    description: "所得控除・税額控除を入力すると所得税額が自動計算されます。入力は控除タブで行います。確定するとその時点の計算結果が控えられ、確定解除して直してから再確定すると、前回確定との差分が下に出ます。",
+    description:
+      "所得控除・税額控除を入力すると所得税額が自動計算されます。入力は控除タブで行います。確定するとその時点の計算結果が控えられ、確定解除して直してから再確定すると、前回確定との差分が下に出ます。",
     section: "deductions",
     Figures: FilingCalculationItemFigures,
   },
@@ -121,7 +123,12 @@ export const FilingPanel = ({
                 filingStatus={filingStatus}
                 onToggle={onToggleStatus}
               >
-                <Button appearance="outline" tone="neutral" size="sm" onClick={() => onOpenSection(section)}>
+                <Button
+                  appearance="outline"
+                  tone="neutral"
+                  size="sm"
+                  onClick={() => onOpenSection(section)}
+                >
                   {sectionOpenLabels[section]}
                 </Button>
               </FilingStatusToggle>
@@ -139,7 +146,12 @@ export const FilingPanel = ({
                 消費税タブで用意します。
               </Text>
             </Col>
-            <Button appearance="outline" tone="neutral" size="sm" onClick={() => onOpenSection("consumption")}>
+            <Button
+              appearance="outline"
+              tone="neutral"
+              size="sm"
+              onClick={() => onOpenSection("consumption")}
+            >
               {sectionOpenLabels.consumption}
             </Button>
           </Row>

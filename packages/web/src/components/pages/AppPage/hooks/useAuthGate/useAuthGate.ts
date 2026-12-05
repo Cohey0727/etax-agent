@@ -11,7 +11,12 @@ import { fetchAuthConfig, fetchMe, setUnauthorizedHandler } from "@utils/api";
  * （パスだけの書き換え）で消える前に値ごと捕捉しておき、ログイン画面へ
  * 渡す。
  */
-const emptyAuthQuery: AuthQuery = { magic: null, authError: null, verify: null, totpChallenge: null };
+const emptyAuthQuery: AuthQuery = {
+  magic: null,
+  authError: null,
+  verify: null,
+  totpChallenge: null,
+};
 
 export function useAuthGate(onUserResolved: () => void) {
   const [authConfig, setAuthConfig] = useState<AuthConfig | null>(null);

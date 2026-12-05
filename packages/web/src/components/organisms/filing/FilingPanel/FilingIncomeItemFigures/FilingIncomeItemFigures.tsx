@@ -13,7 +13,11 @@ export interface FilingIncomeItemFiguresProps {
 }
 
 /** 「収支」の行の下: 収支と所得の要約。 */
-export function FilingIncomeItemFigures({ figures, filingType, ledgerTransactionCount }: FilingIncomeItemFiguresProps) {
+export function FilingIncomeItemFigures({
+  figures,
+  filingType,
+  ledgerTransactionCount,
+}: FilingIncomeItemFiguresProps) {
   return (
     <IncomeSummary
       figures={figures}

@@ -12,9 +12,7 @@ import {
 import { FilingSubmission, FilingSubmissionHistoryEntry } from "@types";
 
 /** 提出の記録スナップショットを表示項目の並びにする。 */
-export const submissionSnapshotFields = (
-  snapshot: FilingSubmission,
-): HistoryFieldValue[] => [
+export const submissionSnapshotFields = (snapshot: FilingSubmission): HistoryFieldValue[] => [
   { label: "受付番号", value: snapshot.acceptance_number || "―" },
   { label: "提出日", value: snapshot.submitted_date ?? "―" },
   { label: "受信通知PDF", value: snapshot.receipt ? "添付あり" : "なし" },

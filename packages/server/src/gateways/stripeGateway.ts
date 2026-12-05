@@ -37,7 +37,8 @@ async function stripePost(path: string, params: URLSearchParams): Promise<Record
   const data = (await resp.json().catch(() => ({}))) as Record<string, unknown>;
   if (!resp.ok) {
     const message =
-      (data.error as { message?: string } | undefined)?.message ?? `Stripe API エラー (${resp.status})`;
+      (data.error as { message?: string } | undefined)?.message ??
+      `Stripe API エラー (${resp.status})`;
     throw new Error(message);
   }
   return data;
@@ -75,7 +76,8 @@ export async function createCheckoutSession(input: {
   if (input.customerId) params.set("customer", input.customerId);
   else if (input.customerEmail) params.set("customer_email", input.customerEmail);
   const parsed = checkoutSessionSchema.safeParse(await stripePost("/checkout/sessions", params));
-  if (!parsed.success) throw new Error("Stripe の応答形式が想定外です（決済ページの URL がありません）");
+  if (!parsed.success)
+    throw new Error("Stripe の応答形式が想定外です（決済ページの URL がありません）");
   return { id: parsed.data.id, url: parsed.data.url };
 }
 

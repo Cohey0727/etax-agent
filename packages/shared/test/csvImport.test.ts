@@ -10,7 +10,9 @@ import { importCsvText, parseCsv, suggestCategory } from "../src/index";
 describe("importCsvText", () => {
   test("income_type 列が無い最小CSVでは区分を推定する（全行 other にならない）", () => {
     const txs = importCsvText(
-      ["date,description,amount", "2025-01-10,AWS利用料,-5000", "2025-01-11,家賃収入,100000"].join("\n"),
+      ["date,description,amount", "2025-01-10,AWS利用料,-5000", "2025-01-11,家賃収入,100000"].join(
+        "\n",
+      ),
     );
     expect(txs).toHaveLength(2);
     expect(txs[0]?.category).toBe("通信費");
@@ -47,7 +49,9 @@ describe("importCsvText", () => {
 
 describe("parseCsv", () => {
   test("セル途中のクォートで以降の行を飲み込まない", () => {
-    const rows = parseCsv('date,description,amount\n2025-01-10,14" MacBook,-1000\n2025-01-11,次の行,200');
+    const rows = parseCsv(
+      'date,description,amount\n2025-01-10,14" MacBook,-1000\n2025-01-11,次の行,200',
+    );
     expect(rows).toHaveLength(3);
     expect(rows[1]?.[1]).toBe('14" MacBook');
     expect(rows[2]?.[1]).toBe("次の行");

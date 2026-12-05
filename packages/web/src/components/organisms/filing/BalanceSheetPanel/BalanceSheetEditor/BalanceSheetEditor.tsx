@@ -81,7 +81,11 @@ export const BalanceSheetEditor = ({
         closing={bs.ownerLoan}
         onClosing={(v) => onChange({ ...bs, ownerLoan: v })}
       />
-      <BalanceSheetTotalRow label="資産合計" opening={sheet.opening_assets} closing={sheet.closing_assets} />
+      <BalanceSheetTotalRow
+        label="資産合計"
+        opening={sheet.opening_assets}
+        closing={sheet.closing_assets}
+      />
 
       <Text className={styles.subhead}>負債・資本の部</Text>
       {bsLiabilityAccounts.map(([key]) => accountRow(key))}

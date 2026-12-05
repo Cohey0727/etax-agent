@@ -13,7 +13,10 @@ import { FixedAssetImageResponse } from "../schemas/fixedAsset";
 import { FixedAssetImageRow, NewFixedAssetImageRow, fixedAssetImagesTable } from "./schema";
 
 /** DB行を API レスポンス形式（snake_case）に変換する。表示用URLは呼び出し側が付ける。 */
-export function fixedAssetImageToApi(row: FixedAssetImageRow, url: string): FixedAssetImageResponse {
+export function fixedAssetImageToApi(
+  row: FixedAssetImageRow,
+  url: string,
+): FixedAssetImageResponse {
   return {
     id: row.id,
     asset_id: row.assetId,

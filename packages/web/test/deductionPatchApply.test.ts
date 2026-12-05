@@ -60,8 +60,13 @@ describe("applyDeductionPatchToSaved", () => {
     });
     expect(ok).toBe(true);
     const put = calls.find((c) => c.method === "PUT");
-    expect(put?.body?.state?.salaryIncome).toEqual({ revenue: 5_000_000, adjustmentEligible: false });
-    expect((put?.body?.state?.deductions as Record<string, unknown>).medicalExpensesPaid).toBe(120_000);
+    expect(put?.body?.state?.salaryIncome).toEqual({
+      revenue: 5_000_000,
+      adjustmentEligible: false,
+    });
+    expect((put?.body?.state?.deductions as Record<string, unknown>).medicalExpensesPaid).toBe(
+      120_000,
+    );
     expect((await fetchDeductionState(2025))?.salaryIncome.revenue).toBe(5_000_000);
   });
 

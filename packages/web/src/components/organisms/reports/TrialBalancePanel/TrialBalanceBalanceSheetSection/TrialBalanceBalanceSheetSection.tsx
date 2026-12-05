@@ -15,7 +15,9 @@ export interface TrialBalanceBalanceSheetSectionProps {
  * ある場合にだけ表示される。合計の算出はXTXの決算書（KOA210 4面）と
  * 同じで、貸借が一致しない場合はその旨と差額を表示する。
  */
-export const TrialBalanceBalanceSheetSection = ({ balanceSheet }: TrialBalanceBalanceSheetSectionProps) => {
+export const TrialBalanceBalanceSheetSection = ({
+  balanceSheet,
+}: TrialBalanceBalanceSheetSectionProps) => {
   const bs = balanceSheet;
   return (
     <Card>
@@ -69,8 +71,16 @@ export const TrialBalanceBalanceSheetSection = ({ balanceSheet }: TrialBalanceBa
             <span className={styles.cell}>{formatYen(bs.closing_liabilities_capital)}</span>
           </div>
         </div>
-        <TrialBalanceBalanceNote label="期首" balanced={bs.opening_balanced} diff={bs.opening_assets - bs.opening_liabilities_capital} />
-        <TrialBalanceBalanceNote label="期末" balanced={bs.closing_balanced} diff={bs.closing_assets - bs.closing_liabilities_capital} />
+        <TrialBalanceBalanceNote
+          label="期首"
+          balanced={bs.opening_balanced}
+          diff={bs.opening_assets - bs.opening_liabilities_capital}
+        />
+        <TrialBalanceBalanceNote
+          label="期末"
+          balanced={bs.closing_balanced}
+          diff={bs.closing_assets - bs.closing_liabilities_capital}
+        />
       </Col>
     </Card>
   );

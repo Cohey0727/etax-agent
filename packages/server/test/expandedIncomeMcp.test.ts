@@ -7,10 +7,7 @@
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { createTestDb } from "./testDb";
-import {
-  createApiKey,
-  createUser,
-} from "../src/repositories/userRepository";
+import { createApiKey, createUser } from "../src/repositories/userRepository";
 
 const testDatabaseUrl =
   process.env.TEST_DATABASE_URL ?? "postgres://etax:etax@127.0.0.1:5432/etaxagent_test";
@@ -98,11 +95,30 @@ const expandedCamel = {
     interestExpense: 100_000,
   },
   stocks: {
-    general: { revenue: 1_000_000, otherRevenue: 0, acquisitionCost: 600_000, transferFees: 0, otherExpenses: 0 },
-    listed: { revenue: 500_000, otherRevenue: 0, acquisitionCost: 900_000, transferFees: 0, otherExpenses: 0 },
+    general: {
+      revenue: 1_000_000,
+      otherRevenue: 0,
+      acquisitionCost: 600_000,
+      transferFees: 0,
+      otherExpenses: 0,
+    },
+    listed: {
+      revenue: 500_000,
+      otherRevenue: 0,
+      acquisitionCost: 900_000,
+      transferFees: 0,
+      otherExpenses: 0,
+    },
     listedWithholding: 0,
     specialAccounts: [
-      { brokerName: "テスト証券", branchName: "本店", withholdingAccount: true, revenue: 2_000_000, cost: 1_900_000, withholding: 15_315 },
+      {
+        brokerName: "テスト証券",
+        branchName: "本店",
+        withholdingAccount: true,
+        revenue: 2_000_000,
+        cost: 1_900_000,
+        withholding: 15_315,
+      },
     ],
   },
 };

@@ -96,12 +96,10 @@ describe("assertSafeUserBaseUrl", () => {
     await expect(assertSafeUserBaseUrl("file:///etc/passwd")).rejects.toBeInstanceOf(
       UnsafeUrlError,
     );
-    await expect(assertSafeUserBaseUrl("ftp://example.com")).rejects.toBeInstanceOf(
+    await expect(assertSafeUserBaseUrl("ftp://example.com")).rejects.toBeInstanceOf(UnsafeUrlError);
+    await expect(assertSafeUserBaseUrl("https://user:pass@example.com/v1")).rejects.toBeInstanceOf(
       UnsafeUrlError,
     );
-    await expect(
-      assertSafeUserBaseUrl("https://user:pass@example.com/v1"),
-    ).rejects.toBeInstanceOf(UnsafeUrlError);
     await expect(assertSafeUserBaseUrl("https://example.com/v1")).resolves.toBeUndefined();
   });
 

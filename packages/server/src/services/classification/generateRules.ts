@@ -82,19 +82,14 @@ function candidatePatterns(description: string): string[] {
  * 同じ配列参照の間は生成し直さない（一括判定で全行ぶん再生成・再集計
  * する無駄を避ける）。履歴が更新されれば新しい配列になる。
  */
-const generatedRulesCache = new WeakMap<
-  ClassificationHistoryRecord[],
-  GeneratedRules
->();
+const generatedRulesCache = new WeakMap<ClassificationHistoryRecord[], GeneratedRules>();
 
 /**
  * 学習履歴から適用ルール一式を生成する。
  * 同じパターンが複数の科目に割れている場合は、最多の科目が次点の2倍以上
  * のときだけ採用する（曖昧なパターンは判定モデルに委ねる）。
  */
-export function generateRules(
-  history: ClassificationHistoryRecord[],
-): GeneratedRules {
+export function generateRules(history: ClassificationHistoryRecord[]): GeneratedRules {
   const cached = generatedRulesCache.get(history);
   if (cached) return cached;
   const generated = buildRules(history);
@@ -102,14 +97,9 @@ export function generateRules(
   return generated;
 }
 
-function buildRules(
-  history: ClassificationHistoryRecord[],
-): GeneratedRules {
+function buildRules(history: ClassificationHistoryRecord[]): GeneratedRules {
   // パターン × 科目ごとに確定回数を集計する
-  const byPattern = new Map<
-    string,
-    Map<string, { count: number; example: string }>
-  >();
+  const byPattern = new Map<string, Map<string, { count: number; example: string }>>();
   for (const record of history) {
     for (const pattern of candidatePatterns(record.description)) {
       let byCategory = byPattern.get(pattern);
@@ -179,16 +169,13 @@ function buildJevPrompt(
       ].join("\n"),
     );
   }
-  const examples = [...history]
-    .sort((a, b) => b.count - a.count)
-    .slice(0, MAX_PROMPT_EXAMPLES);
+  const examples = [...history].sort((a, b) => b.count - a.count).slice(0, MAX_PROMPT_EXAMPLES);
   if (examples.length > 0) {
     sections.push(
       [
         "個別の確定例（摘要 → 勘定科目）:",
         ...examples.map(
-          (r) =>
-            `「${sanitizePromptToken(r.description)}」→ ${sanitizePromptToken(r.account, 40)}`,
+          (r) => `「${sanitizePromptToken(r.description)}」→ ${sanitizePromptToken(r.account, 40)}`,
         ),
       ].join("\n"),
     );

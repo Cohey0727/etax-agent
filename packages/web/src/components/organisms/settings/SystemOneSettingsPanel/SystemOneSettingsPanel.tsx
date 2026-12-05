@@ -158,10 +158,22 @@ export const SystemOneSettingsPanel = () => {
           {clearKey ? <Text variant="caption">保存するとAPIキーが削除されます</Text> : null}
         </Col>
         <Row gap="sm">
-          <Button size="sm" onClick={handleSave} disabled={busy !== null} disabledReason="処理中です">
+          <Button
+            size="sm"
+            onClick={handleSave}
+            disabled={busy !== null}
+            disabledReason="処理中です"
+          >
             {busy === "save" ? "保存中…" : "保存"}
           </Button>
-          <Button appearance="outline" tone="neutral" size="sm" onClick={handleTest} disabled={busy !== null} disabledReason="処理中です">
+          <Button
+            appearance="outline"
+            tone="neutral"
+            size="sm"
+            onClick={handleTest}
+            disabled={busy !== null}
+            disabledReason="処理中です"
+          >
             {busy === "test" ? "接続テスト中…" : "接続テスト"}
           </Button>
           {settings?.apiKeySet && !clearKey ? (
@@ -170,7 +182,12 @@ export const SystemOneSettingsPanel = () => {
             </Button>
           ) : null}
           {clearKey ? (
-            <Button appearance="outline" tone="neutral" size="sm" onClick={() => setClearKey(false)}>
+            <Button
+              appearance="outline"
+              tone="neutral"
+              size="sm"
+              onClick={() => setClearKey(false)}
+            >
               削除を取り消し
             </Button>
           ) : null}
@@ -182,7 +199,8 @@ export const SystemOneSettingsPanel = () => {
           </Text>
         ) : null}
         <Text variant="caption">
-          科目判定に使う AI サービスのベースURL・APIキー・モデル名を入れてください。設定はサーバーに保存され、科目判定のすべてに効きます。未入力の項目はサーバー側の既定設定を使います。
+          科目判定に使う AI
+          サービスのベースURL・APIキー・モデル名を入れてください。設定はサーバーに保存され、科目判定のすべてに効きます。未入力の項目はサーバー側の既定設定を使います。
         </Text>
       </Col>
     </Card>

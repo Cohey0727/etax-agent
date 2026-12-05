@@ -109,6 +109,4 @@ export const ImportCsvMappingRequiredErrorSchema = z
   })
   .openapi("ImportCsvMappingRequiredError");
 
-export type ImportCsvMappingRequiredError = z.infer<
-  typeof ImportCsvMappingRequiredErrorSchema
->;
+export type ImportCsvMappingRequiredError = z.infer<typeof ImportCsvMappingRequiredErrorSchema>;

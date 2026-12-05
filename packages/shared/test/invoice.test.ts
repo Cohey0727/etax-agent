@@ -2,11 +2,7 @@
  * invoice.test.ts — 請求書の金額計算（税率ごとの集計と端数処理）の検証。
  */
 import { describe, expect, test } from "bun:test";
-import {
-  computeInvoiceTotals,
-  invoiceLineAmount,
-  InvoiceLineInput,
-} from "../src/invoice";
+import { computeInvoiceTotals, invoiceLineAmount, InvoiceLineInput } from "../src/invoice";
 
 const line = (partial: Partial<InvoiceLineInput>): InvoiceLineInput => ({
   itemName: "品目",
@@ -27,11 +23,7 @@ describe("請求書の金額計算", () => {
   test("消費税額の端数処理は税率ごとに1回だけ（明細ごとには丸めない）", () => {
     // 98円×3行を明細ごとに丸めると 9円×3=27円になるが、正しくは
     // 税率ごとの合計 294円 × 10% = 29.4 → 29円（切捨て）。
-    const lines = [
-      line({ unitPrice: 98 }),
-      line({ unitPrice: 98 }),
-      line({ unitPrice: 98 }),
-    ];
+    const lines = [line({ unitPrice: 98 }), line({ unitPrice: 98 }), line({ unitPrice: 98 })];
     const totals = computeInvoiceTotals(lines, "floor");
     expect(totals.groups).toEqual([{ taxRatePercent: 10, subtotal: 294, tax: 29 }]);
     expect(totals.subtotal).toBe(294);

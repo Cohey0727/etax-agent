@@ -16,10 +16,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { captureEnv, createTempDir } from "./testEnv";
-import {
-  emptyDeductionInputs,
-  emptyTaxCreditInputs,
-} from "@etax/shared";
+import { emptyDeductionInputs, emptyTaxCreditInputs } from "@etax/shared";
 import {
   etaxSchemaRelativePath,
   validateXtxWithOfficialXsd,

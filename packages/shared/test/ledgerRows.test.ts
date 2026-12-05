@@ -87,12 +87,8 @@ describe("選択欄の値の判定", () => {
   });
 
   test("固定資産の所得区分", () => {
-    expect(["business", "real_estate", "agriculture", "other", "toString"].map(isFixedAssetIncomeType)).toEqual([
-      true,
-      true,
-      true,
-      false,
-      false,
-    ]);
+    expect(
+      ["business", "real_estate", "agriculture", "other", "toString"].map(isFixedAssetIncomeType),
+    ).toEqual([true, true, true, false, false]);
   });
 });

@@ -19,7 +19,11 @@ const markdownComponents: Components = {
 };
 
 /** 会話の吹き出し列。進行中の会話と履歴閲覧で共用する（助手は Markdown で描く）。 */
-export const AgentMessageBubbles = memo(function AgentMessageBubbles({ items }: { items: ChatMessage[] }) {
+export const AgentMessageBubbles = memo(function AgentMessageBubbles({
+  items,
+}: {
+  items: ChatMessage[];
+}) {
   return (
     <>
       {items.map((m, i) =>
@@ -41,7 +45,9 @@ export const AgentMessageBubbles = memo(function AgentMessageBubbles({ items }: 
                 {m.toolCalls.map((tc, j) => (
                   <span key={j} className={styles.toolChip} title={tc.name}>
                     🔧 {agentToolLabel(tc.name)}
-                    {summarizeToolArgs(tc.arguments) ? `（${summarizeToolArgs(tc.arguments)}）` : ""}
+                    {summarizeToolArgs(tc.arguments)
+                      ? `（${summarizeToolArgs(tc.arguments)}）`
+                      : ""}
                   </span>
                 ))}
               </Row>

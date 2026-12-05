@@ -40,7 +40,11 @@ describe("buildLedgerCsv", () => {
 
   test("数式として評価される文字で始まる文字列のセルは「'」を前に付ける。金額の数値はそのまま", () => {
     const csv = buildLedgerCsv([
-      row({ description: '=HYPERLINK("http://example.com","x")', account: "@口座", category: "+科目" }),
+      row({
+        description: '=HYPERLINK("http://example.com","x")',
+        account: "@口座",
+        category: "+科目",
+      }),
     ]);
     const [, line] = lines(csv);
     expect(line).toBe(

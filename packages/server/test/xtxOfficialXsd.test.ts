@@ -400,7 +400,11 @@ function depBsSample(year: number): string {
     amendment: false,
     submissionDate: "2026-03-10",
     // 半角カナは e-Tax の文字列型で使えないため、生成時に全角へ寄せる
-    taxpayer: { ...sampleTaxpayer, address: `${sampleTaxpayer.address} ｺｰﾎﾟ尾道101`, shopName: "ﾃｽﾄ商店" },
+    taxpayer: {
+      ...sampleTaxpayer,
+      address: `${sampleTaxpayer.address} ｺｰﾎﾟ尾道101`,
+      shopName: "ﾃｽﾄ商店",
+    },
     figures,
     deductionInputs: emptyDeductionInputs,
     miscIncome: emptyMiscIncome,

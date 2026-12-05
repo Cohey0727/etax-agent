@@ -16,7 +16,11 @@ export interface CashFlowUpcomingSectionProps {
  * 並べ、期日超過にはその旨を示す。期日未設定は月次に積まれていない
  * ため、別枠で明示する（黙って落とさない）。
  */
-export const CashFlowUpcomingSection = ({ upcoming, undated, overdueAmount }: CashFlowUpcomingSectionProps) => {
+export const CashFlowUpcomingSection = ({
+  upcoming,
+  undated,
+  overdueAmount,
+}: CashFlowUpcomingSectionProps) => {
   if (upcoming.length === 0 && undated.length === 0) {
     return (
       <Card>

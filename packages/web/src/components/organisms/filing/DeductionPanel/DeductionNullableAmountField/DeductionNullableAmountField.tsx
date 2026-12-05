@@ -9,7 +9,11 @@ export interface DeductionNullableAmountFieldProps {
 }
 
 /** 空欄（対象なし）を許す金額の入力欄（1行）。 */
-export const DeductionNullableAmountField = ({ label, value, onChange }: DeductionNullableAmountFieldProps) => (
+export const DeductionNullableAmountField = ({
+  label,
+  value,
+  onChange,
+}: DeductionNullableAmountFieldProps) => (
   <Row gap="sm">
     <Row gap="none" align="center" className={styles.fieldLabel}>
       <Text variant="muted">{label}</Text>

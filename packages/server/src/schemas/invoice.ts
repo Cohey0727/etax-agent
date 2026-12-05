@@ -118,9 +118,8 @@ export const CreateInvoiceRequestSchema = z
 
 export type CreateInvoiceRequest = z.infer<typeof CreateInvoiceRequestSchema>;
 
-export const UpdateInvoiceRequestSchema = CreateInvoiceRequestSchema.openapi(
-  "UpdateInvoiceRequest",
-);
+export const UpdateInvoiceRequestSchema =
+  CreateInvoiceRequestSchema.openapi("UpdateInvoiceRequest");
 
 export type UpdateInvoiceRequest = z.infer<typeof UpdateInvoiceRequestSchema>;
 
@@ -146,8 +145,22 @@ export const ListInvoicesQuerySchema = z
     from: z.string().regex(datePattern).optional(),
     to: z.string().regex(datePattern).optional(),
     /** 整数でない値は条件なしとして扱う。 */
-    min_total: z.coerce.number().int().min(0).max(MAX_INT4).optional().catch(undefined).openapi({ type: "integer" }),
-    max_total: z.coerce.number().int().min(0).max(MAX_INT4).optional().catch(undefined).openapi({ type: "integer" }),
+    min_total: z.coerce
+      .number()
+      .int()
+      .min(0)
+      .max(MAX_INT4)
+      .optional()
+      .catch(undefined)
+      .openapi({ type: "integer" }),
+    max_total: z.coerce
+      .number()
+      .int()
+      .min(0)
+      .max(MAX_INT4)
+      .optional()
+      .catch(undefined)
+      .openapi({ type: "integer" }),
     status: z.enum(["draft", "issued"]).optional(),
   })
   .openapi("ListInvoicesQuery");

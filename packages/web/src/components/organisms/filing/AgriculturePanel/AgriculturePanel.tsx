@@ -61,9 +61,7 @@ export const AgriculturePanel = ({ agriculture, filingType, onChange }: Agricult
           <Text variant="sectionTitle">農業所得</Text>
           <Text variant="muted">
             農業の収支は帳簿（事業・不動産）とは分けて、ここで入力します。
-            {white
-              ? "収支内訳書（農業所得用）"
-              : "青色申告決算書（農業所得用）"}
+            {white ? "収支内訳書（農業所得用）" : "青色申告決算書（農業所得用）"}
             と申告書の事業（農業）欄に出力されます。収入金額の内訳・
             育成費用の計算・貸借対照表は未対応です。
           </Text>
@@ -124,7 +122,12 @@ export const AgriculturePanel = ({ agriculture, filingType, onChange }: Agricult
               onChange={(e) => setExpense(category, toAmount(e.target.value))}
               aria-label={category}
             />
-            <Button appearance="outline" tone="neutral" size="sm" onClick={() => removeExpense(category)}>
+            <Button
+              appearance="outline"
+              tone="neutral"
+              size="sm"
+              onClick={() => removeExpense(category)}
+            >
               削除
             </Button>
           </Row>

@@ -12,8 +12,7 @@ export const formatCompactYen = (value: number): string =>
     : `¥${Math.round(value / 10000).toLocaleString("ja-JP")}万`;
 
 /** 件数・金額を桁区切り文字列にする。表示直前（JSX の中）でのみ使う。 */
-export const formatNumber = (value: number): string =>
-  Math.trunc(value).toLocaleString("ja-JP");
+export const formatNumber = (value: number): string => Math.trunc(value).toLocaleString("ja-JP");
 
 /**
  * ISO 日時や日付文字列を YYYY/MM/DD にする。サーバーは UTC で返すので、

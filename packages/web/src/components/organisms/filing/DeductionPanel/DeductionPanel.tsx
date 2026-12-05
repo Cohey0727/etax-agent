@@ -58,8 +58,7 @@ export const DeductionPanel = ({
           <Text variant="sectionTitle">所得控除の入力</Text>
           <Text variant="muted">
             支払った金額や家族の状況を入れると、所得控除が自動計算されて所得税額に
-            反映されます。基礎控除は所得金額から自動で決まります。入力は年度ごとに
-            保存されます。
+            反映されます。基礎控除は所得金額から自動で決まります。入力は年度ごとに 保存されます。
           </Text>
         </Col>
 
@@ -147,7 +146,9 @@ export const DeductionPanel = ({
               <DeductionToggleButton
                 label="23歳未満の扶養親族がいる"
                 active={deductions.hasDependentUnder23 === true}
-                onClick={() => set({ hasDependentUnder23: deductions.hasDependentUnder23 !== true })}
+                onClick={() =>
+                  set({ hasDependentUnder23: deductions.hasDependentUnder23 !== true })
+                }
               />
             </Row>
             <Text variant="muted">
@@ -231,9 +232,7 @@ export const DeductionPanel = ({
           label="扶養親族（同居老親等）"
           suffix="人"
           value={deductions.dependents.elderlyCohabiting}
-          onChange={(v) =>
-            set({ dependents: { ...deductions.dependents, elderlyCohabiting: v } })
-          }
+          onChange={(v) => set({ dependents: { ...deductions.dependents, elderlyCohabiting: v } })}
         />
         <LabeledAmountField
           label="障害者"
@@ -251,9 +250,7 @@ export const DeductionPanel = ({
           label="同居特別障害者"
           suffix="人"
           value={deductions.disability.specialCohabiting}
-          onChange={(v) =>
-            set({ disability: { ...deductions.disability, specialCohabiting: v } })
-          }
+          onChange={(v) => set({ disability: { ...deductions.disability, specialCohabiting: v } })}
         />
         <Row gap="sm">
           <DeductionToggleButton
@@ -286,4 +283,3 @@ export const DeductionPanel = ({
     </Card>
   );
 };
-

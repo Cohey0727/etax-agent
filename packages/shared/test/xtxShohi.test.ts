@@ -149,7 +149,11 @@ describe("buildConsumptionXtx", () => {
     expect(xtx).not.toContain("<DTF00000>");
   });
 
-  function buildFor(values: ConsumptionReturnInput, filingKind: 1 | 3, original: [number, number] | null) {
+  function buildFor(
+    values: ConsumptionReturnInput,
+    filingKind: 1 | 3,
+    original: [number, number] | null,
+  ) {
     return buildConsumptionXtx({
       taxpayer: sampleTaxpayer,
       periodFrom: "2025-01-01",
@@ -206,15 +210,26 @@ describe("buildConsumptionXtx", () => {
     });
     expect(xtx).toContain('<DATA id="DATA" xmlns="http://xml.e-tax.nta.go.jp/XSD/shohi">');
     const order = [
-      "ZEIMUSHO", "TEISYUTSU_DAY", "NOZEISHA_ID", "NOZEISHA_NM_KN", "NOZEISHA_NM",
-      "NOZEISHA_ZIP", "NOZEISHA_ADR", "NOZEISHA_TEL",
-      "TETSUZUKI", "KAZEI_KIKAN_FROM", "KAZEI_KIKAN_TO", "SHINKOKU_KBN",
+      "ZEIMUSHO",
+      "TEISYUTSU_DAY",
+      "NOZEISHA_ID",
+      "NOZEISHA_NM_KN",
+      "NOZEISHA_NM",
+      "NOZEISHA_ZIP",
+      "NOZEISHA_ADR",
+      "NOZEISHA_TEL",
+      "TETSUZUKI",
+      "KAZEI_KIKAN_FROM",
+      "KAZEI_KIKAN_TO",
+      "SHINKOKU_KBN",
     ];
     const positions = order.map((tag) => xtx.indexOf(`<${tag} ID=`));
     expect(positions.every((p) => p >= 0)).toBe(true);
     expect(positions).toEqual([...positions].sort((a, b) => a - b));
     expect(xtx).toContain('<NOZEISHA_ID ID="NOZEISHA_ID">1234567890123456</NOZEISHA_ID>');
-    expect(xtx).toContain('<TETSUZUKI ID="TETSUZUKI"><procedure_CD>RSH0010</procedure_CD></TETSUZUKI>');
+    expect(xtx).toContain(
+      '<TETSUZUKI ID="TETSUZUKI"><procedure_CD>RSH0010</procedure_CD></TETSUZUKI>',
+    );
     expect(xtx).toContain("<gen:zeimusho_CD>08121</gen:zeimusho_CD>");
     expect(xtx).not.toContain("<gen:ZEIMUSHO_CD>");
     expect(xtx).toContain("<rdf:li>SHA010</rdf:li>");

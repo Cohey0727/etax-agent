@@ -55,9 +55,7 @@ export const LedgerTableRow = ({
       <Select
         className={clsx(styles.cellInput, styles.cellSelect)}
         value={edit.fiscal_year}
-        onChange={(e) =>
-          onEdit(row, { fiscal_year: Number(e.target.value) })
-        }
+        onChange={(e) => onEdit(row, { fiscal_year: Number(e.target.value) })}
         aria-label="割り当て年度"
         title={
           edit.fiscal_year !== Number(edit.date.slice(0, 4))
@@ -95,9 +93,7 @@ export const LedgerTableRow = ({
         type="number"
         className={clsx(styles.amountInput, styles.cellControl)}
         value={edit.amount ?? ""}
-        onChange={(e) =>
-          onEdit(row, { amount: inputNumberOrNull(e.target.valueAsNumber) })
-        }
+        onChange={(e) => onEdit(row, { amount: inputNumberOrNull(e.target.valueAsNumber) })}
         aria-label="金額"
       />
     </TableCell>
@@ -177,9 +173,7 @@ export const LedgerTableRow = ({
           <Input
             className={clsx(styles.basisInput, styles.cellControl)}
             value={edit.business_ratio_basis}
-            onChange={(e) =>
-              onEdit(row, { business_ratio_basis: e.target.value })
-            }
+            onChange={(e) => onEdit(row, { business_ratio_basis: e.target.value })}
             placeholder="按分根拠（任意）"
             aria-label="按分根拠"
           />
@@ -208,13 +202,10 @@ export const LedgerTableRow = ({
           <Icon name="save" size={16} />
         </Button>
         <Button
-          appearance={deleteArmed ? "filled" : "outline"} tone={deleteArmed ? "danger" : "neutral"}
+          appearance={deleteArmed ? "filled" : "outline"}
+          tone={deleteArmed ? "danger" : "neutral"}
           size="sm"
-          className={
-            deleteArmed
-              ? clsx(styles.iconButton, styles.armedButton)
-              : styles.iconButton
-          }
+          className={deleteArmed ? clsx(styles.iconButton, styles.armedButton) : styles.iconButton}
           disabled={busy}
           disabledReason="処理中です"
           onClick={() => onDelete(row)}
@@ -225,7 +216,8 @@ export const LedgerTableRow = ({
           <Icon name="trash" size={16} />
         </Button>
         <Button
-          appearance="outline" tone="neutral"
+          appearance="outline"
+          tone="neutral"
           size="sm"
           className={styles.iconButton}
           onClick={() => onHistory(row)}

@@ -36,9 +36,10 @@ export const authLoginTotpRoute = createRoute({
 
 export const authLoginTotpHandler: RouteHandler<typeof authLoginTotpRoute> = async (c) => {
   const db = requireDb();
-  const body = (await c.req.json().catch(() => null)) as
-    | { challenge?: unknown; code?: unknown }
-    | null;
+  const body = (await c.req.json().catch(() => null)) as {
+    challenge?: unknown;
+    code?: unknown;
+  } | null;
   const challenge = typeof body?.challenge === "string" ? body.challenge : "";
   const code = typeof body?.code === "string" ? body.code : "";
   // チャレンジを取り直しながらの総当たりを止めるため、ユーザー単位でも数える
@@ -53,7 +54,9 @@ export const authLoginTotpHandler: RouteHandler<typeof authLoginTotpRoute> = asy
   // チャレンジは試行回数を数え（上限で失効）、成功時は消費して再利用を防ぐ
   const userId = beginChallengeUse(challenge, "totp-login");
   if (userId === undefined) {
-    throw new HTTPException(401, { message: "チャレンジが無効か期限切れです。ログインし直してください" });
+    throw new HTTPException(401, {
+      message: "チャレンジが無効か期限切れです。ログインし直してください",
+    });
   }
   const user = await getUserById(db, userId);
   if (!user || !(await consumeTotpCode(db, user.id, readUserTotpSecret(user), code))) {

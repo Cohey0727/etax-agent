@@ -25,8 +25,7 @@ export const InvoicePaymentStatus = {
   Partial: "partial",
   Paid: "paid",
 } as const;
-export type InvoicePaymentStatus =
-  (typeof InvoicePaymentStatus)[keyof typeof InvoicePaymentStatus];
+export type InvoicePaymentStatus = (typeof InvoicePaymentStatus)[keyof typeof InvoicePaymentStatus];
 
 export interface InvoicePaymentEntry {
   kind: InvoicePaymentKind;
@@ -76,8 +75,7 @@ export const ReconciliationReason = {
   NameMatch: "name_match",
   DateClose: "date_close",
 } as const;
-export type ReconciliationReason =
-  (typeof ReconciliationReason)[keyof typeof ReconciliationReason];
+export type ReconciliationReason = (typeof ReconciliationReason)[keyof typeof ReconciliationReason];
 
 export interface ReconciliationInvoice {
   totalAmount: number;

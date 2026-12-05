@@ -25,9 +25,9 @@ export const authClaimInitialApiKeyRoute = createRoute({
   },
 });
 
-export const authClaimInitialApiKeyHandler: RouteHandler<typeof authClaimInitialApiKeyRoute> = async (
-  c,
-) => {
+export const authClaimInitialApiKeyHandler: RouteHandler<
+  typeof authClaimInitialApiKeyRoute
+> = async (c) => {
   const { db, userId } = requireApiKeyUser();
   const issued = await claimInitialApiKey(db, userId);
   return c.json({ api_key: issued ? { ...apiKeyToApi(issued.row), key: issued.key } : null });

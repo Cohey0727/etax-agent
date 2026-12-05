@@ -124,7 +124,13 @@ export async function upsertReceiptExtraction(
         .returning();
       const row = updated[0] ?? null;
       if (row) {
-        await recordReceiptHistory(tx, row.id, "updated", receiptToApi(existing), receiptToApi(row));
+        await recordReceiptHistory(
+          tx,
+          row.id,
+          "updated",
+          receiptToApi(existing),
+          receiptToApi(row),
+        );
       }
       return row;
     }
@@ -150,10 +156,7 @@ export async function getReceiptRowByFileId(db: Db, fileId: string): Promise<Rec
  * 指定 fileId の証憑が他テナント所有であるか判定する（IDOR 防止）。
  * 未登録の fileId（アップロード直後の初回解析前）や自テナント所有は false。
  */
-export async function isReceiptFileOwnedByAnotherTenant(
-  db: Db,
-  fileId: string,
-): Promise<boolean> {
+export async function isReceiptFileOwnedByAnotherTenant(db: Db, fileId: string): Promise<boolean> {
   const row = await getReceiptRowByFileIdUnscoped(db, fileId);
   return row !== null && !isReceiptAccessible(row);
 }
@@ -256,15 +259,18 @@ export async function linkReceiptRowWith(
     .update(receiptsTable)
     .set({ transactionId, updatedAt: new Date() })
     .where(
-      and(
-        eq(receiptsTable.fileId, fileId),
-        eq(receiptsTable.ownerUserId, existing.ownerUserId),
-      ),
+      and(eq(receiptsTable.fileId, fileId), eq(receiptsTable.ownerUserId, existing.ownerUserId)),
     )
     .returning();
   const row = updated[0] ?? null;
   if (row) {
-    await recordReceiptHistory(executor, row.id, "linked", receiptToApi(existing), receiptToApi(row));
+    await recordReceiptHistory(
+      executor,
+      row.id,
+      "linked",
+      receiptToApi(existing),
+      receiptToApi(row),
+    );
   }
   return row;
 }
@@ -287,10 +293,7 @@ export async function unlinkReceiptRow(db: Db, fileId: string): Promise<ReceiptR
       .update(receiptsTable)
       .set({ transactionId: null, updatedAt: new Date() })
       .where(
-        and(
-          eq(receiptsTable.fileId, fileId),
-          eq(receiptsTable.ownerUserId, existing.ownerUserId),
-        ),
+        and(eq(receiptsTable.fileId, fileId), eq(receiptsTable.ownerUserId, existing.ownerUserId)),
       )
       .returning();
     const row = updated[0] ?? null;

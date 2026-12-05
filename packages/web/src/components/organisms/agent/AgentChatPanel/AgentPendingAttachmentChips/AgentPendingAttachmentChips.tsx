@@ -8,7 +8,10 @@ export interface AgentPendingAttachmentChipsProps {
 }
 
 /** 送信前の添付ファイル一覧。チップごとに取り消せる。 */
-export const AgentPendingAttachmentChips = ({ pending, onRemove }: AgentPendingAttachmentChipsProps) => {
+export const AgentPendingAttachmentChips = ({
+  pending,
+  onRemove,
+}: AgentPendingAttachmentChipsProps) => {
   if (pending.length === 0) return null;
   return (
     <Row gap="xs" align="stretch" wrap className={styles.attachmentList}>

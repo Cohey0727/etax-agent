@@ -82,13 +82,15 @@ export const Drawer = ({ open, title, onClose, layer = 0, width, children }: Dra
       >
         <Row gap="md" align="center" justify="spaceBetween" className={styles.header}>
           <div id={titleId} className={styles.title}>
-            {typeof title === "string" ? (
-              <Text variant="sectionTitle">{title}</Text>
-            ) : (
-              title
-            )}
+            {typeof title === "string" ? <Text variant="sectionTitle">{title}</Text> : title}
           </div>
-          <Button appearance="outline" tone="neutral" size="sm" onClick={onClose} aria-label="閉じる">
+          <Button
+            appearance="outline"
+            tone="neutral"
+            size="sm"
+            onClick={onClose}
+            aria-label="閉じる"
+          >
             <Icon name="close" size={16} />
           </Button>
         </Row>

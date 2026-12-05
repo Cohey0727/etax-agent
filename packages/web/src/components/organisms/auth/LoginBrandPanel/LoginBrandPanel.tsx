@@ -53,8 +53,8 @@ export const LoginBrandPanel = () => {
             <span className={styles.headlineAccent}>箱</span>だけです。
           </Text>
           <Text className={styles.lead}>
-            税務のルールに基づく決定的な税額計算と、帳簿と、AIエージェントが操作するための
-            API / MCP。推論は、あなたのAIが担います。あなたは確認と最終判断だけ。
+            税務のルールに基づく決定的な税額計算と、帳簿と、AIエージェントが操作するための API /
+            MCP。推論は、あなたのAIが担います。あなたは確認と最終判断だけ。
           </Text>
         </Col>
 
@@ -62,7 +62,13 @@ export const LoginBrandPanel = () => {
           <Col gap="sm" className={clsx(styles.rise, riseDelays[2])}>
             {valueProps.map((valueProp) => (
               <Row key={valueProp} gap="sm" align="start">
-                <Row as="span" gap="none" align="center" justify="center" className={styles.valueIcon}>
+                <Row
+                  as="span"
+                  gap="none"
+                  align="center"
+                  justify="center"
+                  className={styles.valueIcon}
+                >
                   <Icon name="check" size={13} />
                 </Row>
                 <Text className={styles.valueText}>{valueProp}</Text>

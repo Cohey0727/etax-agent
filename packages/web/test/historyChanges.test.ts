@@ -9,10 +9,7 @@
  * - 両方なしは空になる
  */
 import { describe, expect, test } from "bun:test";
-import {
-  buildHistoryChanges,
-  HistoryFieldValue,
-} from "../src/utils/historyChanges";
+import { buildHistoryChanges, HistoryFieldValue } from "../src/utils/historyChanges";
 
 const before: HistoryFieldValue[] = [
   { label: "日付", value: "2026-02-01" },

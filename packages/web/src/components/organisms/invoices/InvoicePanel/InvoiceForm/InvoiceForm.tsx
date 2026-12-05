@@ -49,7 +49,9 @@ export const InvoiceForm = ({
     <Col gap="md">
       <div className={styles.formGrid}>
         <div>
-          <label className={styles.fieldLabel} htmlFor="inv-issue-date">発行日</label>
+          <label className={styles.fieldLabel} htmlFor="inv-issue-date">
+            発行日
+          </label>
           <Input
             id="inv-issue-date"
             type="date"
@@ -58,7 +60,9 @@ export const InvoiceForm = ({
           />
         </div>
         <div>
-          <label className={styles.fieldLabel} htmlFor="inv-due-date">支払期限（任意）</label>
+          <label className={styles.fieldLabel} htmlFor="inv-due-date">
+            支払期限（任意）
+          </label>
           <Input
             id="inv-due-date"
             type="date"
@@ -67,7 +71,9 @@ export const InvoiceForm = ({
           />
         </div>
         <div>
-          <label className={styles.fieldLabel} htmlFor="inv-counterparty">交付先の氏名又は名称</label>
+          <label className={styles.fieldLabel} htmlFor="inv-counterparty">
+            交付先の氏名又は名称
+          </label>
           <Input
             id="inv-counterparty"
             type="text"
@@ -77,7 +83,9 @@ export const InvoiceForm = ({
           />
         </div>
         <div>
-          <label className={styles.fieldLabel} htmlFor="inv-counterparty-address">交付先の住所（任意）</label>
+          <label className={styles.fieldLabel} htmlFor="inv-counterparty-address">
+            交付先の住所（任意）
+          </label>
           <Input
             id="inv-counterparty-address"
             type="text"
@@ -87,11 +95,15 @@ export const InvoiceForm = ({
           />
         </div>
         <div>
-          <label className={styles.fieldLabel} htmlFor="inv-rounding">消費税額の端数処理</label>
+          <label className={styles.fieldLabel} htmlFor="inv-rounding">
+            消費税額の端数処理
+          </label>
           <Select
             id="inv-rounding"
             value={value.tax_rounding}
-            onChange={(e) => patch({ tax_rounding: e.target.value as InvoiceInput["tax_rounding"] })}
+            onChange={(e) =>
+              patch({ tax_rounding: e.target.value as InvoiceInput["tax_rounding"] })
+            }
           >
             {invoiceTaxRoundingOptions.map((option) => (
               <option key={option.value} value={option.value}>
@@ -118,7 +130,9 @@ export const InvoiceForm = ({
         {value.lines.map((line, index) => (
           <div key={index} className={styles.lineGrid}>
             <div>
-              <label className={styles.fieldLabel} htmlFor={`inv-item-${index}`}>品目</label>
+              <label className={styles.fieldLabel} htmlFor={`inv-item-${index}`}>
+                品目
+              </label>
               <Input
                 id={`inv-item-${index}`}
                 type="text"
@@ -128,7 +142,9 @@ export const InvoiceForm = ({
               />
             </div>
             <div>
-              <label className={styles.fieldLabel} htmlFor={`inv-qty-${index}`}>数量</label>
+              <label className={styles.fieldLabel} htmlFor={`inv-qty-${index}`}>
+                数量
+              </label>
               <Input
                 id={`inv-qty-${index}`}
                 type="number"
@@ -141,7 +157,9 @@ export const InvoiceForm = ({
               />
             </div>
             <div>
-              <label className={styles.fieldLabel} htmlFor={`inv-unit-${index}`}>単位</label>
+              <label className={styles.fieldLabel} htmlFor={`inv-unit-${index}`}>
+                単位
+              </label>
               <Input
                 id={`inv-unit-${index}`}
                 type="text"
@@ -151,7 +169,9 @@ export const InvoiceForm = ({
               />
             </div>
             <div>
-              <label className={styles.fieldLabel} htmlFor={`inv-price-${index}`}>単価（税抜）</label>
+              <label className={styles.fieldLabel} htmlFor={`inv-price-${index}`}>
+                単価（税抜）
+              </label>
               <Input
                 id={`inv-price-${index}`}
                 type="number"
@@ -166,7 +186,9 @@ export const InvoiceForm = ({
               />
             </div>
             <div>
-              <label className={styles.fieldLabel} htmlFor={`inv-rate-${index}`}>税率</label>
+              <label className={styles.fieldLabel} htmlFor={`inv-rate-${index}`}>
+                税率
+              </label>
               <Select
                 id={`inv-rate-${index}`}
                 value={line.tax_rate_percent}
@@ -204,7 +226,8 @@ export const InvoiceForm = ({
               )}
             </div>
             <Button
-              appearance="outline" tone="neutral"
+              appearance="outline"
+              tone="neutral"
               size="sm"
               aria-label="明細行を削除"
               onClick={() => patch({ lines: value.lines.filter((_, i) => i !== index) })}
@@ -216,7 +239,9 @@ export const InvoiceForm = ({
         ))}
         <Row>
           <Button
-            appearance="plain" tone="muted" shape="pill"
+            appearance="plain"
+            tone="muted"
+            shape="pill"
             size="sm"
             onClick={() => patch({ lines: [...value.lines, emptyInvoiceLine()] })}
             disabled={busy}
@@ -227,7 +252,9 @@ export const InvoiceForm = ({
       </Col>
 
       <div>
-        <label className={styles.fieldLabel} htmlFor="inv-memo">備考（振込先など）</label>
+        <label className={styles.fieldLabel} htmlFor="inv-memo">
+          備考（振込先など）
+        </label>
         <Textarea
           id="inv-memo"
           value={value.memo}

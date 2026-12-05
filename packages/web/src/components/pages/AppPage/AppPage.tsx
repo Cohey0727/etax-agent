@@ -219,9 +219,7 @@ export const AppPage = () => {
 
   return (
     <>
-      {setupApiKey ? (
-        <McpSetupOverlay apiKey={setupApiKey} onClose={closeSetup} />
-      ) : null}
+      {setupApiKey ? <McpSetupOverlay apiKey={setupApiKey} onClose={closeSetup} /> : null}
       <AppTemplate
         views={appViews}
         activeView={activeView}

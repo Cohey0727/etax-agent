@@ -32,7 +32,12 @@ const emptyAccount: SpecialAccountInput = {
  * 合算する。上場の譲渡損失は申告分離課税を選んだ上場配当とだけ
  * 損益通算できる。譲渡損失の翌年への繰越控除は対象外。
  */
-export const ExpandedIncomeStockTransferFields = ({ stocks, breakdown, taxResult, onChange }: ExpandedIncomeStockTransferFieldsProps) => {
+export const ExpandedIncomeStockTransferFields = ({
+  stocks,
+  breakdown,
+  taxResult,
+  onChange,
+}: ExpandedIncomeStockTransferFieldsProps) => {
   const setCategory = (key: "general" | "listed", patch: Partial<StockTransferCategoryInput>) =>
     onChange({ ...stocks, [key]: { ...stocks[key], ...patch } });
   const setAccount = (index: number, patch: Partial<SpecialAccountInput>) =>
@@ -88,7 +93,12 @@ export const ExpandedIncomeStockTransferFields = ({ stocks, breakdown, taxResult
           <Col key={account.id ?? `account-${index}`} gap="sm">
             <Row gap="sm" align="center">
               <Text variant="muted">{`口座 ${index + 1}`}</Text>
-              <Button appearance="outline" tone="neutral" size="sm" onClick={() => removeAccount(index)}>
+              <Button
+                appearance="outline"
+                tone="neutral"
+                size="sm"
+                onClick={() => removeAccount(index)}
+              >
                 削除
               </Button>
             </Row>
@@ -124,15 +134,24 @@ export const ExpandedIncomeStockTransferFields = ({ stocks, breakdown, taxResult
             口座を追加
           </Button>
         </Row>
-        <LabeledAmountValue label="上場株式等の所得金額（特定口座分を含む）" amount={s.listed.income} />
+        <LabeledAmountValue
+          label="上場株式等の所得金額（特定口座分を含む）"
+          amount={s.listed.income}
+        />
 
         <Text variant="sectionTitle">損益通算・分離課税</Text>
         <LabeledAmountValue
           label="上場の譲渡損失と上場配当（申告分離）との損益通算額"
           amount={breakdown.listedLossOffsetToDividend}
         />
-        <LabeledAmountValue label="株式等譲渡の申告分離課税の税額（15%）" amount={taxResult.incomeTaxSeparateStocks} />
-        <LabeledAmountValue label="上場配当の申告分離課税の税額（15%）" amount={taxResult.incomeTaxSeparateDividends} />
+        <LabeledAmountValue
+          label="株式等譲渡の申告分離課税の税額（15%）"
+          amount={taxResult.incomeTaxSeparateStocks}
+        />
+        <LabeledAmountValue
+          label="上場配当の申告分離課税の税額（15%）"
+          amount={taxResult.incomeTaxSeparateDividends}
+        />
         {breakdown.unabsorbedListedLoss > 0 ? (
           <Text variant="muted">
             {`損益通算しきれない上場株式等の譲渡損失 ${formatYen(breakdown.unabsorbedListedLoss)} があります。翌年以降への繰越控除（専用付表の連続提出が必要）はこの画面では未対応です。`}

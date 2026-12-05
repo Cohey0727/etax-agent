@@ -12,11 +12,7 @@ import { randomFillSync } from "node:crypto";
 import { join } from "node:path";
 import sharp from "sharp";
 import { createTempDir } from "./testEnv";
-import {
-  createStorageClient,
-  StorageClient,
-  StorageError,
-} from "../src/gateways/storageGateway";
+import { createStorageClient, StorageClient, StorageError } from "../src/gateways/storageGateway";
 import { IMAGE_COMPRESSION_MAX_EDGE_PX } from "../src/lib/imageCompression";
 import { MAX_UPLOAD_BYTES, UPLOAD_TOO_LARGE_MESSAGE } from "../src/lib/uploadTypes";
 
@@ -203,9 +199,9 @@ describe("保存前画像圧縮", () => {
     // 画像として解釈できないバイト列は圧縮に失敗して元が返る。
     // 元が上限を超えている場合は、フォールバックで保存せずエラーにする。
     const original = new Uint8Array(MAX_UPLOAD_BYTES + 1);
-    await expect(
-      storage.save("receipts/too-large-broken", original, "image/jpeg"),
-    ).rejects.toThrow(UPLOAD_TOO_LARGE_MESSAGE);
+    await expect(storage.save("receipts/too-large-broken", original, "image/jpeg")).rejects.toThrow(
+      UPLOAD_TOO_LARGE_MESSAGE,
+    );
     expect(await storage.head("receipts/too-large-broken")).toBeNull();
   });
 

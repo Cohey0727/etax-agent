@@ -7,11 +7,7 @@
  * - 入力欄の数値（valueAsNumber）は、数として読めないとき空欄として持つ
  */
 import { describe, expect, test } from "bun:test";
-import {
-  emptyDraft,
-  inputNumberOrNull,
-  ledgerDraftToInput,
-} from "../src/utils/ledgerOptions";
+import { emptyDraft, inputNumberOrNull, ledgerDraftToInput } from "../src/utils/ledgerOptions";
 
 const filled = () => ({
   ...emptyDraft(2025),
@@ -62,7 +58,9 @@ describe("ledgerDraftToInput", () => {
   });
 
   test("日付・摘要の抜けは先に知らせる", () => {
-    expect(ledgerDraftToInput({ ...filled(), date: "" })).toEqual({ error: "日付を入力してください" });
+    expect(ledgerDraftToInput({ ...filled(), date: "" })).toEqual({
+      error: "日付を入力してください",
+    });
     expect(ledgerDraftToInput({ ...filled(), description: " " })).toEqual({
       error: "摘要を入力してください",
     });

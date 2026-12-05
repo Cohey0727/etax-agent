@@ -53,26 +53,18 @@ describe("開業からの期限計算", () => {
   });
 
   test("青色申告承認申請: 1月16日以後の開業は開始日から2か月以内", () => {
-    expect(businessStartDeadlines("2026-01-16")?.blueReturnApplication.date).toBe(
-      "2026-03-16",
-    );
-    expect(businessStartDeadlines("2026-02-10")?.blueReturnApplication.date).toBe(
-      "2026-04-10",
-    );
+    expect(businessStartDeadlines("2026-01-16")?.blueReturnApplication.date).toBe("2026-03-16");
+    expect(businessStartDeadlines("2026-02-10")?.blueReturnApplication.date).toBe("2026-04-10");
   });
 
   test("青色申告承認申請: 満了日が土曜なら翌平日へシフトする", () => {
     // 2027年2月10日開業 → 満了は4月10日（土曜）→ 4月12日（月曜）。
-    expect(businessStartDeadlines("2027-02-10")?.blueReturnApplication.date).toBe(
-      "2027-04-12",
-    );
+    expect(businessStartDeadlines("2027-02-10")?.blueReturnApplication.date).toBe("2027-04-12");
   });
 
   test("青色申告承認申請: 応当日のない月は月末が満了になる", () => {
     // 3月31日開業 → 起算日4月1日、応当日6月1日の前日 = 5月31日（日曜）→ 6月1日。
-    expect(businessStartDeadlines("2026-03-31")?.blueReturnApplication.date).toBe(
-      "2026-06-01",
-    );
+    expect(businessStartDeadlines("2026-03-31")?.blueReturnApplication.date).toBe("2026-06-01");
   });
 
   test("給与支払事務所等の開設届は開設から1か月以内", () => {

@@ -6,14 +6,8 @@
  * /api/filing-snapshots/{year}・/api/filing-status と同じリポジトリ・検証を使う。
  * プロフィールの保存は対象年への全体書き換え（REST と同じ意味論）。
  */
-import {
-  getFilingInputRow,
-  upsertFilingInputRow,
-} from "../../repositories/filingInputRepository";
-import {
-  filingStatusToApi,
-  listFilingStatusRows,
-} from "../../repositories/filingStatusRepository";
+import { getFilingInputRow, upsertFilingInputRow } from "../../repositories/filingInputRepository";
+import { filingStatusToApi, listFilingStatusRows } from "../../repositories/filingStatusRepository";
 import {
   filingSnapshotToApi,
   insertFilingSnapshotRow,
@@ -27,19 +21,10 @@ import {
   upsertTaxpayerProfileRow,
 } from "../../repositories/taxpayerRepository";
 import { FilingSnapshotFiguresSchema } from "../../schemas/filingSnapshot";
-import {
-  SaveTaxpayerProfileRequestSchema,
-  TaxpayerProfile,
-} from "../../schemas/taxpayer";
+import { SaveTaxpayerProfileRequestSchema, TaxpayerProfile } from "../../schemas/taxpayer";
 import { taxpayerProfileForAgent } from "../agent/agentSettingsTools";
 import { saveFilingStatus } from "../filingStatus/saveFilingStatus";
-import {
-  McpToolModule,
-  requireDb,
-  textResult,
-  yearArg,
-  yearProperty,
-} from "./mcpToolKit";
+import { McpToolModule, requireDb, textResult, yearArg, yearProperty } from "./mcpToolKit";
 
 export const mcpProfileTools: McpToolModule = {
   tools: [
@@ -118,7 +103,8 @@ export const mcpProfileTools: McpToolModule = {
     },
     {
       name: "set_filing_status",
-      description: "指定年の申告ステータスを更新する。渡した項目だけが書き換わる（true で済み、false で未了）。",
+      description:
+        "指定年の申告ステータスを更新する。渡した項目だけが書き換わる（true で済み、false で未了）。",
       inputSchema: {
         type: "object",
         properties: {
@@ -145,7 +131,10 @@ export const mcpProfileTools: McpToolModule = {
       const carry = await findTaxpayerCarryRow(db, year);
       return textResult(
         carry
-          ? { taxpayer: taxpayerProfileForAgent(taxpayerProfileToApi(carry)), carried_from: carry.year }
+          ? {
+              taxpayer: taxpayerProfileForAgent(taxpayerProfileToApi(carry)),
+              carried_from: carry.year,
+            }
           : { taxpayer: taxpayerProfileForAgent(emptyTaxpayerProfile()), carried_from: null },
       );
     },
@@ -239,7 +228,8 @@ export const mcpProfileTools: McpToolModule = {
       const optionalBool = (key: string): boolean | undefined => {
         const value = args[key];
         if (value === undefined) return undefined;
-        if (typeof value !== "boolean") throw new Error(`${key} は真偽値（boolean）で指定してください`);
+        if (typeof value !== "boolean")
+          throw new Error(`${key} は真偽値（boolean）で指定してください`);
         return value;
       };
       const status = await saveFilingStatus(db, year, {

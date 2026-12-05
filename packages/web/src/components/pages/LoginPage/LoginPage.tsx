@@ -219,7 +219,12 @@ export const LoginPage = ({
             />
             <OAuthButtons providers={oauthProviders} onSelect={handleOAuthSelect} />
             {config.methods.magic_link ? (
-              <Button appearance="outline" tone="neutral" size="sm" onClick={() => setMode("magic")}>
+              <Button
+                appearance="outline"
+                tone="neutral"
+                size="sm"
+                onClick={() => setMode("magic")}
+              >
                 <Icon name="mail" size={15} />
                 メールリンクでログイン
               </Button>
@@ -227,7 +232,8 @@ export const LoginPage = ({
             {config.methods.anonymous && mode === "login" ? (
               <>
                 <Button
-                  appearance="outline" tone="neutral"
+                  appearance="outline"
+                  tone="neutral"
                   size="sm"
                   disabled={busy}
                   onClick={() => void handleAnonymousStart()}

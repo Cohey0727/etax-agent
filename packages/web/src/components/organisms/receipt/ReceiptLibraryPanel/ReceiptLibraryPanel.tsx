@@ -13,7 +13,13 @@ import {
 import { ReceiptHistoryState } from "./ReceiptHistorySection";
 import { ReceiptLibraryRow } from "./ReceiptLibraryRow";
 import { transactionLabel } from "@utils/receiptDisplay";
-import { FilterDraft, draftToFilter, emptyFilterDraft, hasFilter, parseAmountInput } from "./ReceiptLibraryPanel.utils";
+import {
+  FilterDraft,
+  draftToFilter,
+  emptyFilterDraft,
+  hasFilter,
+  parseAmountInput,
+} from "./ReceiptLibraryPanel.utils";
 
 const RECEIPTS_PAGE_SIZE = 20;
 
@@ -62,8 +68,7 @@ export const ReceiptLibraryPanel = ({ year }: ReceiptLibraryPanelProps) => {
     void fetchReceiptHistory(receiptId).then((entries) => {
       setHistoryById((prev) => ({
         ...prev,
-        [receiptId]:
-          entries === null ? { status: "failed" } : { status: "ready", entries },
+        [receiptId]: entries === null ? { status: "failed" } : { status: "ready", entries },
       }));
     });
   };
@@ -126,10 +131,7 @@ export const ReceiptLibraryPanel = ({ year }: ReceiptLibraryPanelProps) => {
     }
   };
 
-  const ledgerById = useMemo(
-    () => new Map(ledger.map((tx) => [tx.id, tx] as const)),
-    [ledger],
-  );
+  const ledgerById = useMemo(() => new Map(ledger.map((tx) => [tx.id, tx] as const)), [ledger]);
 
   const linkedLabel = (receipt: ReceiptRecord): string | null => {
     if (receipt.transaction_id === null) return null;
@@ -143,10 +145,7 @@ export const ReceiptLibraryPanel = ({ year }: ReceiptLibraryPanelProps) => {
   const visibleReceipts = useMemo(
     () =>
       receipts
-        ? receipts.slice(
-            (currentPage - 1) * RECEIPTS_PAGE_SIZE,
-            currentPage * RECEIPTS_PAGE_SIZE,
-          )
+        ? receipts.slice((currentPage - 1) * RECEIPTS_PAGE_SIZE, currentPage * RECEIPTS_PAGE_SIZE)
         : null,
     [receipts, currentPage],
   );
@@ -218,7 +217,8 @@ export const ReceiptLibraryPanel = ({ year }: ReceiptLibraryPanelProps) => {
             検索
           </Button>
           <Button
-            appearance="outline" tone="neutral"
+            appearance="outline"
+            tone="neutral"
             onClick={() => {
               setPage(1);
               setFilterDraft(emptyFilterDraft);
@@ -264,12 +264,28 @@ export const ReceiptLibraryPanel = ({ year }: ReceiptLibraryPanelProps) => {
         ))}
         {totalPages > 1 && (
           <Row gap="sm" align="center" justify="spaceBetween">
-            <Text variant="muted">全{totalReceipts}件（{currentPage} / {totalPages}ページ）</Text>
+            <Text variant="muted">
+              全{totalReceipts}件（{currentPage} / {totalPages}ページ）
+            </Text>
             <Row gap="sm" align="center">
-              <Button appearance="outline" tone="neutral" size="sm" disabled={currentPage <= 1} disabledReason="最初のページです" onClick={() => setPage((p) => Math.max(1, p - 1))}>
+              <Button
+                appearance="outline"
+                tone="neutral"
+                size="sm"
+                disabled={currentPage <= 1}
+                disabledReason="最初のページです"
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+              >
                 前へ
               </Button>
-              <Button appearance="outline" tone="neutral" size="sm" disabled={currentPage >= totalPages} disabledReason="最後のページです" onClick={() => setPage((p) => Math.min(totalPages, p + 1))}>
+              <Button
+                appearance="outline"
+                tone="neutral"
+                size="sm"
+                disabled={currentPage >= totalPages}
+                disabledReason="最後のページです"
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              >
                 次へ
               </Button>
             </Row>

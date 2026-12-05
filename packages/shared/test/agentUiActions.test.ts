@@ -64,7 +64,11 @@ describe("deriveUiActions（遷移と年度）", () => {
     const patch = { deductions: { socialInsurancePaid: 140080 } };
     expect(
       deriveUiActions([
-        { name: "set_deductions", arguments: {}, result: { ok: true, applied: "deductions", year: 2025, patch } },
+        {
+          name: "set_deductions",
+          arguments: {},
+          result: { ok: true, applied: "deductions", year: 2025, patch },
+        },
       ]),
     ).toEqual([
       { type: "applyDeductions", year: 2025, patch },

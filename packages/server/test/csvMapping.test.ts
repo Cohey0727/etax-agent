@@ -82,9 +82,9 @@ describe("validateManualMapping", () => {
   });
 
   test("ヘッダーに無い列の指定はエラーにする（黙って読み替えない）", () => {
-    expect(() => validateManualMapping({ ...base, dateColumn: "取引日" }, headers, dataRows)).toThrow(
-      "ヘッダーにありません",
-    );
+    expect(() =>
+      validateManualMapping({ ...base, dateColumn: "取引日" }, headers, dataRows),
+    ).toThrow("ヘッダーにありません");
   });
 
   test("日付列が無ければエラーにする", () => {
@@ -101,7 +101,13 @@ describe("validateManualMapping", () => {
 
   test("符号つき金額1列の指定では amountSign を保持する", () => {
     const mapping = validateManualMapping(
-      { ...base, amountColumn: "出金", debitColumn: null, creditColumn: null, amountSign: "inverted" },
+      {
+        ...base,
+        amountColumn: "出金",
+        debitColumn: null,
+        creditColumn: null,
+        amountSign: "inverted",
+      },
       headers,
       dataRows,
     );

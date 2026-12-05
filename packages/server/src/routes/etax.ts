@@ -11,31 +11,17 @@ import {
   exportBlueReturnPdfHandler,
   exportBlueReturnPdfRoute,
 } from "../usecases/exportBlueReturnPdf";
-import {
-  exportDomicilePdfHandler,
-  exportDomicilePdfRoute,
-} from "../usecases/exportDomicilePdf";
+import { exportDomicilePdfHandler, exportDomicilePdfRoute } from "../usecases/exportDomicilePdf";
 import {
   exportOpeningNoticePdfHandler,
   exportOpeningNoticePdfRoute,
 } from "../usecases/exportOpeningNoticePdf";
-import {
-  exportReturnPdfHandler,
-  exportReturnPdfRoute,
-} from "../usecases/exportReturnPdf";
+import { exportReturnPdfHandler, exportReturnPdfRoute } from "../usecases/exportReturnPdf";
 import { exportXtxHandler, exportXtxRoute } from "../usecases/exportXtx";
 
 const app = new OpenAPIHono();
-app.openapi(
-  exportXtxRoute,
-  exportXtxHandler,
-  validationHook(taxYearValidationMessage),
-);
-app.openapi(
-  exportReturnPdfRoute,
-  exportReturnPdfHandler,
-  validationHook(taxYearValidationMessage),
-);
+app.openapi(exportXtxRoute, exportXtxHandler, validationHook(taxYearValidationMessage));
+app.openapi(exportReturnPdfRoute, exportReturnPdfHandler, validationHook(taxYearValidationMessage));
 app.openapi(
   exportConsumptionXtxRoute,
   exportConsumptionXtxHandler,

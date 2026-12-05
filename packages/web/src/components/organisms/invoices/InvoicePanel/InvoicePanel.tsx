@@ -130,7 +130,9 @@ export const InvoicePanel = () => {
 
       <div className={styles.searchGrid}>
         <div>
-          <label className={styles.fieldLabel} htmlFor="inv-search-q">取引先・帳票番号で検索</label>
+          <label className={styles.fieldLabel} htmlFor="inv-search-q">
+            取引先・帳票番号で検索
+          </label>
           <Input
             id="inv-search-q"
             type="text"
@@ -140,7 +142,9 @@ export const InvoicePanel = () => {
           />
         </div>
         <div>
-          <label className={styles.fieldLabel} htmlFor="inv-search-from">発行日（から）</label>
+          <label className={styles.fieldLabel} htmlFor="inv-search-from">
+            発行日（から）
+          </label>
           <Input
             id="inv-search-from"
             type="date"
@@ -149,7 +153,9 @@ export const InvoicePanel = () => {
           />
         </div>
         <div>
-          <label className={styles.fieldLabel} htmlFor="inv-search-to">発行日（まで）</label>
+          <label className={styles.fieldLabel} htmlFor="inv-search-to">
+            発行日（まで）
+          </label>
           <Input
             id="inv-search-to"
             type="date"
@@ -158,7 +164,9 @@ export const InvoicePanel = () => {
           />
         </div>
         <div>
-          <label className={styles.fieldLabel} htmlFor="inv-search-status">状態</label>
+          <label className={styles.fieldLabel} htmlFor="inv-search-status">
+            状態
+          </label>
           <Select
             id="inv-search-status"
             value={searchStatus}

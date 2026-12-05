@@ -45,6 +45,8 @@ export const exportReturnPdfRoute = createRoute({
 
 export const exportReturnPdfHandler: RouteHandler<typeof exportReturnPdfRoute> = async (c) => {
   const body = c.req.valid("json");
-  const response: ExportReturnPdfResponse = await buildReturnPdfExport(incomeTaxReturnFromWire(body));
+  const response: ExportReturnPdfResponse = await buildReturnPdfExport(
+    incomeTaxReturnFromWire(body),
+  );
   return c.json(response, 200);
 };

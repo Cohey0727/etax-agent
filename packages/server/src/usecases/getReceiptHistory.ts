@@ -42,9 +42,7 @@ export const getReceiptHistoryRoute = createRoute({
   },
 });
 
-export const getReceiptHistoryHandler: RouteHandler<
-  typeof getReceiptHistoryRoute
-> = async (c) => {
+export const getReceiptHistoryHandler: RouteHandler<typeof getReceiptHistoryRoute> = async (c) => {
   const db = requireDb();
   const { id } = c.req.valid("param");
   const receipt = await getReceiptRow(db, id);

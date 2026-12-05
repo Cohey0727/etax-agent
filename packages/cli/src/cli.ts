@@ -141,13 +141,17 @@ function parseOptions(command: CommandName, argv: string[]): CliOptions {
   if (raw["corrected"] !== undefined) opts.corrected = raw["corrected"];
   if (raw["filing-type"] !== undefined) {
     if (!filingTypeValues.includes(raw["filing-type"])) {
-      throw new UsageError(`--filing-type が不正です: ${raw["filing-type"]}（${filingTypeValues.join(" / ")}）`);
+      throw new UsageError(
+        `--filing-type が不正です: ${raw["filing-type"]}（${filingTypeValues.join(" / ")}）`,
+      );
     }
     opts.filingType = raw["filing-type"] as FilingType;
   }
   if (raw["business-kind"] !== undefined) {
     if (!businessKindValues.includes(raw["business-kind"])) {
-      throw new UsageError(`--business-kind が不正です: ${raw["business-kind"]}（${businessKindValues.join(" / ")}）`);
+      throw new UsageError(
+        `--business-kind が不正です: ${raw["business-kind"]}（${businessKindValues.join(" / ")}）`,
+      );
     }
     opts.businessKind = raw["business-kind"] as BusinessKind;
   }
@@ -172,11 +176,7 @@ async function loadYearTransactions(csvPath: string, year: number): Promise<Tran
   return filterYear(importCsvText(text), year);
 }
 
-const forbiddenJsonKeys: ReadonlySet<string> = new Set([
-  "__proto__",
-  "constructor",
-  "prototype",
-]);
+const forbiddenJsonKeys: ReadonlySet<string> = new Set(["__proto__", "constructor", "prototype"]);
 
 async function readJson(path: string): Promise<Record<string, unknown>> {
   const text = await Bun.file(path).text();
@@ -248,9 +248,13 @@ async function cmdConsumption(opts: CliOptions): Promise<number> {
   if (specialRate === null) {
     console.log("2割特例・3割特例: この年分は対象外");
   } else {
-    console.log(`${Math.round(specialRate * 10)}割特例: 納付税額 ${yen(figs.consumption_tax_special20)}`);
+    console.log(
+      `${Math.round(specialRate * 10)}割特例: 納付税額 ${yen(figs.consumption_tax_special20)}`,
+    );
   }
-  console.log("※ 納付税額は国税と地方消費税の合計です。仕入税額は概算です。特例・簡易課税の適用可否は要件確認が必要です。");
+  console.log(
+    "※ 納付税額は国税と地方消費税の合計です。仕入税額は概算です。特例・簡易課税の適用可否は要件確認が必要です。",
+  );
   return 0;
 }
 

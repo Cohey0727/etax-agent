@@ -87,7 +87,13 @@ describe("1行の欄は枠の幅に収める", () => {
       socialLabel: "社会保険料",
       socialPaid: 0,
       smallBusinessPaid: 0,
-      lifePremiums: { newGeneral: 0, oldGeneral: 0, newPension: 0, oldPension: 0, newCareMedical: 0 },
+      lifePremiums: {
+        newGeneral: 0,
+        oldGeneral: 0,
+        newPension: 0,
+        oldPension: 0,
+        newCareMedical: 0,
+      },
       earthquakePremiums: { earthquake: 0, oldLongTerm: 0 },
       donationsPaid: 0,
     };

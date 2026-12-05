@@ -1,5 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { computeFilingFigures, declaredIncomeTaxOf, freshDeductionState } from "../src/filingInputs";
+import {
+  computeFilingFigures,
+  declaredIncomeTaxOf,
+  freshDeductionState,
+} from "../src/filingInputs";
 import { Transaction } from "../src/types";
 
 const sale = (amount: number): Transaction => ({
@@ -30,7 +34,9 @@ describe("申告納税額と第3期分", () => {
     const figures = computeFilingFigures([sale(1_500_000)], 2025, base);
     const t = figures.taxResult;
     const declared = declaredIncomeTaxOf(figures, { withholdingTax: 1_000_000, prepaidTax: 0 });
-    expect(declared.declaredTax).toBe(t.incomeTaxAfterForeignCredit + t.reconstructionTax - 1_000_000);
+    expect(declared.declaredTax).toBe(
+      t.incomeTaxAfterForeignCredit + t.reconstructionTax - 1_000_000,
+    );
     expect(declared.declaredTax).toBeLessThan(0);
   });
 
@@ -51,14 +57,18 @@ describe("申告納税額と第3期分", () => {
       ...base,
       expandedIncome: {
         ...base.expandedIncome,
-        dividend: { ...base.expandedIncome.dividend, listedRevenue: 100_000, listedWithholding: 15_315 },
+        dividend: {
+          ...base.expandedIncome.dividend,
+          listedRevenue: 100_000,
+          listedWithholding: 15_315,
+        },
       },
     };
     const figures = computeFilingFigures([sale(5_000_000)], 2025, withDividend);
     const t = figures.taxResult;
     const raw = t.incomeTaxAfterForeignCredit + t.reconstructionTax - 10_000 - 15_315;
-    expect(declaredIncomeTaxOf(figures, { withholdingTax: 10_000, prepaidTax: 0 }).declaredTax).toBe(
-      Math.floor(raw / 100) * 100,
-    );
+    expect(
+      declaredIncomeTaxOf(figures, { withholdingTax: 10_000, prepaidTax: 0 }).declaredTax,
+    ).toBe(Math.floor(raw / 100) * 100);
   });
 });

@@ -42,9 +42,10 @@ export async function executeAgentChat(
   raw: unknown,
   signal?: AbortSignal,
 ): Promise<AgentChatResponse> {
-  const body = (typeof raw === "object" && raw !== null ? raw : null) as
-    | Record<string, unknown>
-    | null;
+  const body = (typeof raw === "object" && raw !== null ? raw : null) as Record<
+    string,
+    unknown
+  > | null;
   // 設定画面（外部接続）から送られた接続情報があれば最優先、無ければ
   // サーバー保存済みの BYOK 設定、それも無ければ環境変数を使う。
   const override = body?.["agentConfig"] as AgentConfigOverrideInput | undefined;

@@ -12,7 +12,12 @@ export interface LabeledSelectFieldProps {
  * ラベル列つきの選択欄（1行）。ラベル列の幅をそろえて、
  * 縦に並べたときに選択欄の左端が揃うようにする。
  */
-export const LabeledSelectField = ({ label, value, options, onChange }: LabeledSelectFieldProps) => (
+export const LabeledSelectField = ({
+  label,
+  value,
+  options,
+  onChange,
+}: LabeledSelectFieldProps) => (
   <Row gap="sm" align="center">
     <Row align="center" className={styles.label}>
       <Text variant="muted">{label}</Text>

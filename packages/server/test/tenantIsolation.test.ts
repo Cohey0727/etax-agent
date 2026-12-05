@@ -10,10 +10,7 @@ import { join } from "node:path";
 import { createTestDb } from "./testDb";
 import { runWithTenant } from "../src/lib/tenantContext";
 import { getRegexRulesOverride } from "../src/lib/config";
-import {
-  createImportWithTransactions,
-  listImportRows,
-} from "../src/repositories/importRepository";
+import { createImportWithTransactions, listImportRows } from "../src/repositories/importRepository";
 import {
   listFilingStatusRows,
   upsertFilingStatusRow,
@@ -41,7 +38,7 @@ const mapping: CsvMapping = {
   categoryColumn: null,
   incomeTypeColumn: null,
   counterpartyColumn: null,
-    taxCategoryColumn: null,
+  taxCategoryColumn: null,
   dateFormat: "YYYY/MM/DD",
   amountSign: "as-is",
 };

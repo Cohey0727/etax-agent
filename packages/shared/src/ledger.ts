@@ -32,8 +32,14 @@ export interface CategoryRule {
 
 /** 摘要キーワード → 勘定科目 の分類ルール。先にマッチしたルールを優先する。 */
 export const categoryRules: CategoryRule[] = [
-  { category: "通信費", keywords: ["AWS", "さくら", "サーバー", "ドメイン", "回線", "Wi-Fi", "wifi"] },
-  { category: "消耗品費", keywords: ["Mac mini", "MacBook", "PC", "マウス", "キーボード", "モニタ"] },
+  {
+    category: "通信費",
+    keywords: ["AWS", "さくら", "サーバー", "ドメイン", "回線", "Wi-Fi", "wifi"],
+  },
+  {
+    category: "消耗品費",
+    keywords: ["Mac mini", "MacBook", "PC", "マウス", "キーボード", "モニタ"],
+  },
   { category: "旅費交通費", keywords: ["電車", "バス", "タクシー", "ガソリン", "駐車場"] },
   { category: "外注工賃", keywords: ["外注", "業務委託", "フリーランス"] },
   { category: "租税公課", keywords: ["固定資産税", "印紙", "自動車税"] },
@@ -79,11 +85,20 @@ export const accountCriteria: AccountCriterion[] = [
   { account: "売上高", criteria: "事業の売上・業務報酬・開発費用などの請求による収入" },
   { account: "家賃収入", criteria: "賃貸物件の家賃・賃料による収入" },
   { account: "仕入高", criteria: "販売する商品・材料の仕入れ" },
-  { account: "租税公課", criteria: "税金・印紙・手数料などの公的負担（固定資産税、自動車税、登録免許税など）" },
+  {
+    account: "租税公課",
+    criteria: "税金・印紙・手数料などの公的負担（固定資産税、自動車税、登録免許税など）",
+  },
   { account: "荷造運賃", criteria: "荷造り材料費・配送費・宅配便・送料" },
   { account: "水道光熱費", criteria: "電気・ガス・水道などの光熱費" },
-  { account: "旅費交通費", criteria: "電車・バス・タクシー・航空券・ガソリン・駐車場・宿泊などの移動費" },
-  { account: "通信費", criteria: "電話・インターネット回線・サーバー・ドメイン・クラウドサービス・郵便料金" },
+  {
+    account: "旅費交通費",
+    criteria: "電車・バス・タクシー・航空券・ガソリン・駐車場・宿泊などの移動費",
+  },
+  {
+    account: "通信費",
+    criteria: "電話・インターネット回線・サーバー・ドメイン・クラウドサービス・郵便料金",
+  },
   { account: "広告宣伝費", criteria: "広告出稿・宣伝・プロモーション費用" },
   { account: "交際費", criteria: "取引先との飲食・贈答・慶弔などの交際費" },
   { account: "会議費", criteria: "会議・打ち合わせに伴う飲食代・会場費・会議用のお茶代" },
@@ -101,7 +116,10 @@ export const accountCriteria: AccountCriterion[] = [
   { account: "地代家賃", criteria: "事務所・店舗の家賃、駐車場代などの賃借料の支払い" },
   { account: "管理費", criteria: "賃貸物件の管理会社への管理費・共益費" },
   { account: "貸倒金", criteria: "売掛金などの貸倒れ損失" },
-  { account: "雑費", criteria: "少額で他の科目に分類しにくい経費（振込手数料、書籍、セミナー参加費など）" },
+  {
+    account: "雑費",
+    criteria: "少額で他の科目に分類しにくい経費（振込手数料、書籍、セミナー参加費など）",
+  },
 ];
 
 /** 勘定科目を推定できなかった取引に付ける勘定科目の値。 */
@@ -169,9 +187,7 @@ export function classifyTransactionRow(
     } else if (validIncomeTypes.has(v)) {
       income_type = v as IncomeType;
     } else {
-      throw new Error(
-        `income_type が不正です: ${v}（business / real_estate / other のいずれか）`,
-      );
+      throw new Error(`income_type が不正です: ${v}（business / real_estate / other のいずれか）`);
     }
   }
   return { category, income_type };
@@ -394,8 +410,10 @@ export function normalizeTransaction(raw: Record<string, unknown>): Transaction 
       ? Math.trunc(yearRaw)
       : Number(date.slice(0, 4)) || 0;
   const amountRaw = raw["amount"];
-  const amount = typeof amountRaw === "number" && Number.isFinite(amountRaw) ? Math.trunc(amountRaw) : 0;
-  const itypeRaw = typeof raw["income_type"] === "string" ? (raw["income_type"] as string) : "other";
+  const amount =
+    typeof amountRaw === "number" && Number.isFinite(amountRaw) ? Math.trunc(amountRaw) : 0;
+  const itypeRaw =
+    typeof raw["income_type"] === "string" ? (raw["income_type"] as string) : "other";
   const ratioRaw = raw["business_ratio_percent"];
   const basisRaw = raw["business_ratio_basis"];
   return {
@@ -404,7 +422,10 @@ export function normalizeTransaction(raw: Record<string, unknown>): Transaction 
     description: typeof raw["description"] === "string" ? (raw["description"] as string) : "",
     amount,
     account: typeof raw["account"] === "string" ? (raw["account"] as string) : "",
-    category: typeof raw["category"] === "string" && raw["category"] ? (raw["category"] as string) : "未分類",
+    category:
+      typeof raw["category"] === "string" && raw["category"]
+        ? (raw["category"] as string)
+        : "未分類",
     income_type: validIncomeTypes.has(itypeRaw) ? (itypeRaw as IncomeType) : "other",
     tax_category: typeof raw["tax_category"] === "string" ? (raw["tax_category"] as string) : "",
     // 事業割合は数値で来た場合だけ引き継ぐ（不正値は未指定＝100として扱う）。
@@ -413,7 +434,8 @@ export function normalizeTransaction(raw: Record<string, unknown>): Transaction 
         ? normalizeBusinessRatio(ratioRaw)
         : undefined,
     business_ratio_basis: typeof basisRaw === "string" ? basisRaw : undefined,
-    counterparty: typeof raw["counterparty"] === "string" ? (raw["counterparty"] as string) : undefined,
+    counterparty:
+      typeof raw["counterparty"] === "string" ? (raw["counterparty"] as string) : undefined,
   };
 }
 

@@ -38,9 +38,9 @@ export const getFilingSubmissionsRoute = createRoute({
   },
 });
 
-export const getFilingSubmissionsHandler: RouteHandler<
-  typeof getFilingSubmissionsRoute
-> = async (c) => {
+export const getFilingSubmissionsHandler: RouteHandler<typeof getFilingSubmissionsRoute> = async (
+  c,
+) => {
   const db = requireDb();
   const { year } = c.req.valid("param");
   const rows = await listFilingSubmissionRows(db, year);
