@@ -51,6 +51,9 @@ if (engine.warmup) {
     });
 }
 
+/** 終了処理がこの時間を超えたら強制終了する。 */
+const SHUTDOWN_FORCE_EXIT_MS = 8_000;
+
 let shuttingDown = false;
 function shutdown(signal: string): void {
   if (shuttingDown) return;
@@ -59,7 +62,7 @@ function shutdown(signal: string): void {
   const forceExit = setTimeout(() => {
     console.error("[ocr] 終了処理が制限時間を超えたため強制終了します");
     process.exit(1);
-  }, 8_000);
+  }, SHUTDOWN_FORCE_EXIT_MS);
   forceExit.unref();
   void Promise.resolve(server.stop(false))
     .catch(() => undefined)

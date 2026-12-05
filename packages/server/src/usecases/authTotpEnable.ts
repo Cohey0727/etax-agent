@@ -8,7 +8,13 @@ import { enforceAccountRateLimit } from "../lib/rateLimit";
 import { readUserTotpSecret, setUserTotpEnabled } from "../repositories/userRepository";
 import { TotpCodeRequestSchema, TotpStatusResponseSchema } from "../schemas/auth";
 import { consumeTotpCode } from "../services/auth/totpVerification";
-import { assertNotAnonymousUser, readTotpCode, requireTotpUser } from "../services/auth/authTotpSupport";
+import {
+  assertNotAnonymousUser,
+  readTotpCode,
+  requireTotpUser,
+  TOTP_MANAGE_LIMIT,
+  TOTP_MANAGE_WINDOW_MS,
+} from "../services/auth/authTotpSupport";
 
 export const authTotpEnableRoute = createRoute({
   method: "post",
@@ -30,7 +36,7 @@ export const authTotpEnableRoute = createRoute({
 export const authTotpEnableHandler: RouteHandler<typeof authTotpEnableRoute> = async (c) => {
   const { db, user } = await requireTotpUser();
   assertNotAnonymousUser(user);
-  enforceAccountRateLimit(`totp-manage:${user.id}`, 10, 5 * 60 * 1000);
+  enforceAccountRateLimit(`totp-manage:${user.id}`, TOTP_MANAGE_LIMIT, TOTP_MANAGE_WINDOW_MS);
   const secret = readUserTotpSecret(user);
   if (!secret) {
     throw new HTTPException(400, { message: "先に TOTP の設定を開始してください" });

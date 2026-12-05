@@ -216,6 +216,9 @@ app.use("/mcp", uploadBodyLimit);
 // 起動時初期化（テーブル自己修復）はバックグラウンドで進むため、
 // DB を使う初回リクエストが初期化完了前に走ると失敗する。
 // 完了を短時間だけ待ってから処理する（DB 未設定・疎通確認は待たない）。
+/** リクエストがテーブル初期化の完了を待つ上限時間。 */
+const TABLES_READY_WAIT_MS = 5000;
+
 async function waitTablesReady(c: Context, next: Next): Promise<void> {
   if (c.req.path !== "/api/health" && isDatabaseConfigured() && !areTablesReady()) {
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -223,7 +226,7 @@ async function waitTablesReady(c: Context, next: Next): Promise<void> {
       await Promise.race([
         tablesReady(),
         new Promise<void>((resolve) => {
-          timer = setTimeout(resolve, 5000);
+          timer = setTimeout(resolve, TABLES_READY_WAIT_MS);
         }),
       ]);
     } finally {
@@ -445,9 +448,15 @@ if (!encryptionEnabled()) {
 // コンテナ構成では DB の起動完了がアプリより遅れることがあるため、
 // しばらくリトライする。最終的に失敗してもサーバー自体は起動を続け、
 // DB必須の処理だけが 503 になる。
+/** 起動時のテーブル確認を試みる回数の上限。 */
+const STARTUP_DB_MAX_ATTEMPTS = 15;
+/** 起動時のテーブル確認の再試行までの間隔。 */
+const STARTUP_DB_RETRY_DELAY_MS = 2000;
+/** 期限切れセッション/トークンを掃除する間隔。 */
+const EXPIRED_AUTH_CLEANUP_INTERVAL_MS = 60 * 60 * 1000;
+
 void (async () => {
-  const maxAttempts = 15;
-  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+  for (let attempt = 1; attempt <= STARTUP_DB_MAX_ATTEMPTS; attempt++) {
     try {
       await ensureTables();
       console.log("帳簿DBのテーブルを確認しました");
@@ -459,17 +468,17 @@ void (async () => {
         await deleteExpiredAuthRows(db).catch(() => 0);
         const timer = setInterval(() => {
           void deleteExpiredAuthRows(db).catch(() => 0);
-        }, 60 * 60 * 1000);
+        }, EXPIRED_AUTH_CLEANUP_INTERVAL_MS);
         timer.unref();
       }
       return;
     } catch (e) {
-      if (attempt === maxAttempts) {
+      if (attempt === STARTUP_DB_MAX_ATTEMPTS) {
         console.warn(`帳簿DBのテーブル確認に失敗しました (${formatSafeDbError(e)})`);
         return;
       }
       await new Promise<void>((resolve) => {
-        setTimeout(resolve, 2000);
+        setTimeout(resolve, STARTUP_DB_RETRY_DELAY_MS);
       });
     }
   }
@@ -510,6 +519,9 @@ void (async () => {
   }
 })();
 
+/** 終了処理がこの時間を超えたら強制終了する。 */
+const SHUTDOWN_FORCE_EXIT_MS = 8_000;
+
 let shuttingDown = false;
 for (const signal of ["SIGTERM", "SIGINT"] as const) {
   process.once(signal, () => {
@@ -519,7 +531,7 @@ for (const signal of ["SIGTERM", "SIGINT"] as const) {
     const forceExit = setTimeout(() => {
       console.error("終了処理が制限時間を超えたため強制終了します");
       process.exit(1);
-    }, 8_000);
+    }, SHUTDOWN_FORCE_EXIT_MS);
     forceExit.unref();
     closeStorageClients();
     void Promise.allSettled([closeOcrWorker(), closeDb()]).finally(() => {

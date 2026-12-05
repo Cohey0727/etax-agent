@@ -34,8 +34,15 @@ function sign(payload: string): string {
   return createHmac("sha256", signingSecret()).update(payload).digest("base64url");
 }
 
+/** チャレンジの既定の有効期間。 */
+const DEFAULT_CHALLENGE_TTL_MS = 5 * 60 * 1000;
+
 /** チャレンジを発行する（既定5分有効）。 */
-export function issueChallenge(userId: number, purpose: string, ttlMs: number = 5 * 60 * 1000): string {
+export function issueChallenge(
+  userId: number,
+  purpose: string,
+  ttlMs: number = DEFAULT_CHALLENGE_TTL_MS,
+): string {
   const payload = Buffer.from(
     JSON.stringify({
       uid: userId,

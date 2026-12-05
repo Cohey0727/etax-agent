@@ -1,5 +1,6 @@
 import { globalStyle, keyframes, style } from "@vanilla-extract/css";
 import { theme } from "@configs";
+import { ROW_REMOVE_ANIMATION_MS } from "./ledgerAnimation";
 
 // 「追加」ドロップダウンの出現アニメーション（小さく跳ねる）。
 const menuPop = keyframes({
@@ -91,7 +92,7 @@ const styles = {
   }),
   // 削除が確定した行の退場アニメーション。
   rowDeleting: style({
-    animation: `${rowDelete} 380ms ${theme.animation.spring} forwards`,
+    animation: `${rowDelete} ${ROW_REMOVE_ANIMATION_MS}ms ${theme.animation.spring} forwards`,
   }),
   // 事業割合の入力行は、% の単位が下に折り返さないよう折り返し禁止にする。
   ratioRow: style({

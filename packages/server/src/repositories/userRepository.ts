@@ -19,7 +19,8 @@ import {
   usersTable,
 } from "./schema";
 
-const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+/** セッションの有効期間。 */
+export const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
 function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");

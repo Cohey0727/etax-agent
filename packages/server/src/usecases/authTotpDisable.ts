@@ -8,7 +8,12 @@ import { enforceAccountRateLimit } from "../lib/rateLimit";
 import { readUserTotpSecret, setUserTotpEnabled } from "../repositories/userRepository";
 import { TotpCodeRequestSchema, TotpStatusResponseSchema } from "../schemas/auth";
 import { consumeTotpCode } from "../services/auth/totpVerification";
-import { readTotpCode, requireTotpUser } from "../services/auth/authTotpSupport";
+import {
+  readTotpCode,
+  requireTotpUser,
+  TOTP_MANAGE_LIMIT,
+  TOTP_MANAGE_WINDOW_MS,
+} from "../services/auth/authTotpSupport";
 
 export const authTotpDisableRoute = createRoute({
   method: "post",
@@ -29,7 +34,7 @@ export const authTotpDisableRoute = createRoute({
 
 export const authTotpDisableHandler: RouteHandler<typeof authTotpDisableRoute> = async (c) => {
   const { db, user } = await requireTotpUser();
-  enforceAccountRateLimit(`totp-manage:${user.id}`, 10, 5 * 60 * 1000);
+  enforceAccountRateLimit(`totp-manage:${user.id}`, TOTP_MANAGE_LIMIT, TOTP_MANAGE_WINDOW_MS);
   const code = await readTotpCode(c);
   if (!(await consumeTotpCode(db, user.id, readUserTotpSecret(user), code))) {
     throw new HTTPException(400, { message: "コードが違います" });

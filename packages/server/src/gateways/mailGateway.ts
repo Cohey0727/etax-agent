@@ -8,6 +8,9 @@
  */
 import { z } from "@hono/zod-openapi";
 
+/** メール送信 API の応答を待つ上限時間。 */
+const MAIL_REQUEST_TIMEOUT_MS = 15_000;
+
 const RESEND_EMAILS_URL = "https://api.resend.com/emails";
 
 /** 送信を受け付けたときの Resend の応答（送信 ID）。 */
@@ -45,7 +48,7 @@ export async function sendMail(input: {
   try {
     const res = await fetch(RESEND_EMAILS_URL, {
       method: "POST",
-      signal: AbortSignal.timeout(15_000),
+      signal: AbortSignal.timeout(MAIL_REQUEST_TIMEOUT_MS),
       headers: {
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",

@@ -15,6 +15,9 @@ import { AccountCriterion } from "@etax/shared";
 import { SystemOneConfig } from "../lib/config";
 import { USER_AGENT } from "./userAgent";
 
+/** SystemOne の判定応答を待つ上限時間。 */
+const SYSTEMONE_REQUEST_TIMEOUT_MS = 120_000;
+
 /** SystemOne 呼び出しの失敗を表す例外。 */
 export class SystemOneError extends Error {}
 
@@ -162,7 +165,7 @@ class SystemOneHttpClient implements SystemOneClient {
     })();
     let resp: Response;
     try {
-        const timeoutSignal = AbortSignal.timeout(120_000);
+        const timeoutSignal = AbortSignal.timeout(SYSTEMONE_REQUEST_TIMEOUT_MS);
         resp = await fetch(url, {
           method: "POST",
           headers: {

@@ -10,6 +10,9 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { z } from "@hono/zod-openapi";
 
+/** Stripe API の応答を待つ上限時間。 */
+const STRIPE_REQUEST_TIMEOUT_MS = 30_000;
+
 /** 課金が有効か（Stripe の鍵と Price が設定されているか）。 */
 export function billingEnabled(): boolean {
   return Boolean(process.env.STRIPE_SECRET_KEY && process.env.STRIPE_PRICE_ID);
@@ -24,7 +27,7 @@ function secretKey(): string {
 async function stripePost(path: string, params: URLSearchParams): Promise<Record<string, unknown>> {
   const resp = await fetch(`https://api.stripe.com/v1${path}`, {
     method: "POST",
-    signal: AbortSignal.timeout(30_000),
+    signal: AbortSignal.timeout(STRIPE_REQUEST_TIMEOUT_MS),
     headers: {
       Authorization: `Bearer ${secretKey()}`,
       "Content-Type": "application/x-www-form-urlencoded",

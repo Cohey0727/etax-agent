@@ -54,20 +54,24 @@ export function splitTerms(query: string): string[] {
   return [...new Set(raw)].slice(0, MAX_SEARCH_TERMS);
 }
 
+/** 抜粋の文字数。 */
+const EXCERPT_CHARS = 320;
+/** 抜粋で検索語より前に含める文字数。 */
+const EXCERPT_LEAD_CHARS = 60;
+
 /** 本文から検索語の周辺を抜粋する（大文字小文字・NFKC 揺れを吸収し、無ければ先頭から）。 */
 export function makeExcerpt(content: string, terms: string[]): string {
-  const WIDTH = 320;
   const normalizedContent = content.normalize("NFKC").toLowerCase();
   let index = -1;
   for (const term of terms) {
     const found = normalizedContent.indexOf(term.normalize("NFKC").toLowerCase());
     if (found >= 0 && (index < 0 || found < index)) index = found;
   }
-  if (index < 0) return content.slice(0, WIDTH);
-  const start = Math.max(0, index - 60);
+  if (index < 0) return content.slice(0, EXCERPT_CHARS);
+  const start = Math.max(0, index - EXCERPT_LEAD_CHARS);
   const head = start > 0 ? "…" : "";
-  const tail = start + WIDTH < content.length ? "…" : "";
-  return head + content.slice(start, start + WIDTH) + tail;
+  const tail = start + EXCERPT_CHARS < content.length ? "…" : "";
+  return head + content.slice(start, start + EXCERPT_CHARS) + tail;
 }
 
 /** 複数語検索で全語ヒット（AND 相当）とタイトル一致を優先して並べ替える。 */

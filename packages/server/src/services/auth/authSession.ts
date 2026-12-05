@@ -14,6 +14,7 @@ import {
   getUserById,
   resolveApiKeyRow,
   resolveSessionUserId,
+  SESSION_TTL_MS,
 } from "../../repositories/userRepository";
 import { ApiKeyScope } from "../../repositories/schema";
 
@@ -26,7 +27,7 @@ export async function issueSession(c: Context, db: Db, userId: number): Promise<
     httpOnly: true,
     sameSite: "Lax",
     path: "/",
-    maxAge: 30 * 24 * 60 * 60,
+    maxAge: SESSION_TTL_MS / 1000,
     // https 配備では Secure を付ける（平文 http へ Cookie を送らない）
     secure: isSecureDeployment(c),
   });

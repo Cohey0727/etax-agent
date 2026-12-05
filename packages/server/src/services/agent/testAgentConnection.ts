@@ -13,6 +13,9 @@ import { UnsafeUrlError } from "../../lib/ssrfGuard";
 import { TestAgentSettingsResponse } from "../../schemas/agentSettings";
 import { resolveAgentConfig } from "./resolveAgentConfig";
 
+/** 接続確認で AI の応答を待つ上限時間。 */
+const AGENT_CONNECTION_TEST_TIMEOUT_MS = 30_000;
+
 /** 接続テストへの上書き入力（省略した項目はサーバーの現在の設定を使う）。 */
 export interface TestAgentConnectionInput {
   baseUrl?: string;
@@ -60,7 +63,7 @@ export async function testAgentConnection(
       model: createAgentModel(cfg),
       prompt: "接続テストです。「OK」とだけ返してください。",
       maxOutputTokens: 16,
-      abortSignal: AbortSignal.timeout(30_000),
+      abortSignal: AbortSignal.timeout(AGENT_CONNECTION_TEST_TIMEOUT_MS),
     });
     return {
       ok: true,

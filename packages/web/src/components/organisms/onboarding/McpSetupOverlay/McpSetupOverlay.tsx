@@ -24,6 +24,9 @@ export interface McpSetupOverlayProps {
   onClose: () => void;
 }
 
+/** コピー結果の通知を自動で消すまでの時間。 */
+const NOTICE_DISMISS_MS = 2600;
+
 /** 導入スライド（趣旨は「MCP が既定、画面は閲覧と手動編集」）。 */
 const introSlides = [
   {
@@ -111,7 +114,7 @@ export const McpSetupOverlay = ({ apiKey, onClose }: McpSetupOverlayProps) => {
   // 通知は数秒で自動的に消す。
   useEffect(() => {
     if (!message) return;
-    const timer = setTimeout(() => setMessage(null), 2600);
+    const timer = setTimeout(() => setMessage(null), NOTICE_DISMISS_MS);
     return () => clearTimeout(timer);
   }, [message]);
 

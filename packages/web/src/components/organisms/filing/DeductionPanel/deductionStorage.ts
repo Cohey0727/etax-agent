@@ -27,6 +27,9 @@ export async function fetchDeductionState(year: number): Promise<DeductionState 
 }
 
 /** まとめ保存を待っている年度ごとの状態。 */
+/** 連続した編集を1回の保存にまとめる待ち時間。 */
+const SERVER_SAVE_DEBOUNCE_MS = 400;
+
 const pendingServerSaves = new Map<
   number,
   { timer: ReturnType<typeof setTimeout>; state: DeductionState }
@@ -39,7 +42,7 @@ function saveDeductionStateToServer(year: number, state: DeductionState): void {
   const timer = setTimeout(() => {
     pendingServerSaves.delete(year);
     void saveFilingInputs(year, state);
-  }, 400);
+  }, SERVER_SAVE_DEBOUNCE_MS);
   pendingServerSaves.set(year, { timer, state });
 }
 

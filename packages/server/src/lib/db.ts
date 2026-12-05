@@ -498,6 +498,11 @@ export function ensureTables(): Promise<void> {
 
 let readyPromise: Promise<void> | null = null;
 
+/** テーブル初期化の完了を待つ間に確認する回数の上限。 */
+const TABLES_READY_MAX_POLLS = 60;
+/** テーブル初期化の完了を確認する間隔。 */
+const TABLES_READY_POLL_INTERVAL_MS = 500;
+
 /** テーブル初期化が完了済みかを同期的に返す（完了後の待機タイマー生成を避ける）。 */
 export function areTablesReady(): boolean {
   return tablesEnsured;
@@ -514,8 +519,7 @@ export function tablesReady(): Promise<void> {
   if (!readyPromise) {
     readyPromise = (async () => {
       try {
-        const maxAttempts = 60;
-        for (let attempt = 0; attempt < maxAttempts && !tablesEnsured; attempt++) {
+        for (let attempt = 0; attempt < TABLES_READY_MAX_POLLS && !tablesEnsured; attempt++) {
           try {
             await ensureTables();
           } catch {
@@ -523,7 +527,7 @@ export function tablesReady(): Promise<void> {
           }
           if (!tablesEnsured) {
             await new Promise<void>((resolve) => {
-              setTimeout(resolve, 500);
+              setTimeout(resolve, TABLES_READY_POLL_INTERVAL_MS);
             });
           }
         }

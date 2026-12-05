@@ -7,6 +7,9 @@
  */
 import { z } from "@hono/zod-openapi";
 
+/** OAuth プロバイダへの各リクエストの上限時間。 */
+const OAUTH_REQUEST_TIMEOUT_MS = 15_000;
+
 export type OAuthProviderName = "google" | "github";
 
 const TOKEN_URLS: Record<OAuthProviderName, string> = {
@@ -44,7 +47,7 @@ export async function exchangeOAuthCode(
 ): Promise<string> {
   const res = await fetch(TOKEN_URLS[provider], {
     method: "POST",
-    signal: AbortSignal.timeout(15_000),
+    signal: AbortSignal.timeout(OAUTH_REQUEST_TIMEOUT_MS),
     headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
     body: new URLSearchParams({
       client_id: input.clientId,
@@ -69,7 +72,7 @@ export async function fetchOAuthProfile(
   if (provider === "google") {
     const res = await fetch(GOOGLE_USERINFO_URL, {
       headers,
-      signal: AbortSignal.timeout(15_000),
+      signal: AbortSignal.timeout(OAUTH_REQUEST_TIMEOUT_MS),
     });
     if (!res.ok) throw new Error(`userinfo failed: ${res.status}`);
     const parsed = googleUserinfoSchema.safeParse(await res.json().catch(() => null));
@@ -80,14 +83,14 @@ export async function fetchOAuthProfile(
   }
   const userRes = await fetch(GITHUB_USER_URL, {
     headers,
-    signal: AbortSignal.timeout(15_000),
+    signal: AbortSignal.timeout(OAUTH_REQUEST_TIMEOUT_MS),
   });
   if (!userRes.ok) throw new Error(`github user failed: ${userRes.status}`);
   const user = githubUserSchema.safeParse(await userRes.json().catch(() => null));
   if (!user.success) throw new Error("GitHub のユーザーIDが取得できませんでした");
   const emailsRes = await fetch(GITHUB_EMAILS_URL, {
     headers,
-    signal: AbortSignal.timeout(15_000),
+    signal: AbortSignal.timeout(OAUTH_REQUEST_TIMEOUT_MS),
   });
   if (!emailsRes.ok) throw new Error(`github emails failed: ${emailsRes.status}`);
   const emails = githubEmailsSchema.safeParse(await emailsRes.json().catch(() => null));

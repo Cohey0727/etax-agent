@@ -28,6 +28,9 @@ import { z } from "@hono/zod-openapi";
 import { AgentConfig } from "../lib/config";
 import { USER_AGENT } from "./userAgent";
 
+/** LLM の応答を待つ上限時間。 */
+const LLM_REQUEST_TIMEOUT_MS = 120_000;
+
 /** LLM 呼び出しの失敗を表す例外。instanceof 判定のための慣用としてクラスで定義する。 */
 export class LLMError extends Error {}
 
@@ -156,7 +159,7 @@ async function httpPostJson(
       // 接続先は利用者が指定できるため、リダイレクトで内部アドレスへ
       // 誘導されないよう追わずに失敗にする。
       redirect: "error",
-      signal: AbortSignal.timeout(120_000),
+      signal: AbortSignal.timeout(LLM_REQUEST_TIMEOUT_MS),
     });
   } catch (e) {
     throw new LLMError(`接続失敗 ${safeUrl}: ${e instanceof Error ? e.message : String(e)}`);

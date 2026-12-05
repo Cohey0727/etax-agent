@@ -38,18 +38,51 @@ import { authTotpDisableHandler, authTotpDisableRoute } from "../usecases/authTo
 import { authTotpEnableHandler, authTotpEnableRoute } from "../usecases/authTotpEnable";
 import { authTotpSetupHandler, authTotpSetupRoute } from "../usecases/authTotpSetup";
 
+/** ログイン・確認・TOTP など、繰り返し試せる操作の集計期間と上限回数。 */
+const ATTEMPT_WINDOW_MS = 5 * 60 * 1000;
+const ATTEMPT_LIMIT = 30;
+/** アカウントを作る操作（登録・匿名開始・連携）の集計期間と上限回数。 */
+const ACCOUNT_CREATION_WINDOW_MS = 60 * 60 * 1000;
+const ACCOUNT_CREATION_LIMIT = 20;
+/** ログインリンクのメール送信の集計期間と上限回数。 */
+const MAGIC_LINK_WINDOW_MS = 10 * 60 * 1000;
+const MAGIC_LINK_LIMIT = 10;
+/** OAuth の開始・コールバックの上限回数（集計期間は ATTEMPT_WINDOW_MS）。 */
+const OAUTH_LIMIT = 60;
+
 const app = new OpenAPIHono();
 // 認証系の総当たり・濫用対策。IP 単位の固定ウィンドウ制限。
-app.use("/api/auth/login", rateLimitMiddleware("login", 30, 5 * 60 * 1000));
-app.use("/api/auth/login/totp", rateLimitMiddleware("login-totp", 30, 5 * 60 * 1000));
-app.use("/api/auth/register", rateLimitMiddleware("register", 20, 60 * 60 * 1000));
-app.use("/api/auth/anonymous", rateLimitMiddleware("anonymous", 20, 60 * 60 * 1000));
-app.use("/api/auth/link", rateLimitMiddleware("link", 20, 60 * 60 * 1000));
-app.use("/api/auth/magic-link", rateLimitMiddleware("magic-link", 10, 10 * 60 * 1000));
-app.use("/api/auth/magic-link/consume", rateLimitMiddleware("magic-consume", 30, 5 * 60 * 1000));
-app.use("/api/auth/verify-email", rateLimitMiddleware("verify-email", 30, 5 * 60 * 1000));
-app.use("/api/auth/totp/*", rateLimitMiddleware("totp", 30, 5 * 60 * 1000));
-app.use("/api/auth/oauth/*", rateLimitMiddleware("oauth", 60, 5 * 60 * 1000));
+app.use("/api/auth/login", rateLimitMiddleware("login", ATTEMPT_LIMIT, ATTEMPT_WINDOW_MS));
+app.use(
+  "/api/auth/login/totp",
+  rateLimitMiddleware("login-totp", ATTEMPT_LIMIT, ATTEMPT_WINDOW_MS),
+);
+app.use(
+  "/api/auth/register",
+  rateLimitMiddleware("register", ACCOUNT_CREATION_LIMIT, ACCOUNT_CREATION_WINDOW_MS),
+);
+app.use(
+  "/api/auth/anonymous",
+  rateLimitMiddleware("anonymous", ACCOUNT_CREATION_LIMIT, ACCOUNT_CREATION_WINDOW_MS),
+);
+app.use(
+  "/api/auth/link",
+  rateLimitMiddleware("link", ACCOUNT_CREATION_LIMIT, ACCOUNT_CREATION_WINDOW_MS),
+);
+app.use(
+  "/api/auth/magic-link",
+  rateLimitMiddleware("magic-link", MAGIC_LINK_LIMIT, MAGIC_LINK_WINDOW_MS),
+);
+app.use(
+  "/api/auth/magic-link/consume",
+  rateLimitMiddleware("magic-consume", ATTEMPT_LIMIT, ATTEMPT_WINDOW_MS),
+);
+app.use(
+  "/api/auth/verify-email",
+  rateLimitMiddleware("verify-email", ATTEMPT_LIMIT, ATTEMPT_WINDOW_MS),
+);
+app.use("/api/auth/totp/*", rateLimitMiddleware("totp", ATTEMPT_LIMIT, ATTEMPT_WINDOW_MS));
+app.use("/api/auth/oauth/*", rateLimitMiddleware("oauth", OAUTH_LIMIT, ATTEMPT_WINDOW_MS));
 app.openapi(authRegisterRoute, authRegisterHandler);
 app.openapi(authAnonymousRoute, authAnonymousHandler);
 app.openapi(authLinkAccountRoute, authLinkAccountHandler);

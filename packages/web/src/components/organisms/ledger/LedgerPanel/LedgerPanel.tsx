@@ -29,6 +29,9 @@ export interface LedgerPanelProps {
   onNavigate?: (view: AppView) => void;
 }
 
+/** 追加フォームが描画されてからスクロールするまでの待ち時間。 */
+const ADD_FORM_SCROLL_DELAY_MS = 60;
+
 export const LedgerPanel = ({ onSyncTransactions, onNavigate }: LedgerPanelProps) => {
   const {
     status,
@@ -102,7 +105,7 @@ export const LedgerPanel = ({ onSyncTransactions, onNavigate }: LedgerPanelProps
     // フォームは表の下に開くので、開いたらそこまでスクロールする。
     window.setTimeout(() => {
       addFormRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }, 60);
+    }, ADD_FORM_SCROLL_DELAY_MS);
   };
 
   const handleDownloadPdf = async () => {

@@ -29,8 +29,15 @@ import {
   updateSystemOneSettingsRoute,
 } from "../usecases/updateSystemOneSettings";
 
+/** AI 接続確認の IP 単位の集計期間と上限回数。 */
+const AGENT_TEST_WINDOW_MS = 60 * 1000;
+const AGENT_TEST_LIMIT = 10;
+
 const app = new OpenAPIHono();
-app.use("/api/settings/agent/test", rateLimitMiddleware("agent-test", 10, 60 * 1000));
+app.use(
+  "/api/settings/agent/test",
+  rateLimitMiddleware("agent-test", AGENT_TEST_LIMIT, AGENT_TEST_WINDOW_MS),
+);
 app.openapi(getSystemOneSettingsRoute, getSystemOneSettingsHandler);
 app.openapi(
   updateSystemOneSettingsRoute,

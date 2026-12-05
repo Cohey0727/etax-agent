@@ -8,6 +8,7 @@ import {
   recordClassificationFeedback,
   updateLedgerTransaction,
 } from "@utils/api";
+import { ROW_REMOVE_ANIMATION_MS } from "./ledgerAnimation";
 import { emptyDraft, ledgerDraftToInput, LedgerRowDraft } from "./ledgerOptions";
 import {
   editLedgerRow,
@@ -20,6 +21,9 @@ import {
 } from "./ledgerRows";
 
 export type LoadStatus = "loading" | "ready" | "unavailable";
+
+/** 削除の武装を自動で解除するまでの時間。 */
+const DELETE_ARM_TIMEOUT_MS = 4000;
 
 /**
  * useLedgerData.ts — 帳簿（DB）の読み込みと、行の編集・保存・削除・追加。
@@ -75,7 +79,7 @@ export function useLedgerData(
   // 削除ボタン以外の場所を押した場合も解除する（ボタン側は data 属性で識別）。
   useEffect(() => {
     if (deleteArmedId === null) return;
-    const timer = setTimeout(() => setDeleteArmedId(null), 4000);
+    const timer = setTimeout(() => setDeleteArmedId(null), DELETE_ARM_TIMEOUT_MS);
     const disarmOnOutsidePress = (e: PointerEvent) => {
       if (!(e.target as HTMLElement).closest("[data-delete-arm]")) {
         setDeleteArmedId(null);
@@ -163,7 +167,7 @@ export function useLedgerData(
         deleteTimerRef.current = null;
         commitRows(ledgerRowDeleted(stateRef.current, row.id));
         setDeletingId(null);
-      }, 380);
+      }, ROW_REMOVE_ANIMATION_MS);
     } catch (e) {
       setError(e instanceof Error ? e.message : "削除に失敗しました");
     } finally {
