@@ -7,7 +7,7 @@
  * 接続ガイドと共通）。ツール一覧はサーバーの /api/auth/mcp-info が
  * 正本（mcpToolDefs の写し）。
  */
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Button,
   Card,
@@ -28,34 +28,46 @@ import styles from "./McpConnectionPanel.css";
 
 type LoadState = "loading" | "anonymous" | "error" | "ready";
 
+/** 接続情報の読み込み結果。 */
+interface InfoView {
+  loadState: LoadState;
+  info: McpInfo | null;
+}
+
+/** 接続情報を読み込み、表示状態にして返す。 */
+async function loadInfoView(): Promise<InfoView> {
+  try {
+    return { loadState: "ready", info: await fetchMcpInfo() };
+  } catch (e) {
+    return {
+      loadState: e instanceof ApiError && e.status === 401 ? "anonymous" : "error",
+      info: null,
+    };
+  }
+}
+
 /** 読み込み中に代わりへ出すスケルトンの行数。 */
 const skeletonRows: readonly number[] = [1, 2, 3];
 
 export const McpConnectionPanel = () => {
-  const [loadState, setLoadState] = useState<LoadState>("loading");
-  const [info, setInfo] = useState<McpInfo | null>(null);
+  const [{ loadState, info }, setInfoView] = useState<InfoView>({ loadState: "loading", info: null });
   const [clientId, setClientId] = useState<string>("claudeCode");
   const [message, setMessage] = useState<StatusMessage | null>(null);
 
-  const reload = useCallback(async (showLoading = false) => {
-    if (showLoading) setLoadState("loading");
-    try {
-      const data = await fetchMcpInfo();
-      setInfo(data);
-      setLoadState("ready");
-    } catch (e) {
-      setInfo(null);
-      if (e instanceof ApiError && e.status === 401) {
-        setLoadState("anonymous");
-      } else {
-        setLoadState("error");
-      }
-    }
-  }, []);
+  const handleRetry = async () => {
+    setInfoView({ loadState: "loading", info: null });
+    setInfoView(await loadInfoView());
+  };
 
   useEffect(() => {
-    void reload();
-  }, [reload]);
+    let cancelled = false;
+    void loadInfoView().then((view) => {
+      if (!cancelled) setInfoView(view);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const endpoint = info ? `${window.location.origin}${info.endpoint_path}` : "";
   const client = mcpClientGuides.find((guide) => guide.id === clientId) ?? mcpClientGuides[0];
@@ -89,7 +101,7 @@ export const McpConnectionPanel = () => {
         ) : loadState === "error" ? (
           <Row gap="sm" align="center" wrap>
             <Text variant="body">接続情報を取得できませんでした。時間をおいて再度お試しください。</Text>
-            <Button appearance="outline" tone="neutral" size="sm" onClick={() => void reload(true)}>
+            <Button appearance="outline" tone="neutral" size="sm" onClick={() => void handleRetry()}>
               再試行
             </Button>
           </Row>

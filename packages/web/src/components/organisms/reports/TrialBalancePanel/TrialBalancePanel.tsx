@@ -32,13 +32,20 @@ export interface TrialBalancePanelProps {
  * 決算書と揃える。
  */
 export const TrialBalancePanel = ({ transactions, year, onNavigate }: TrialBalancePanelProps) => {
-  const [report, setReport] = useState<TrialBalanceResponse | null>(null);
-  const [failed, setFailed] = useState(false);
+  // 集計結果は、どの入力（取引・年度）に対するものかと組で持つ。入力が
+  // 変わったら、新しい結果が届くまでは読み込み中として扱う。
+  const [loaded, setLoaded] = useState<{
+    transactions: Transaction[];
+    year: number;
+    report: TrialBalanceResponse | null;
+  } | null>(null);
+  const current =
+    loaded && loaded.transactions === transactions && loaded.year === year ? loaded : null;
+  const report = current?.report ?? null;
+  const failed = current !== null && current.report === null;
 
   useEffect(() => {
     let cancelled = false;
-    setReport(null);
-    setFailed(false);
     void (async () => {
       // 申告入力の正はサーバーDB。読み込んでから集計に渡す（読めなければ空の入力）。
       const filing = (await fetchDeductionState(year)) ?? freshDeductionState();
@@ -57,9 +64,9 @@ export const TrialBalancePanel = ({ transactions, year, onNavigate }: TrialBalan
             ? undefined
             : agricultureToWire(filing.agriculture),
         });
-        if (!cancelled) setReport(result);
+        if (!cancelled) setLoaded({ transactions, year, report: result });
       } catch {
-        if (!cancelled) setFailed(true);
+        if (!cancelled) setLoaded({ transactions, year, report: null });
       }
     })();
     return () => {

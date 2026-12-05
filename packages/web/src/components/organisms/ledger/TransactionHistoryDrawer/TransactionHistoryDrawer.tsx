@@ -30,19 +30,30 @@ export const TransactionHistoryDrawer = ({
   onClose,
   transactionId,
 }: TransactionHistoryDrawerProps) => {
-  const [state, setState] = useState<LoadState>({ status: "loading" });
+  // 読み込み結果は、どの取引（未指定は全取引）に対するものかと組で持つ。
+  // 対象が変わったら新しい結果が届くまで読み込み中として扱う。
+  const [loaded, setLoaded] = useState<{
+    transactionId: number | undefined;
+    state: LoadState;
+  } | null>(null);
+  const state: LoadState =
+    loaded !== null && loaded.transactionId === transactionId
+      ? loaded.state
+      : { status: "loading" };
 
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
-    setState({ status: "loading" });
     const load =
       transactionId !== undefined
         ? fetchTransactionHistory(transactionId)
         : fetchRecentTransactionHistory();
     void load.then((entries) => {
       if (cancelled) return;
-      setState(entries ? { status: "ready", entries } : { status: "unavailable" });
+      setLoaded({
+        transactionId,
+        state: entries ? { status: "ready", entries } : { status: "unavailable" },
+      });
     });
     return () => {
       cancelled = true;

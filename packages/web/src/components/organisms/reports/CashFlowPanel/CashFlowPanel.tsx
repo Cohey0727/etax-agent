@@ -25,15 +25,18 @@ export const CashFlowPanel = () => {
   // 最後に出した取得の番号。先に出した取得の応答が後から届いても反映しない。
   const latestRequestRef = useRef(0);
 
-  const load = useCallback(async (openingBalance: number) => {
+  const load = useCallback((openingBalance: number) => {
     const request = ++latestRequestRef.current;
-    setFailed(false);
-    try {
-      const result = await fetchCashFlowReport({ opening_balance: openingBalance });
-      if (request === latestRequestRef.current) setReport(result);
-    } catch {
-      if (request === latestRequestRef.current) setFailed(true);
-    }
+    return fetchCashFlowReport({ opening_balance: openingBalance }).then(
+      (result) => {
+        if (request !== latestRequestRef.current) return;
+        setReport(result);
+        setFailed(false);
+      },
+      () => {
+        if (request === latestRequestRef.current) setFailed(true);
+      },
+    );
   }, []);
 
   useEffect(() => {

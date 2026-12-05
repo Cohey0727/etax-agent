@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   CreateInvoicePaymentInput,
   InvoicePaymentsResult,
@@ -26,38 +26,31 @@ export function useReconciliationData(invoice: InvoiceRecord, onChanged: () => v
   const [result, setResult] = useState<InvoicePaymentsResult | null>(null);
   const [candidates, setCandidates] = useState<ReconciliationCandidateRecord[]>([]);
   const [incomeTransactions, setIncomeTransactions] = useState<LedgerTransaction[]>([]);
-  const [loading, setLoading] = useState(isIssued);
+  // 読み込み済みの請求書。対象が変わったら、新しい結果が届くまで読み込み中として扱う。
+  const [loadedInvoiceId, setLoadedInvoiceId] = useState<number | null>(null);
+  const loading = isIssued && loadedInvoiceId !== invoiceId;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const latestRequestRef = useRef(0);
 
-  const load = useCallback(async () => {
+  useEffect(() => {
+    if (!isIssued) return;
     const request = ++latestRequestRef.current;
-    const [payments, suggested, transactions] = await Promise.all([
+    void Promise.all([
       fetchInvoicePayments(invoiceId),
       fetchPaymentSuggestions(invoiceId),
       fetchLedgerTransactions(),
-    ]);
-    if (request !== latestRequestRef.current) return false;
-    setResult(payments);
-    setCandidates(suggested ?? []);
-    setIncomeTransactions((transactions ?? []).filter((tx) => tx.amount > 0));
-    return true;
-  }, [invoiceId]);
-
-  useEffect(() => {
-    if (!isIssued) return;
-    let cancelled = false;
-    setLoading(true);
-    void (async () => {
-      const applied = await load();
-      if (!cancelled && applied) setLoading(false);
-    })();
+    ]).then(([payments, suggested, transactions]) => {
+      if (request !== latestRequestRef.current) return;
+      setResult(payments);
+      setCandidates(suggested ?? []);
+      setIncomeTransactions((transactions ?? []).filter((tx) => tx.amount > 0));
+      setLoadedInvoiceId(invoiceId);
+    });
     return () => {
-      cancelled = true;
       latestRequestRef.current += 1;
     };
-  }, [isIssued, load]);
+  }, [isIssued, invoiceId]);
 
   const applyPayment = async (input: CreateInvoicePaymentInput): Promise<boolean> => {
     if (busy) return false;

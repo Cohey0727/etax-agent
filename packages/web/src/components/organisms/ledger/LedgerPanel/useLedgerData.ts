@@ -94,10 +94,7 @@ export function useLedgerData(
 
   useEffect(() => {
     let cancelled = false;
-    setStatus("loading");
-    setError(null);
-    void (async () => {
-      const fetched = await fetchLedgerTransactions();
+    void fetchLedgerTransactions().then((fetched) => {
       if (cancelled) return;
       if (!fetched) {
         setStatus("unavailable");
@@ -110,7 +107,7 @@ export function useLedgerData(
       const latestYear = fetched.reduce((max, row) => Math.max(max, row.fiscal_year), 0);
       if (latestYear > 0) setDraft(emptyDraft(latestYear));
       setStatus("ready");
-    })();
+    });
     return () => {
       cancelled = true;
     };

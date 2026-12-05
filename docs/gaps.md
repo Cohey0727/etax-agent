@@ -97,17 +97,17 @@
   確認した。
 - 解消条件： 専用の整形変更で全量を整形し、gate を error 化する。
 
-### G7. ESLint の warn ルール（既存違反）
+### G7. ESLint の warn ルール（解消済み）
 
-2026-12-05 実測の件数。解消は対象ルールごとの専用の変更で行い、
-解消後に error 化する（共通規約「段階導入の状態」）。
-`@typescript-eslint/no-explicit-any`・`@typescript-eslint/consistent-type-imports`・
-`preserve-caught-error`・`no-useless-assignment`・`react-hooks/immutability` は
-既存違反を解消し `error` 化済み。
-
-| ルール                            | 件数 | 内容                                       |
-| --------------------------------- | ---- | ------------------------------------------ |
-| `react-hooks/set-state-in-effect` | 11   | effect 内の同期 setState（設計是正が必要） |
+- 状態： 解消（2026-12-05）。最後まで warn だった
+  `react-hooks/set-state-in-effect`（11 件）を是正して `error` 化し、
+  warn のルールは無くなった。effect 内では同期の setState をせず、
+  取得結果は応答のコールバックで反映する。対象（年度・取引など）が
+  変わったときの読み込み中表示は、結果をどの対象に対するものかと
+  組で持ち、描画中に現在の対象と一致するかで導く。
+  `@typescript-eslint/no-explicit-any`・`@typescript-eslint/consistent-type-imports`・
+  `preserve-caught-error`・`no-useless-assignment`・`react-hooks/immutability` も
+  既存違反を解消し `error` 化済み。この項目は閉じる。
 
 ### G8. default export 禁止の機械化（解消済み）
 

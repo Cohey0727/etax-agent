@@ -6,7 +6,7 @@
  * コピーさせる。DB にはハッシュだけが保存される。
  * 未ログイン（認証オフのローカル運用含む）では管理できないため案内だけ出す。
  */
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Badge,
   Button,
@@ -45,31 +45,48 @@ const apiKeyStatusLabels: Record<ApiKeyStatus, string> = {
   expired: "期限切れ",
 };
 
+/** 一覧の読み込み結果。 */
+interface KeysView {
+  loadState: LoadState;
+  keys: ApiKeyItem[];
+}
+
+/** 一覧を読み込み、表示状態にして返す。 */
+async function loadKeysView(): Promise<KeysView> {
+  try {
+    return { loadState: "ready", keys: await fetchApiKeys() };
+  } catch (e) {
+    return {
+      loadState: e instanceof ApiError && e.status === 401 ? "anonymous" : "failed",
+      keys: [],
+    };
+  }
+}
+
 /** 読み込み中に表の代わりへ出すスケルトンの行数。 */
 const skeletonRows: readonly number[] = [1, 2, 3];
 
 export const ApiKeysPanel = () => {
-  const [loadState, setLoadState] = useState<LoadState>("loading");
-  const [keys, setKeys] = useState<ApiKeyItem[]>([]);
+  const [{ loadState, keys }, setKeysView] = useState<KeysView>({ loadState: "loading", keys: [] });
   const [createOpen, setCreateOpen] = useState(false);
   const [revokeTarget, setRevokeTarget] = useState<ApiKeyItem | null>(null);
   const [createdKey, setCreatedKey] = useState<CreatedApiKey | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<StatusMessage | null>(null);
 
-  const reload = useCallback(async () => {
-    try {
-      const rows = await fetchApiKeys();
-      setKeys(rows);
-      setLoadState("ready");
-    } catch (e) {
-      setLoadState(e instanceof ApiError && e.status === 401 ? "anonymous" : "failed");
-    }
-  }, []);
+  const reload = async () => {
+    setKeysView(await loadKeysView());
+  };
 
   useEffect(() => {
-    void reload();
-  }, [reload]);
+    let cancelled = false;
+    void loadKeysView().then((view) => {
+      if (!cancelled) setKeysView(view);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const handleCreate = async (name: string, expiresAt: string | null) => {
     setBusy(true);

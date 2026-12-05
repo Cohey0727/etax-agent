@@ -34,19 +34,28 @@ export const SubmissionHistoryDrawer = ({
   year,
   kind,
 }: SubmissionHistoryDrawerProps) => {
-  const [state, setState] = useState<LoadState>({ status: "loading" });
+  // 読み込み結果は、どの年分・税目に対するものかと組で持つ。対象が変わったら
+  // 新しい結果が届くまで読み込み中として扱う。
+  const [loaded, setLoaded] = useState<{
+    year: number;
+    kind: FilingSubmissionKind;
+    state: LoadState;
+  } | null>(null);
+  const state: LoadState =
+    loaded?.year === year && loaded.kind === kind ? loaded.state : { status: "loading" };
 
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
-    setState({ status: "loading" });
     void fetchFilingSubmissionHistory(year).then((entries) => {
       if (cancelled) return;
-      setState(
-        entries
+      setLoaded({
+        year,
+        kind,
+        state: entries
           ? { status: "ready", entries: entries.filter((entry) => entry.kind === kind) }
           : { status: "unavailable" },
-      );
+      });
     });
     return () => {
       cancelled = true;

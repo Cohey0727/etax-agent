@@ -7,7 +7,7 @@
  * 認証が必須でないローカル運用では、未ログインとして案内だけを出す。
  * Stripe 未設定（billing_enabled=false）のときは「準備中」と表示する。
  */
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Button, Card, Col, Input, LoadingCircle, Row, Text } from "@components/atoms";
 import { cancelPendingDeductionSaves } from "@components/organisms/filing";
 import { AuthUser, BillingPlan } from "@types";
@@ -29,10 +29,27 @@ import {
 
 type LoadState = "loading" | "anonymous" | "ready";
 
+/** アカウントと課金プランの読み込み結果。 */
+interface AccountView {
+  loadState: LoadState;
+  user: AuthUser | null;
+  billing: BillingPlan | null;
+}
+
+/** ログイン中のユーザーと課金プランを読み込み、表示状態にして返す。 */
+async function loadAccountView(): Promise<AccountView> {
+  const me = await fetchMe().catch(() => null);
+  if (!me) return { loadState: "anonymous", user: null, billing: null };
+  const billing = await fetchBillingPlan().catch(() => null);
+  return { loadState: "ready", user: me, billing };
+}
+
 export const AccountPanel = () => {
-  const [loadState, setLoadState] = useState<LoadState>("loading");
-  const [user, setUser] = useState<AuthUser | null>(null);
-  const [billing, setBilling] = useState<BillingPlan | null>(null);
+  const [{ loadState, user, billing }, setAccountView] = useState<AccountView>({
+    loadState: "loading",
+    user: null,
+    billing: null,
+  });
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   // TOTP 設定フロー
@@ -40,22 +57,19 @@ export const AccountPanel = () => {
   const [totpCode, setTotpCode] = useState("");
   const [totpDisableCode, setTotpDisableCode] = useState("");
 
-  const reload = useCallback(async () => {
-    const me = await fetchMe().catch(() => null);
-    if (!me) {
-      setLoadState("anonymous");
-      setUser(null);
-      return;
-    }
-    setUser(me);
-    setLoadState("ready");
-    const plan = await fetchBillingPlan().catch(() => null);
-    setBilling(plan);
-  }, []);
+  const reload = async () => {
+    setAccountView(await loadAccountView());
+  };
 
   useEffect(() => {
-    void reload();
-  }, [reload]);
+    let cancelled = false;
+    void loadAccountView().then((view) => {
+      if (!cancelled) setAccountView(view);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const handleLogout = async () => {
     setBusy(true);

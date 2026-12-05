@@ -19,16 +19,35 @@ import {
 
 export type LoadStatus = "loading" | "ready" | "unavailable";
 
+/** 画像一覧を同時に取得する資産数の上限。 */
+const MAX_IMAGE_FETCH_CONCURRENCY = 4;
+
+/** 台帳とその年度のサマリを読む。台帳を読めなければ null。 */
+async function fetchLedger(
+  year: number,
+): Promise<{ assets: FixedAssetRecord[]; summary: DepreciationSummary | null } | null> {
+  const [assets, summary] = await Promise.all([fetchFixedAssets(), fetchDepreciationSummary(year)]);
+  return assets ? { assets, summary } : null;
+}
+
 /**
  * useFixedAssetsData.ts — 固定資産台帳の読み込みと CRUD・画像の管理。
  * 台帳（DB）が正。サマリは対象年度ごとにサーバー集計を取り直す。
  * 画像の一覧は一覧のサムネイルにも使うので、資産ごとに1回だけ取得する。
  */
 export function useFixedAssetsData(year: number) {
-  const [status, setStatus] = useState<LoadStatus>("loading");
+  // 読み込み状態とエラーは、どの年度に対するものかと組で持つ。年度を切り替えたら
+  // 新しい結果が届くまで読み込み中として扱い、前の年度のエラーは出さない。
+  const [loaded, setLoaded] = useState<{ year: number; status: LoadStatus } | null>(null);
+  const status: LoadStatus = loaded?.year === year ? loaded.status : "loading";
   const [assets, setAssets] = useState<FixedAssetRecord[]>([]);
   const [summary, setSummary] = useState<DepreciationSummary | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [errorEntry, setErrorEntry] = useState<{ year: number; message: string } | null>(null);
+  const error = errorEntry?.year === year ? errorEntry.message : null;
+  const setError = useCallback(
+    (message: string | null) => setErrorEntry(message === null ? null : { year, message }),
+    [year],
+  );
   const [busy, setBusy] = useState(false);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [images, setImages] = useState<Record<number, FixedAssetImageRecord[]>>({});
@@ -45,7 +64,7 @@ export function useFixedAssetsData(year: number) {
     if (queue.length === 0) return;
     for (const asset of queue) imagesRequestedRef.current.add(asset.id);
     // 同時取得数を制限し、大量の資産で API 接続や状態更新が一斉に輻輳するのを防ぐ。
-    const concurrency = Math.min(4, queue.length);
+    const concurrency = Math.min(MAX_IMAGE_FETCH_CONCURRENCY, queue.length);
     let cursor = 0;
     const batchUpdates: Record<number, FixedAssetImageRecord[]> = {};
     void Promise.all(
@@ -66,35 +85,39 @@ export function useFixedAssetsData(year: number) {
         setImages((prev) => ({ ...prev, ...batchUpdates }));
       }
     });
-  }, []);
+  }, [setError]);
 
-  /** 台帳とサマリを読み直す。後から出した読み込みがあれば何も反映せず "stale" を返す。 */
-  const reload = useCallback(async (): Promise<LoadStatus | "stale"> => {
+  /** 読み込んだ台帳を反映する。後から出した読み込みがあれば何もしない。 */
+  const applyLedger = useCallback(
+    (request: number, ledger: Awaited<ReturnType<typeof fetchLedger>>) => {
+      if (request !== latestReloadRef.current) return;
+      if (!ledger) {
+        setLoaded({ year, status: "unavailable" });
+        return;
+      }
+      setAssets(ledger.assets);
+      setSummary(ledger.summary);
+      setSelectedId((prev) =>
+        prev !== null && ledger.assets.some((asset) => asset.id === prev)
+          ? prev
+          : (ledger.assets[0]?.id ?? null),
+      );
+      loadImagesOnce(ledger.assets);
+      setLoaded({ year, status: "ready" });
+    },
+    [year, loadImagesOnce],
+  );
+
+  /** 台帳とサマリを読み直す。 */
+  const reload = async () => {
     const request = ++latestReloadRef.current;
-    const [fetchedAssets, fetchedSummary] = await Promise.all([
-      fetchFixedAssets(),
-      fetchDepreciationSummary(year),
-    ]);
-    if (request !== latestReloadRef.current) return "stale";
-    if (!fetchedAssets) return "unavailable";
-    setAssets(fetchedAssets);
-    setSummary(fetchedSummary);
-    setSelectedId((prev) =>
-      prev !== null && fetchedAssets.some((asset) => asset.id === prev)
-        ? prev
-        : (fetchedAssets[0]?.id ?? null),
-    );
-    loadImagesOnce(fetchedAssets);
-    return "ready";
-  }, [year, loadImagesOnce]);
+    applyLedger(request, await fetchLedger(year));
+  };
 
   useEffect(() => {
-    setStatus("loading");
-    setError(null);
-    void reload().then((result) => {
-      if (result !== "stale") setStatus(result);
-    });
-  }, [reload]);
+    const request = ++latestReloadRef.current;
+    void fetchLedger(year).then((ledger) => applyLedger(request, ledger));
+  }, [year, applyLedger]);
 
   const select = (assetId: number) => {
     setSelectedId(assetId);

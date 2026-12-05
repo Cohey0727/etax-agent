@@ -321,8 +321,7 @@ export default tseslint.config(
     rules: {
       ...react.configs.recommended.rules,
       ...reactHooks.configs.recommended.rules,
-      // 段階導入: state 同期の既存違反は専用の変更で是正する（docs/gaps.md）
-      "react-hooks/set-state-in-effect": "warn",
+      "react-hooks/set-state-in-effect": "error",
       "react-hooks/immutability": "error",
       // JSX ランタイムが自動のため不要
       "react/react-in-jsx-scope": "off",

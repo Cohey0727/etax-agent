@@ -48,9 +48,8 @@
 | 項目 | 現在の扱い | 完了条件 |
 |---|---|---|
 | `bun fmt --check` | gate 警告扱い（`docs/gaps.md` G6） | 全量整形コミット後に error 化 |
-| `react-hooks/set-state-in-effect` | warn（11 件、G7） | 対象コンポーネント設計是正後に error 化 |
 | `noUncheckedIndexedAccess`（`server` / `web`） | 未有効（G25） | 既存箇所の境界チェック追加後に有効化 |
 | `noUncheckedIndexedAccess`（`shared`/`cli`/`ocr`/`scripts`）・`noFallthroughCasesInSwitch`・`noImplicitOverride` | error（機械化済み） | — |
 | 型情報付き安全ルール 8 種（`no-floating-promises` / `no-misused-promises` / `await-thenable` / `only-throw-error` / `switch-exhaustiveness-check` / `no-implied-eval` / `no-for-in-array` / `prefer-promise-reject-errors`、`src/` 対象） | error（機械化済み） | — |
-| 言語安全・規約ルール（`eqeqeq` / `no-eval` / `no-new-func` / `radix` / `array-callback-return` / `no-promise-executor-return` / `no-explicit-any` / `consistent-type-imports` / `preserve-caught-error` / `no-useless-assignment` / `react-hooks/immutability` / `max-lines` 300 / `no-restricted-imports` / `local/no-default-export` / `local/no-year-literal-branch`） | error（機械化済み） | — |
+| 言語安全・規約ルール（`eqeqeq` / `no-eval` / `no-new-func` / `radix` / `array-callback-return` / `no-promise-executor-return` / `no-explicit-any` / `consistent-type-imports` / `preserve-caught-error` / `no-useless-assignment` / `react-hooks/immutability` / `react-hooks/set-state-in-effect` / `max-lines` 300 / `no-restricted-imports` / `local/no-default-export` / `local/no-year-literal-branch`） | error（機械化済み） | — |
 | TypeScript 6 系 / ESLint 9 系固定 | 固定（`docs/gaps.md`） | プラグイン対応後に移行 |

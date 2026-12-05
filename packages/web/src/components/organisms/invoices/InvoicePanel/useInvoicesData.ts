@@ -26,10 +26,9 @@ export function useInvoicesData() {
   const [deleteArmedId, setDeleteArmedId] = useState<number | null>(null);
   const latestRequestRef = useRef(0);
 
-  const reload = useCallback(
-    async (nextFilters: InvoiceSearchFilters): Promise<"ok" | "failed" | "stale"> => {
-      const request = ++latestRequestRef.current;
-      const fetched = await fetchInvoices(nextFilters);
+  /** 取得した一覧を反映する。後から出した取得があれば何もせず "stale" を返す。 */
+  const applyInvoices = useCallback(
+    (request: number, fetched: InvoiceRecord[] | null): "ok" | "failed" | "stale" => {
       if (request !== latestRequestRef.current) return "stale";
       if (!fetched) return "failed";
       setInvoices(fetched);
@@ -38,20 +37,25 @@ export function useInvoicesData() {
     [],
   );
 
+  const reload = useCallback(
+    async (nextFilters: InvoiceSearchFilters): Promise<"ok" | "failed" | "stale"> => {
+      const request = ++latestRequestRef.current;
+      return applyInvoices(request, await fetchInvoices(nextFilters));
+    },
+    [applyInvoices],
+  );
+
   // 初回は検索条件なしで読み込む。以後の再検索は applyFilters から明示的に行う。
   useEffect(() => {
-    let cancelled = false;
-    setStatus("loading");
-    void (async () => {
-      const res = await reload({});
-      if (cancelled || res === "stale") return;
-      setStatus(res === "ok" ? "ready" : "unavailable");
-    })();
+    const request = ++latestRequestRef.current;
+    void fetchInvoices({}).then((fetched) => {
+      const res = applyInvoices(request, fetched);
+      if (res !== "stale") setStatus(res === "ok" ? "ready" : "unavailable");
+    });
     return () => {
-      cancelled = true;
       latestRequestRef.current += 1;
     };
-  }, [reload]);
+  }, [applyInvoices]);
 
   /** 現在の検索条件のまま一覧を再取得する（消込後の状態反映用）。 */
   const refreshList = useCallback(async () => {
