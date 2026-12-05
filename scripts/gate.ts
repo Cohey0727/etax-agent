@@ -17,6 +17,7 @@ type GateStep = {
 const gateSteps: GateStep[] = [
   { name: "format (bun fmt --check)", command: ["bun", "fmt", "--check"] },
   { name: "lint (eslint)", command: ["bun", "x", "eslint", "."] },
+  { name: "api client (generate:api --check)", command: ["bun", "run", "generate:api", "--check"] },
   { name: "typecheck (bun check)", command: ["bun", "run", "typecheck"] },
   { name: "build (web)", command: ["bun", "run", "build"] },
   { name: "test (bun test)", command: ["bun", "run", "test"] },
