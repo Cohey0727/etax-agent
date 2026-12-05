@@ -32,7 +32,7 @@
 ## 4. 画面・分岐・型
 
 - **画面規約**: `templates` で包み、画面直下に重複する `h1` タイトルを置かない。読込中は `LoadingCircle` を使う。値が `0` / `null` でも置き場所を消さず `0` / `—` を表示する。表の行からは対象画面へ辿れるようにする。
-- **モーダル**: `window.alert` / `window.confirm` は禁止し、`Modal` molecule を使う（`docs/gaps.md` G21）。
+- **モーダル**: `window.alert` / `window.confirm` は禁止し、`Modal` molecule を使う。
 - **列挙可能な分岐はトップレベル写像で書く**: union / enum による分岐は `if`/`&&` 羅列を避け、モジュールトップレベルの対応表（`as const satisfies Record<Key, ...>`、JSX でなくコンポーネント参照）にまとめる。レンダー中で表を組み立てず、同一キーの表を複数に割らない。判別共用体で枝ごとに型が異なる場合のみ `switch` + `never` を使う。
 - **Context の肥大化禁止**: 画面のローカル state やハンドラを 1 つの Context に詰め込まない。渡すのは識別子と共通の少数項目に留める。
 - **API 型**: サーバー OpenAPI（Zod スキーマ）を正とし、`src/types/Api.ts` 以外へワイヤ型を手書き新設しない。
