@@ -66,15 +66,19 @@
     アップロードであり、署名付き URL の受け口。
   - `/mcp`（`routes/mcp.ts`）：JSON-RPC プロトコル自体の受け口
     （ツール定義の正は OpenAPI。G1）。
-  - `GET /openapi.json`（`src/app.ts`）：OpenAPI 定義そのものの
-    公開であり、JSON の契約としては表現しない。
+  - `GET /openapi.json`・`GET /api-docs`（`src/app.ts`）：OpenAPI 定義と
+    その閲覧ページの公開であり、JSON の契約としては表現しない。
 - 扱い： 上記は明示的な除外として記録する。新規の素ルートは
   原則追加しない。
 
-### G4. OpenAPI の閲覧 UI がない
+### G4. OpenAPI の閲覧 UI がない（解消済み）
 
-- 状態： 公開は `GET /openapi.json` のみ。Swagger UI 等の
-  閲覧 UI は未搭載。
+- 状態： 解消。`GET /api-docs`（`usecases/getOpenApiDocument` と
+  `services/openapi/renderApiDocs`）が、`/openapi.json` と同じ定義から
+  タグごとのオペレーション（パラメータ・ボディ・応答）と共有スキーマを並べた
+  静的な HTML を返す。スクリプトも外部の配信物も使わず、定義の文字列は
+  エスケープする（`test/apiDocs.test.ts`）。認証は `/openapi.json` と同じく付けない。
+  この項目は閉じる。
 
 ### G5. MCP の権限境界（読み書き分離は実装済み、残りは年度の固定と画面の選択 UI）
 
