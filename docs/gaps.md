@@ -88,11 +88,11 @@
   `services/mcp/mcpAccess.ts` に明示）、契約テスト（`test/mcpScope.test.ts`）で
   検証する。テナント分離は
   従来どおり API と共有（対象の事業者＝キーの所有者）。
+- 設定画面： APIキーの発行モーダルで操作範囲（読み書き / 読み取り専用）を選べ、
+  一覧に操作範囲を表示する。
 - 残り： 対象年度をキーに固定する指定は未実装（年度はツール
-  引数ごとに指定する現行方式）。設定画面でスコープを選ぶ UI も
-  未実装（発行 API では指定可能）。
-- 解消条件： 年度の固定が要るかを含め、残りの扱いを判断して
-  本項目を閉じる。
+  引数ごとに指定する現行方式）。
+- 解消条件： 年度の固定が要るかを判断して本項目を閉じる（要否は製品判断）。
 
 ## 機械化の段階導入
 
@@ -351,13 +351,20 @@
   - 一覧 API の全件返却： `GET /api/transactions`・`GET /api/receipts`・`GET /api/invoices`・`GET /api/fixed-assets` はサーバー側ページネーションを持たず、フロントエンド側でページ分割している。また `stripe_webhook_events` の定期 TTL 削除および `receipts.extracted`（JSONB）向け式インデックスは未整備。
 - 解消条件： マルチレプリカ運用や大規模テナント対応が必要になった段階で、共有ストア（PostgreSQL / Redis 等）への移行とサーバー側カーソルページネーションを導入する。
 
-### G24. デプロイ・コンテナ依存の厳格固定（SSH ホスト鍵・ベースイメージダイジェスト・Python 間接依存）
+### G24. デプロイ・コンテナ依存の厳格固定（SSH ホスト鍵のみ未了）
 
-- 状態：
-  - `.github/workflows/deploy.yml` は `secrets.DEPLOY_KNOWN_HOSTS` 設定時に `StrictHostKeyChecking=yes` で検証するが、既存環境移行のため未設定時は警告付きで `accept-new` にフォールバックする。
-  - `Dockerfile`・`packages/ocr/Dockerfile` の `oven/bun:1.4.5` と `.github/workflows/ci.yml` の `postgres:19` はタグ固定のみで `@sha256:` ダイジェスト固定が未実施。
-  - `packages/ocr/Dockerfile` の Python 依存はトップレベル（`paddlepaddle==3.3.1`・`paddleocr==3.8.0`）のみ固定しており、`requirements.txt` による間接依存（`numpy`・`pillow` 等）の全量ピン留めは未実施。
-- 解消条件： 本番環境に `DEPLOY_KNOWN_HOSTS` を登録してフォールバックを削除し、ベースイメージのダイジェスト固定と `packages/ocr/requirements.txt` のロックを導入する。
+- 解消済み：
+  - ベースイメージ（`Dockerfile`・`packages/ocr/Dockerfile` の `oven/bun:1.4.5`、
+    `docker-compose.yml`・`.github/workflows/ci.yml` の `postgres:19`）は
+    `@sha256:` のダイジェストで固定した。
+  - `packages/ocr/requirements.txt` に、Python 依存を間接依存（`numpy`・`pillow` 等）まで
+    全量ピン留めし、`packages/ocr/Dockerfile` はそれを `pip install -r` で入れる
+    （解決はコンテナの Python 3.13・linux/amd64 で行った）。
+- 状態： `.github/workflows/deploy.yml` は `secrets.DEPLOY_KNOWN_HOSTS` 設定時に
+  `StrictHostKeyChecking=yes` で検証するが、既存環境移行のため未設定時は警告付きで
+  `accept-new` にフォールバックする。
+- 解消条件： 本番環境に `DEPLOY_KNOWN_HOSTS` を登録してフォールバックを削除する
+  （リポジトリの外の操作が要る）。
 
 ### G25. `noUncheckedIndexedAccess` の段階導入（解消済み）
 
