@@ -247,28 +247,53 @@ export async function classifyAccountsBatch(
   }
   const cache = new Map<string, AccountClassification>();
   let cursor = 0;
-  const workerCount = Math.min(CLASSIFY_BATCH_CONCURRENCY, uniqueKeys.length);
-  await Promise.all(
-    Array.from({ length: workerCount }, async () => {
-      while (cursor < uniqueKeys.length) {
-        const current = uniqueKeys[cursor++];
-        if (!current) break;
-        const result = await classifyAccount(current.description, activeDeps, {
-          signal,
-          onSystemOneSuccess: () => {
-            consecutiveFailures = 0;
-          },
-          onSystemOneError: () => {
-            consecutiveFailures += 1;
-            if (consecutiveFailures >= MAX_CONSECUTIVE_SYSTEMONE_FAILURES) {
-              activeDeps.systemOne = null;
-            }
-          },
-        });
-        cache.set(current.key, result);
-      }
-    }),
-  );
+  let systemOneVerified = false;
+  const runOne = async (current: { key: string; description: string }): Promise<void> => {
+    const result = await classifyAccount(current.description, activeDeps, {
+      signal,
+      onSystemOneSuccess: () => {
+        consecutiveFailures = 0;
+        systemOneVerified = true;
+      },
+      onSystemOneError: () => {
+        consecutiveFailures += 1;
+        if (consecutiveFailures >= MAX_CONSECUTIVE_SYSTEMONE_FAILURES) {
+          activeDeps.systemOne = null;
+        }
+      },
+    });
+    cache.set(current.key, result);
+  };
+
+  // SystemOne の疎通が確認できるまでは逐次実行し、障害時に並列リクエストで
+  // サーキットブレーカーのしきい値を超過して呼び出すのを防ぐ。
+  while (
+    cursor < uniqueKeys.length &&
+    activeDeps.systemOne !== null &&
+    !systemOneVerified &&
+    !signal?.aborted
+  ) {
+    const current = uniqueKeys[cursor++];
+    if (!current) break;
+    await runOne(current);
+  }
+
+  if (cursor < uniqueKeys.length) {
+    const remaining = uniqueKeys.length - cursor;
+    const workerCount =
+      activeDeps.systemOne !== null && !signal?.aborted
+        ? Math.min(CLASSIFY_BATCH_CONCURRENCY, remaining)
+        : 1;
+    await Promise.all(
+      Array.from({ length: workerCount }, async () => {
+        while (cursor < uniqueKeys.length) {
+          const current = uniqueKeys[cursor++];
+          if (!current) break;
+          await runOne(current);
+        }
+      }),
+    );
+  }
   return keyOrder.map(
     (key) =>
       cache.get(key) ?? { account: "未分類", confidence: null, source: "none", candidates: [] },

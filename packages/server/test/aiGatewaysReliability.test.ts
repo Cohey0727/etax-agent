@@ -186,6 +186,30 @@ describe("SystemOne ゲートウェイと一括判定の耐障害性", () => {
     expect(fallback.every((r) => r.source === "none")).toBe(true);
   });
 
+  test("classifyAccountsBatch は初回成功後に残りの一意摘要を並列実行する", async () => {
+    let inFlight = 0;
+    let maxInFlight = 0;
+    const slowClient: SystemOneClient = {
+      async judgeAccount() {
+        inFlight += 1;
+        maxInFlight = Math.max(maxInFlight, inFlight);
+        await new Promise<void>((resolve) => {
+          setTimeout(resolve, 20);
+        });
+        inFlight -= 1;
+        return { probabilities: { 消耗品費: 0.9 }, top: "消耗品費" };
+      },
+    };
+    const results = await classifyAccountsBatch(
+      ["並列商店1", "並列商店2", "並列商店3", "並列商店4", "並列商店5"],
+      { history: [], systemOne: slowClient },
+    );
+    expect(results).toHaveLength(5);
+    expect(results.every((r) => r.source === "systemone")).toBe(true);
+    expect(maxInFlight).toBeGreaterThan(1);
+    expect(maxInFlight).toBeLessThanOrEqual(4);
+  });
+
   test("loadClassifyDeps は保存済み URL が SSRF 違反でも 500 にせず systemOne=null へフォールバックする", async () => {
     process.env.ETAX_AUTH_MODE = "required";
     setSystemOneOverrides({ baseUrl: "http://169.254.169.254/latest" });
