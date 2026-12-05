@@ -1,21 +1,18 @@
+/**
+ * TransactionHistoryDrawer.utils.ts — 取引の変更履歴（API形式）を、タイムライン
+ * 表示用の項目並び・要約へ変換する。スナップショットの項目構成と整形は
+ * ここに閉じる。
+ */
 import { ledgerIncomeTypeLabel } from "@etax/shared";
-// 部品の index から読むとスタイル（.css.ts）まで読み込み、bun test で使えなくなるため、
-// 変換関数のファイルから直接読む（フォルダ経由 import の例外。docs/gaps.md の G19）。
 import {
   buildHistoryChanges,
   formatHistoryDateTime,
   historyActionLabel,
   HistoryFieldValue,
   HistoryTimelineEntry,
-} from "@components/molecules/HistoryTimeline/historyChanges";
+} from "@utils/historyChanges";
 import { LedgerTransactionSnapshot, TransactionHistoryEntry } from "@types";
 import { formatYen } from "@utils/format";
-
-/**
- * transactionHistoryFields.ts — 取引の変更履歴（API形式）を、タイムライン
- * 表示用の項目並び・要約へ変換する。スナップショットの項目構成と整形は
- * ここに閉じる。
- */
 
 /** 取引スナップショットを表示項目の並びにする。 */
 export const transactionSnapshotFields = (

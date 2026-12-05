@@ -2,11 +2,8 @@ import { FilingFigures, FilingSnapshotFigures, FilingType } from "@etax/shared";
 import { ComponentType } from "react";
 import { Button, Card, Col, Row, Text } from "@components/atoms";
 import { ConfirmComparePanel } from "@components/organisms/filing/ConfirmComparePanel";
-import {
-  FilingStatusKey,
-  FilingStatusToggle,
-  UseFilingStatusResult,
-} from "@components/organisms/filing/FilingStatusToggle";
+import { FilingStatusToggle } from "@components/organisms/filing/FilingStatusToggle";
+import { FilingStatusKey, UseFilingStatusResult } from "../hooks";
 import { IncomeSummary } from "@components/organisms/filing/IncomeSummary";
 import { TaxSummary } from "@components/organisms/filing/TaxSummary";
 import { FilingSnapshot, FilingTab } from "@types";

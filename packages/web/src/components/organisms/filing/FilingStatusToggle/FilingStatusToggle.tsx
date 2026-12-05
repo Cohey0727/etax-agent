@@ -1,7 +1,7 @@
 import { ReactNode } from "react";
 import { Badge, Button, Col, Row, Text } from "@components/atoms";
 import { formatDate } from "@utils";
-import { FilingStatusKey, UseFilingStatusResult } from "./useFilingStatus";
+import { FilingStatusKey, UseFilingStatusResult } from "../hooks/useFilingStatus";
 import styles from "./FilingStatusToggle.css";
 
 export interface FilingStatusToggleProps {

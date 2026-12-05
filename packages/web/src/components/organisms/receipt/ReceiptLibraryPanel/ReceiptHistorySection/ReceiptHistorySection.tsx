@@ -1,5 +1,5 @@
 import { Button, Col, LoadingCircle, Row, Text } from "@components/atoms";
-import { formatHistoryDateTime } from "@components/molecules/HistoryTimeline";
+import { formatHistoryDateTime } from "@utils/historyChanges";
 import { ReceiptHistoryEntry } from "@types";
 import { historyActionLabels, historySummary } from "./ReceiptHistorySection.utils";
 

@@ -17,7 +17,7 @@ import { BusinessStartSubmissionGuide } from "./BusinessStartSubmissionGuide";
 import { exportBlueReturnPdfFile, exportOpeningNoticePdfFile } from "@utils/api";
 import { downloadPdfFile } from "@utils/fileDownload";
 import { todayIso } from "@utils/localDate";
-import { loadTaxpayer } from "@components/organisms/filing/TaxpayerProfilePanel";
+import { loadTaxpayer } from "@utils/taxpayerStorage";
 import { useBusinessStartInputs } from "../hooks";
 import styles from "./BusinessStartPanel.css";
 

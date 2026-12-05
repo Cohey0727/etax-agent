@@ -1,18 +1,15 @@
-// 部品の index から読むとスタイル（.css.ts）まで読み込み、bun test で使えなくなるため、
-// 変換関数のファイルから直接読む。
+/**
+ * SubmissionHistoryDrawer.utils.ts — 提出の記録の変更履歴（API形式）を、
+ * タイムライン表示用の項目並び・要約へ変換する。
+ */
 import {
   buildHistoryChanges,
   formatHistoryDateTime,
   historyActionLabel,
   HistoryFieldValue,
   HistoryTimelineEntry,
-} from "@components/molecules/HistoryTimeline/historyChanges";
+} from "@utils/historyChanges";
 import { FilingSubmission, FilingSubmissionHistoryEntry } from "@types";
-
-/**
- * submissionHistoryFields.ts — 提出の記録の変更履歴（API形式）を、
- * タイムライン表示用の項目並び・要約へ変換する。
- */
 
 /** 提出の記録スナップショットを表示項目の並びにする。 */
 export const submissionSnapshotFields = (

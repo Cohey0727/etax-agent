@@ -10,7 +10,7 @@ import {
   SalaryPanel,
   TaxCreditPanel,
 } from "@components/organisms/filing";
-import { FilingTabProps } from "../FilingTabProps";
+import { FilingTabProps } from "../FilingWorkspace";
 
 /** 確定申告画面の「控除」タブ。帳簿の外の所得・所得控除・税額控除を入れ、計算を確定する。 */
 export const FilingDeductionsTab = ({

@@ -14,10 +14,10 @@ const { fetchDeductionState } = await import(
   "../src/utils/deductionStorage"
 );
 const { emptyTaxpayer, loadTaxpayer } = await import(
-  "../src/components/organisms/filing/TaxpayerProfilePanel/taxpayerStorage"
+  "../src/utils/taxpayerStorage"
 );
 const { loadBusinessStartInputs } = await import(
-  "../src/components/organisms/filing/hooks/useBusinessStartInputs/businessStartStorage"
+  "../src/utils/businessStartStorage"
 );
 
 interface Call {

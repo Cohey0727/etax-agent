@@ -1,4 +1,4 @@
-import { DeductionState, buildTrialBalanceSheet, isBalanceSheetEmpty } from "@etax/shared";
+import { buildTrialBalanceSheet, DeductionState, isBalanceSheetEmpty } from "@etax/shared";
 
 /** 貸借対照表の貸借が一致していない側（「期首・期末」など）。入力が無い・一致していれば null。 */
 export function balanceSheetUnbalancedSides(

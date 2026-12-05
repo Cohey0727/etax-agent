@@ -11,10 +11,7 @@ import { AlertBox } from "@components/molecules";
 import { LabeledAmountField } from "@components/molecules/LabeledAmountField";
 import { ConsumptionLedgerSummary } from "@components/organisms/filing/ConsumptionLedgerSummary";
 import { EtaxImportGuide } from "@components/organisms/filing/EtaxImportGuide";
-import {
-  emptyTaxpayer,
-  loadTaxpayer,
-} from "@components/organisms/filing/TaxpayerProfilePanel";
+import { emptyTaxpayer, loadTaxpayer } from "@utils/taxpayerStorage";
 import { ExportConsumptionXtxRequest, XtxTaxpayerInput } from "@types";
 import { exportConsumptionXtxFile } from "@utils/api";
 import { formatNumber, formatYen } from "@utils";
@@ -25,8 +22,8 @@ import {
   editableFields,
   EditableForm,
   EditableKey,
-} from "./consumptionTaxFields";
-import { ConsumptionResultUnit, buildResultRows } from "./consumptionTaxHelpers";
+} from "./ConsumptionTaxPanel.utils";
+import { ConsumptionResultUnit, buildResultRows } from "./ConsumptionTaxPanel.utils";
 import styles from "./ConsumptionTaxPanel.css";
 
 export interface ConsumptionTaxPanelProps {

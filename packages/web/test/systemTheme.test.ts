@@ -6,7 +6,7 @@
  * - 購読を解除したら（別のテーマを選んだら）追随しない
  */
 import { afterEach, describe, expect, test } from "bun:test";
-import { followSystemTheme } from "../src/components/pages/AppPage/appTheme";
+import { followSystemTheme } from "../src/components/pages/AppPage/AppPage.utils";
 
 const globals = globalThis as Record<string, unknown>;
 const originalWindow = globals.window;

@@ -8,8 +8,8 @@
  * - 提出の記録の訂正が受付番号の差分として表れること
  */
 import { describe, expect, test } from "bun:test";
-import { toTransactionTimelineEntry } from "../src/components/organisms/ledger/TransactionHistoryDrawer/transactionHistoryFields";
-import { toSubmissionTimelineEntry } from "../src/components/organisms/filing/SubmissionHistoryDrawer/submissionHistoryFields";
+import { toTransactionTimelineEntry } from "../src/components/organisms/ledger/TransactionHistoryDrawer/TransactionHistoryDrawer.utils";
+import { toSubmissionTimelineEntry } from "../src/components/organisms/filing/SubmissionHistoryDrawer/SubmissionHistoryDrawer.utils";
 import {
   FilingSubmission,
   LedgerTransactionSnapshot,

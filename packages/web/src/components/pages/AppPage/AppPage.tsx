@@ -27,8 +27,8 @@ import {
   saveAgentConnection,
 } from "@utils";
 import { LoginPage } from "../LoginPage";
-import { agentScreenViews, withEntryIds } from "./appPageHelpers";
-import { applyThemeMode, followSystemTheme } from "./appTheme";
+import { agentScreenViews, withEntryIds } from "./AppPage.utils";
+import { applyThemeMode, followSystemTheme } from "./AppPage.utils";
 import { appViews, filingNavChildren } from "./appViews";
 import { useAuthGate } from "./hooks/useAuthGate";
 import { useDeductionsSnapshot } from "./hooks/useDeductionsSnapshot";

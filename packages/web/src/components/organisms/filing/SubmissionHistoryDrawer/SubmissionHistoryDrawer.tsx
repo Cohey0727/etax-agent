@@ -3,7 +3,7 @@ import { Col, LoadingCircle, Text } from "@components/atoms";
 import { Drawer, HistoryTimeline } from "@components/molecules";
 import { FilingSubmissionHistoryEntry, FilingSubmissionKind } from "@types";
 import { fetchFilingSubmissionHistory } from "@utils/api";
-import { toSubmissionTimelineEntry } from "./submissionHistoryFields";
+import { toSubmissionTimelineEntry } from "./SubmissionHistoryDrawer.utils";
 
 export interface SubmissionHistoryDrawerProps {
   open: boolean;

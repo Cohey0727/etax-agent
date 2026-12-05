@@ -3,7 +3,7 @@ import { Col, LoadingCircle, Text } from "@components/atoms";
 import { Drawer, HistoryTimeline } from "@components/molecules";
 import { TransactionHistoryEntry } from "@types";
 import { fetchRecentTransactionHistory, fetchTransactionHistory } from "@utils/api";
-import { toTransactionTimelineEntry } from "./transactionHistoryFields";
+import { toTransactionTimelineEntry } from "./TransactionHistoryDrawer.utils";
 
 export interface TransactionHistoryDrawerProps {
   open: boolean;

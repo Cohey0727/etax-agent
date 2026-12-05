@@ -3,7 +3,7 @@ import { Card, Col, Input, Row, SkeletonBar, Text } from "@components/atoms";
 import { RetryNotice } from "@components/molecules/RetryNotice";
 import { XtxTaxpayerInput } from "@types";
 import { saveTaxpayerProfile } from "@utils/api";
-import { LoadedTaxpayer, emptyTaxpayer, loadTaxpayer } from "./taxpayerStorage";
+import { LoadedTaxpayer, emptyTaxpayer, loadTaxpayer } from "@utils/taxpayerStorage";
 import styles from "./TaxpayerProfilePanel.css";
 
 /** テキスト入力の項目定義（ラベル列つきで並べる）。 */

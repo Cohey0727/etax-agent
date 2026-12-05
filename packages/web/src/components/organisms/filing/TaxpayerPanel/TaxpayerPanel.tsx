@@ -25,9 +25,9 @@ import { EtaxImportGuide } from "@components/organisms/filing/EtaxImportGuide";
 import { EtaxSubmitActions } from "@components/organisms/filing/EtaxSubmitActions";
 import { FilingSection } from "../FilingPanel";
 import { TaxpayerProfileSummary } from "../TaxpayerProfileSummary";
-import { emptyTaxpayer, loadTaxpayer } from "../TaxpayerProfilePanel";
+import { emptyTaxpayer, loadTaxpayer } from "@utils/taxpayerStorage";
 import styles from "./TaxpayerPanel.css";
-import { balanceSheetUnbalancedSides } from "./balanceSheetCheck";
+import { balanceSheetUnbalancedSides } from "./TaxpayerPanel.utils";
 
 export interface TaxpayerPanelProps {
   year: number;

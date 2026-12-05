@@ -2,7 +2,7 @@ import { LedgerTransaction } from "@types";
 import { LedgerRowDraft, toDraft } from "@utils/ledgerOptions";
 
 /**
- * ledgerRows.ts — 帳簿画面の行一覧と、行ごとの編集中の値。
+ * useLedgerData.utils.ts — 帳簿画面の行一覧と、行ごとの編集中の値。
  *
  * 編集中の値は手を入れた行だけが持つ。保存・追加・削除はその行だけを
  * 入れ替え、ほかの行の編集中の値には触れない。

@@ -1,6 +1,6 @@
 import { Fragment } from "react";
 import { Badge, Col, Row, Text } from "@components/atoms";
-import { HistoryTimelineEntry } from "./historyChanges";
+import { HistoryTimelineEntry } from "@utils/historyChanges";
 import styles from "./HistoryTimeline.css";
 
 export interface HistoryTimelineProps {

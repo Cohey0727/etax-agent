@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { BusinessStartInputs } from "@types";
 import { saveBusinessStartInputsToServer } from "@utils/api";
-import { emptyBusinessStartInputs, loadBusinessStartInputs } from "./businessStartStorage";
+import { emptyBusinessStartInputs, loadBusinessStartInputs } from "@utils/businessStartStorage";
 
 /** 入力が止まってからDBへ保存するまでの待ち時間（ミリ秒）。 */
 const SAVE_DELAY_MS = 600;

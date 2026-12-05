@@ -12,7 +12,7 @@ import { describe, expect, test } from "bun:test";
 import {
   buildHistoryChanges,
   HistoryFieldValue,
-} from "../src/components/molecules/HistoryTimeline/historyChanges";
+} from "../src/utils/historyChanges";
 
 const before: HistoryFieldValue[] = [
   { label: "日付", value: "2026-02-01" },

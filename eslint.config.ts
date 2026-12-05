@@ -251,19 +251,6 @@ export default tseslint.config(
     },
   },
   {
-    // 例外（docs/gaps.md の G19）: 履歴の変換関数は純粋なロジックで、
-    // フォルダの index 経由だと .css.ts まで読み込まれ bun test で
-    // 評価できなくなるため、この 2 ファイルだけ内部ファイルへの
-    // 直接 import を許可する。
-    files: [
-      "packages/web/src/components/organisms/filing/SubmissionHistoryDrawer/submissionHistoryFields.ts",
-      "packages/web/src/components/organisms/ledger/TransactionHistoryDrawer/transactionHistoryFields.ts",
-    ],
-    rules: {
-      "no-restricted-imports": "off",
-    },
-  },
-  {
     // 規約: 年度リテラル分岐の禁止（計算まわり）
     files: ["packages/shared/src/**/*.ts", "packages/server/src/**/*.ts"],
     plugins: { local: localPlugin },

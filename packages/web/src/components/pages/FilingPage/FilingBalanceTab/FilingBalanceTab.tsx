@@ -6,7 +6,7 @@ import {
   FilingStatusToggle,
   MonthlyBalance,
 } from "@components/organisms/filing";
-import { FilingTabProps } from "../FilingTabProps";
+import { FilingTabProps } from "../FilingWorkspace";
 
 /** 確定申告画面の「収支」タブ。帳簿の収支と所得の内訳、月別・取引・貸借対照表を並べる。 */
 export const FilingBalanceTab = ({
