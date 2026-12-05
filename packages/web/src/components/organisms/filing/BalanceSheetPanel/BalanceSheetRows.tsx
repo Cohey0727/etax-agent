@@ -1,3 +1,4 @@
+import { clsx } from "clsx";
 import { BalanceSheetWireExtra } from "@etax/shared";
 import { Input, Text } from "@components/atoms";
 import { formatYen } from "@utils";
@@ -80,7 +81,7 @@ export const TotalRow = ({
   opening: number;
   closing: number;
 }) => (
-  <div className={`${styles.row} ${styles.totalRow}`}>
+  <div className={clsx(styles.row, styles.totalRow)}>
     <span>{label}</span>
     <span className={styles.cell}>{formatYen(opening)}</span>
     <span className={styles.cell}>{formatYen(closing)}</span>

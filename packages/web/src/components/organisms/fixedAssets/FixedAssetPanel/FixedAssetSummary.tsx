@@ -1,3 +1,4 @@
+import { clsx } from "clsx";
 import { summarizeFixedAssets } from "@etax/shared";
 import { ReactNode } from "react";
 import { Card, Col, Row, Text } from "@components/atoms";
@@ -55,7 +56,7 @@ export const FixedAssetSummary = ({ assets, summary, year }: FixedAssetSummaryPr
             </Row>
             <div className={styles.progressTrack}>
               <div
-                className={`${styles.progressFill} ${smallSpecial.exceeded ? styles.progressFillExceeded : ""}`}
+                className={clsx(styles.progressFill, smallSpecial.exceeded && styles.progressFillExceeded)}
                 style={{ width: `${smallSpecialPercent}%` }}
               />
             </div>

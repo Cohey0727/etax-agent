@@ -1,3 +1,4 @@
+import { clsx } from "clsx";
 import {
   depreciationMethodLabels,
   disposedYearOf,
@@ -41,7 +42,7 @@ export const FixedAssetList = ({ assets, year, selectedId, images, onSelect }: F
         return (
           <Card
             key={asset.id}
-            className={`${styles.assetCard} ${asset.id === selectedId ? styles.assetCardSelected : ""}`}
+            className={clsx(styles.assetCard, asset.id === selectedId && styles.assetCardSelected)}
             role="button"
             tabIndex={0}
             aria-pressed={asset.id === selectedId}

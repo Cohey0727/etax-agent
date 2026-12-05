@@ -1,3 +1,4 @@
+import { clsx } from "clsx";
 import { IncomeType } from "@etax/shared";
 import { Card, Col, Text } from "@components/atoms";
 import { TrialBalanceOther } from "@types";
@@ -27,7 +28,7 @@ export const OtherSection = ({ current, previous, onDrillDown }: OtherSectionPro
       <Col gap="sm">
         <Text variant="statLabel">その他（資金移動など・決算書対象外）</Text>
         <div className={styles.tableScroll}>
-          <div className={`${styles.plRow} ${styles.headRow}`}>
+          <div className={clsx(styles.plRow, styles.headRow)}>
             <span>科目</span>
             <span className={styles.cell}>入金</span>
             <span className={styles.cell}>出金</span>
@@ -47,7 +48,7 @@ export const OtherSection = ({ current, previous, onDrillDown }: OtherSectionPro
               <span className={styles.cell}>{formatYen(line.sign * line.amount)}</span>
             </div>
           ))}
-          <div className={`${styles.plRow} ${styles.totalRow}`}>
+          <div className={clsx(styles.plRow, styles.totalRow)}>
             <span>合計</span>
             <span className={styles.cell}>{formatYen(current.revenue)}</span>
             <span className={styles.cell}>{formatYen(current.expenses)}</span>

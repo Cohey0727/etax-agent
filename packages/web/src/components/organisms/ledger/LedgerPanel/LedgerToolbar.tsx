@@ -1,3 +1,4 @@
+import { clsx } from "clsx";
 import { ReactNode, useEffect, useState } from "react";
 import { Button, Card, Col, Icon, Input, Row, Text } from "@components/atoms";
 import { AppView } from "@types";
@@ -249,7 +250,7 @@ export const LedgerToolbar = ({
           {filterMenuOpen ? (
             <>
               <div className={styles.menuBackdrop} aria-hidden="true" onClick={() => setFilterMenuOpen(false)} />
-              <div className={`${styles.addMenu} ${styles.addMenuLeft}`} role="menu">
+              <div className={clsx(styles.addMenu, styles.addMenuLeft)} role="menu">
                 {filterFields.filter((field) => !filters.some((f) => f.field === field)).map(
                   (field) => (
                     <button

@@ -1,3 +1,4 @@
+import { clsx } from "clsx";
 import { useEffect, useState } from "react";
 import { accountNames } from "@etax/shared";
 import { Button, Card, Col, Input, Row, Select, Text, Textarea } from "@components/atoms";
@@ -131,7 +132,7 @@ export const AiMemoryPanel = () => {
                 editingRules.map((rule, index) => (
                   <Row key={index} gap="sm" align="center">
                     <Input
-                      className={`${styles.rulePatternInput} ${styles.mono}`}
+                      className={clsx(styles.rulePatternInput, styles.mono)}
                       value={rule.pattern}
                       onChange={(e) => editRule(index, { pattern: e.target.value })}
                       aria-label={`正規表現 ${index + 1}`}
@@ -225,7 +226,7 @@ export const AiMemoryPanel = () => {
                   <div>
                     {data.rules.generatedRules.map((rule) => (
                       <Row key={rule.pattern} gap="md" align="center" justify="spaceBetween" className={styles.recordRow}>
-                        <Text className={`${styles.recordMain} ${styles.mono}`}>{rule.pattern}</Text>
+                        <Text className={clsx(styles.recordMain, styles.mono)}>{rule.pattern}</Text>
                         <Text variant="muted" className={styles.recordSide}>
                           → {rule.category}
                         </Text>

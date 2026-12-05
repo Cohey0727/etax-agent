@@ -1,3 +1,4 @@
+import { clsx } from "clsx";
 import { IncomeType, Transaction } from "@etax/shared";
 import { useMemo, useState } from "react";
 import { Button, Card, Col, Row, Text } from "@components/atoms";
@@ -40,7 +41,7 @@ export const BalanceRecords = ({ transactions }: BalanceRecordsProps) => {
     <Col gap="sm">
       <Text variant="statLabel">対象の取引（{sorted.length}件）</Text>
       <div>
-        <div className={`${styles.recordRow} ${styles.recordHead}`}>
+        <div className={clsx(styles.recordRow, styles.recordHead)}>
           <span>日付</span>
           <span>摘要</span>
           <span>勘定科目</span>
@@ -56,7 +57,7 @@ export const BalanceRecords = ({ transactions }: BalanceRecordsProps) => {
             <span>{incomeTypeLabels[t.income_type]}</span>
             <span className={styles.recordTaxCell}>{t.tax_category || "―"}</span>
             <span
-              className={`${styles.recordCellRight} ${t.amount < 0 ? styles.amountNegative : ""}`}
+              className={clsx(styles.recordCellRight, t.amount < 0 && styles.amountNegative)}
             >
               {formatYen(t.amount)}
             </span>

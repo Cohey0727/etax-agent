@@ -1,3 +1,4 @@
+import { clsx } from "clsx";
 /**
  * McpSetupOverlay.tsx — サインアップ直後の MCP セットアップ（全画面オーバーレイ）。
  *
@@ -231,19 +232,19 @@ export const McpSetupOverlay = ({ apiKey, onClose }: McpSetupOverlayProps) => {
               </Col>
             ) : (
               <Col gap="lg" align="center" className={styles.intro}>
-                <Text variant="title" className={`${styles.introTitle} ${styles.fadeItem}`}>
+                <Text variant="title" className={clsx(styles.introTitle, styles.fadeItem)}>
                   {intro.title}
                 </Text>
                 <Text
                   variant="body"
-                  className={`${styles.introBody} ${styles.fadeItem} ${styles.fadeDelay1}`}
+                  className={clsx(styles.introBody, styles.fadeItem, styles.fadeDelay1)}
                 >
                   {intro.body}
                 </Text>
                 {intro.note ? (
                   <Text
                     variant="body"
-                    className={`${styles.onGlassSubtle} ${styles.fadeItem} ${styles.fadeDelay2}`}
+                    className={clsx(styles.onGlassSubtle, styles.fadeItem, styles.fadeDelay2)}
                   >
                     {intro.note}
                   </Text>

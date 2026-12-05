@@ -1,3 +1,4 @@
+import { clsx } from "clsx";
 import { Col, Icon, Logo, Row, Text } from "@components/atoms";
 import { WorkflowSteps } from "@components/organisms/auth/WorkflowSteps";
 import styles from "./LoginBrandPanel.css";
@@ -30,7 +31,7 @@ export const LoginBrandPanel = () => {
       <div className={styles.glowTop} aria-hidden="true" />
       <div className={styles.glowBottom} aria-hidden="true" />
       <Col gap="lg" justify="center" className={styles.content}>
-        <Row gap="sm" align="center" className={`${styles.rise} ${riseDelays[0]}`}>
+        <Row gap="sm" align="center" className={clsx(styles.rise, riseDelays[0])}>
           <div className={styles.brandMark}>
             <Logo variant="icon" size={40} />
           </div>
@@ -44,7 +45,7 @@ export const LoginBrandPanel = () => {
           </Col>
         </Row>
 
-        <Col gap="md" className={`${styles.rise} ${riseDelays[1]}`}>
+        <Col gap="md" className={clsx(styles.rise, riseDelays[1])}>
           <Text variant="hero" className={styles.headline}>
             用意したのは、<span className={styles.headlineAccent}>ルール</span>と
             <span className={styles.headlineAccent}>箱</span>だけです。
@@ -55,7 +56,7 @@ export const LoginBrandPanel = () => {
           </Text>
         </Col>
 
-        <Col gap="sm" className={`${styles.values} ${styles.rise} ${riseDelays[2]}`}>
+        <Col gap="sm" className={clsx(styles.values, styles.rise, riseDelays[2])}>
           {valueProps.map((valueProp) => (
             <Row key={valueProp} gap="sm" align="start">
               <span className={styles.valueIcon}>
@@ -66,11 +67,11 @@ export const LoginBrandPanel = () => {
           ))}
         </Col>
 
-        <div className={`${styles.workflow} ${styles.rise} ${riseDelays[3]}`}>
+        <div className={clsx(styles.workflow, styles.rise, riseDelays[3])}>
           <WorkflowSteps />
         </div>
 
-        <Text variant="caption" className={`${styles.note} ${styles.rise} ${riseDelays[4]}`}>
+        <Text variant="caption" className={clsx(styles.note, styles.rise, riseDelays[4])}>
           申告内容の最終確認と e-Tax への提出は、ご本人による操作です。
         </Text>
       </Col>

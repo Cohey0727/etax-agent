@@ -1,3 +1,4 @@
+import { clsx } from "clsx";
 import {
   balanceSheetAccountLabels,
   bsAssetAccounts,
@@ -160,7 +161,7 @@ const BalanceSheetEditor = ({
 
   return (
     <Col gap="sm">
-      <div className={`${styles.row} ${styles.headRow}`}>
+      <div className={clsx(styles.row, styles.headRow)}>
         <span>科目</span>
         <span className={styles.cell}>期首（1月1日）</span>
         <span className={styles.cell}>期末（12月31日）</span>

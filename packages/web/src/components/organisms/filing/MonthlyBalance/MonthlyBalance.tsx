@@ -1,3 +1,4 @@
+import { clsx } from "clsx";
 import { Transaction, transactionBusinessAmount } from "@etax/shared";
 import { useMemo } from "react";
 import { Card, Col, Text } from "@components/atoms";
@@ -54,7 +55,7 @@ export const MonthlyBalance = ({ transactions }: MonthlyBalanceProps) => {
       <Col gap="sm">
         <Text variant="statLabel">月別の収支</Text>
         <div className={styles.tableScroll}>
-          <div className={`${styles.monthRow} ${styles.monthHead}`}>
+          <div className={clsx(styles.monthRow, styles.monthHead)}>
             <span>月</span>
             <span className={styles.monthCell}>収入</span>
             <span className={styles.monthCell}>支出</span>
@@ -66,15 +67,15 @@ export const MonthlyBalance = ({ transactions }: MonthlyBalanceProps) => {
               <span>{row.month}月</span>
               <span className={styles.monthCell}>{formatYen(row.income)}</span>
               <span className={styles.monthCell}>{formatYen(row.expense)}</span>
-              <span className={`${styles.monthCell} ${row.balance < 0 ? styles.amountNegative : ""}`}>
+              <span className={clsx(styles.monthCell, row.balance < 0 && styles.amountNegative)}>
                 {formatYen(row.balance)}
               </span>
-              <span className={`${styles.monthCell} ${row.cumulative < 0 ? styles.amountNegative : ""}`}>
+              <span className={clsx(styles.monthCell, row.cumulative < 0 && styles.amountNegative)}>
                 {formatYen(row.cumulative)}
               </span>
             </div>
           ))}
-          <div className={`${styles.monthRow} ${styles.monthTotal}`}>
+          <div className={clsx(styles.monthRow, styles.monthTotal)}>
             <span>合計</span>
             <span className={styles.monthCell}>{formatYen(incomeTotal)}</span>
             <span className={styles.monthCell}>{formatYen(expenseTotal)}</span>

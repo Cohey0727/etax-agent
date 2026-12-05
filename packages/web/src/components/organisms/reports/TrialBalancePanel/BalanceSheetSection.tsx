@@ -1,3 +1,4 @@
+import { clsx } from "clsx";
 import { Card, Col, Text } from "@components/atoms";
 import { TrialBalanceBs, TrialBalanceBsRow } from "@types";
 import { formatYen } from "@utils";
@@ -19,7 +20,7 @@ export const BalanceSheetSection = ({ balanceSheet }: BalanceSheetSectionProps) 
       <Col gap="sm">
         <Text variant="statLabel">貸借対照表</Text>
         <div className={styles.tableScroll}>
-          <div className={`${styles.bsRow} ${styles.headRow}`}>
+          <div className={clsx(styles.bsRow, styles.headRow)}>
             <span>資産の部</span>
             <span className={styles.cell}>期首</span>
             <span className={styles.cell}>期末</span>
@@ -32,12 +33,12 @@ export const BalanceSheetSection = ({ balanceSheet }: BalanceSheetSectionProps) 
             <span className={styles.cell}>―</span>
             <span className={styles.cell}>{formatYen(bs.owner_loan)}</span>
           </div>
-          <div className={`${styles.bsRow} ${styles.totalRow}`}>
+          <div className={clsx(styles.bsRow, styles.totalRow)}>
             <span>資産合計</span>
             <span className={styles.cell}>{formatYen(bs.opening_assets)}</span>
             <span className={styles.cell}>{formatYen(bs.closing_assets)}</span>
           </div>
-          <div className={`${styles.bsRow} ${styles.headRow}`}>
+          <div className={clsx(styles.bsRow, styles.headRow)}>
             <span>負債・資本の部</span>
             <span className={styles.cell}>期首</span>
             <span className={styles.cell}>期末</span>
@@ -60,7 +61,7 @@ export const BalanceSheetSection = ({ balanceSheet }: BalanceSheetSectionProps) 
             <span className={styles.cell}>―</span>
             <span className={styles.cell}>{formatYen(bs.income_before_blue)}</span>
           </div>
-          <div className={`${styles.bsRow} ${styles.totalRow}`}>
+          <div className={clsx(styles.bsRow, styles.totalRow)}>
             <span>負債・資本合計</span>
             <span className={styles.cell}>{formatYen(bs.opening_liabilities_capital)}</span>
             <span className={styles.cell}>{formatYen(bs.closing_liabilities_capital)}</span>

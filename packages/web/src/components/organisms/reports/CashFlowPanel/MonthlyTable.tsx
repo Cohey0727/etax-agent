@@ -1,3 +1,4 @@
+import { clsx } from "clsx";
 import { yearMonthLabel } from "@etax/shared";
 import { Card, Col, Text } from "@components/atoms";
 import { CashFlowMonth } from "@types";
@@ -31,7 +32,7 @@ export const MonthlyTable = ({ months, openingBalance }: MonthlyTableProps) => {
       <Col gap="sm">
         <Text variant="statLabel">月次資金繰り表</Text>
         <div className={styles.tableScroll}>
-          <div className={`${styles.monthRow} ${styles.headRow}`}>
+          <div className={clsx(styles.monthRow, styles.headRow)}>
             <span>月</span>
             <span className={styles.cell}>入金（実績）</span>
             <span className={styles.cell}>出金（実績）</span>
@@ -56,17 +57,17 @@ export const MonthlyTable = ({ months, openingBalance }: MonthlyTableProps) => {
               <span className={styles.cell}>{formatYen(row.actual_inflow)}</span>
               <span className={styles.cell}>{formatYen(row.actual_outflow)}</span>
               <span className={styles.cell}>{formatYen(row.scheduled_inflow)}</span>
-              <span className={`${styles.cell} ${row.net_change < 0 ? styles.amountNegative : ""}`}>
+              <span className={clsx(styles.cell, row.net_change < 0 && styles.amountNegative)}>
                 {formatYen(row.net_change)}
               </span>
               <span
-                className={`${styles.cell} ${row.closing_balance < 0 ? styles.amountNegative : ""}`}
+                className={clsx(styles.cell, row.closing_balance < 0 && styles.amountNegative)}
               >
                 {formatYen(row.closing_balance)}
               </span>
             </div>
           ))}
-          <div className={`${styles.monthRow} ${styles.totalRow}`}>
+          <div className={clsx(styles.monthRow, styles.totalRow)}>
             <span>合計</span>
             <span className={styles.cell}>{formatYen(totals.actualInflow)}</span>
             <span className={styles.cell}>{formatYen(totals.actualOutflow)}</span>

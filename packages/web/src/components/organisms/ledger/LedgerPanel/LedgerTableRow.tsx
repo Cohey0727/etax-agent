@@ -1,3 +1,4 @@
+import { clsx } from "clsx";
 import { isIncomeType, taxCategories } from "@etax/shared";
 import { Badge, Button, Col, Icon, Input, Row, Select, TableCell, Text } from "@components/atoms";
 import { LedgerTransaction } from "@types";
@@ -44,7 +45,7 @@ export const LedgerTableRow = ({
     <TableCell>
       <Input
         type="date"
-        className={`${styles.cellInput} ${styles.cellControl}`}
+        className={clsx(styles.cellInput, styles.cellControl)}
         value={edit.date}
         onChange={(e) => onEdit(row, { date: e.target.value })}
         aria-label="日付"
@@ -52,7 +53,7 @@ export const LedgerTableRow = ({
     </TableCell>
     <TableCell>
       <Select
-        className={`${styles.cellInput} ${styles.cellSelect}`}
+        className={clsx(styles.cellInput, styles.cellSelect)}
         value={edit.fiscal_year}
         onChange={(e) =>
           onEdit(row, { fiscal_year: Number(e.target.value) })
@@ -75,7 +76,7 @@ export const LedgerTableRow = ({
     </TableCell>
     <TableCell>
       <Input
-        className={`${styles.descriptionInput} ${styles.cellControl}`}
+        className={clsx(styles.descriptionInput, styles.cellControl)}
         value={edit.description}
         onChange={(e) => onEdit(row, { description: e.target.value })}
         aria-label="摘要"
@@ -83,7 +84,7 @@ export const LedgerTableRow = ({
     </TableCell>
     <TableCell>
       <Input
-        className={`${styles.descriptionInput} ${styles.cellControl}`}
+        className={clsx(styles.descriptionInput, styles.cellControl)}
         value={edit.counterparty}
         onChange={(e) => onEdit(row, { counterparty: e.target.value })}
         aria-label="取引先"
@@ -92,7 +93,7 @@ export const LedgerTableRow = ({
     <TableCell>
       <Input
         type="number"
-        className={`${styles.amountInput} ${styles.cellControl}`}
+        className={clsx(styles.amountInput, styles.cellControl)}
         value={edit.amount ?? ""}
         onChange={(e) =>
           onEdit(row, { amount: inputNumberOrNull(e.target.valueAsNumber) })
@@ -156,7 +157,7 @@ export const LedgerTableRow = ({
             min={0}
             max={100}
             step={1}
-            className={`${styles.ratioInput} ${styles.cellControl}`}
+            className={clsx(styles.ratioInput, styles.cellControl)}
             value={edit.business_ratio_percent ?? ""}
             onChange={(e) =>
               onEdit(row, {
@@ -174,7 +175,7 @@ export const LedgerTableRow = ({
         </Row>
         {edit.business_ratio_percent !== null && edit.business_ratio_percent < 100 ? (
           <Input
-            className={`${styles.basisInput} ${styles.cellControl}`}
+            className={clsx(styles.basisInput, styles.cellControl)}
             value={edit.business_ratio_basis}
             onChange={(e) =>
               onEdit(row, { business_ratio_basis: e.target.value })
@@ -187,7 +188,7 @@ export const LedgerTableRow = ({
     </TableCell>
     <TableCell>
       <Input
-        className={`${styles.cellInput} ${styles.cellControl}`}
+        className={clsx(styles.cellInput, styles.cellControl)}
         value={edit.account}
         onChange={(e) => onEdit(row, { account: e.target.value })}
         aria-label="出所"
@@ -211,7 +212,7 @@ export const LedgerTableRow = ({
           size="sm"
           className={
             deleteArmed
-              ? `${styles.iconButton} ${styles.armedButton}`
+              ? clsx(styles.iconButton, styles.armedButton)
               : styles.iconButton
           }
           disabled={busy}

@@ -1,3 +1,4 @@
+import { clsx } from "clsx";
 import { yearMonthLabel } from "@etax/shared";
 import { Card, Col, Text } from "@components/atoms";
 import { CashFlowReceipt, CashFlowScheduledReceipt } from "@types";
@@ -40,7 +41,7 @@ export const UpcomingSection = ({ upcoming, undated, overdueAmount }: UpcomingSe
         ) : null}
         {upcoming.length > 0 ? (
           <div className={styles.tableScroll}>
-            <div className={`${styles.receiptRow} ${styles.headRow}`}>
+            <div className={clsx(styles.receiptRow, styles.headRow)}>
               <span>予定月</span>
               <span>取引先</span>
               <span>帳票番号</span>

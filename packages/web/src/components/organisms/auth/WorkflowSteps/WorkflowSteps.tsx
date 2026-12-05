@@ -1,3 +1,4 @@
+import { clsx } from "clsx";
 import { Col, Icon, IconName, Row, Text } from "@components/atoms";
 import styles from "./WorkflowSteps.css";
 
@@ -45,7 +46,7 @@ export const WorkflowSteps = () => {
           </Text>
           <span className={styles.dots} aria-hidden="true">
             {dotDelays.map((delayClass) => (
-              <span key={delayClass} className={`${styles.dot} ${delayClass}`} />
+              <span key={delayClass} className={clsx(styles.dot, delayClass)} />
             ))}
           </span>
         </Row>
@@ -56,7 +57,7 @@ export const WorkflowSteps = () => {
               key={step.label}
               gap="md"
               align="center"
-              className={`${styles.step} ${stepDelays[index]}`}
+              className={clsx(styles.step, stepDelays[index])}
             >
               <span className={styles.node}>
                 <Icon name={step.icon} size={15} />

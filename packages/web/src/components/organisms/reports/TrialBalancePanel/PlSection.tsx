@@ -1,3 +1,4 @@
+import { clsx } from "clsx";
 import { IncomeType, trialBalancePlRows } from "@etax/shared";
 import { Card, Col, Text } from "@components/atoms";
 import { TrialBalancePl } from "@types";
@@ -42,7 +43,7 @@ export const PlSection = ({
           <Text variant="muted">この区分の取引はありません。</Text>
         ) : (
           <div className={styles.tableScroll}>
-            <div className={`${styles.plRow} ${styles.headRow}`}>
+            <div className={clsx(styles.plRow, styles.headRow)}>
               <span>科目</span>
               <span className={styles.cell}>{year}年</span>
               <span className={styles.cell}>{year - 1}年</span>
@@ -51,13 +52,14 @@ export const PlSection = ({
             {rows.map((row) => (
               <div
                 key={row.key}
-                className={`${styles.plRow} ${
+                className={clsx(
+                  styles.plRow,
                   row.kind === "total"
                     ? styles.totalRow
                     : row.kind === "subtotal"
                       ? styles.subtotalRow
-                      : ""
-                }`}
+                      : "",
+                )}
               >
                 {row.categories ? (
                   <button

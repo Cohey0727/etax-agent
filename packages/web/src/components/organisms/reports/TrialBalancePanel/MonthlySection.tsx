@@ -1,3 +1,4 @@
+import { clsx } from "clsx";
 import { Card, Col, Text } from "@components/atoms";
 import { TrialBalanceMonth } from "@types";
 import { formatYen } from "@utils";
@@ -21,7 +22,7 @@ export const MonthlySection = ({ year, current, previous }: MonthlySectionProps)
       <Col gap="sm">
         <Text variant="statLabel">月次推移（事業＋不動産）</Text>
         <div className={styles.tableScroll}>
-          <div className={`${styles.monthRow} ${styles.headRow}`}>
+          <div className={clsx(styles.monthRow, styles.headRow)}>
             <span>月</span>
             <span className={styles.cell}>収入</span>
             <span className={styles.cell}>支出</span>
@@ -38,11 +39,11 @@ export const MonthlySection = ({ year, current, previous }: MonthlySectionProps)
                 <span>{row.month}月</span>
                 <span className={styles.cell}>{formatYen(row.revenue)}</span>
                 <span className={styles.cell}>{formatYen(row.expenses)}</span>
-                <span className={`${styles.cell} ${row.balance < 0 ? styles.amountNegative : ""}`}>
+                <span className={clsx(styles.cell, row.balance < 0 && styles.amountNegative)}>
                   {formatYen(row.balance)}
                 </span>
                 <span
-                  className={`${styles.cell} ${row.cumulative < 0 ? styles.amountNegative : ""}`}
+                  className={clsx(styles.cell, row.cumulative < 0 && styles.amountNegative)}
                 >
                   {formatYen(row.cumulative)}
                 </span>
@@ -52,7 +53,7 @@ export const MonthlySection = ({ year, current, previous }: MonthlySectionProps)
               </div>
             );
           })}
-          <div className={`${styles.monthRow} ${styles.totalRow}`}>
+          <div className={clsx(styles.monthRow, styles.totalRow)}>
             <span>合計</span>
             <span className={styles.cell}>{formatYen(totals.revenue)}</span>
             <span className={styles.cell}>{formatYen(totals.expenses)}</span>
