@@ -1,3 +1,6 @@
 [test]
-# ルートから全パッケージのテストを流すときも server のデータフォルダを一時フォルダへ向ける。
-preload = ["./packages/server/test/preload.ts"]
+# ルートから全パッケージのテストを流すときも server のデータフォルダを一時フォルダへ向け、
+# web の API 呼び出し先をテスト用のオリジンにする。
+# web と native は生成した API クライアントの設定（呼び出し先・認証）をアプリごとに
+# 書き換えるため、native のテストは別プロセスで流す（package.json の test）。
+preload = ["./packages/server/test/preload.ts", "./packages/web/test/preload.ts"]

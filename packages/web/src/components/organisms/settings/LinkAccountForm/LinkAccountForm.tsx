@@ -25,7 +25,7 @@ export const LinkAccountForm = ({ onLinked, onMessage }: LinkAccountFormProps) =
     setBusy(true);
     try {
       const res = await linkAccount(email, secret);
-      if (res.verification_required) {
+      if ("verification_required" in res) {
         onMessage("確認メールを送信しました。メール内のリンクを開くと連携が完了します");
       } else {
         onMessage("アカウントを連携しました");

@@ -1,6 +1,7 @@
 {
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./client": "./src/client.gen.ts"
   },
   "name": "@etax/api-client",
   "private": true,

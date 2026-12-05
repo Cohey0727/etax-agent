@@ -32,6 +32,7 @@
       "name": "@etax/native",
       "version": "0.1.0",
       "dependencies": {
+        "@etax/api-client": "workspace:*",
         "@etax/shared": "workspace:*",
         "@react-native-async-storage/async-storage": "2.2.0",
         "babel-preset-expo": "~58.0.0",
@@ -107,6 +108,7 @@
       "name": "@etax/web",
       "version": "0.1.0",
       "dependencies": {
+        "@etax/api-client": "workspace:*",
         "@etax/shared": "workspace:*",
         "@vanilla-extract/css": "^1.21.3",
         "clsx": "^2.1.1",

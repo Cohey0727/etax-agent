@@ -16,6 +16,8 @@ import { CsvMapping, ImportCsvResponse } from "@types";
 
 export interface MappingSummaryProps {
   result: ImportCsvResponse;
+  /** 取込結果の取引（科目判定で書き換えた後のもの）。 */
+  transactions: Transaction[];
   onUseTransactions: (transactions: Transaction[]) => void;
 }
 
@@ -45,7 +47,11 @@ const mappingSourceLabels = {
   manual: "手動で指定",
 } as const satisfies Record<MappingSource, string>;
 
-export const MappingSummary = ({ result, onUseTransactions }: MappingSummaryProps) => {
+export const MappingSummary = ({
+  result,
+  transactions,
+  onUseTransactions,
+}: MappingSummaryProps) => {
   return (
     <Card>
       <Col gap="sm">
@@ -81,7 +87,7 @@ export const MappingSummary = ({ result, onUseTransactions }: MappingSummaryProp
         </Text>
         {result.persistWarning && <AlertBox>{result.persistWarning}</AlertBox>}
         <Row gap="sm">
-          <Button onClick={() => onUseTransactions(result.transactions)}>
+          <Button onClick={() => onUseTransactions(transactions)}>
             このデータをダッシュボードで使う
           </Button>
         </Row>

@@ -138,7 +138,8 @@ export const CsvImportPanel = ({
       {result && (
         <>
           <MappingSummary
-            result={{ ...result, transactions: txs }}
+            result={result}
+            transactions={txs}
             onUseTransactions={
               // DB保存済みなら、取込分だけで画面を置き換えずサーバー読み直し経路を使う
               result.persisted && onUseImportedCsv ? onUseImportedCsv : onUseTransactions

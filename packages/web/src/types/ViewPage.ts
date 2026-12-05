@@ -1,7 +1,7 @@
 import { Transaction } from "@etax/shared";
-import { AccessCapabilities, AgentConnectionConfig } from "./Api";
+import { AccessCapabilities } from "./Api";
 import { AppView } from "./AppView";
-import { SendKeyMode } from "./Chat";
+import { AgentConnectionConfig, SendKeyMode } from "./Chat";
 import { ThemeMode } from "./Theme";
 
 /** 確定申告画面のタブ。URL（/accounts/<対象年>/final-tax/<タブ>）と連動する。 */

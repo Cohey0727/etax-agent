@@ -1,5 +1,6 @@
 {
   "dependencies": {
+    "@etax/api-client": "workspace:*",
     "@etax/shared": "workspace:*",
     "@vanilla-extract/css": "^1.21.3",
     "clsx": "^2.1.1",

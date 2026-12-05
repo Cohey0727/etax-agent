@@ -10,6 +10,7 @@
 import { Transaction } from "@etax/shared";
 import { afterEach, describe, expect, test } from "bun:test";
 import { registerReceiptTransaction } from "../src/components/organisms/receipt/ReceiptPanel/ReceiptPanel.utils";
+import { readStubRequest } from "./fetchStub";
 
 interface Call {
   method: string;
@@ -25,11 +26,8 @@ afterEach(() => {
 const mockFetch = (respond: (call: Call) => Response): Call[] => {
   const calls: Call[] = [];
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
-    const call = {
-      method: init?.method ?? "GET",
-      url: String(input),
-      body: init?.body ? JSON.parse(String(init.body)) : null,
-    };
+    const { method, url, body } = await readStubRequest(input, init);
+    const call = { method, url, body };
     calls.push(call);
     return respond(call);
   }) as typeof fetch;
@@ -59,8 +57,11 @@ const createdRow = {
   tax_category: "課対仕入10%",
   business_ratio_percent: 100,
   business_ratio_basis: "",
+  counterparty: "",
   import_id: null,
   created_at: "2026-11-20T00:00:00.000Z",
+  updated_at: "2026-11-20T00:00:00.000Z",
+  deleted_at: null,
 };
 
 const json = (status: number, body: unknown) =>

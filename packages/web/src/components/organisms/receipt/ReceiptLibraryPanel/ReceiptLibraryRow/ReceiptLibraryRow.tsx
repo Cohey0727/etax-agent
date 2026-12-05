@@ -1,6 +1,5 @@
 import { Button, Col, Row, Select, Text } from "@components/atoms";
 import { LedgerTransaction, ReceiptRecord } from "@types";
-import { receiptContentUrl } from "@utils";
 import styles from "./ReceiptLibraryRow.css";
 import { ReceiptHistorySection, ReceiptHistoryState } from "../ReceiptHistorySection";
 import { formatReceiptAmount, transactionLabel } from "@utils/receiptDisplay";
@@ -42,7 +41,7 @@ export const ReceiptLibraryRow = ({
 }: ReceiptLibraryRowProps) => (
   <Row gap="md" align="start" wrap="always" className={styles.row}>
     <img
-      src={receiptContentUrl(receipt.file_id)}
+      src={receipt.content_url}
       alt="証憑のサムネイル"
       loading="lazy"
       decoding="async"

@@ -5,7 +5,6 @@ import { FilingSubmission, FilingSubmissionKind } from "@types";
 import {
   deleteFilingSubmission,
   fetchFilingSubmissions,
-  filingReceiptContentPath,
   saveFilingSubmission,
   uploadFilingReceiptPdf,
 } from "@utils/api";
@@ -210,7 +209,7 @@ export const SubmissionRecordPanel = ({ year, kind }: SubmissionRecordPanelProps
                 <Row gap="sm" align="center">
                   <a
                     className={styles.receiptLink}
-                    href={filingReceiptContentPath(year, kind)}
+                    href={submission.receipt.content_url}
                     target="_blank"
                     rel="noreferrer"
                   >

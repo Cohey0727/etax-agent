@@ -7,14 +7,14 @@
  */
 import { afterEach, describe, expect, test } from "bun:test";
 import { analyzeReceiptImage } from "../src/utils/api";
+import { jsonResponse, readStubRequest } from "./fetchStub";
 
 const originalFetch = globalThis.fetch;
 afterEach(() => {
   globalThis.fetch = originalFetch;
 });
 
-const json = (status: number, body: unknown) =>
-  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+const json = jsonResponse;
 
 const analyzed = {
   date: "2026-11-20",
@@ -32,10 +32,9 @@ const analyzed = {
 const recordCalls = (respond: (url: string, init?: RequestInit) => Response): string[] => {
   const calls: string[] = [];
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
-    const url = String(input);
-    const body =
-      typeof init?.body === "string" ? (JSON.parse(init.body) as Record<string, unknown>) : null;
-    calls.push(body && "imageBase64" in body ? `${url} (base64)` : url);
+    const { url, body } = await readStubRequest(input, init);
+    const isBase64 = typeof body === "object" && body !== null && "imageBase64" in body;
+    calls.push(isBase64 ? `${url} (base64)` : url);
     return respond(url, init);
   }) as typeof fetch;
   return calls;

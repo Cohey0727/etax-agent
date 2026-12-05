@@ -119,7 +119,11 @@ describe("提出の記録の履歴の表示変換", () => {
       before: submission,
       after: {
         ...submission,
-        receipt: { file_id: "file-1", mime_type: "application/pdf" },
+        receipt: {
+          file_id: "file-1",
+          mime_type: "application/pdf",
+          content_url: "/api/filing-submissions/2026/income/receipt/content",
+        },
       },
       created_at: "2026-02-16T02:00:00.000Z",
     });

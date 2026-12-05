@@ -9,6 +9,7 @@
  * - 納税者情報はサーバーの保存値をそのまま返し、読み込みでは保存しない
  */
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { jsonResponse, readStubRequest } from "./fetchStub";
 
 const { fetchDeductionState } = await import("../src/utils/deductionStorage");
 const { emptyTaxpayer, loadTaxpayer } = await import("../src/utils/taxpayerStorage");
@@ -25,13 +26,12 @@ const originalFetch = globalThis.fetch;
 
 /** GET には routes の応答（無ければ 503）、PUT には 200 を返す fetch に差し替える。 */
 function mockFetch(routes: Record<string, { status: number; body?: unknown }>): void {
-  globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
-    const url = String(input);
-    const method = init?.method ?? "GET";
-    calls.push({ method, url, body: init?.body ? JSON.parse(String(init.body)) : undefined });
-    if (method !== "GET") return new Response("{}", { status: 200 });
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const { url, method, body } = await readStubRequest(input, init);
+    calls.push({ method, url, body: body ?? undefined });
+    if (method !== "GET") return jsonResponse(200, {});
     const route = routes[url] ?? { status: 503, body: { error: "unavailable" } };
-    return new Response(JSON.stringify(route.body ?? {}), { status: route.status });
+    return jsonResponse(route.status, route.body ?? {});
   }) as typeof fetch;
 }
 

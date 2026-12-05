@@ -24,6 +24,7 @@ import {
   consumeMagicLink,
   loginAccount,
   loginWithTotp,
+  oauthStartUrl,
   registerAccount,
   requestMagicLink,
   stashInitialApiKey,
@@ -95,7 +96,7 @@ export const LoginPage = ({
     // ログイン結果を受ける共通処理（TOTP 有効ならコード入力へ）
     const acceptLogin = (result: LoginResponse) => {
       stashFromLoginResult(result);
-      if (result.totp_required && result.challenge) {
+      if ("totp_required" in result) {
         setChallenge(result.challenge);
         setMode("totp");
         return;
@@ -129,12 +130,12 @@ export const LoginPage = ({
         mode === "register"
           ? await registerAccount(email, secret)
           : await loginAccount(email, secret);
-      if (result.verification_required) {
+      if ("verification_required" in result) {
         setMode("verifySent");
         return;
       }
       stashFromLoginResult(result);
-      if (result.totp_required && result.challenge) {
+      if ("totp_required" in result) {
         setChallenge(result.challenge);
         setMode("totp");
         return;
@@ -193,7 +194,7 @@ export const LoginPage = ({
   };
 
   const handleOAuthSelect = (key: OAuthProviderKey) => {
-    window.location.href = `/api/auth/oauth/${key}/start`;
+    window.location.href = oauthStartUrl(key);
   };
 
   const oauthProviders: readonly { key: "google" | "github"; label: string }[] = [
@@ -292,7 +293,7 @@ export const LoginPage = ({
  * MCP セットアップ表示用に預ける（平文はこの応答でしか受け取れない）。
  */
 function stashFromLoginResult(result: LoginResponse): void {
-  if (result.initial_api_key && result.user) {
+  if ("user" in result && result.initial_api_key) {
     stashInitialApiKey(result.user.id, result.initial_api_key);
   }
 }

@@ -8,6 +8,7 @@
  * - サーバーから読めなければ保存しない
  */
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { jsonResponse, readStubRequest } from "./fetchStub";
 
 const { freshDeductionState } = await import("@etax/shared");
 const {
@@ -31,16 +32,16 @@ beforeEach(() => {
   calls = [];
   serverState = null;
   serverAvailable = true;
-  globalThis.fetch = (async (_input: string | URL | Request, init?: RequestInit) => {
-    const method = init?.method ?? "GET";
-    const body = init?.body ? JSON.parse(String(init.body)) : undefined;
-    calls.push({ method, body });
-    if (!serverAvailable) return new Response("{}", { status: 503 });
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const { method, body } = await readStubRequest(input, init);
+    calls.push({ method, body: body ?? undefined });
+    if (!serverAvailable) return jsonResponse(503, {});
     if (method === "PUT") {
-      serverState = body.state;
-      return new Response("{}", { status: 200 });
+      serverState =
+        typeof body === "object" && body !== null && "state" in body ? body.state : null;
+      return jsonResponse(200, {});
     }
-    return new Response(JSON.stringify({ year: 2025, state: serverState }), { status: 200 });
+    return jsonResponse(200, { year: 2025, state: serverState });
   }) as typeof fetch;
 });
 

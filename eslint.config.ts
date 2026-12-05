@@ -113,6 +113,8 @@ export default tseslint.config(
       // ネイティブシェルは別ツールチェーン（対象外）
       "packages/native/**",
       "packages/native-android/**",
+      // OpenAPI からの生成物（scripts/generateApiClient.ts が作る）
+      "packages/api-client/**",
     ],
   },
   js.configs.recommended,
@@ -236,6 +238,25 @@ export default tseslint.config(
                 "コンポーネント内部ファイルへの直接 import は禁止です（フォルダの index.ts 経由で import する）。",
             },
           ],
+        },
+      ],
+    },
+  },
+  {
+    // 規約: API は OpenAPI から生成したクライアント（@etax/api-client）で呼ぶ。
+    // 画面に API のパスを手書きしない。例外は client.buildUrl の url（生成した
+    // 型の url リテラルと一致しないと型エラーになる）だけ。
+    files: ["packages/web/src/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: ":not(Property[key.name='url']) > Literal[value=/^\\/api\\//]",
+          message: "API のパスを手書きせず、@etax/api-client の生成関数で呼んでください。",
+        },
+        {
+          selector: "TemplateElement[value.raw=/^\\/api\\//]",
+          message: "API のパスを手書きせず、@etax/api-client の生成関数で呼んでください。",
         },
       ],
     },
