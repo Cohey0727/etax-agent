@@ -175,9 +175,9 @@ export const ConsumptionTaxPanel = ({
         </Col>
 
         <Row gap="sm">
-          <div className={styles.fieldLabel}>
+          <Row gap="none" align="center" className={styles.fieldLabel}>
             <Text variant="muted">申告の種類</Text>
-          </div>
+          </Row>
           <Select
             className={styles.fieldInput}
             value={filingKind}
@@ -194,9 +194,9 @@ export const ConsumptionTaxPanel = ({
           </Select>
         </Row>
         <Row gap="sm">
-          <div className={styles.fieldLabel}>
+          <Row gap="none" align="center" className={styles.fieldLabel}>
             <Text variant="muted">提出日</Text>
-          </div>
+          </Row>
           <Input
             className={styles.fieldInput}
             type="date"
@@ -232,9 +232,9 @@ export const ConsumptionTaxPanel = ({
         {resultRows.map((row) => (
           <Col key={row.label} gap="sm">
             <Row gap="sm">
-              <div className={styles.fieldLabel}>
+              <Row gap="none" align="center" className={styles.fieldLabel}>
                 <Text variant="muted">{row.label}</Text>
-              </div>
+              </Row>
               <Text className={styles.amountValue}>{resultValueFormats[row.unit](row.value)}</Text>
             </Row>
             <Row gap="sm">

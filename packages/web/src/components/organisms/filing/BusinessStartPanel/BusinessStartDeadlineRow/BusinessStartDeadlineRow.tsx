@@ -10,9 +10,9 @@ export interface BusinessStartDeadlineRowProps {
 /** 届出の名前と提出期限（期限の根拠つき）の1行。 */
 export const BusinessStartDeadlineRow = ({ name, deadline }: BusinessStartDeadlineRowProps) => (
   <Row gap="sm" wrap>
-    <div className={styles.fieldLabel}>
+    <Row gap="none" align="center" className={styles.fieldLabel}>
       <Text variant="muted">{name}</Text>
-    </div>
+    </Row>
     <Text>
       {formatJapaneseDate(deadline.date)}まで（{deadline.rule}）
     </Text>

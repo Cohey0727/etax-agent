@@ -66,9 +66,9 @@ export const TaxCreditPanel = ({
           onChange={(v) => set({ housingLoanLimit: v })}
         />
         <Row gap="sm">
-          <div className={styles.fieldLabel}>
+          <Row gap="none" align="center" className={styles.fieldLabel}>
             <Text variant="muted">控除率（居住年で決まります）</Text>
-          </div>
+          </Row>
           <Select
             aria-label="住宅借入金等特別控除の控除率"
             value={String(taxCredits.housingLoanRate)}

@@ -99,14 +99,14 @@ export const AgentChatPanel = ({
       ) : null}
 
       {viewing ? (
-        <div className={styles.chatLog} ref={logRef}>
+        <Col gap="sm" align="stretch" className={styles.chatLog} ref={logRef}>
           <Text variant="muted">
             {formatChatSessionDate(viewing.savedAt)} の会話（保存済み・{viewing.messages.length}件）
           </Text>
           <AgentMessageBubbles items={viewing.messages} />
-        </div>
+        </Col>
       ) : historyOpen ? (
-        <div className={styles.chatLog} ref={logRef}>
+        <Col gap="sm" align="stretch" className={styles.chatLog} ref={logRef}>
           <Col gap="sm">
             {sessions.length === 0 ? (
               <Text variant="muted">保存済みの会話はまだありません。</Text>
@@ -128,10 +128,10 @@ export const AgentChatPanel = ({
               </Button>
             ))}
           </Col>
-        </div>
+        </Col>
       ) : (
         <>
-          <div className={styles.chatLog} ref={logRef}>
+          <Col gap="sm" align="stretch" className={styles.chatLog} ref={logRef}>
             {messages.length === 0 && !loading ? (
               <Text variant="muted">
                 質問や、集計・計算などの処理を頼めます。設定の変更もできます。例:
@@ -155,7 +155,7 @@ export const AgentChatPanel = ({
                 </Row>
               </div>
             )}
-          </div>
+          </Col>
           {(attachError ?? error) && <AlertBox variant="error">{attachError ?? error}</AlertBox>}
           <AgentPendingAttachmentChips pending={pending} onRemove={removeFile} />
           {disabledReason ? (

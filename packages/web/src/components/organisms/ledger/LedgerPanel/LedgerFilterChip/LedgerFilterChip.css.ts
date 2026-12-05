@@ -8,9 +8,6 @@ const FILTER_ROW_HEIGHT = `calc(${theme.component.controlHeight} + ${theme.space
 const styles = {
   // フィルター1件分のチップ。項目名＋条件入力＋削除をひとまとめにする。
   filterChip: style({
-    display: "flex",
-    alignItems: "center",
-    gap: theme.space.xs,
     // チップ内のテキスト（項目名）は折り返さない。
     whiteSpace: "nowrap",
     flexShrink: 0,
@@ -21,7 +18,6 @@ const styles = {
     background: theme.color.surface,
     border: `1px solid ${theme.color.border}`,
     borderRadius: theme.borderRadius.pill,
-    flexWrap: "wrap",
   }),
   chipRemove: style({
     display: "flex",

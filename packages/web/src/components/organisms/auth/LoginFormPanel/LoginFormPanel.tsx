@@ -1,5 +1,5 @@
 import { ReactNode } from "react";
-import { Col, Text } from "@components/atoms";
+import { Col, Row, Text } from "@components/atoms";
 import { AlertBox } from "@components/molecules";
 import { LoginMode } from "@types";
 import styles from "./LoginFormPanel.css";
@@ -34,7 +34,7 @@ const modeHeadings: Record<LoginMode, { title: string; caption: string }> = {
 export const LoginFormPanel = ({ mode, error, children }: LoginFormPanelProps) => {
   const heading = modeHeadings[mode];
   return (
-    <section className={styles.root}>
+    <Row as="section" gap="none" align="center" justify="center" className={styles.root}>
       <div className={styles.card}>
         <Col gap="lg">
           <Col gap="sm">
@@ -56,6 +56,6 @@ export const LoginFormPanel = ({ mode, error, children }: LoginFormPanelProps) =
           </Text>
         </Col>
       </div>
-    </section>
+    </Row>
   );
 };

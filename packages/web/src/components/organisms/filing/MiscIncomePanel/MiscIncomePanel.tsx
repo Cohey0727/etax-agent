@@ -35,9 +35,9 @@ export const MiscIncomePanel = ({ miscIncome, onChange }: MiscIncomePanelProps) 
           onChange={(v) => set({ pensionRevenue: v })}
         />
         <Row gap="sm">
-          <div className={styles.fieldLabel}>
+          <Row gap="none" align="center" className={styles.fieldLabel}>
             <Text variant="muted">年齢区分</Text>
-          </div>
+          </Row>
           <label>
             <Row gap="sm" align="center">
               <input

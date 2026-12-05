@@ -100,7 +100,7 @@ export const FixedAssetImages = ({ images, busy, onUpload, onDelete, uploadDisab
         </div>
       )}
       {lightboxUrl ? (
-        <div
+        <Row gap="none" align="center" justify="center"
           className={styles.lightbox}
           role="dialog"
           aria-modal="true"
@@ -126,7 +126,7 @@ export const FixedAssetImages = ({ images, busy, onUpload, onDelete, uploadDisab
             alt="固定資産の拡大画像"
             onClick={(e) => e.stopPropagation()}
           />
-        </div>
+        </Row>
       ) : null}
     </Col>
   );

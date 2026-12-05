@@ -8,6 +8,7 @@ const styles = {
   }),
   gap: styleVariants({
     none: { gap: 0 },
+    xs: { gap: theme.space.xs },
     sm: { gap: theme.space.sm },
     md: { gap: theme.space.md },
     lg: { gap: theme.space.lg },

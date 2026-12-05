@@ -13,6 +13,7 @@ const styles = {
   }),
   gap: styleVariants({
     none: { gap: 0 },
+    xs: { gap: theme.space.xs },
     sm: { gap: theme.space.sm },
     md: { gap: theme.space.md },
     lg: { gap: theme.space.lg },
@@ -29,8 +30,12 @@ const styles = {
     end: { justifyContent: "flex-end" },
     spaceBetween: { justifyContent: "space-between" },
   }),
+  // 広い画面でも折り返す。root の広い画面用の指定（nowrap）より後に置いて優先させる。
   wrap: style({
     flexWrap: "wrap",
+    "@media": {
+      [mediaquery.sm]: { flexWrap: "wrap" },
+    },
   }),
 };
 

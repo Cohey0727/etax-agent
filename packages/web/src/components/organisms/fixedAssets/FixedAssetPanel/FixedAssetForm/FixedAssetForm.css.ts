@@ -21,9 +21,6 @@ const styles = {
   }),
   lifeCustomToggle: style({
     flex: "0 0 auto",
-    display: "flex",
-    alignItems: "center",
-    gap: "6px",
     fontSize: "13px",
     color: theme.color.muted,
     whiteSpace: "nowrap",

@@ -151,14 +151,14 @@ export const BusinessStartPanel = ({ year }: BusinessStartPanelProps) => {
         <LabeledTextField label="開業日" type="date" value={inputs.start_date} onChange={(v) => update({ start_date: v })} />
         <LabeledTextField label="屋号のフリガナ" placeholder="ヤマダシステム" value={inputs.shop_name_kana} onChange={(v) => update({ shop_name_kana: v })} />
         <Row gap="sm">
-          <div className={styles.fieldLabel}><Text variant="muted">事業の概要（開業届）</Text></div>
+          <Row gap="none" align="center" className={styles.fieldLabel}><Text variant="muted">事業の概要（開業届）</Text></Row>
           <Textarea className={styles.fieldInput} value={inputs.business_overview}
             placeholder="Webアプリケーションの受託開発など、できるだけ具体的に"
             onChange={(e) => update({ business_overview: e.target.value })}
             aria-label="事業の概要" />
         </Row>
         <Row gap="sm" align="center" wrap>
-          <div className={styles.fieldLabel}><Text variant="muted">所得の種類</Text></div>
+          <Row gap="none" align="center" className={styles.fieldLabel}><Text variant="muted">所得の種類</Text></Row>
           {incomeTypeOptions.map((option) => (
             <BusinessStartCheckRow key={option.key} label={option.label}
               checked={inputs.income_types.includes(option.key)}
@@ -217,7 +217,7 @@ export const BusinessStartPanel = ({ year }: BusinessStartPanelProps) => {
           <LabeledTextField label="簿記方式（その他）" value={inputs.bookkeeping_other} onChange={(v) => update({ bookkeeping_other: v })} />
         ) : null}
         <Row gap="sm" wrap>
-          <div className={styles.fieldLabel}><Text variant="muted">備付帳簿名</Text></div>
+          <Row gap="none" align="center" className={styles.fieldLabel}><Text variant="muted">備付帳簿名</Text></Row>
           {blueBookOptions.map((option) => (
             <BusinessStartCheckRow key={option.key} label={option.label}
               checked={inputs.books.includes(option.key)}

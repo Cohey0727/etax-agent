@@ -15,9 +15,6 @@ const styles = {
     marginBottom: "4px",
   }),
   checkLabel: style({
-    display: "flex",
-    alignItems: "center",
-    gap: "6px",
     fontSize: "14px",
     whiteSpace: "nowrap",
     cursor: "pointer",

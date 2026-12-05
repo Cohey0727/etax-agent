@@ -38,9 +38,9 @@ export const SalaryPanel = ({ year, salaryIncome, onChange }: SalaryPanelProps) 
           </Text>
         </Col>
         <Row gap="sm">
-          <div className={styles.fieldLabel}>
+          <Row gap="none" align="center" className={styles.fieldLabel}>
             <Text variant="muted">給与等の収入金額</Text>
-          </div>
+          </Row>
           <Input
             className={styles.fieldInput}
             type="number"
@@ -50,9 +50,9 @@ export const SalaryPanel = ({ year, salaryIncome, onChange }: SalaryPanelProps) 
           />
         </Row>
         <Row gap="sm">
-          <div className={styles.fieldLabel}>
+          <Row gap="none" align="center" className={styles.fieldLabel}>
             <Text variant="muted">所得金額調整控除の対象</Text>
-          </div>
+          </Row>
           <label>
             <Row gap="sm" align="center">
               <input

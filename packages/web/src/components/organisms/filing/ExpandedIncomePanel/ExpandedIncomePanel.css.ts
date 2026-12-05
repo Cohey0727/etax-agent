@@ -5,8 +5,6 @@ const styles = {
   // 入力欄のラベル列。幅を固定して入力欄の左端を揃える（MiscIncomePanel と同じ）。
   fieldLabel: style({
     flex: "1 1 100%",
-    display: "flex",
-    alignItems: "center",
     "@media": {
       [mediaquery.sm]: { flex: "0 0 210px" },
     },

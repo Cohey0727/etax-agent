@@ -1,6 +1,6 @@
 import { clsx } from "clsx";
 import { InputHTMLAttributes, ReactNode, useId } from "react";
-import { Col, Icon, IconName, Input } from "@components/atoms";
+import { Col, Icon, IconName, Input, Row } from "@components/atoms";
 import styles from "./FormField.css";
 
 export interface FormFieldProps
@@ -37,9 +37,9 @@ export const FormField = ({
       </label>
       <div className={styles.field}>
         {icon ? (
-          <span className={styles.icon}>
+          <Row as="span" gap="none" align="stretch" className={styles.icon}>
             <Icon name={icon} size={16} />
-          </span>
+          </Row>
         ) : null}
         <Input
           id={fieldId}

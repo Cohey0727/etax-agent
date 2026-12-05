@@ -38,9 +38,9 @@ export const WorkflowSteps = () => {
     <div className={styles.card}>
       <Col gap="md">
         <Row gap="sm" align="center">
-          <span className={styles.cardIcon}>
+          <Row as="span" gap="none" align="center" justify="center" className={styles.cardIcon}>
             <Icon name="sparkles" size={15} />
-          </span>
+          </Row>
           <Text variant="caption" className={styles.cardTitle}>
             AI ワークフロー
           </Text>
@@ -59,9 +59,9 @@ export const WorkflowSteps = () => {
               align="center"
               className={clsx(styles.step, stepDelays[index])}
             >
-              <span className={styles.node}>
+              <Row as="span" gap="none" align="center" justify="center" className={styles.node}>
                 <Icon name={step.icon} size={15} />
-              </span>
+              </Row>
               <Text className={styles.stepLabel}>{step.label}</Text>
               <Text variant="caption" className={styles.stepCaption}>
                 {step.caption}

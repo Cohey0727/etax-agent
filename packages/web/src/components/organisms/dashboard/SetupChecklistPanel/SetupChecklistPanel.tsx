@@ -1,6 +1,6 @@
 import { filterYear, Transaction } from "@etax/shared";
 import { useEffect, useMemo, useState } from "react";
-import { Badge, Button, Card, Col, Text } from "@components/atoms";
+import { Badge, Button, Card, Col, Row, Text } from "@components/atoms";
 import { AppView } from "@types";
 import { fetchFilingInputs, fetchTaxpayerProfile } from "@utils/api";
 import styles from "./SetupChecklistPanel.css";
@@ -100,8 +100,10 @@ export const SetupChecklistPanel = ({ transactions, year, onNavigate }: SetupChe
           {items.map((item) => (
             <Col key={item.label} gap="sm" align="start">
               <Text className={styles.itemLabel}>
-                {item.label}
-                <Badge tone={item.done ? "accent" : "muted"}>{item.done ? "設定済み" : "未設定"}</Badge>
+                <Row as="span" gap="sm" align="center">
+                  {item.label}
+                  <Badge tone={item.done ? "accent" : "muted"}>{item.done ? "設定済み" : "未設定"}</Badge>
+                </Row>
               </Text>
               <Text variant="muted" className={styles.detail}>{item.detail}</Text>
               {!item.done && onNavigate ? (

@@ -16,9 +16,6 @@ const styles = {
   }),
   // 送信済みの発言に添えた添付チップ（吹き出し地の上でも読めるよう面色を変える）。
   bubbleAttachments: style({
-    display: "flex",
-    flexWrap: "wrap",
-    gap: theme.space.xs,
     marginTop: theme.space.xs,
   }),
   bubbleAttachmentChip: style({
@@ -62,9 +59,6 @@ const styles = {
   }),
   // 助手の発言ブロック（吹き出し＋使ったツールの一覧）。
   assistantBlock: style({
-    display: "flex",
-    flexDirection: "column",
-    gap: theme.space.xs,
     alignSelf: "flex-start",
     maxWidth: "85%",
   }),
@@ -73,9 +67,6 @@ const styles = {
   }),
   // 使ったツールの一覧。発言の下にチップで並べる。
   toolList: style({
-    display: "flex",
-    flexWrap: "wrap",
-    gap: theme.space.xs,
   }),
   toolChip: style({
     background: theme.color.accentSoft,

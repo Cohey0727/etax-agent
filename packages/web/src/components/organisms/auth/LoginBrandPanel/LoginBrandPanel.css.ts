@@ -32,7 +32,6 @@ const styles = {
   root: style({
     position: "relative",
     overflow: "hidden",
-    display: "flex",
     background: `linear-gradient(165deg, ${theme.color.navy} 0%, ${theme.color.navyDeep} 80%)`,
     color: theme.color.onNavy,
     flex: "none",
@@ -91,9 +90,6 @@ const styles = {
   ...riseDelay,
   // ロゴ（Logo atom）の受け皿。地と角丸はロゴ側が持つので、ここは登場・浮遊の動きだけ。
   brandMark: style({
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
     flexShrink: 0,
     animation: `${popIn} 0.5s ${theme.animation.spring} both, ${bob} 3.2s ease-in-out 0.7s infinite`,
   }),
@@ -115,9 +111,6 @@ const styles = {
     lineHeight: theme.lineHeight.normal,
   }),
   valueIcon: style({
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
     width: "20px",
     height: "20px",
     borderRadius: "50%",

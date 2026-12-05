@@ -133,8 +133,8 @@ export const McpSetupOverlay = ({ apiKey, onClose }: McpSetupOverlayProps) => {
     >
       <div className={styles.backdrop} onClick={onClose} aria-hidden="true" />
       <Col gap="none" className={styles.panel}>
-        <div className={styles.body}>
-          <div key={slide} className={direction >= 0 ? styles.slideNext : styles.slidePrev}>
+        <Col gap="none" align="stretch" className={styles.body}>
+          <Col gap="none" align="stretch" key={slide} className={direction >= 0 ? styles.slideNext : styles.slidePrev}>
             {isSetupSlide ? (
               <Col gap="md">
                 <Col gap="sm" align="center" className={styles.setupHead}>
@@ -252,8 +252,8 @@ export const McpSetupOverlay = ({ apiKey, onClose }: McpSetupOverlayProps) => {
                 ) : null}
               </Col>
             )}
-          </div>
-        </div>
+          </Col>
+        </Col>
       </Col>
       <button
         type="button"
@@ -262,9 +262,9 @@ export const McpSetupOverlay = ({ apiKey, onClose }: McpSetupOverlayProps) => {
         disabled={slide === 0}
         aria-label="前のページ"
       >
-        <span className={styles.chevronPrev}>
+        <Row as="span" gap="none" align="stretch" className={styles.chevronPrev}>
           <Icon name="chevronDown" size={22} />
-        </span>
+        </Row>
       </button>
       <button
         type="button"
@@ -273,16 +273,16 @@ export const McpSetupOverlay = ({ apiKey, onClose }: McpSetupOverlayProps) => {
         disabled={isSetupSlide}
         aria-label="次のページ"
       >
-        <span className={styles.chevronNext}>
+        <Row as="span" gap="none" align="stretch" className={styles.chevronNext}>
           <Icon name="chevronDown" size={22} />
-        </span>
+        </Row>
       </button>
       {showPageDots && (
-        <div className={styles.pageDots} aria-hidden="true">
+        <Row gap="sm" align="center" className={styles.pageDots} aria-hidden="true">
           {Array.from({ length: pageCount }, (_, index) => (
             <span key={index} className={index === slide ? styles.pageDotActive : styles.pageDot} />
           ))}
-        </div>
+        </Row>
       )}
       {message ? (
         <div className={styles.toast} role="status">

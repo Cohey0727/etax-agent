@@ -15,9 +15,6 @@ const styles = {
   }),
   // 項目名＋状態チップ。
   itemLabel: style({
-    display: "flex",
-    alignItems: "center",
-    gap: theme.space.sm,
     fontWeight: theme.fontWeight.semibold,
     flexShrink: 0,
     whiteSpace: "nowrap",

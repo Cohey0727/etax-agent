@@ -198,19 +198,19 @@ export const LedgerToolbar = ({
       <Row gap="sm" align="center" justify="spaceBetween" wrap>
         <Row gap="sm" align="center" wrap>
           {periodFilter ? (
-            <div className={styles.filterBare}>
+            <Row gap="xs" align="center" wrap className={styles.filterBare}>
               <LedgerFilterChipInput
                 filter={periodFilter}
                 years={yearOptions}
                 categories={categoryOptions}
                 onChange={onFilterChange}
               />
-            </div>
+            </Row>
           ) : null}
           <div className={styles.searchWrap}>
-            <span className={styles.searchIcon}>
+            <Row as="span" gap="none" align="stretch" className={styles.searchIcon}>
               <Icon name="search" size={16} />
-            </span>
+            </Row>
             <Input
               className={styles.searchInput}
               value={query}

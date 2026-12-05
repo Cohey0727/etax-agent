@@ -81,9 +81,6 @@ const styles = {
     padding: theme.space.xs,
   }),
   optionRow: style({
-    display: "flex",
-    alignItems: "center",
-    gap: theme.space.sm,
     padding: `${theme.space.xs} ${theme.space.sm}`,
     borderRadius: theme.borderRadius.sm,
     fontSize: theme.fontSizes.sm,

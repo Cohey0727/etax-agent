@@ -10,9 +10,6 @@ const popIn = keyframes({
 
 const styles = {
   iconCircle: style({
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
     width: "64px",
     height: "64px",
     borderRadius: "50%",

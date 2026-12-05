@@ -102,14 +102,14 @@ export const InvoiceForm = ({
         </div>
         <div>
           <label className={styles.fieldLabel}>適格請求書として発行</label>
-          <label className={styles.checkLabel}>
+          <Row as="label" gap="sm" align="center" className={styles.checkLabel}>
             <input
               type="checkbox"
               checked={value.is_qualified}
               onChange={(e) => patch({ is_qualified: e.target.checked })}
             />
             登録番号を表示する
-          </label>
+          </Row>
         </div>
       </div>
 
@@ -181,7 +181,7 @@ export const InvoiceForm = ({
             </div>
             <div>
               <label className={styles.fieldLabel}>軽減</label>
-              <label className={styles.checkLabel}>
+              <Row as="label" gap="sm" align="center" className={styles.checkLabel}>
                 <input
                   type="checkbox"
                   checked={line.is_reduced_rate}
@@ -189,7 +189,7 @@ export const InvoiceForm = ({
                   onChange={(e) => patchLine(index, { is_reduced_rate: e.target.checked })}
                 />
                 対象
-              </label>
+              </Row>
             </div>
             <div className={styles.lineAmount}>
               {formatYen(

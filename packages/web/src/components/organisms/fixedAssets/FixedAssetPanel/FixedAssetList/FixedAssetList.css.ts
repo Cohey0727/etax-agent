@@ -43,9 +43,6 @@ const styles = {
     borderRadius: theme.borderRadius.md,
     background: theme.color.accentSoft,
     color: theme.color.accent,
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
     flexShrink: 0,
   }),
   // 償却プログレス（カード内）。

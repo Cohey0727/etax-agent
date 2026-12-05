@@ -16,7 +16,6 @@ const styles = {
     left: "12px",
     top: "50%",
     transform: "translateY(-50%)",
-    display: "flex",
     color: theme.color.muted,
     pointerEvents: "none",
   }),

@@ -1,10 +1,15 @@
 import { clsx } from "clsx";
-import { HTMLAttributes, ReactNode } from "react";
+import { ElementType, HTMLAttributes, ReactNode, Ref } from "react";
 import styles from "./Row.css";
 
-export interface RowProps extends HTMLAttributes<HTMLDivElement> {
+/** 並べる要素のタグ。行内（span）・ラベル・セクションの中でも同じ並べ方を使えるようにする。 */
+type RowTag = "div" | "span" | "label" | "section";
+
+export interface RowProps extends HTMLAttributes<HTMLElement> {
+  /** 描画するタグ @default "div" */
+  as?: RowTag;
   /** 子要素間の間隔 @default "md" */
-  gap?: "none" | "sm" | "md" | "lg";
+  gap?: "none" | "xs" | "sm" | "md" | "lg";
   /** 交差軸（縦）の揃え @default "stretch" */
   align?: "start" | "center" | "end" | "stretch";
   /** 主軸（横）の揃え @default "start" */
@@ -12,9 +17,11 @@ export interface RowProps extends HTMLAttributes<HTMLDivElement> {
   /** 折り返し @default false */
   wrap?: boolean;
   children?: ReactNode;
+  ref?: Ref<HTMLElement>;
 }
 
 export const Row = ({
+  as = "div",
   gap = "md",
   align = "stretch",
   justify = "start",
@@ -23,8 +30,9 @@ export const Row = ({
   children,
   ...props
 }: RowProps) => {
+  const Tag = as as ElementType;
   return (
-    <div
+    <Tag
       className={clsx(
         styles.root,
         styles.gap[gap],
@@ -36,6 +44,6 @@ export const Row = ({
       {...props}
     >
       {children}
-    </div>
+    </Tag>
   );
 };

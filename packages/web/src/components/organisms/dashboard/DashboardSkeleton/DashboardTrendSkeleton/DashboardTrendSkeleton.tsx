@@ -29,54 +29,54 @@ export const DashboardTrendSkeleton = () => (
           ))}
         </Row>
       </Row>
-      <div className={styles.chartCenter} aria-hidden="true">
+      <Row gap="none" align="stretch" justify="center" className={styles.chartCenter} aria-hidden="true">
         <div className={styles.chartInner}>
           <div className={styles.chart}>
             {trendBarHeights.map((group, groupIndex) => (
-              <div key={groupIndex} className={styles.chartGroup}>
+              <Row gap="sm" align="end" key={groupIndex} className={styles.chartGroup}>
                 {group.map((height, barIndex) => (
-                  <div key={barIndex} className={styles.barCol}>
+                  <Col gap="xs" align="center" key={barIndex} className={styles.barCol}>
                     <SkeletonBar width="26px" height={9} />
                     <SkeletonBar width="30px" height={height} radius={4} />
-                  </div>
+                  </Col>
                 ))}
-              </div>
+              </Row>
             ))}
           </div>
           <div className={styles.yearRow}>
             {trendYears.map((label) => (
-              <div key={label} className={styles.yearCell}>
+              <Row gap="none" align="stretch" justify="center" key={label} className={styles.yearCell}>
                 <Text variant="muted">{label}</Text>
-              </div>
+              </Row>
             ))}
           </div>
         </div>
-      </div>
+      </Row>
       <div aria-hidden="true">
         <div className={styles.tableRow}>
           <SkeletonBar width="36px" height={12} />
-          <div className={styles.tableCellRight}>
+          <Row gap="none" align="stretch" justify="end" className={styles.tableCellRight}>
             <SkeletonBar width="36px" height={12} />
-          </div>
-          <div className={styles.tableCellRight}>
+          </Row>
+          <Row gap="none" align="stretch" justify="end" className={styles.tableCellRight}>
             <SkeletonBar width="36px" height={12} />
-          </div>
-          <div className={styles.tableCellRight}>
+          </Row>
+          <Row gap="none" align="stretch" justify="end" className={styles.tableCellRight}>
             <SkeletonBar width="36px" height={12} />
-          </div>
+          </Row>
         </div>
         {trendTableRows.map((row) => (
           <div key={row} className={styles.tableRow}>
             <SkeletonBar width="44px" height={14} />
-            <div className={styles.tableCellRight}>
+            <Row gap="none" align="stretch" justify="end" className={styles.tableCellRight}>
               <SkeletonBar width="84px" height={14} />
-            </div>
-            <div className={styles.tableCellRight}>
+            </Row>
+            <Row gap="none" align="stretch" justify="end" className={styles.tableCellRight}>
               <SkeletonBar width="72px" height={14} />
-            </div>
-            <div className={styles.tableCellRight}>
+            </Row>
+            <Row gap="none" align="stretch" justify="end" className={styles.tableCellRight}>
               <SkeletonBar width="84px" height={14} />
-            </div>
+            </Row>
           </div>
         ))}
       </div>

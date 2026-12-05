@@ -30,9 +30,6 @@ const styles = {
   }),
   // 会話ログだけがスクロールする。
   chatLog: style({
-    display: "flex",
-    flexDirection: "column",
-    gap: theme.space.sm,
     flex: "1 1 auto",
     minHeight: 0,
     overflowY: "auto",

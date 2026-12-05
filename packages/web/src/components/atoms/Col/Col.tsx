@@ -1,10 +1,15 @@
 import { clsx } from "clsx";
-import { HTMLAttributes, ReactNode } from "react";
+import { ElementType, HTMLAttributes, ReactNode, Ref } from "react";
 import styles from "./Col.css";
 
-export interface ColProps extends HTMLAttributes<HTMLDivElement> {
+/** 並べる要素のタグ。行内（span）・ラベル・セクションの中でも同じ並べ方を使えるようにする。 */
+type ColTag = "div" | "span" | "label" | "section";
+
+export interface ColProps extends HTMLAttributes<HTMLElement> {
+  /** 描画するタグ @default "div" */
+  as?: ColTag;
   /** 子要素間の間隔 @default "md" */
-  gap?: "none" | "sm" | "md" | "lg";
+  gap?: "none" | "xs" | "sm" | "md" | "lg";
   /** 交差軸（横）の揃え @default "stretch" */
   align?: "start" | "center" | "end" | "stretch";
   /** 主軸（縦）の揃え @default "start" */
@@ -12,9 +17,11 @@ export interface ColProps extends HTMLAttributes<HTMLDivElement> {
   /** 折り返し @default false */
   wrap?: boolean;
   children?: ReactNode;
+  ref?: Ref<HTMLElement>;
 }
 
 export const Col = ({
+  as = "div",
   gap = "md",
   align = "stretch",
   justify = "start",
@@ -23,8 +30,9 @@ export const Col = ({
   children,
   ...props
 }: ColProps) => {
+  const Tag = as as ElementType;
   return (
-    <div
+    <Tag
       className={clsx(
         styles.root,
         styles.gap[gap],
@@ -36,6 +44,6 @@ export const Col = ({
       {...props}
     >
       {children}
-    </div>
+    </Tag>
   );
 };

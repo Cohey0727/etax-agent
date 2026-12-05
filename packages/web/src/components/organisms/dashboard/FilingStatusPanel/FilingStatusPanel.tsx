@@ -126,8 +126,10 @@ export const FilingStatusPanel = ({ transactions, year, onNavigate }: FilingStat
           {rows.map((row) => (
             <Col key={row.label} gap="sm" align="start" className={styles.statusRow}>
               <Text className={styles.itemLabel}>
-                {row.label}
-                <Badge tone={row.done ? "accent" : "muted"}>{row.done ? "確定" : "未確定"}</Badge>
+                <Row as="span" gap="sm" align="center">
+                  {row.label}
+                  <Badge tone={row.done ? "accent" : "muted"}>{row.done ? "確定" : "未確定"}</Badge>
+                </Row>
               </Text>
               <Text variant="muted">{row.state}</Text>
             </Col>

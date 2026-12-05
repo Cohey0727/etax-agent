@@ -38,10 +38,12 @@ export const FilingStatusToggle = ({
     <Row gap="md" align="center" justify="spaceBetween" wrap>
       <Col gap="sm" className={styles.itemMain}>
         <Text className={styles.itemLabel}>
-          {label}
-          <Badge tone={done ? "accent" : "muted"}>
-            {done ? `確定${doneAt ? `（${formatDate(doneAt)}）` : ""}` : "未確定"}
-          </Badge>
+          <Row as="span" gap="sm" align="center">
+            {label}
+            <Badge tone={done ? "accent" : "muted"}>
+              {done ? `確定${doneAt ? `（${formatDate(doneAt)}）` : ""}` : "未確定"}
+            </Badge>
+          </Row>
         </Text>
         <Text variant="muted">{description}</Text>
       </Col>

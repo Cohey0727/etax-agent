@@ -27,9 +27,6 @@ const styles = {
   root: style({
     flex: "none",
     width: "100%",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
     padding: theme.space.lg,
     background: theme.color.bg,
     "@media": {

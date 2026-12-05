@@ -1,4 +1,4 @@
-import { Badge, Icon } from "@components/atoms";
+import { Badge, Icon, Row } from "@components/atoms";
 import { PendingAttachment } from "@utils/chatAttachments";
 import styles from "./AgentPendingAttachmentChips.css";
 
@@ -11,7 +11,7 @@ export interface AgentPendingAttachmentChipsProps {
 export const AgentPendingAttachmentChips = ({ pending, onRemove }: AgentPendingAttachmentChipsProps) => {
   if (pending.length === 0) return null;
   return (
-    <div className={styles.attachmentList}>
+    <Row gap="xs" align="stretch" wrap className={styles.attachmentList}>
       {pending.map((file) => (
         <Badge key={file.id} className={styles.attachmentChip}>
           <Icon name="fileCheck" size={13} />
@@ -26,6 +26,6 @@ export const AgentPendingAttachmentChips = ({ pending, onRemove }: AgentPendingA
           </button>
         </Badge>
       ))}
-    </div>
+    </Row>
   );
 };

@@ -4,9 +4,6 @@ import { theme } from "@configs";
 const styles = {
   // 送信前の添付チップの並び。
   attachmentList: style({
-    display: "flex",
-    flexWrap: "wrap",
-    gap: theme.space.xs,
     flexShrink: 0,
   }),
   // 色・文字は共通 Badge が持ち、ここはアイコン・名前・外すボタンと並べる配置と

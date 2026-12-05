@@ -4,8 +4,6 @@ import { theme } from "@configs";
 const styles = {
   // 推移グラフのセンタリング（実物は chartWrap で中央寄せ）。
   chartCenter: style({
-    display: "flex",
-    justifyContent: "center",
   }),
   chartInner: style({
     width: "fit-content",
@@ -21,16 +19,9 @@ const styles = {
   }),
   // 年度1グループ分（3本の棒）。
   chartGroup: style({
-    display: "flex",
-    alignItems: "flex-end",
-    gap: "8px",
   }),
   // 棒1本分（値ラベル＋棒）。
   barCol: style({
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
-    gap: "4px",
   }),
   // 年度ラベルの並び（棒グループと同じ幅・間隔で揃える）。
   yearRow: style({
@@ -40,8 +31,6 @@ const styles = {
   }),
   yearCell: style({
     width: "106px",
-    display: "flex",
-    justifyContent: "center",
   }),
   // 推移表の行（罫線つき、金額列は右寄せ）。
   tableRow: style({
@@ -52,8 +41,6 @@ const styles = {
     borderTop: `1px solid ${theme.color.lineSoft}`,
   }),
   tableCellRight: style({
-    display: "flex",
-    justifyContent: "flex-end",
   }),
 };
 

@@ -5,9 +5,6 @@ const styles = {
   // 独立した項目1件分の行。順序は表さず、状態と移動ボタンだけを示す。
   // ラベル＋チップ／詳細／ボタンを縦に積み、狭幅でも潰さず最初から全て見えるようにする。
   itemLabel: style({
-    display: "flex",
-    alignItems: "center",
-    gap: theme.space.sm,
     fontWeight: theme.fontWeight.semibold,
     // ラベルとチップは行側で縮めない（詳細テキスト側が折り返して吸収する）。
     flexShrink: 0,

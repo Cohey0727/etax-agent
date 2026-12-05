@@ -26,7 +26,7 @@ export const CashFlowBalanceChart = ({ months }: CashFlowBalanceChartProps) => {
             const heightRatio = range > 0 ? Math.abs(row.closing_balance) / range : 0;
             const topRatio = row.closing_balance >= 0 ? zeroRatio - heightRatio : zeroRatio;
             return (
-              <div key={row.month} className={styles.chartColumn}>
+              <Col gap="none" align="stretch" justify="end" key={row.month} className={styles.chartColumn}>
                 <div style={{ height: `${topRatio * 100}%` }} />
                 <div
                   className={row.closing_balance >= 0 ? styles.chartBar : styles.chartBarNegative}
@@ -36,7 +36,7 @@ export const CashFlowBalanceChart = ({ months }: CashFlowBalanceChartProps) => {
                 <div className={styles.chartLabel}>
                   {Number(row.month.slice(5, 7))}月
                 </div>
-              </div>
+              </Col>
             );
           })}
         </div>

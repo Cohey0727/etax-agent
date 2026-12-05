@@ -74,9 +74,9 @@ export const ExpandedIncomePanel = ({ expandedIncome, breakdown, taxResult, onCh
 
           <Text variant="sectionTitle">配当所得</Text>
           <Row gap="sm">
-            <div className={styles.fieldLabel}>
+            <Row gap="none" align="center" className={styles.fieldLabel}>
               <Text variant="muted">上場株式等の配当等の課税方式</Text>
-            </div>
+            </Row>
             <Select
               className={styles.fieldText}
               value={expandedIncome.dividend.listedMode}

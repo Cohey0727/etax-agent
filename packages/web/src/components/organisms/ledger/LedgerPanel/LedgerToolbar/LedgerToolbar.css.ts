@@ -31,7 +31,6 @@ const styles = {
     transform: "translateY(-50%)",
     color: theme.color.muted,
     pointerEvents: "none",
-    display: "flex",
   }),
   searchInput: style({
     width: "100%",
@@ -43,10 +42,6 @@ const styles = {
   }),
   // 枠なしフィルター（期間）。検索の左に、コントロールだけを並べる。
   filterBare: style({
-    display: "flex",
-    alignItems: "center",
-    gap: theme.space.xs,
-    flexWrap: "wrap",
   }),
   // 「追加」ボタンとドロップダウンの位置基準。
   addMenuWrap: style({

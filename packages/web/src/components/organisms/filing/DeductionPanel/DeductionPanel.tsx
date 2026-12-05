@@ -190,9 +190,9 @@ export const DeductionPanel = ({
 
         <Text className={styles.subhead}>家族・人的控除</Text>
         <Row gap="sm">
-          <div className={styles.fieldLabel}>
+          <Row gap="none" align="center" className={styles.fieldLabel}>
             <Text variant="muted">配偶者控除</Text>
-          </div>
+          </Row>
           <Select
             className={styles.fieldSelect}
             value={deductions.spouseCategory}

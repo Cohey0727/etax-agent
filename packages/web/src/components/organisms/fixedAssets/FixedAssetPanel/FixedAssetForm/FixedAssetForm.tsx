@@ -148,14 +148,14 @@ export const FixedAssetForm = ({
                 ))}
               </Select>
             )}
-            <label className={styles.lifeCustomToggle}>
+            <Row as="label" gap="sm" align="center" className={styles.lifeCustomToggle}>
               <input
                 type="checkbox"
                 checked={lifeCustom}
                 onChange={(e) => toggleLifeCustom(e.target.checked)}
               />
               選択肢にない
-            </label>
+            </Row>
           </Row>
         </div>
         <div>

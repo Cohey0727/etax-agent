@@ -158,9 +158,9 @@ export const TaxpayerProfilePanel = ({ year }: TaxpayerProfilePanelProps) => {
           />
         ))}
         <Row gap="sm">
-          <div className={styles.fieldLabel}>
+          <Row gap="none" align="center" className={styles.fieldLabel}>
             <Text variant="muted">生年月日</Text>
-          </div>
+          </Row>
           <Input
             className={styles.fieldInput}
             type="date"

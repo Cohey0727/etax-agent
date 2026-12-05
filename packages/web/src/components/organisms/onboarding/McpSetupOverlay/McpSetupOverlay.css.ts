@@ -79,22 +79,16 @@ const styles = {
     width: "min(720px, 100%)",
     margin: "0 auto",
     padding: `${theme.space.lg} ${theme.space.md} 104px ${theme.space.md}`,
-    display: "flex",
-    flexDirection: "column",
     "@media": {
       [mediaquery.sm]: { padding: `${theme.space.lg} calc(76px + ${theme.space.lg}) ${theme.space.lg} calc(76px + ${theme.space.lg})` },
     },
   }),
   slideNext: style({
     flex: "1 1 auto",
-    display: "flex",
-    flexDirection: "column",
     animation: `${pageInNext} 0.6s cubic-bezier(0.22, 1, 0.36, 1) both`,
   }),
   slidePrev: style({
     flex: "1 1 auto",
-    display: "flex",
-    flexDirection: "column",
     animation: `${pageInPrev} 0.6s cubic-bezier(0.22, 1, 0.36, 1) both`,
   }),
   // 導入スライドは大きな白い文字を、左右上下の中央に置く。
@@ -306,13 +300,10 @@ const styles = {
   }),
   // 現在のページ位置を示すドット。狭い画面でのみ、下部中央に出す。
   pageDots: style({
-    display: "flex",
     position: "absolute",
     left: "50%",
     bottom: "44px",
     transform: "translateX(-50%)",
-    alignItems: "center",
-    gap: theme.space.sm,
   }),
   pageDot: style({
     width: "7px",
@@ -327,11 +318,9 @@ const styles = {
     background: "#ffffff",
   }),
   chevronPrev: style({
-    display: "flex",
     transform: "rotate(90deg)",
   }),
   chevronNext: style({
-    display: "flex",
     transform: "rotate(-90deg)",
   }),
 };

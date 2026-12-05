@@ -12,9 +12,6 @@ const styles = {
   }),
   chartColumn: style({
     flex: 1,
-    display: "flex",
-    flexDirection: "column",
-    justifyContent: "flex-end",
     height: "100%",
     minWidth: 0,
   }),

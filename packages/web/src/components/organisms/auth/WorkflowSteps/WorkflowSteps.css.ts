@@ -39,9 +39,6 @@ const styles = {
     backdropFilter: "blur(6px)",
   }),
   cardIcon: style({
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
     width: "26px",
     height: "26px",
     borderRadius: theme.borderRadius.sm,
@@ -87,9 +84,6 @@ const styles = {
   }),
   ...stepDelay,
   node: style({
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
     width: "32px",
     height: "32px",
     borderRadius: "50%",

@@ -59,9 +59,9 @@ export const FixedAssetList = ({ assets, year, selectedId, images, onSelect }: F
                 {firstImage ? (
                   <img className={styles.thumb} src={firstImage.url} alt="" loading="lazy" decoding="async" />
                 ) : (
-                  <div className={styles.thumbPlaceholder}>
+                  <Row gap="none" align="center" justify="center" className={styles.thumbPlaceholder}>
                     <Icon name="building" size={26} />
-                  </div>
+                  </Row>
                 )}
                 <Col gap="sm">
                   <Text variant="sectionTitle">{asset.name}</Text>

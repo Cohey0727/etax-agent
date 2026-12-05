@@ -12,9 +12,9 @@ export interface BusinessStartCheckRowProps {
 export const BusinessStartCheckRow = ({ label, checked, onChange, wide }: BusinessStartCheckRowProps) => (
   <Row gap="sm" align="center">
     {wide ? (
-      <div className={styles.fieldLabel}>
+      <Row gap="none" align="center" className={styles.fieldLabel}>
         <Text variant="muted">{label}</Text>
-      </div>
+      </Row>
     ) : null}
     <label>
       <Row gap="sm" align="center">

@@ -28,15 +28,15 @@ export const LoginBrandPanel = () => {
   // 狭い画面ではブランドを上に積むため、価値訴求と流れの図は描かずに高さを抑える。
   const isWide = useMediaQuery("lg");
   return (
-    <section className={styles.root}>
+    <Row as="section" gap="none" align="stretch" className={styles.root}>
       <div className={styles.grid} aria-hidden="true" />
       <div className={styles.glowTop} aria-hidden="true" />
       <div className={styles.glowBottom} aria-hidden="true" />
       <Col gap="lg" justify="center" className={styles.content}>
         <Row gap="sm" align="center" className={clsx(styles.rise, riseDelays[0])}>
-          <div className={styles.brandMark}>
+          <Row gap="none" align="center" justify="center" className={styles.brandMark}>
             <Logo variant="icon" size={40} />
-          </div>
+          </Row>
           <Col gap="none">
             <Text variant="sectionTitle" className={styles.brandTitle}>
               eTaxAgent
@@ -62,9 +62,9 @@ export const LoginBrandPanel = () => {
           <Col gap="sm" className={clsx(styles.rise, riseDelays[2])}>
             {valueProps.map((valueProp) => (
               <Row key={valueProp} gap="sm" align="start">
-                <span className={styles.valueIcon}>
+                <Row as="span" gap="none" align="center" justify="center" className={styles.valueIcon}>
                   <Icon name="check" size={13} />
-                </span>
+                </Row>
                 <Text className={styles.valueText}>{valueProp}</Text>
               </Row>
             ))}
@@ -81,6 +81,6 @@ export const LoginBrandPanel = () => {
           申告内容の最終確認と e-Tax への提出は、ご本人による操作です。
         </Text>
       </Col>
-    </section>
+    </Row>
   );
 };

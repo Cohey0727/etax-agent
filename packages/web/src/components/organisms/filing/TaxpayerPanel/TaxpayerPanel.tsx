@@ -183,15 +183,15 @@ export const TaxpayerPanel = ({
 
         <Text className={styles.subhead}>出力の条件</Text>
         <Row gap="sm">
-          <div className={styles.fieldLabel}>
+          <Row gap="none" align="center" className={styles.fieldLabel}>
             <Text variant="muted">申告の種類</Text>
-          </div>
+          </Row>
           <Text>確定申告</Text>
         </Row>
         <Row gap="sm">
-          <div className={styles.fieldLabel}>
+          <Row gap="none" align="center" className={styles.fieldLabel}>
             <Text variant="muted">提出日</Text>
-          </div>
+          </Row>
           <Input
             className={styles.fieldInput}
             type="date"

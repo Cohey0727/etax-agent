@@ -1,4 +1,4 @@
-import { Icon, Text } from "@components/atoms";
+import { Icon, Row, Text } from "@components/atoms";
 import { LedgerFilterChipInput, LedgerFilterChipInputProps } from "../LedgerFilterChipInput";
 import { filterFieldLabels } from "@utils/ledgerFilters";
 import styles from "./LedgerFilterChip.css";
@@ -12,7 +12,7 @@ export interface LedgerFilterChipProps extends LedgerFilterChipInputProps {
 export const LedgerFilterChip = ({ onRemove, ...inputProps }: LedgerFilterChipProps) => {
   const { field } = inputProps.filter;
   return (
-    <div className={styles.filterChip}>
+    <Row gap="xs" align="center" wrap className={styles.filterChip}>
       <Text variant="caption">{filterFieldLabels[field]}</Text>
       <LedgerFilterChipInput {...inputProps} />
       {onRemove ? (
@@ -25,6 +25,6 @@ export const LedgerFilterChip = ({ onRemove, ...inputProps }: LedgerFilterChipPr
           <Icon name="close" size={12} />
         </button>
       ) : null}
-    </div>
+    </Row>
   );
 };

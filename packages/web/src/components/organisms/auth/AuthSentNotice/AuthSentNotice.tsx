@@ -1,4 +1,4 @@
-import { Button, Col, Icon, IconName, Text } from "@components/atoms";
+import { Button, Col, Icon, IconName, Row, Text } from "@components/atoms";
 import { LoginMode } from "@types";
 import styles from "./AuthSentNotice.css";
 
@@ -29,9 +29,9 @@ export const AuthSentNotice = ({ variant, onBack }: AuthSentNoticeProps) => {
   const copy = noticeCopy[variant];
   return (
     <Col gap="md" align="center">
-      <span className={styles.iconCircle}>
+      <Row as="span" gap="none" align="center" justify="center" className={styles.iconCircle}>
         <Icon name={copy.icon} size={26} />
-      </span>
+      </Row>
       <Text className={styles.message}>{copy.message}</Text>
       <Button appearance="outline" tone="neutral" size="sm" onClick={onBack}>
         ログイン画面に戻る

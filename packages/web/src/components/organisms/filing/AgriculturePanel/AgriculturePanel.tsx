@@ -114,9 +114,9 @@ export const AgriculturePanel = ({ agriculture, filingType, onChange }: Agricult
         ))}
         {extraCategories.map((category) => (
           <Row key={category} gap="sm">
-            <div className={styles.fieldLabel}>
+            <Row gap="none" align="center" className={styles.fieldLabel}>
               <Text variant="muted">{category}（追加科目）</Text>
-            </div>
+            </Row>
             <Input
               className={styles.fieldInput}
               type="number"
@@ -130,9 +130,9 @@ export const AgriculturePanel = ({ agriculture, filingType, onChange }: Agricult
           </Row>
         ))}
         <Row gap="sm">
-          <div className={styles.fieldLabel}>
+          <Row gap="none" align="center" className={styles.fieldLabel}>
             <Text variant="muted">科目を追加</Text>
-          </div>
+          </Row>
           <Input
             className={styles.fieldText}
             type="text"

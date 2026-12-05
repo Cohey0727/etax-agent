@@ -5,7 +5,7 @@ import rehypeRaw from "rehype-raw";
 import rehypeSanitize from "rehype-sanitize";
 import remarkGfm from "remark-gfm";
 import { agentToolLabel } from "@etax/shared";
-import { Icon } from "@components/atoms";
+import { Col, Icon, Row } from "@components/atoms";
 import { ChatMessage, ChatRole } from "@types";
 import { summarizeToolArgs } from "./AgentMessageBubbles.utils";
 import styles from "./AgentMessageBubbles.css";
@@ -24,7 +24,7 @@ export const AgentMessageBubbles = memo(function AgentMessageBubbles({ items }: 
     <>
       {items.map((m, i) =>
         m.role === ChatRole.Assistant ? (
-          <div key={i} className={styles.assistantBlock}>
+          <Col gap="xs" align="stretch" key={i} className={styles.assistantBlock}>
             <div className={clsx(styles.bubble, styles.role[m.role], styles.assistantBubble)}>
               <div className={styles.markdown}>
                 <ReactMarkdown
@@ -37,28 +37,28 @@ export const AgentMessageBubbles = memo(function AgentMessageBubbles({ items }: 
               </div>
             </div>
             {m.toolCalls && m.toolCalls.length > 0 ? (
-              <div className={styles.toolList}>
+              <Row gap="xs" align="stretch" wrap className={styles.toolList}>
                 {m.toolCalls.map((tc, j) => (
                   <span key={j} className={styles.toolChip} title={tc.name}>
                     🔧 {agentToolLabel(tc.name)}
                     {summarizeToolArgs(tc.arguments) ? `（${summarizeToolArgs(tc.arguments)}）` : ""}
                   </span>
                 ))}
-              </div>
+              </Row>
             ) : null}
-          </div>
+          </Col>
         ) : (
           <div key={i} className={clsx(styles.bubble, styles.role[m.role])}>
             {m.content}
             {m.attachments && m.attachments.length > 0 ? (
-              <div className={styles.bubbleAttachments}>
+              <Row gap="xs" align="stretch" wrap className={styles.bubbleAttachments}>
                 {m.attachments.map((attachment, j) => (
                   <span key={j} className={styles.bubbleAttachmentChip}>
                     <Icon name="fileCheck" size={13} />
                     <span className={styles.attachmentName}>{attachment.name}</span>
                   </span>
                 ))}
-              </div>
+              </Row>
             ) : null}
           </div>
         ),

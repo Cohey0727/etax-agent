@@ -269,39 +269,28 @@
 
 ### G18. FE の flex 直書きの残件（段階導入中）
 
-- 状態： 段階導入中（2026-12-05 実測で `display: "flex"` が 63 件、`inline-flex` を
-  含めると 77 件、Row / Col 自身を除く）。共通部品（AppTemplate / Modal /
-  Drawer）と主要パネル（設定・ダッシュボード・チャット・台帳の一部）は
-  Row / Col 化済み（`McpSetupOverlay.css.ts` には 9 件残存）。手書きチップは
-  Badge 化済み
-  （MultiSelectFilter の選択中チップ、AgentChatPanel の添付チップ。
-  LedgerPanel の FilterChip は入力コントロールを含む複合部品で
-  Badge（span）化すると固定高レイアウトが崩れるため対象外）。
+- 状態： 段階導入中（2026-12-05 実測で `display: "flex"` / `inline-flex` が 31 件、
+  Row / Col 自身を除く）。Row / Col に間隔 `xs`（4px）と描画タグの指定
+  （`as`: div / span / label / section）を足し、div・span・label・section で
+  静的に並べている箇所（入力欄のラベル列、Text 内のアイコン＋ラベル、
+  チェック欄のラベル、アイコンの中央寄せ、スクロール領域など）は Row / Col に
+  置き換えた。
 - 残件の内訳と理由：
-  - fieldLabel 型 10 件（申告系パネル各 1 件）： flex アイテム
-    （flex: 0 0 210px）自身の内部中央寄せで、兄弟レイアウトではない。
-    使用箇所 31 箇所の div を Row に置換する一括変更として残す。
-  - itemLabel 型 3 件（FilingStatusToggle / FilingStatusPanel /
-    SetupChecklistPanel）： Text（span）内のアイコン＋ラベルの
-    微小レイアウトで、span の中に div を入れられない。
-  - アイコン中央寄せ・ボタン内部 12 件（Button 2、
-    PasswordField / FormField のアイコンホルダー、AuthSentNotice、
-    WorkflowSteps、LoginBrandPanel、FixedAssetPanel、
-    LedgerPanel の chipRemove 等）： 単一アイコンの中央寄せか
-    button 要素内部で、Row / Col の div を子にできない箇所を含む。
-  - gap が xs（4px）の折返しリスト 3 件（AgentChatPanel の
-    attachmentList / bubbleAttachments、LedgerPanel の
-    filterBare）： Row / Col の gap トークンに xs が無く、
-    変換すると間隔が 8px に変わる。トークン拡張の判断待ち。
-  - DashboardSkeleton 7 件： 実レイアウトのピクセル再現が目的の
-    スケルトンで、Row / Col の 640px 折返し等の振る舞いが混入
-    すると再現が崩れるため保留。
-  - その他： CashFlowPanel のグラフ内部 2 件（flex-end の棒
-    グラフ）、LoginPage の root 1 件（900px で方向切替）、
-    LoginFormPanel の root 1 件（section 要素）、InvoicePanel の
-    checkLabel・MultiSelectFilter の optionRow（label 要素）、
-    LedgerPanel の検索アイコン配置・menuItem、AgentChatPanel の
-    残り（chatLog 等のスクロール領域）。
+  - button 要素の内部配置 19 件（コピー・削除・閉じる等のアイコンボタン、
+    McpSetupOverlay のページング、LedgerToolbar のメニュー項目、
+    MultiSelectFilter・PasswordField・BreakdownEntriesFields の切替、
+    Button atom）： Row / Col は button を描画できず、button の中に
+    並べ用の要素を足すと押下領域と寸法の指定を作り直す必要がある。
+  - inline-flex で行内に置く部品 8 件（MultiSelectFilter の選択欄と選択中
+    チップ、AgentPendingAttachmentChips / AgentMessageBubbles の添付チップ、
+    EtaxImportGuide の手順番号、EtaxSubmitActions の外部リンク、
+    WorkflowSteps の点列）： Row / Col は block の flex で、行内の並びを保てない。
+  - DashboardTrendSkeleton 2 件： 実際のグラフの 44px 間隔をピクセル再現する
+    スケルトンで、間隔トークンに無い値。
+  - CashFlowBalanceChart の棒グラフ 1 件： 棒を横一列に保つ必要があり、
+    狭い画面で折り返す Row にすると棒が段落ちする。
+  - LoginPage の root 1 件： 1024px で縦積み／横並びを切り替える。Row / Col を
+    切り替えると子（ログインフォーム）が作り直され入力中の値が消える。
 
 ### G19. フォルダ経由 import の例外（履歴の変換関数）（解消済み）
 

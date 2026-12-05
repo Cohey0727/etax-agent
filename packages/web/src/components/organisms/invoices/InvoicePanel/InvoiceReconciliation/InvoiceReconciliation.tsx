@@ -4,19 +4,7 @@ import {
   reconciliationReasonLabels,
 } from "@etax/shared";
 import { useState } from "react";
-import {
-  Badge,
-  Button,
-  Col,
-  Input,
-  LoadingCircle,
-  Row,
-  Select,
-  Table,
-  TableCell,
-  TableHeaderCell,
-  Text,
-} from "@components/atoms";
+import { Badge, Button, Col, Input, LoadingCircle, Row, Select, Table, TableCell, TableHeaderCell, Text } from "@components/atoms";
 import { AlertBox } from "@components/molecules";
 import { InvoiceRecord } from "@types";
 import { formatYen } from "@utils/format";
@@ -249,14 +237,14 @@ export const InvoiceReconciliation = ({ invoice, onChanged }: InvoiceReconciliat
               />
             </div>
           </div>
-          <label className={styles.checkLabel}>
+          <Row as="label" gap="sm" align="center" className={styles.checkLabel}>
             <input
               type="checkbox"
               checked={excessAsDeposit}
               onChange={(e) => setExcessAsDeposit(e.target.checked)}
             />
             充当しきれない入金の残りは過入金として預り金にする
-          </label>
+          </Row>
           <Row justify="end">
             <Button onClick={submitManual} disabled={busy || selectedTxId === null}>
               消し込む
