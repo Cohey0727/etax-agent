@@ -29,9 +29,9 @@
      `packages/server/src/usecases/authSession.ts` の
      `apiKeyReadPostPaths` も合わせて更新する。
    - 除外する場合は理由を `docs/gaps.md` に記録する。
-5. **クライアント型と契約テストを揃える**
-   - OpenAPI からの型生成が入るまで（`docs/gaps.md` の G2）は、
-     フロントから使う型を `packages/shared/src/apiWire.ts` に揃える。
+5. **クライアントを生成し直し、契約テストを揃える**
+   - `bun run generate:api` で `packages/api-client` を生成し直す。
+     画面からは生成した関数（`@etax/api-client`）で呼び、型を手書きしない。
    - `packages/server/test/mcpContract.test.ts`（対応表・除外リスト）と
      `packages/server/test/mcpScope.test.ts`（読み書き分類）に
      新しいエンドポイント／ツールが含まれ、契約テストが通ることを確認する。

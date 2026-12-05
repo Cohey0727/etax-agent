@@ -69,7 +69,7 @@ LLM は会話・CSVマッピングの判定・ツールの選択だけを担当�
 - state を props から effect で同期しない
 
 画面切替は `AppView` enum + 対応表（`components/pages/AppPage`）で実施します。
-API クライアントは `src/utils/api.ts`、確認ダイアログ等は `Modal` molecule、
+API の呼び出しは OpenAPI から生成した `@etax/api-client`（`src/utils/api/` に集約）、確認ダイアログ等は `Modal` molecule、
 読み込み表示は共通 atoms の `LoadingCircle` を使用します。
 
 ### バックエンドのコーディング規約
@@ -87,8 +87,9 @@ API クライアントは `src/utils/api.ts`、確認ダイアログ等は `Moda
 本プロジェクトでの運用方針: ORM は **Drizzle ORM** を使用する。外部 LLM 接続は、
 CSV マッピング・領収書抽出向けの `gateways/llmGateway.ts`（raw fetch + Zod 検証）と、
 対話エージェント向けの `gateways/agentModelGateway.ts`（Vercel AI SDK）の2系統を使う。
-検証順序の互換性（DB未設定・キー未設定の 503 を入力検証の 400 より先に返す）を保つため、
-一部エンドポイントはボディ検証をハンドラ側で行う。
+全エンドポイントの入出力は `createRoute` に宣言し、ボディ検証も OpenAPI の定義で行う。
+DB 未設定の 503 を入力検証の 400 より先に返すエンドポイントは、ルートに
+`requireDbFirst` ミドルウェアを付ける。
 
 ## 構成
 
@@ -97,7 +98,7 @@ packages/
   shared/   計算エンジンと共通型（34モジュール）。サーバー・CLI・画面が共用
     src/taxcalc.ts / taxParameters.ts / deductions.ts   所得集計・青色申告特別控除・消費税3方式・所得税・年度別パラメータ
     src/xtx.ts / xtxShohi*.ts / balanceSheet.ts         所得税・消費税 XTX 生成・貸借対照表・残高試算表・減価償却・農業所得
-    src/ledger.ts / invoices.ts / cashFlow.ts / apiWire.ts  帳簿・請求書・資金繰り・API ワイヤ型
+    src/ledger.ts / invoices.ts / cashFlow.ts           帳簿・請求書・資金繰り
     test/            bun test
   server/   Hono API（CODING_CONVENTIONS_BACKEND.md のレイヤー構成）
     src/index.ts     エントリーポイント（ルート合成・CORS・セキュリティヘッダ・エラー形式統一）
@@ -105,7 +106,7 @@ packages/
                      cash-flow / agent / auth / billing / classify / etax / receipts /
                      files / settings / taxpayer / business-start / filing系 /
                      fixed-assets / freee / mcp）
-    src/usecases/    ルート定義＋ハンドラ（1ファイル1ユースケース、107 オペレーション）
+    src/usecases/    ルート定義＋ハンドラ（1ファイル1ユースケース、109 オペレーション）
     src/schemas/     Zod スキーマ（.openapi 名つき。エラー形式は `{ error }`）
     src/gateways/    llmGateway / agentModelGateway / systemOneGateway / ocrGateway / storageGateway / stripeGateway / mailGateway 等
     src/repositories/ Drizzle スキーマとデータアクセス（取引・取込・証憑・固定資産・請求書・認証・課金・知識ベース等）
@@ -120,8 +121,9 @@ packages/
     src/components/templates  AppTemplate（左サイドバー・右エージェントパネル・下部アクションバーの画面骨格）
     src/components/pages      AppPage（画面切替の対応表）＋ 各画面
     src/configs               theme / mediaquery / global スタイル
-    src/types                 AppView enum・API型・画面共通 props
-    src/utils                 APIラッパー・表示用フォーマッタ
+    src/types                 AppView enum・API型（生成型の呼び名）・画面共通 props
+    src/utils                 API 呼び出し（生成クライアントの結果の取り出し）・表示用フォーマッタ
+  api-client/  サーバーの OpenAPI から生成した API クライアント（型と呼び出し関数。`bun run generate:api` で生成し、手で編集しない）
   cli/      スタンドアロン計算CLI（サーバー無しで集計・消費税比較・修正差分）
     src/cli.ts       aggregate / consumption / amend の3コマンド
   ocr/      日本語 OCR サービス（Bun HTTP サーバー + PaddleOCR ワーカー / tesseract エンジン。compose 内専用）

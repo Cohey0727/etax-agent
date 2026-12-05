@@ -39,9 +39,11 @@
 
 1. ルートは `@hono/zod-openapi` の `createRoute` で定義し、
    OpenAPI ドキュメント（`GET /openapi.json`）を生成する。
-2. **フロントのクライアント型は OpenAPI から生成する。**
-   API のワイヤ型を手書きで二重定義してはならない
-   （生成方式の選定と移行状態は gaps.md）。
+2. **フロントの API クライアントは OpenAPI から生成する。**
+   `scripts/generateApiClient.ts`（`bun run generate:api`）がサーバーの
+   OpenAPI 定義から `packages/api-client`（型と呼び出し関数）を生成し、
+   web / native はこれだけで API を呼ぶ。API のワイヤ型や呼び出しを
+   手書きで二重定義してはならない。gate が生成物の古さを検出する。
 3. **すべての API は MCP でも提供し、MCP ツールは OpenAPI 定義から
    自動生成する**ことを標準とする。手作業で MCP ツールを書き足しては
    ならない（自動生成の実装状態は gaps.md）。

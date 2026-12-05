@@ -20,10 +20,8 @@
   REST 側の必須入力の存在）を検証している。加えて
   `mcpCoverage.test.ts` 等が一部ツールの振る舞いを検証する。
   入力スキーマの同一性は、OpenAPI が宣言する範囲（パス・
-  クエリ・ボディのプロパティ名）までの検証であり、DB 未設定時の
-  503 を 400 より先に返す目的でボディを `createRoute` に宣言して
-  いない 15 ルート（および生バイト併用の `importCsv`）の引数は
-  ツール側の例外リストとして固定している。
+  クエリ・ヘッダ・ボディのプロパティ名）までの検証である（全ルートが
+  ボディを `createRoute` に宣言している）。
 - 対応は厳密な 1:1 ではない。内訳（実測）：
   - MCP のみ（対応する operationId がない）： `get_transaction`、
     `list_account_master`、`monthly_breakdown`、
@@ -32,29 +30,32 @@
     （`services/mcp/mcpMetaTools.ts`）。
   - 非等価対応： `presignUploadFile` ↔ `upload_receipt` は
     署名付き URL 発行と実体アップロードでフローが異なる。
-  - MCP 除外の operationId： 全 22 件（認証の入口 14 件・API キー
+  - MCP 除外の operationId： 全 24 件（認証の入口 16 件・API キー
     管理 5 件・課金 2 件・`getMcpInfo` 1 件。内訳は G13 を参照）。
 - 解消条件： OpenAPI 定義から MCP ツールを自動生成する仕組みを
   導入し、手書き定義を置き換える（専用の変更で行う）。
 
-### G2. フロントのクライアント型が手書きで、OpenAPI から生成されていない
+### G2. フロントのクライアント型が手書きで、OpenAPI から生成されていない（解消済み）
 
 - 状態： ワイヤ型は `packages/shared/src/apiWire.ts`（手書きの
   interface 群）が正本になっており、サーバーはこれを参照しない
-  ため、Zod スキーマと乖離しても型エラーにならない。
-- 解消条件： OpenAPI からの型生成を導入し、`apiWire.ts` を
-  生成物へ置き換える（生成ツールの選定を含む専用の変更で行う）。
+  ため、Zod スキーマと乖離しても型エラーにならなかった。
+- 解消： 全ルートの入出力（ボディ・クエリ・ヘッダ・バイナリ応答）を
+  `createRoute` に宣言し、`scripts/generateApiClient.ts`
+  （`@hey-api/openapi-ts`）で OpenAPI 定義から `packages/api-client`
+  （型と呼び出し関数）を生成するようにした。web / native の API
+  呼び出しはすべて生成関数で行い、`apiWire.ts` と手書きの fetch
+  ラッパーは削除した。gate が生成物の古さを検出し、web では API の
+  パスの文字列リテラルを ESLint で禁止している。この項目は閉じる。
 
 ### G3. OpenAPI 対象外の素ルートがある
 
 - 状態と理由：
-  - OAuth の開始／コールバック（`routes/auth.ts`）：ブラウザ
-    リダイレクトのフローであり、JSON の契約として表現しない。
   - ファイル実体の PUT（`routes/files.ts`）：バイナリ実体の
     アップロードであり、署名付き URL の受け口。
   - `/mcp`（`routes/mcp.ts`）：JSON-RPC プロトコル自体の受け口
     （ツール定義の正は G1 の解消後は OpenAPI になる）。
-  - `GET /openapi.json`（`src/index.ts`）：OpenAPI 定義そのものの
+  - `GET /openapi.json`（`src/app.ts`）：OpenAPI 定義そのものの
     公開であり、JSON の契約としては表現しない。
 - 扱い： 上記は明示的な除外として記録する。新規の素ルートは
   原則追加しない。
@@ -188,8 +189,9 @@
     `authVerifyEmail`、
     `authMagicLinkRequest`、`authMagicLinkConsume`、
     `authTotpSetup`、`authTotpEnable`、`authTotpDisable`、
-    `authLoginTotp`）： セッションの確立と本人の操作のための
-    入口であり、API キー認証の MCP から呼ぶ対象ではない。
+    `authLoginTotp`、`authOAuthStart`、`authOAuthCallback`）：
+    セッションの確立と本人の操作のための入口であり、API キー認証の
+    MCP から呼ぶ対象ではない。
   - API キー管理（`authCreateApiKey`、`authClaimInitialApiKey`、
     `authDismissInitialApiKey`、`authListApiKeys`、`authRevokeApiKey`）：
     キーの発行・失効は

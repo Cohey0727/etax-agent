@@ -35,7 +35,7 @@
 - **モーダル**: `window.alert` / `window.confirm` は禁止し、`Modal` molecule を使う。
 - **列挙可能な分岐はトップレベル写像で書く**: union / enum による分岐は `if`/`&&` 羅列を避け、モジュールトップレベルの対応表（`as const satisfies Record<Key, ...>`、JSX でなくコンポーネント参照）にまとめる。レンダー中で表を組み立てず、同一キーの表を複数に割らない。判別共用体で枝ごとに型が異なる場合のみ `switch` + `never` を使う。
 - **Context の肥大化禁止**: 画面のローカル state やハンドラを 1 つの Context に詰め込まない。渡すのは識別子と共通の少数項目に留める。
-- **API 型**: サーバー OpenAPI（Zod スキーマ）を正とし、`src/types/Api.ts` 以外へワイヤ型を手書き新設しない。
+- **API は生成クライアントだけで呼ぶ**: API の呼び出しと型は、サーバーの OpenAPI から生成した `@etax/api-client`（`bun run generate:api`）だけを使う。パス・リクエスト・応答の型を手書きしない。`src/types/Api.ts` は生成型に画面での呼び名を付けるだけにする（画面のフォームが全項目を送る入力型は生成型から `Required` 等で導く）。API のパスの文字列リテラルは ESLint で禁止している。
 
 ## 5. レイアウト・スタイリング
 
