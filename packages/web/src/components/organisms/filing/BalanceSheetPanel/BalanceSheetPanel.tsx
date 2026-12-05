@@ -19,7 +19,9 @@ import { Button, Card, Col, Input, Row, Text } from "@components/atoms";
 import { AlertBox } from "@components/molecules";
 import { fetchFilingInputs, formatYen } from "@utils";
 import { toAmount } from "@utils/amountInput";
-import { AmountRow, ExtraRow, TotalRow } from "./BalanceSheetRows";
+import { BalanceSheetAmountRow } from "./BalanceSheetAmountRow";
+import { BalanceSheetExtraRow } from "./BalanceSheetExtraRow";
+import { BalanceSheetTotalRow } from "./BalanceSheetTotalRow";
 import styles from "./BalanceSheetPanel.css";
 
 type ExtraField = "extraAsset" | "extraLiability1" | "extraLiability2";
@@ -141,7 +143,7 @@ const BalanceSheetEditor = ({
   const setExtra = (field: ExtraField, next: BalanceSheetWireExtra) =>
     onChange({ ...bs, [field]: next });
   const accountRow = (key: BalanceSheetAccount) => (
-    <AmountRow
+    <BalanceSheetAmountRow
       key={key}
       label={balanceSheetAccountLabels[key]}
       opening={bs.opening[key] ?? 0}
@@ -151,7 +153,7 @@ const BalanceSheetEditor = ({
     />
   );
   const extraRow = (field: ExtraField, nameLabel: string) => (
-    <ExtraRow
+    <BalanceSheetExtraRow
       key={field}
       nameLabel={nameLabel}
       value={bs[field] ?? emptyExtra}
@@ -170,20 +172,20 @@ const BalanceSheetEditor = ({
       <Text className={styles.subhead}>資産の部</Text>
       {bsAssetAccounts.map(([key]) => accountRow(key))}
       {extraRow("extraAsset", "その他の資産")}
-      <AmountRow
+      <BalanceSheetAmountRow
         label="事業主貸"
         opening={null}
         closing={bs.ownerLoan}
         onClosing={(v) => onChange({ ...bs, ownerLoan: v })}
       />
-      <TotalRow label="資産合計" opening={sheet.opening_assets} closing={sheet.closing_assets} />
+      <BalanceSheetTotalRow label="資産合計" opening={sheet.opening_assets} closing={sheet.closing_assets} />
 
       <Text className={styles.subhead}>負債・資本の部</Text>
       {bsLiabilityAccounts.map(([key]) => accountRow(key))}
       {accountRow("allowance_for_doubtful_accounts")}
       {extraRow("extraLiability1", "その他の負債（1）")}
       {extraRow("extraLiability2", "その他の負債（2）")}
-      <AmountRow
+      <BalanceSheetAmountRow
         label="事業主借"
         opening={null}
         closing={bs.ownerBorrowing}
@@ -205,7 +207,7 @@ const BalanceSheetEditor = ({
         <span className={styles.cell}>―</span>
         <span className={styles.cell}>{formatYen(sheet.income_before_blue)}</span>
       </div>
-      <TotalRow
+      <BalanceSheetTotalRow
         label="負債・資本合計"
         opening={sheet.opening_liabilities_capital}
         closing={sheet.closing_liabilities_capital}

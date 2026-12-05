@@ -1,6 +1,6 @@
 import { DeductionState, freshDeductionState } from "@etax/shared";
 import { useEffect, useState } from "react";
-import { fetchDeductionState, saveDeductionState } from "../../DeductionPanel";
+import { fetchDeductionState, saveDeductionState } from "@utils";
 
 /** 申告入力を読み込めなかったときに出す文言。 */
 export const DEDUCTION_STATE_LOAD_FAILED =

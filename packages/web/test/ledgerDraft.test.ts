@@ -11,7 +11,7 @@ import {
   emptyDraft,
   inputNumberOrNull,
   ledgerDraftToInput,
-} from "../src/components/organisms/ledger/LedgerPanel/ledgerOptions";
+} from "../src/utils/ledgerOptions";
 
 const filled = () => ({
   ...emptyDraft(2025),

@@ -18,11 +18,6 @@ const styles = {
       [mediaquery.sm]: { flex: "1 1 auto" },
     },
   }),
-  // 計算結果の金額表示（右寄せ）。
-  resultValue: style({
-    flex: "1 1 auto",
-    textAlign: "right",
-  }),
 };
 
 export default styles;

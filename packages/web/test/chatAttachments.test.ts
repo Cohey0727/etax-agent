@@ -6,7 +6,7 @@
  *   添付を読み込め、添付ごとに別の id が付く
  */
 import { afterEach, describe, expect, test } from "bun:test";
-import { readAttachment } from "../src/components/organisms/agent/AgentChatPanel/chatAttachments";
+import { readAttachment } from "../src/utils/chatAttachments";
 
 const globals = globalThis as Record<string, unknown>;
 const originalCrypto = globals.crypto;

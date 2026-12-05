@@ -1,6 +1,6 @@
 import { DeductionState } from "@etax/shared";
 import { useEffect, useState } from "react";
-import { fetchDeductionState } from "@components/organisms/filing";
+import { fetchDeductionState } from "@utils";
 
 /**
  * useDeductionsSnapshot.ts — エージェントへ渡す控除入力の読み込み（AppPage 用フック）。

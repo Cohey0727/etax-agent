@@ -13,7 +13,7 @@ import { InvoiceForm } from "./InvoiceForm";
 import { InvoiceList } from "./InvoiceList";
 import { InvoiceSkeleton } from "./InvoiceSkeleton";
 import styles from "./InvoicePanel.css";
-import { useInvoicesData } from "./useInvoicesData";
+import { useInvoicesData } from "./hooks/useInvoicesData";
 
 // 編集・詳細の請求書は、開いたときの値も持つ（検索条件で一覧から外れても消えない）。
 type FormState = { kind: "create" } | { kind: "edit"; invoice: InvoiceRecord } | null;

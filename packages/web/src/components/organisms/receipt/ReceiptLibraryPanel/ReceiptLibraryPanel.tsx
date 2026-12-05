@@ -12,14 +12,8 @@ import {
 } from "@utils";
 import { ReceiptHistoryState } from "./ReceiptHistorySection";
 import { ReceiptLibraryRow } from "./ReceiptLibraryRow";
-import {
-  FilterDraft,
-  draftToFilter,
-  emptyFilterDraft,
-  hasFilter,
-  parseAmountInput,
-  transactionLabel,
-} from "./receiptLibraryHelpers";
+import { transactionLabel } from "@utils/receiptDisplay";
+import { FilterDraft, draftToFilter, emptyFilterDraft, hasFilter, parseAmountInput } from "./ReceiptLibraryPanel.utils";
 
 const RECEIPTS_PAGE_SIZE = 20;
 

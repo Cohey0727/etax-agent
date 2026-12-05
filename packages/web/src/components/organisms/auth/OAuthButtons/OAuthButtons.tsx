@@ -1,7 +1,8 @@
 import { ComponentType } from "react";
 import { Button, Col, Row, Text } from "@components/atoms";
 import styles from "./OAuthButtons.css";
-import { GitHubLogo, GoogleLogo } from "./oauthLogos";
+import { GitHubLogo } from "./GitHubLogo";
+import { GoogleLogo } from "./GoogleLogo";
 
 export type OAuthProviderKey = "google" | "github";
 

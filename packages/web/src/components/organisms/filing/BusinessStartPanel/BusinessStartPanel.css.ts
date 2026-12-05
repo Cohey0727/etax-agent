@@ -19,13 +19,6 @@ const styles = {
       [mediaquery.sm]: { flex: "1 1 auto" },
     },
   }),
-  // 人数などの短い入力欄。
-  fieldInputNarrow: style({
-    flex: "1 1 100%",
-    "@media": {
-      [mediaquery.sm]: { flex: "0 1 110px" },
-    },
-  }),
 };
 
 export default styles;

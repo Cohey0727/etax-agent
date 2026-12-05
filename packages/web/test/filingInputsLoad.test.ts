@@ -11,7 +11,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 
 const { fetchDeductionState } = await import(
-  "../src/components/organisms/filing/DeductionPanel/deductionStorage"
+  "../src/utils/deductionStorage"
 );
 const { emptyTaxpayer, loadTaxpayer } = await import(
   "../src/components/organisms/filing/TaxpayerProfilePanel/taxpayerStorage"

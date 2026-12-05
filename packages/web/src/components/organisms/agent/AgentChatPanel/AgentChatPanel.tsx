@@ -5,9 +5,9 @@ import { Button, Col, Icon, LoadingCircle, Row, Text, Textarea } from "@componen
 import { AlertBox } from "@components/molecules";
 import { ChatMessage, ChatRole, SendKeyMode } from "@types";
 import { ChatSession } from "@utils";
-import { MessageBubbles } from "./MessageBubbles";
-import { PendingAttachmentChips } from "./PendingAttachmentChips";
-import { ATTACH_ACCEPT, PendingAttachment } from "./chatAttachments";
+import { AgentMessageBubbles } from "./AgentMessageBubbles";
+import { AgentPendingAttachmentChips } from "./AgentPendingAttachmentChips";
+import { ATTACH_ACCEPT, PendingAttachment } from "@utils/chatAttachments";
 import { useChatAttachments } from "../hooks/useChatAttachments";
 import styles from "./AgentChatPanel.css";
 
@@ -103,7 +103,7 @@ export const AgentChatPanel = ({
           <Text variant="muted">
             {formatChatSessionDate(viewing.savedAt)} の会話（保存済み・{viewing.messages.length}件）
           </Text>
-          <MessageBubbles items={viewing.messages} />
+          <AgentMessageBubbles items={viewing.messages} />
         </div>
       ) : historyOpen ? (
         <div className={styles.chatLog} ref={logRef}>
@@ -146,7 +146,7 @@ export const AgentChatPanel = ({
                 個別の取引が経費にできるか等の税務判断は行いません。個別の判断が必要な場合は税理士へご相談ください。
               </Text>
             ) : null}
-            <MessageBubbles items={messages} />
+            <AgentMessageBubbles items={messages} />
             {loading && (
               <div className={clsx(styles.bubble, styles.role[ChatRole.Assistant])}>
                 <Row gap="sm" align="center">
@@ -157,7 +157,7 @@ export const AgentChatPanel = ({
             )}
           </div>
           {(attachError ?? error) && <AlertBox variant="error">{attachError ?? error}</AlertBox>}
-          <PendingAttachmentChips pending={pending} onRemove={removeFile} />
+          <AgentPendingAttachmentChips pending={pending} onRemove={removeFile} />
           {disabledReason ? (
             <AlertBox variant="notice">{disabledReason}</AlertBox>
           ) : (

@@ -41,3 +41,9 @@ export const maskApiKey = (keyPrefix: string): string => `${keyPrefix}…`;
 /** 最終利用日時の表示。未使用ならその旨を返す。 */
 export const formatApiKeyLastUsed = (iso: string | null): string =>
   iso ? formatDateTime(iso) : "まだ使われていません";
+
+/** YYYY-MM-DD を「YYYY年M月D日」へ整形する。 */
+export function formatJapaneseDate(iso: string): string {
+  const [year, month, day] = iso.split("-").map(Number);
+  return `${year}年${month}月${day}日`;
+}

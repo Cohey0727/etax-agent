@@ -5,10 +5,10 @@ import { AlertBox } from "@components/molecules";
 import { CashFlowReport } from "@types";
 import { fetchCashFlowReport, formatYen } from "@utils";
 import { ReportSkeleton } from "../ReportSkeleton";
-import { BalanceChart } from "./BalanceChart";
+import { CashFlowBalanceChart } from "./CashFlowBalanceChart";
 import styles from "./CashFlowPanel.css";
-import { MonthlyTable } from "./MonthlyTable";
-import { UpcomingSection } from "./UpcomingSection";
+import { CashFlowMonthlyTable } from "./CashFlowMonthlyTable";
+import { CashFlowUpcomingSection } from "./CashFlowUpcomingSection";
 
 /**
  * 資金繰りレポート。帳簿の取引実績と、未入金の請求書が
@@ -95,9 +95,9 @@ export const CashFlowPanel = () => {
       </Card>
       {report === null ? null : hasData ? (
         <>
-          <MonthlyTable months={report.months} openingBalance={report.opening_balance} />
-          <BalanceChart months={report.months} />
-          <UpcomingSection
+          <CashFlowMonthlyTable months={report.months} openingBalance={report.opening_balance} />
+          <CashFlowBalanceChart months={report.months} />
+          <CashFlowUpcomingSection
             upcoming={report.upcoming_receipts}
             undated={report.undated_receipts}
             overdueAmount={report.overdue_amount}

@@ -1,7 +1,7 @@
 import { dashboardFigures, DeductionState, filterYear, freshDeductionState, isAgricultureEmpty, Transaction } from "@etax/shared";
 import { useEffect, useMemo, useState } from "react";
 import { Col, Text } from "@components/atoms";
-import { fetchDeductionState } from "@components/organisms/filing";
+import { fetchDeductionState } from "@utils";
 import { ConsumptionTaxComparison } from "../ConsumptionTaxComparison";
 import { DashboardIncomeSummary } from "../DashboardIncomeSummary";
 

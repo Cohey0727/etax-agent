@@ -7,16 +7,13 @@ import {
   BusinessStartInputs,
   XtxTaxpayerInput,
 } from "@types";
-import {
-  CheckRow,
-  DeadlineRow,
-  NullableBoolField,
-  SalaryRowFields,
-  SelectField,
-  SubmissionGuide,
-  TextField,
-  formatJapaneseDate,
-} from "./businessStartFields";
+import { LabeledSelectField, LabeledTextField } from "@components/molecules";
+import { formatJapaneseDate } from "@utils";
+import { BusinessStartCheckRow } from "./BusinessStartCheckRow";
+import { BusinessStartDeadlineRow } from "./BusinessStartDeadlineRow";
+import { BusinessStartNullableBoolField } from "./BusinessStartNullableBoolField";
+import { BusinessStartSalaryRowFields } from "./BusinessStartSalaryRowFields";
+import { BusinessStartSubmissionGuide } from "./BusinessStartSubmissionGuide";
 import { exportBlueReturnPdfFile, exportOpeningNoticePdfFile } from "@utils/api";
 import { downloadPdfFile } from "@utils/fileDownload";
 import { todayIso } from "@utils/localDate";
@@ -151,8 +148,8 @@ export const BusinessStartPanel = ({ year }: BusinessStartPanelProps) => {
           </Text>
         </Col>
 
-        <TextField label="開業日" type="date" value={inputs.start_date} onChange={(v) => update({ start_date: v })} />
-        <TextField label="屋号のフリガナ" placeholder="ヤマダシステム" value={inputs.shop_name_kana} onChange={(v) => update({ shop_name_kana: v })} />
+        <LabeledTextField label="開業日" type="date" value={inputs.start_date} onChange={(v) => update({ start_date: v })} />
+        <LabeledTextField label="屋号のフリガナ" placeholder="ヤマダシステム" value={inputs.shop_name_kana} onChange={(v) => update({ shop_name_kana: v })} />
         <Row gap="sm">
           <div className={styles.fieldLabel}><Text variant="muted">事業の概要（開業届）</Text></div>
           <Textarea className={styles.fieldInput} value={inputs.business_overview}
@@ -163,7 +160,7 @@ export const BusinessStartPanel = ({ year }: BusinessStartPanelProps) => {
         <Row gap="sm" align="center" wrap>
           <div className={styles.fieldLabel}><Text variant="muted">所得の種類</Text></div>
           {incomeTypeOptions.map((option) => (
-            <CheckRow key={option.key} label={option.label}
+            <BusinessStartCheckRow key={option.key} label={option.label}
               checked={inputs.income_types.includes(option.key)}
               onChange={(checked) => toggleIncomeType(option.key, checked)} />
           ))}
@@ -174,60 +171,60 @@ export const BusinessStartPanel = ({ year }: BusinessStartPanelProps) => {
             <Text variant="muted">
               開業日（{formatJapaneseDate(deadlines.startDate)}）から計算した提出期限の目安です。
             </Text>
-            <DeadlineRow name="個人事業の開業・廃業等届出書" deadline={deadlines.openingNotice} />
-            <DeadlineRow name="所得税の青色申告承認申請書" deadline={deadlines.blueReturnApplication} />
-            <DeadlineRow name="給与支払事務所等の開設届出書" deadline={deadlines.salaryOffice} />
+            <BusinessStartDeadlineRow name="個人事業の開業・廃業等届出書" deadline={deadlines.openingNotice} />
+            <BusinessStartDeadlineRow name="所得税の青色申告承認申請書" deadline={deadlines.blueReturnApplication} />
+            <BusinessStartDeadlineRow name="給与支払事務所等の開設届出書" deadline={deadlines.salaryOffice} />
           </Col>
         ) : (
           <Text variant="muted">開業日を入力すると、各届出の提出期限の目安を表示します。</Text>
         )}
 
         <Text variant="sectionTitle">開業届の項目</Text>
-        <CheckRow label="「青色申告承認申請書」をあわせて提出する" wide checked={inputs.submits_blue_application} onChange={(checked) => update({ submits_blue_application: checked })} />
-        <CheckRow label="消費税の「課税事業者選択届出書」をあわせて提出する" wide checked={inputs.submits_consumption_election} onChange={(checked) => update({ submits_consumption_election: checked })} />
-        <TextField label="納税地以外の郵便番号" placeholder="1000001" value={inputs.other_zip_code} onChange={(v) => update({ other_zip_code: v })} />
-        <TextField label="納税地以外の住所地・事業所等" placeholder="東京都千代田区千代田1-1" value={inputs.other_address} onChange={(v) => update({ other_address: v })} />
-        <TextField label="納税地以外の電話番号" placeholder="03-1234-5678" value={inputs.other_phone} onChange={(v) => update({ other_phone: v })} />
+        <BusinessStartCheckRow label="「青色申告承認申請書」をあわせて提出する" wide checked={inputs.submits_blue_application} onChange={(checked) => update({ submits_blue_application: checked })} />
+        <BusinessStartCheckRow label="消費税の「課税事業者選択届出書」をあわせて提出する" wide checked={inputs.submits_consumption_election} onChange={(checked) => update({ submits_consumption_election: checked })} />
+        <LabeledTextField label="納税地以外の郵便番号" placeholder="1000001" value={inputs.other_zip_code} onChange={(v) => update({ other_zip_code: v })} />
+        <LabeledTextField label="納税地以外の住所地・事業所等" placeholder="東京都千代田区千代田1-1" value={inputs.other_address} onChange={(v) => update({ other_address: v })} />
+        <LabeledTextField label="納税地以外の電話番号" placeholder="03-1234-5678" value={inputs.other_phone} onChange={(v) => update({ other_phone: v })} />
         {salaryRows.map((row) => (
-          <SalaryRowFields key={row.key}
+          <BusinessStartSalaryRowFields key={row.key}
             label={row.key === "salary_other" && inputs.salary_other_label ? inputs.salary_other_label : row.label}
             row={inputs[row.key]}
             onChange={(next) => update({ [row.key]: next } as Partial<BusinessStartInputs>)} />
         ))}
-        <TextField label="給与の状況・3行目の区分名" placeholder="その他行の区分名（任意）" value={inputs.salary_other_label} onChange={(v) => update({ salary_other_label: v })} />
-        <NullableBoolField label="源泉所得税の納期の特例の申請書を提出する" value={inputs.withholding_special} onChange={(v) => update({ withholding_special: v })} />
-        <TextField label="給与支払を開始する年月日" type="date" value={inputs.salary_start_date} onChange={(v) => update({ salary_start_date: v })} />
-        <TextField label="その他参考事項（開業届）" value={inputs.other_notes} onChange={(v) => update({ other_notes: v })} />
+        <LabeledTextField label="給与の状況・3行目の区分名" placeholder="その他行の区分名（任意）" value={inputs.salary_other_label} onChange={(v) => update({ salary_other_label: v })} />
+        <BusinessStartNullableBoolField label="源泉所得税の納期の特例の申請書を提出する" value={inputs.withholding_special} onChange={(v) => update({ withholding_special: v })} />
+        <LabeledTextField label="給与支払を開始する年月日" type="date" value={inputs.salary_start_date} onChange={(v) => update({ salary_start_date: v })} />
+        <LabeledTextField label="その他参考事項（開業届）" value={inputs.other_notes} onChange={(v) => update({ other_notes: v })} />
 
         <Text variant="sectionTitle">青色申告承認申請書の項目</Text>
-        <TextField label="青色申告を開始する年分" type="number"
+        <LabeledTextField label="青色申告を開始する年分" type="number"
           value={inputs.blue_start_year === 0 ? "" : String(inputs.blue_start_year)}
           placeholder="空欄なら開業年"
           onChange={(v) => update({ blue_start_year: v === "" ? 0 : Number(v) || 0 })} />
         {inputs.offices.map((office, index) => (
           <Col key={index} gap="sm">
-            <TextField label={`事業所${index + 1}の名称`} placeholder="ヤマダシステム" value={office.name} onChange={(v) => updateOffice(index, { name: v })} />
-            <TextField label={`事業所${index + 1}の所在地`} placeholder="東京都千代田区千代田1-1" value={office.location} onChange={(v) => updateOffice(index, { location: v })} />
+            <LabeledTextField label={`事業所${index + 1}の名称`} placeholder="ヤマダシステム" value={office.name} onChange={(v) => updateOffice(index, { name: v })} />
+            <LabeledTextField label={`事業所${index + 1}の所在地`} placeholder="東京都千代田区千代田1-1" value={office.location} onChange={(v) => updateOffice(index, { location: v })} />
           </Col>
         ))}
-        <NullableBoolField label="青色申告承認の取消し・取りやめを受けたことがある" value={inputs.blue_cancellation_has} onChange={(v) => update({ blue_cancellation_has: v })} />
-        <TextField label="取消し・取りやめの日" type="date" value={inputs.blue_cancellation_date} onChange={(v) => update({ blue_cancellation_date: v })} />
-        <NullableBoolField label="相続による事業承継がある" value={inputs.inheritance_has} onChange={(v) => update({ inheritance_has: v })} />
-        <TextField label="相続開始年月日" type="date" value={inputs.inheritance_date} onChange={(v) => update({ inheritance_date: v })} />
-        <TextField label="被相続人の氏名" value={inputs.predecessor_name} onChange={(v) => update({ predecessor_name: v })} />
-        <SelectField label="簿記方式" value={inputs.bookkeeping ?? ""} options={bookkeepingOptions} onChange={(v) => update({ bookkeeping: v === "" ? null : (v as BusinessStartInputs["bookkeeping"]) })} />
+        <BusinessStartNullableBoolField label="青色申告承認の取消し・取りやめを受けたことがある" value={inputs.blue_cancellation_has} onChange={(v) => update({ blue_cancellation_has: v })} />
+        <LabeledTextField label="取消し・取りやめの日" type="date" value={inputs.blue_cancellation_date} onChange={(v) => update({ blue_cancellation_date: v })} />
+        <BusinessStartNullableBoolField label="相続による事業承継がある" value={inputs.inheritance_has} onChange={(v) => update({ inheritance_has: v })} />
+        <LabeledTextField label="相続開始年月日" type="date" value={inputs.inheritance_date} onChange={(v) => update({ inheritance_date: v })} />
+        <LabeledTextField label="被相続人の氏名" value={inputs.predecessor_name} onChange={(v) => update({ predecessor_name: v })} />
+        <LabeledSelectField label="簿記方式" value={inputs.bookkeeping ?? ""} options={bookkeepingOptions} onChange={(v) => update({ bookkeeping: v === "" ? null : (v as BusinessStartInputs["bookkeeping"]) })} />
         {inputs.bookkeeping === "other" ? (
-          <TextField label="簿記方式（その他）" value={inputs.bookkeeping_other} onChange={(v) => update({ bookkeeping_other: v })} />
+          <LabeledTextField label="簿記方式（その他）" value={inputs.bookkeeping_other} onChange={(v) => update({ bookkeeping_other: v })} />
         ) : null}
         <Row gap="sm" wrap>
           <div className={styles.fieldLabel}><Text variant="muted">備付帳簿名</Text></div>
           {blueBookOptions.map((option) => (
-            <CheckRow key={option.key} label={option.label}
+            <BusinessStartCheckRow key={option.key} label={option.label}
               checked={inputs.books.includes(option.key)}
               onChange={(checked) => toggleBook(option.key, checked)} />
           ))}
         </Row>
-        <TextField label="その他参考事項（青色）" value={inputs.blue_other_notes} onChange={(v) => update({ blue_other_notes: v })} />
+        <LabeledTextField label="その他参考事項（青色）" value={inputs.blue_other_notes} onChange={(v) => update({ blue_other_notes: v })} />
 
         <Row gap="sm" wrap>
           <Button onClick={() => void handleExport("opening")} disabled={exporting !== null}
@@ -242,7 +239,7 @@ export const BusinessStartPanel = ({ year }: BusinessStartPanelProps) => {
         {message ? <Text variant="muted">{message}</Text> : null}
         {error ? <Text variant="muted">{error}</Text> : null}
 
-        <SubmissionGuide />
+        <BusinessStartSubmissionGuide />
       </Col>
     </Card>
   );

@@ -7,10 +7,9 @@ import {
   computeAgricultureStatement,
 } from "@etax/shared";
 import { Button, Card, Col, Input, Row, Text } from "@components/atoms";
-import { LabeledAmountField } from "@components/molecules/LabeledAmountField";
 import { toAmount } from "@utils/amountInput";
 import { removeAgricultureExpense, setAgricultureExpense } from "./AgriculturePanel.utils";
-import { ResultRow, TextField } from "./fields";
+import { LabeledAmountField, LabeledAmountValue, LabeledTextField } from "@components/molecules";
 import styles from "./AgriculturePanel.css";
 
 export interface AgriculturePanelProps {
@@ -70,7 +69,7 @@ export const AgriculturePanel = ({ agriculture, filingType, onChange }: Agricult
           </Text>
         </Col>
 
-        <TextField
+        <LabeledTextField
           label="農園名"
           value={agriculture.farmName}
           onChange={(v) => set({ farmName: v })}
@@ -102,7 +101,7 @@ export const AgriculturePanel = ({ agriculture, filingType, onChange }: Agricult
           value={agriculture.produceClosingInventory}
           onChange={(v) => set({ produceClosingInventory: v })}
         />
-        <ResultRow label="収入金額の計" amount={statement.revenueTotal} />
+        <LabeledAmountValue label="収入金額の計" amount={statement.revenueTotal} />
 
         <Text variant="sectionTitle">経費</Text>
         {agricultureExpenseCategories.map((category) => (
@@ -168,8 +167,8 @@ export const AgriculturePanel = ({ agriculture, filingType, onChange }: Agricult
           value={agriculture.cultivationCostDeduction}
           onChange={(v) => set({ cultivationCostDeduction: v })}
         />
-        <ResultRow label="経費計" amount={statement.expensesTotal} />
-        <ResultRow label="差引金額" amount={statement.balanceAmount} />
+        <LabeledAmountValue label="経費計" amount={statement.expensesTotal} />
+        <LabeledAmountValue label="差引金額" amount={statement.balanceAmount} />
 
         {white ? (
           <>
@@ -205,7 +204,7 @@ export const AgriculturePanel = ({ agriculture, filingType, onChange }: Agricult
           value={agriculture.beefCattleExemptionAmount}
           onChange={(v) => set({ beefCattleExemptionAmount: v })}
         />
-        <ResultRow
+        <LabeledAmountValue
           label={white ? "農業所得の金額" : "青色申告特別控除前の所得金額"}
           amount={incomeBeforeBlue}
         />

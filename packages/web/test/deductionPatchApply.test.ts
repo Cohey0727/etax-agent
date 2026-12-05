@@ -15,7 +15,7 @@ const {
   cancelPendingDeductionSaves,
   fetchDeductionState,
   saveDeductionState,
-} = await import("../src/components/organisms/filing/DeductionPanel/deductionStorage");
+} = await import("../src/utils/deductionStorage");
 
 interface Call {
   method: string;

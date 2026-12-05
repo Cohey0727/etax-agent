@@ -7,7 +7,7 @@ import {
   AgentHeaderActions,
   useAgentConversation,
 } from "@components/organisms/agent";
-import { applyDeductionPatchToSaved, cancelPendingDeductionSaves } from "@components/organisms/filing";
+import { applyDeductionPatchToSaved, cancelPendingDeductionSaves } from "@utils";
 import { McpSetupOverlay } from "@components/organisms/onboarding";
 import { AppTemplate } from "@components/templates";
 import {

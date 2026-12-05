@@ -7,7 +7,7 @@ import {
   buildFilterSearch,
   filterRows,
   parseFiltersFromSearch,
-} from "../src/components/organisms/ledger/LedgerPanel/ledgerFilters";
+} from "../src/utils/ledgerFilters";
 import { LedgerTransaction } from "../src/types";
 
 const row = (id: number, partial: Partial<LedgerTransaction>): LedgerTransaction => ({

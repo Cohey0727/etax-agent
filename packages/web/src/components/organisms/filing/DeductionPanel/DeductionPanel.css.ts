@@ -12,14 +12,6 @@ const styles = {
       [mediaquery.sm]: { flex: "0 0 210px" },
     },
   }),
-  // 金額・人数の入力欄。数字を右寄せにする。
-  fieldInput: style({
-    flex: "1 1 100%",
-    "@media": {
-      [mediaquery.sm]: { flex: "1 1 auto" },
-    },
-    textAlign: "right",
-  }),
   // 区分セレクト。入力欄と左端を揃えるため残りの幅を使う。
   fieldSelect: style({
     flex: "1 1 100%",

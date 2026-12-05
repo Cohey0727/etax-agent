@@ -39,11 +39,6 @@ const styles = {
     textAlign: "right",
     width: "100%",
   }),
-  totalRow: style({
-    borderBottom: "none",
-    borderTop: `2px solid ${theme.color.borderStrong}`,
-    fontWeight: theme.fontWeight.semibold,
-  }),
 };
 
 export default styles;

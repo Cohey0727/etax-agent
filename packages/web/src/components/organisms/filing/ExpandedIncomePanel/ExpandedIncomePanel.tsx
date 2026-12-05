@@ -7,9 +7,8 @@ import {
   TempIncomeInput,
 } from "@etax/shared";
 import { Card, Col, Row, Select, Text } from "@components/atoms";
-import { LabeledAmountField } from "@components/molecules/LabeledAmountField";
-import { ResultRow } from "./fields";
-import { StockTransferFields } from "./StockTransferFields";
+import { LabeledAmountField, LabeledAmountValue } from "@components/molecules";
+import { ExpandedIncomeStockTransferFields } from "./ExpandedIncomeStockTransferFields";
 import styles from "./ExpandedIncomePanel.css";
 
 export interface ExpandedIncomePanelProps {
@@ -70,8 +69,8 @@ export const ExpandedIncomePanel = ({ expandedIncome, breakdown, taxResult, onCh
             value={expandedIncome.temp.expenses}
             onChange={(v) => setTemp({ expenses: v })}
           />
-          <ResultRow label="一時所得の金額（特別控除後）" amount={breakdown.temp.amount} />
-          <ResultRow label="総合課税への算入額（2分の1）" amount={breakdown.temp.includedAmount} />
+          <LabeledAmountValue label="一時所得の金額（特別控除後）" amount={breakdown.temp.amount} />
+          <LabeledAmountValue label="総合課税への算入額（2分の1）" amount={breakdown.temp.includedAmount} />
 
           <Text variant="sectionTitle">配当所得</Text>
           <Row gap="sm">
@@ -132,11 +131,11 @@ export const ExpandedIncomePanel = ({ expandedIncome, breakdown, taxResult, onCh
             value={expandedIncome.dividend.interestExpense}
             onChange={(v) => setDividend({ interestExpense: v })}
           />
-          <ResultRow label="配当所得の金額（総合課税分）" amount={d.comprehensiveIncome} />
-          <ResultRow label="配当等の金額（申告分離課税分）" amount={breakdown.separateDividendIncome} />
+          <LabeledAmountValue label="配当所得の金額（総合課税分）" amount={d.comprehensiveIncome} />
+          <LabeledAmountValue label="配当等の金額（申告分離課税分）" amount={breakdown.separateDividendIncome} />
         </Col>
       </Card>
-      <StockTransferFields
+      <ExpandedIncomeStockTransferFields
         stocks={expandedIncome.stocks}
         breakdown={breakdown}
         taxResult={taxResult}

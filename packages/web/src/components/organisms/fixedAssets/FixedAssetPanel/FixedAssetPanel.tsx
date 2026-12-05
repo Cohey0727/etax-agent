@@ -8,8 +8,8 @@ import { FixedAssetForm } from "./FixedAssetForm";
 import { FixedAssetList } from "./FixedAssetList";
 import { FixedAssetSkeleton } from "./FixedAssetSkeleton";
 import { FixedAssetSummary } from "./FixedAssetSummary";
-import { emptyDraft, toInput } from "./fixedAssetOptions";
-import { useFixedAssetsData } from "./useFixedAssetsData";
+import { emptyDraft, toInput } from "@utils/fixedAssetOptions";
+import { useFixedAssetsData } from "./hooks/useFixedAssetsData";
 
 export interface FixedAssetPanelProps {
   /** 集計の対象年度（左上の年度切替から配られる）。 */

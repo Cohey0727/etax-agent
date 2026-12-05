@@ -9,14 +9,14 @@ import {
 } from "@etax/shared";
 import { useEffect, useMemo, useState } from "react";
 import { Card, Col, Text } from "@components/atoms";
-import { fetchDeductionState } from "@components/organisms/filing";
+import { fetchDeductionState } from "@utils";
 import { AppView, TrialBalanceResponse } from "@types";
 import { fetchTrialBalance } from "@utils";
 import { ReportSkeleton } from "../ReportSkeleton";
-import { BalanceSheetSection } from "./BalanceSheetSection";
-import { MonthlySection } from "./MonthlySection";
-import { OtherSection } from "./OtherSection";
-import { PlSection } from "./PlSection";
+import { TrialBalanceBalanceSheetSection } from "./TrialBalanceBalanceSheetSection";
+import { TrialBalanceMonthlySection } from "./TrialBalanceMonthlySection";
+import { TrialBalanceOtherSection } from "./TrialBalanceOtherSection";
+import { TrialBalancePlSection } from "./TrialBalancePlSection";
 
 export interface TrialBalancePanelProps {
   transactions: Transaction[];
@@ -115,7 +115,7 @@ export const TrialBalancePanel = ({ transactions, year, onNavigate }: TrialBalan
   }
   return (
     <Col gap="md">
-      <PlSection
+      <TrialBalancePlSection
         title="事業所得（損益計算書）"
         year={year}
         incomeType="business"
@@ -123,7 +123,7 @@ export const TrialBalancePanel = ({ transactions, year, onNavigate }: TrialBalan
         previous={report.previous.business}
         onDrillDown={handleDrillDown}
       />
-      <PlSection
+      <TrialBalancePlSection
         title="不動産所得（損益計算書）"
         year={year}
         incomeType="real_estate"
@@ -131,13 +131,13 @@ export const TrialBalancePanel = ({ transactions, year, onNavigate }: TrialBalan
         previous={report.previous.real_estate}
         onDrillDown={handleDrillDown}
       />
-      <OtherSection
+      <TrialBalanceOtherSection
         current={report.other}
         previous={report.previous.other}
         onDrillDown={handleDrillDown}
       />
-      <MonthlySection year={year} current={report.monthly} previous={report.previous.monthly} />
-      {report.balance_sheet ? <BalanceSheetSection balanceSheet={report.balance_sheet} /> : null}
+      <TrialBalanceMonthlySection year={year} current={report.monthly} previous={report.previous.monthly} />
+      {report.balance_sheet ? <TrialBalanceBalanceSheetSection balanceSheet={report.balance_sheet} /> : null}
     </Col>
   );
 };

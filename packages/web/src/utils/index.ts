@@ -9,3 +9,4 @@ export * from "./format";
 export * from "./routing";
 export * from "./selectOptions";
 export * from "./userStorage";
+export * from "./deductionStorage";

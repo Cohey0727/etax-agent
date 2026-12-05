@@ -12,9 +12,10 @@ import {
 } from "@etax/shared";
 import { Card, Col, Row, Select, Text } from "@components/atoms";
 import { LabeledAmountField } from "@components/molecules/LabeledAmountField";
-import { formatNumber } from "@utils";
 import { BreakdownEntriesFields } from "../BreakdownEntriesFields";
-import { deductionLabels, NullableAmountField, ToggleButton } from "./deductionFields";
+import { DeductionBreakdownList } from "./DeductionBreakdownList";
+import { DeductionNullableAmountField } from "./DeductionNullableAmountField";
+import { DeductionToggleButton } from "./DeductionToggleButton";
 import styles from "./DeductionPanel.css";
 
 export interface DeductionPanelProps {
@@ -143,7 +144,7 @@ export const DeductionPanel = ({
         {youngDependentInputApplies(year) ? (
           <Col gap="sm">
             <Row gap="sm">
-              <ToggleButton
+              <DeductionToggleButton
                 label="23歳未満の扶養親族がいる"
                 active={deductions.hasDependentUnder23 === true}
                 onClick={() => set({ hasDependentUnder23: deductions.hasDependentUnder23 !== true })}
@@ -203,7 +204,7 @@ export const DeductionPanel = ({
             <option value="elderly">老人控除対象配偶者</option>
           </Select>
         </Row>
-        <NullableAmountField
+        <DeductionNullableAmountField
           label="配偶者の合計所得金額（配偶者特別控除用）"
           value={deductions.spouseTotalIncome}
           onChange={(v) => set({ spouseTotalIncome: v })}
@@ -255,24 +256,24 @@ export const DeductionPanel = ({
           }
         />
         <Row gap="sm">
-          <ToggleButton
+          <DeductionToggleButton
             label="寡婦控除"
             active={deductions.isWidow}
             onClick={() => set({ isWidow: !deductions.isWidow, isSingleParent: false })}
           />
-          <ToggleButton
+          <DeductionToggleButton
             label="ひとり親控除"
             active={deductions.isSingleParent}
             onClick={() => set({ isSingleParent: !deductions.isSingleParent, isWidow: false })}
           />
-          <ToggleButton
+          <DeductionToggleButton
             label="勤労学生控除"
             active={deductions.isWorkingStudent}
             onClick={() => set({ isWorkingStudent: !deductions.isWorkingStudent })}
           />
         </Row>
         {specialRelativeInputApplies(year) ? (
-          <NullableAmountField
+          <DeductionNullableAmountField
             label="特定親族（19〜22歳）の合計所得金額"
             value={deductions.specialRelativeTotalIncome}
             onChange={(v) => set({ specialRelativeTotalIncome: v })}
@@ -280,18 +281,7 @@ export const DeductionPanel = ({
         ) : null}
 
         <Text className={styles.subhead}>所得控除の内訳（自動計算）</Text>
-        <Col gap="sm">
-          {deductionLabels.filter(({ key }) => breakdown[key] > 0).map(({ key, label }) => (
-            <Row key={key} gap="sm" justify="spaceBetween">
-              <Text variant="muted">{label}</Text>
-              <Text>{formatNumber(breakdown[key])}円</Text>
-            </Row>
-          ))}
-          <Row gap="sm" justify="spaceBetween">
-            <Text>所得控除の合計</Text>
-            <Text variant="statValue">{formatNumber(breakdown.total)}円</Text>
-          </Row>
-        </Col>
+        <DeductionBreakdownList breakdown={breakdown} />
       </Col>
     </Card>
   );
