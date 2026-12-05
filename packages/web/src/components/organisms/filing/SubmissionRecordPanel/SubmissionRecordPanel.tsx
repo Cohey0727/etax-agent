@@ -253,12 +253,9 @@ export const SubmissionRecordPanel = ({ year, kind }: SubmissionRecordPanelProps
         {error ? <AlertBox variant="error">{error}</AlertBox> : null}
         {message ? <AlertBox>{message}</AlertBox> : null}
       </Col>
-      <SubmissionHistoryDrawer
-        open={historyOpen}
-        onClose={() => setHistoryOpen(false)}
-        year={year}
-        kind={kind}
-      />
+      {historyOpen && (
+        <SubmissionHistoryDrawer onClose={() => setHistoryOpen(false)} year={year} kind={kind} />
+      )}
     </Card>
   );
 };

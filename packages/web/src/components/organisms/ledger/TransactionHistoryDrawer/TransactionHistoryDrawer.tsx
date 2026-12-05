@@ -6,7 +6,6 @@ import { fetchRecentTransactionHistory, fetchTransactionHistory } from "@utils/a
 import { toTransactionTimelineEntry } from "./TransactionHistoryDrawer.utils";
 
 export interface TransactionHistoryDrawerProps {
-  open: boolean;
   onClose: () => void;
   /**
    * 取引を1件に絞るときの取引ID。未指定なら全取引の履歴（削除済みの
@@ -26,7 +25,6 @@ type LoadState =
  * からはその取引分だけを開く。
  */
 export const TransactionHistoryDrawer = ({
-  open,
   onClose,
   transactionId,
 }: TransactionHistoryDrawerProps) => {
@@ -42,7 +40,6 @@ export const TransactionHistoryDrawer = ({
       : { status: "loading" };
 
   useEffect(() => {
-    if (!open) return;
     let cancelled = false;
     const load =
       transactionId !== undefined
@@ -58,11 +55,10 @@ export const TransactionHistoryDrawer = ({
     return () => {
       cancelled = true;
     };
-  }, [open, transactionId]);
+  }, [transactionId]);
 
   return (
     <Drawer
-      open={open}
       title={transactionId !== undefined ? "取引の変更履歴" : "訂正・削除履歴"}
       onClose={onClose}
       width="min(640px, 96vw)"

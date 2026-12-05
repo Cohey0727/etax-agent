@@ -204,54 +204,55 @@ export const InvoicePanel = () => {
         />
       )}
 
-      <Drawer
-        open={formState !== null || detailInvoice !== null}
-        title={formState ? formTitle : detailInvoice ? "請求書の詳細" : undefined}
-        width="min(860px, 96vw)"
-        onClose={() => (formState ? setFormState(null) : setDetail(null))}
-      >
-        {formState ? (
-          <InvoiceForm
-            submitLabel={formState.kind === "create" ? "下書きを保存" : "保存する"}
-            value={draft}
-            busy={busy}
-            onChange={setDraft}
-            onSubmit={() => void submitForm()}
-            onCancel={() => setFormState(null)}
-          />
-        ) : detailInvoice ? (
-          <InvoiceDetail
-            invoice={detailInvoice}
-            busy={busy}
-            deleteArmed={deleteArmedId === detailInvoice.id}
-            onEdit={openEdit}
-            onDelete={() => {
-              void (async () => {
-                const deleted = await handleDelete(detailInvoice);
-                if (deleted) setDetail(null);
-              })();
-            }}
-            onIssue={() => {
-              void (async () => {
-                const issued = await handleIssue(detailInvoice.id);
-                if (issued) setDetail(issued);
-              })();
-            }}
-            onCorrect={() => {
-              void (async () => {
-                const correction = await handleCorrect(detailInvoice.id);
-                if (correction) {
-                  setDraft(invoiceRecordToInput(correction));
-                  setFormState({ kind: "edit", invoice: correction });
-                  setDetail(null);
-                }
-              })();
-            }}
-            onDownloadPdf={() => void handleDownloadPdf(detailInvoice)}
-            onReconciliationChanged={() => void refreshList()}
-          />
-        ) : null}
-      </Drawer>
+      {(formState !== null || detailInvoice !== null) && (
+        <Drawer
+          title={formState ? formTitle : detailInvoice ? "請求書の詳細" : undefined}
+          width="min(860px, 96vw)"
+          onClose={() => (formState ? setFormState(null) : setDetail(null))}
+        >
+          {formState ? (
+            <InvoiceForm
+              submitLabel={formState.kind === "create" ? "下書きを保存" : "保存する"}
+              value={draft}
+              busy={busy}
+              onChange={setDraft}
+              onSubmit={() => void submitForm()}
+              onCancel={() => setFormState(null)}
+            />
+          ) : detailInvoice ? (
+            <InvoiceDetail
+              invoice={detailInvoice}
+              busy={busy}
+              deleteArmed={deleteArmedId === detailInvoice.id}
+              onEdit={openEdit}
+              onDelete={() => {
+                void (async () => {
+                  const deleted = await handleDelete(detailInvoice);
+                  if (deleted) setDetail(null);
+                })();
+              }}
+              onIssue={() => {
+                void (async () => {
+                  const issued = await handleIssue(detailInvoice.id);
+                  if (issued) setDetail(issued);
+                })();
+              }}
+              onCorrect={() => {
+                void (async () => {
+                  const correction = await handleCorrect(detailInvoice.id);
+                  if (correction) {
+                    setDraft(invoiceRecordToInput(correction));
+                    setFormState({ kind: "edit", invoice: correction });
+                    setDetail(null);
+                  }
+                })();
+              }}
+              onDownloadPdf={() => void handleDownloadPdf(detailInvoice)}
+              onReconciliationChanged={() => void refreshList()}
+            />
+          ) : null}
+        </Drawer>
+      )}
     </Col>
   );
 };

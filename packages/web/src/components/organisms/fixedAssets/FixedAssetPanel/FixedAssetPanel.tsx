@@ -144,46 +144,47 @@ export const FixedAssetPanel = ({ year, imageUploadDisabled = false }: FixedAsse
         </>
       )}
 
-      <Drawer
-        open={formState !== null || detailAsset !== null}
-        title={
-          formState ? (
-            formTitle
+      {(formState !== null || detailAsset !== null) && (
+        <Drawer
+          title={
+            formState ? (
+              formTitle
+            ) : detailAsset ? (
+              <Row gap="sm" align="center">
+                <Text variant="sectionTitle">{detailAsset.name}</Text>
+                {detailAsset.disposed_date ? <Badge>除却済み</Badge> : null}
+              </Row>
+            ) : undefined
+          }
+          width="min(720px, 96vw)"
+          onClose={() => (formState ? setFormState(null) : setDetailId(null))}
+        >
+          {formState ? (
+            <FixedAssetForm
+              submitLabel={formState.kind === "create" ? "登録する" : "保存する"}
+              value={draft}
+              busy={busy}
+              onChange={setDraft}
+              onSubmit={() => void submitForm()}
+              onCancel={() => setFormState(null)}
+            />
           ) : detailAsset ? (
-            <Row gap="sm" align="center">
-              <Text variant="sectionTitle">{detailAsset.name}</Text>
-              {detailAsset.disposed_date ? <Badge>除却済み</Badge> : null}
-            </Row>
-          ) : undefined
-        }
-        width="min(720px, 96vw)"
-        onClose={() => (formState ? setFormState(null) : setDetailId(null))}
-      >
-        {formState ? (
-          <FixedAssetForm
-            submitLabel={formState.kind === "create" ? "登録する" : "保存する"}
-            value={draft}
-            busy={busy}
-            onChange={setDraft}
-            onSubmit={() => void submitForm()}
-            onCancel={() => setFormState(null)}
-          />
-        ) : detailAsset ? (
-          <FixedAssetDetail
-            asset={detailAsset}
-            year={year}
-            images={images[detailAsset.id]}
-            imagesBusy={imagesBusy}
-            busy={busy}
-            deleteArmed={deleteArmedId === detailAsset.id}
-            onEdit={openEdit}
-            onDelete={() => void handleDelete(detailAsset)}
-            onUploadImages={(files) => void handleUploadImages(detailAsset.id, files)}
-            onDeleteImage={(fileId) => void handleDeleteImage(detailAsset.id, fileId)}
-            imageUploadDisabled={imageUploadDisabled}
-          />
-        ) : null}
-      </Drawer>
+            <FixedAssetDetail
+              asset={detailAsset}
+              year={year}
+              images={images[detailAsset.id]}
+              imagesBusy={imagesBusy}
+              busy={busy}
+              deleteArmed={deleteArmedId === detailAsset.id}
+              onEdit={openEdit}
+              onDelete={() => void handleDelete(detailAsset)}
+              onUploadImages={(files) => void handleUploadImages(detailAsset.id, files)}
+              onDeleteImage={(fileId) => void handleDeleteImage(detailAsset.id, fileId)}
+              imageUploadDisabled={imageUploadDisabled}
+            />
+          ) : null}
+        </Drawer>
+      )}
     </Col>
   );
 };

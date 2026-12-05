@@ -235,11 +235,12 @@ export const LedgerPanel = ({ onSyncTransactions, onNavigate }: LedgerPanelProps
           onPageChange={goToPage}
         />
       )}
-      <TransactionHistoryDrawer
-        open={historyTarget !== null}
-        transactionId={historyTarget?.mode === "transaction" ? historyTarget.id : undefined}
-        onClose={() => setHistoryTarget(null)}
-      />
+      {historyTarget !== null && (
+        <TransactionHistoryDrawer
+          transactionId={historyTarget?.mode === "transaction" ? historyTarget.id : undefined}
+          onClose={() => setHistoryTarget(null)}
+        />
+      )}
       {addFormOpen ? (
         <LedgerAddForm
           draft={draft}

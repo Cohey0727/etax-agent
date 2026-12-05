@@ -4,8 +4,6 @@ import { Button, Col, Icon, Row, Text } from "@components/atoms";
 import styles from "./Drawer.css";
 
 export interface DrawerProps {
-  /** 開いているかどうか。閉じている間は何も描かない。 */
-  open: boolean;
   /** ヘッダーに出す見出し。 */
   title?: ReactNode;
   /** 背景クリック・Esc・閉じるボタンで呼ばれる。 */
@@ -33,21 +31,19 @@ const drawerStack: symbol[] = [];
  * 背景クリックと Esc で閉じる。開いている間は背面のスクロールを止める。
  * Drawer の中から別の Drawer を開く場合は layer を上げて重ねる。
  */
-export const Drawer = ({ open, title, onClose, layer = 0, width, children }: DrawerProps) => {
+export const Drawer = ({ title, onClose, layer = 0, width, children }: DrawerProps) => {
   const [instanceId] = useState(() => Symbol("drawer"));
   const titleId = useId();
 
   // 重なり順へ登録する（最前面の判定用）。
   useEffect(() => {
-    if (!open) return;
     pushDrawer(instanceId);
     return () => removeDrawer(instanceId);
-  }, [open, instanceId]);
+  }, [instanceId]);
 
-  // Esc で閉じ、開いている間だけ背面スクロールを固定する。
+  // Esc で閉じ、開いている間（描画されている間）は背面スクロールを固定する。
   // Esc は最前面の Drawer だけが受け取り、下の Drawer は開いたままにする。
   useEffect(() => {
-    if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape" && isTopDrawer(instanceId)) onClose();
     };
@@ -58,9 +54,7 @@ export const Drawer = ({ open, title, onClose, layer = 0, width, children }: Dra
       document.removeEventListener("keydown", onKeyDown);
       document.body.style.overflow = previousOverflow;
     };
-  }, [open, onClose, instanceId]);
-
-  if (!open) return null;
+  }, [onClose, instanceId]);
 
   // 祖先の transform（画面遷移のバウンスアニメーション等）があると position: fixed が
   // その祖先基準になって位置がずれるため、body 直下へポータルで描く。

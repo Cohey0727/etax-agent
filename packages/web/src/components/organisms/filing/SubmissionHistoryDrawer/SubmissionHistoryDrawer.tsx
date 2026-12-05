@@ -6,7 +6,6 @@ import { fetchFilingSubmissionHistory } from "@utils/api";
 import { toSubmissionTimelineEntry } from "./SubmissionHistoryDrawer.utils";
 
 export interface SubmissionHistoryDrawerProps {
-  open: boolean;
   onClose: () => void;
   /** 対象年。履歴は年度単位で取得し、税目で絞って表示する。 */
   year: number;
@@ -28,12 +27,7 @@ const kindLabels: Record<FilingSubmissionKind, string> = {
  * 提出の記録の変更履歴ビューア。提出の記録パネルの「変更履歴」から開き、
  * その税目分の登録・更新・削除を時系列で表示する。
  */
-export const SubmissionHistoryDrawer = ({
-  open,
-  onClose,
-  year,
-  kind,
-}: SubmissionHistoryDrawerProps) => {
+export const SubmissionHistoryDrawer = ({ onClose, year, kind }: SubmissionHistoryDrawerProps) => {
   // 読み込み結果は、どの年分・税目に対するものかと組で持つ。対象が変わったら
   // 新しい結果が届くまで読み込み中として扱う。
   const [loaded, setLoaded] = useState<{
@@ -45,7 +39,6 @@ export const SubmissionHistoryDrawer = ({
     loaded?.year === year && loaded.kind === kind ? loaded.state : { status: "loading" };
 
   useEffect(() => {
-    if (!open) return;
     let cancelled = false;
     void fetchFilingSubmissionHistory(year).then((entries) => {
       if (cancelled) return;
@@ -60,11 +53,10 @@ export const SubmissionHistoryDrawer = ({
     return () => {
       cancelled = true;
     };
-  }, [open, year, kind]);
+  }, [year, kind]);
 
   return (
     <Drawer
-      open={open}
       title={`提出の記録の変更履歴（${kindLabels[kind]}）`}
       onClose={onClose}
       width="min(640px, 96vw)"
