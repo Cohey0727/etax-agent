@@ -11,15 +11,6 @@ const styles = {
     borderRadius: theme.borderRadius.md,
     border: `1px solid ${theme.color.border}`,
   }),
-  fieldRow: style({
-    display: "grid",
-    gridTemplateColumns: "1fr",
-    alignItems: "center",
-    gap: theme.space.sm,
-    "@media": {
-      [mediaquery.sm]: { gridTemplateColumns: "120px 1fr" },
-    },
-  }),
   // 狭い画面では登録ボタンを横幅いっぱいにして押しやすくする。
   addButton: style({
     flex: 1,

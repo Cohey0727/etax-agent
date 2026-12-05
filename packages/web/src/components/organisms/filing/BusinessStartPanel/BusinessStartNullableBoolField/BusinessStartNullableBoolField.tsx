@@ -8,7 +8,11 @@ export interface BusinessStartNullableBoolFieldProps {
 }
 
 /** 有・無・未選択の3値選択（様式の「有無」欄用）。 */
-export const BusinessStartNullableBoolField = ({ label, value, onChange }: BusinessStartNullableBoolFieldProps) => (
+export const BusinessStartNullableBoolField = ({
+  label,
+  value,
+  onChange,
+}: BusinessStartNullableBoolFieldProps) => (
   <LabeledSelectField
     label={label}
     value={optionOfNullableBool(value)}

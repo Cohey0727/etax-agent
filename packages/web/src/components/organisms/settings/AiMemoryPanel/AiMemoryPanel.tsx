@@ -1,16 +1,9 @@
-import { clsx } from "clsx";
 import { useEffect, useState } from "react";
-import { accountNames } from "@etax/shared";
-import { Button, Card, Col, Input, LoadingCircle, Row, Select, Text, Textarea } from "@components/atoms";
+import { Button, Card, Col, LoadingCircle, Row, Text, Textarea } from "@components/atoms";
 import { JevPromptInfo, RegexRuleItem, RegexRulesInfo, StatusMessage } from "@types";
-import {
-  fetchJevPrompt,
-  fetchRegexRules,
-  updateJevPrompt,
-  updateRegexRules,
-  withCurrentOption,
-} from "@utils";
-import styles from "./AiMemoryPanel.css";
+import { fetchJevPrompt, fetchRegexRules, updateJevPrompt, updateRegexRules } from "@utils";
+import { AiMemoryGeneratedRules } from "./AiMemoryGeneratedRules";
+import { AiMemoryRuleRow } from "./AiMemoryRuleRow";
 
 interface AiMemoryData {
   rules: RegexRulesInfo;
@@ -130,35 +123,14 @@ export const AiMemoryPanel = () => {
                 <Text variant="muted">ルールはまだありません。「ルールを追加」から作れます。</Text>
               ) : (
                 editingRules.map((rule, index) => (
-                  <Row key={index} gap="sm" align="center">
-                    <Input
-                      className={clsx(styles.rulePatternInput, styles.mono)}
-                      value={rule.pattern}
-                      onChange={(e) => editRule(index, { pattern: e.target.value })}
-                      aria-label={`正規表現 ${index + 1}`}
-                      placeholder="正規表現"
-                    />
-                    <Select
-                      value={rule.category}
-                      onChange={(e) => editRule(index, { category: e.target.value })}
-                      aria-label={`科目 ${index + 1}`}
-                    >
-                      {withCurrentOption(accountNames, rule.category).map((name) => (
-                        <option key={name} value={name}>
-                          {name}
-                        </option>
-                      ))}
-                    </Select>
-                    <Button
-                      appearance="outline" tone="neutral"
-                      size="sm"
-                      disabled={busy}
-                      disabledReason="処理中です"
-                      onClick={() => setRuleDraft(editingRules.filter((_, i) => i !== index))}
-                    >
-                      削除
-                    </Button>
-                  </Row>
+                  <AiMemoryRuleRow
+                    key={index}
+                    index={index}
+                    rule={rule}
+                    busy={busy}
+                    onChange={(patch) => editRule(index, patch)}
+                    onRemove={() => setRuleDraft(editingRules.filter((_, i) => i !== index))}
+                  />
                 ))
               )}
               {invalidRuleIndex >= 0 ? (
@@ -178,7 +150,8 @@ export const AiMemoryPanel = () => {
                 )}
                 <Row gap="sm" align="center">
                   <Button
-                    appearance="outline" tone="neutral"
+                    appearance="outline"
+                    tone="neutral"
                     size="sm"
                     disabled={busy}
                     disabledReason="処理中です"
@@ -190,7 +163,8 @@ export const AiMemoryPanel = () => {
                   </Button>
                   {data.rules.usingCustom ? (
                     <Button
-                      appearance="outline" tone="neutral"
+                      appearance="outline"
+                      tone="neutral"
                       size="sm"
                       disabled={busy}
                       disabledReason="処理中です"
@@ -221,19 +195,7 @@ export const AiMemoryPanel = () => {
                 </Row>
               </Row>
               {data.rules.usingCustom && data.rules.generatedRules.length > 0 ? (
-                <Col gap="sm">
-                  <Text variant="statLabel">自動生成ルール（参考・現在は未使用）</Text>
-                  <div>
-                    {data.rules.generatedRules.map((rule) => (
-                      <Row key={rule.pattern} gap="md" align="center" justify="spaceBetween" className={styles.recordRow}>
-                        <Text className={clsx(styles.recordMain, styles.mono)}>{rule.pattern}</Text>
-                        <Text variant="muted" className={styles.recordSide}>
-                          → {rule.category}
-                        </Text>
-                      </Row>
-                    ))}
-                  </div>
-                </Col>
+                <AiMemoryGeneratedRules rules={data.rules.generatedRules} />
               ) : null}
             </Col>
             <Col gap="sm">
@@ -262,7 +224,8 @@ export const AiMemoryPanel = () => {
                 <Row gap="sm" align="center">
                   {data.prompt.customPrompt ? (
                     <Button
-                      appearance="outline" tone="neutral"
+                      appearance="outline"
+                      tone="neutral"
                       size="sm"
                       disabled={busy}
                       disabledReason="処理中です"

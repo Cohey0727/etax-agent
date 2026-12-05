@@ -1,16 +1,9 @@
 import { guessIncomeType, Transaction } from "@etax/shared";
 import { ChangeEvent, useEffect, useRef, useState } from "react";
-import { Button, Card, Col, Icon, Input, Row, Select, Text } from "@components/atoms";
+import { Button, Card, Col, Icon, Row, Text } from "@components/atoms";
 import { AlertBox } from "@components/molecules";
-import { AccountClassification } from "@types";
-import {
-  accountChoices,
-  analyzeReceiptImage,
-  classificationSourceLabels,
-  recordClassificationFeedback,
-  uploadReceiptImage,
-  withCurrentOption,
-} from "@utils";
+import { analyzeReceiptImage, recordClassificationFeedback, uploadReceiptImage } from "@utils";
+import { ReceiptDraft, ReceiptDraftFields } from "./ReceiptDraftFields";
 import styles from "./ReceiptPanel.css";
 import { registerReceiptTransaction } from "./ReceiptPanel.utils";
 
@@ -23,22 +16,11 @@ export interface ReceiptPanelProps {
   analyzeDisabled?: boolean;
 }
 
-interface ReceiptDraft {
-  date: string;
-  /** 金額（税込・円）。空欄は null。 */
-  amount: number | null;
-  description: string;
-  /** 解析で読み取った取引先。登録する取引の取引先にする。 */
-  payee: string;
-  account: string;
-  classification: AccountClassification;
-  /** 証憑台帳に記録された証憑。登録した取引へ紐付ける（Base64 で解析した場合は null）。 */
-  fileId: string | null;
-  /** 読み取り値の出所。ocr の場合は候補として確認を促す表示にする。 */
-  extractionSource?: "ai" | "ocr" | "manual";
-}
-
-export const ReceiptPanel = ({ onAnalyzed, onRegistered, analyzeDisabled = false }: ReceiptPanelProps) => {
+export const ReceiptPanel = ({
+  onAnalyzed,
+  onRegistered,
+  analyzeDisabled = false,
+}: ReceiptPanelProps) => {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [draft, setDraft] = useState<ReceiptDraft | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -174,7 +156,8 @@ export const ReceiptPanel = ({ onAnalyzed, onRegistered, analyzeDisabled = false
               {loading ? (analyzeDisabled ? "保存中…" : "読み取り中…") : "撮影する"}
             </Button>
             <Button
-              appearance="outline" tone="neutral"
+              appearance="outline"
+              tone="neutral"
               size="md"
               disabled={loading}
               disabledReason={"処理中です"}
@@ -189,7 +172,9 @@ export const ReceiptPanel = ({ onAnalyzed, onRegistered, analyzeDisabled = false
               画像のアップロードはできますが、AIによる自動判定（読み取り・科目の提案）は使えません。アップロードした画像は証憑として保存されます。
             </Text>
           ) : null}
-          {previewUrl && <img src={previewUrl} alt="領収書のプレビュー" className={styles.preview} />}
+          {previewUrl && (
+            <img src={previewUrl} alt="領収書のプレビュー" className={styles.preview} />
+          )}
         </Col>
       </Card>
 
@@ -225,55 +210,7 @@ export const ReceiptPanel = ({ onAnalyzed, onRegistered, analyzeDisabled = false
                 判定まで行えます。
               </AlertBox>
             )}
-            <div className={styles.fieldRow}>
-              <Text variant="statLabel">日付</Text>
-              <Input type="date" aria-label="日付" value={draft.date} onChange={(e) => setDraft({ ...draft, date: e.target.value })} />
-            </div>
-            <div className={styles.fieldRow}>
-              <Text variant="statLabel">金額（税込・円）</Text>
-              <Input
-                type="number"
-                aria-label="金額（税込・円）"
-                value={draft.amount ?? ""}
-                onChange={(e) =>
-                  setDraft({
-                    ...draft,
-                    amount: Number.isNaN(e.target.valueAsNumber) ? null : e.target.valueAsNumber,
-                  })
-                }
-              />
-            </div>
-            <div className={styles.fieldRow}>
-              <Text variant="statLabel">摘要</Text>
-              <Input
-                aria-label="摘要"
-                value={draft.description}
-                onChange={(e) => setDraft({ ...draft, description: e.target.value })}
-              />
-            </div>
-            <div className={styles.fieldRow}>
-              <Text variant="statLabel">勘定科目</Text>
-              <Select
-                value={draft.account}
-                onChange={(e) => setDraft({ ...draft, account: e.target.value })}
-                aria-label="勘定科目"
-              >
-                {withCurrentOption(accountChoices, draft.account).map((name) => (
-                  <option key={name} value={name}>
-                    {name}
-                  </option>
-                ))}
-              </Select>
-            </div>
-            <Text variant="muted">
-              科目の根拠: {classificationSourceLabels[draft.classification.source]}
-              {draft.classification.confidence !== null &&
-                `（確信度 ${Math.round(draft.classification.confidence * 100)}%）`}
-              {draft.classification.candidates.length > 1 &&
-                ` ／ 候補: ${draft.classification.candidates
-                  .map((c) => `${c.account} ${Math.round(c.probability * 100)}%`)
-                  .join("、")}`}
-            </Text>
+            <ReceiptDraftFields draft={draft} onChange={setDraft} />
             <Row gap="sm" align="center" wrap>
               <Button
                 size="md"

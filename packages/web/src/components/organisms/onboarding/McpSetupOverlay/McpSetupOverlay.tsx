@@ -12,9 +12,10 @@ import { clsx } from "clsx";
  */
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { Button, Col, Icon, Input, Row, Select, Text, useMediaQuery } from "@components/atoms";
+import { Button, Col, Icon, Input, Row, Select, Text } from "@components/atoms";
 import { StatusMessage } from "@types";
 import { buildOnboardingText, fetchMcpInfo, mcpClientGuides } from "@utils";
+import { McpSetupPaging } from "./McpSetupPaging";
 import styles from "./McpSetupOverlay.css";
 
 type OnboardingFormat = (typeof mcpClientGuides)[number]["onboardingFormat"];
@@ -50,7 +51,6 @@ const formatLabels: Record<OnboardingFormat, { heading: string; copy: string }> 
 
 export const McpSetupOverlay = ({ apiKey, onClose }: McpSetupOverlayProps) => {
   const [slide, setSlide] = useState(0);
-  const showPageDots = !useMediaQuery("sm");
   const [direction, setDirection] = useState(1);
   const [clientId, setClientId] = useState<string>("claudeCode");
   const [endpointPath, setEndpointPath] = useState("/mcp");
@@ -134,7 +134,12 @@ export const McpSetupOverlay = ({ apiKey, onClose }: McpSetupOverlayProps) => {
       <div className={styles.backdrop} onClick={onClose} aria-hidden="true" />
       <Col gap="none" className={styles.panel}>
         <Col gap="none" align="stretch" className={styles.body}>
-          <Col gap="none" align="stretch" key={slide} className={direction >= 0 ? styles.slideNext : styles.slidePrev}>
+          <Col
+            gap="none"
+            align="stretch"
+            key={slide}
+            className={direction >= 0 ? styles.slideNext : styles.slidePrev}
+          >
             {isSetupSlide ? (
               <Col gap="md">
                 <Col gap="sm" align="center" className={styles.setupHead}>
@@ -226,7 +231,7 @@ export const McpSetupOverlay = ({ apiKey, onClose }: McpSetupOverlayProps) => {
                   </Text>
                 </Col>
                 <Row gap="none" justify="center">
-                  <Button size="md" onClick={onClose} className={styles.startButton} >
+                  <Button size="md" onClick={onClose} className={styles.startButton}>
                     はじめる
                   </Button>
                 </Row>
@@ -255,35 +260,12 @@ export const McpSetupOverlay = ({ apiKey, onClose }: McpSetupOverlayProps) => {
           </Col>
         </Col>
       </Col>
-      <button
-        type="button"
-        className={styles.railPrev}
-        onClick={() => goTo(slide - 1)}
-        disabled={slide === 0}
-        aria-label="前のページ"
-      >
-        <Row as="span" gap="none" align="stretch" className={styles.chevronPrev}>
-          <Icon name="chevronDown" size={22} />
-        </Row>
-      </button>
-      <button
-        type="button"
-        className={styles.railNext}
-        onClick={() => goTo(slide + 1)}
-        disabled={isSetupSlide}
-        aria-label="次のページ"
-      >
-        <Row as="span" gap="none" align="stretch" className={styles.chevronNext}>
-          <Icon name="chevronDown" size={22} />
-        </Row>
-      </button>
-      {showPageDots && (
-        <Row gap="sm" align="center" className={styles.pageDots} aria-hidden="true">
-          {Array.from({ length: pageCount }, (_, index) => (
-            <span key={index} className={index === slide ? styles.pageDotActive : styles.pageDot} />
-          ))}
-        </Row>
-      )}
+      <McpSetupPaging
+        slide={slide}
+        pageCount={pageCount}
+        nextDisabled={isSetupSlide}
+        onGoTo={goTo}
+      />
       {message ? (
         <div className={styles.toast} role="status">
           {message.ok ? "✓ " : "⚠ "}

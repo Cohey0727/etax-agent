@@ -10,7 +10,11 @@ export interface BusinessStartSalaryRowFieldsProps {
 }
 
 /** 給与等の支払の状況の1行（人数・給与の定め方・税額の有無）。 */
-export const BusinessStartSalaryRowFields = ({ label, row, onChange }: BusinessStartSalaryRowFieldsProps) => (
+export const BusinessStartSalaryRowFields = ({
+  label,
+  row,
+  onChange,
+}: BusinessStartSalaryRowFieldsProps) => (
   <Row gap="sm" align="center" wrap>
     <Row gap="none" align="center" className={styles.fieldLabel}>
       <Text variant="muted">給与等の支払（{label}）</Text>
@@ -35,9 +39,7 @@ export const BusinessStartSalaryRowFields = ({ label, row, onChange }: BusinessS
     />
     <Select
       value={optionOfNullableBool(row.has_tax)}
-      onChange={(e) =>
-        onChange({ ...row, has_tax: nullableBoolOfOption(e.target.value) })
-      }
+      onChange={(e) => onChange({ ...row, has_tax: nullableBoolOfOption(e.target.value) })}
       aria-label={`${label}の税額の有無`}
     >
       <option value="">税額の有無</option>

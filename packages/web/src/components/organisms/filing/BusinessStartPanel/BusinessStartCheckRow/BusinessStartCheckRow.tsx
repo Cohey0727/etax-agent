@@ -9,7 +9,12 @@ export interface BusinessStartCheckRowProps {
   wide?: boolean;
 }
 
-export const BusinessStartCheckRow = ({ label, checked, onChange, wide }: BusinessStartCheckRowProps) => (
+export const BusinessStartCheckRow = ({
+  label,
+  checked,
+  onChange,
+  wide,
+}: BusinessStartCheckRowProps) => (
   <Row gap="sm" align="center">
     {wide ? (
       <Row gap="none" align="center" className={styles.fieldLabel}>
