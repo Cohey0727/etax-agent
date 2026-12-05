@@ -4,7 +4,7 @@
  */
 import { createHash, randomBytes } from "node:crypto";
 import { and, desc, eq, isNull, lt, sql } from "drizzle-orm";
-import { Db, DbOrTx } from "../lib/db";
+import { Db, DbOrTx, DbTx } from "../lib/db";
 import { decryptField, encryptField } from "../lib/encryption";
 import {
   ApiKeyRow,
@@ -325,6 +325,29 @@ export async function consumeEmailVerificationToken(
 }
 
 /**
+ * メールボックスの所有を確認できた（OAuth・ログインリンク）メールアドレスの
+ * ユーザーを引き、無ければパスワードなしで作る。同一メールの並行した初回作成は
+ * アドバイザリロックで直列にする。呼び出し側のトランザクション内で使う。
+ */
+export async function claimOrCreateUserByMailbox(
+  tx: DbTx,
+  email: string,
+): Promise<{ user: UserRow; isNewUser: boolean }> {
+  await tx.execute(
+    sql`SELECT pg_advisory_xact_lock(hashtextextended(${`auth-email:${email}`}, 0))`,
+  );
+  const existing = await getUserByEmail(tx, email);
+  if (!existing) return { user: await createPasswordlessUser(tx, email), isNewUser: true };
+  if (!existing.emailVerified && existing.passwordHash) {
+    // Pre-Account Takeover 対策: メール未確認のままパスワード登録された
+    // アカウントをメールボックス所有者が引き継ぐ形にし、未確認パスワードを消す。
+    await claimUnverifiedUserAccount(tx, existing.id);
+    return { user: { ...existing, passwordHash: "", emailVerified: true }, isNewUser: false };
+  }
+  return { user: existing, isNewUser: false };
+}
+
+/**
  * OAuth の外部IDからユーザーを引く。無ければメールで既存ユーザーを引き、
  * それも無ければ新規ユーザーを作って外部IDを結び付ける。
  */
@@ -348,19 +371,7 @@ export async function findOrCreateOAuthUser(
       const [user] = await tx.select().from(usersTable).where(eq(usersTable.id, identity.userId));
       if (user) return user;
     }
-    // 同一メールの並行 OAuth/マジックリンク初回作成を直列化する。
-    await tx.execute(
-      sql`SELECT pg_advisory_xact_lock(hashtextextended(${`auth-email:${email}`}, 0))`,
-    );
-    const existing = await getUserByEmail(tx, email);
-    if (existing && !existing.emailVerified && existing.passwordHash) {
-      // Pre-Account Takeover 対策: メール未確認のままパスワード登録された
-      // アカウントをメールボックス所有者が引き継ぐ形にし、未確認パスワードを消す。
-      await claimUnverifiedUserAccount(tx, existing.id);
-      existing.passwordHash = "";
-      existing.emailVerified = true;
-    }
-    const user = existing ?? (await createPasswordlessUser(tx, email));
+    const { user } = await claimOrCreateUserByMailbox(tx, email);
     if (!identity) {
       await tx
         .insert(userIdentitiesTable)

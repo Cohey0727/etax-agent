@@ -8,6 +8,7 @@
  */
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { fetchFormTemplatePdf } from "../../gateways/formTemplateGateway";
 import { serverDataDir } from "../../lib/config";
 import { normalizeFormTemplate } from "./decryptPdfTemplate";
 
@@ -45,24 +46,18 @@ export function createFormTemplateLoader(
         // 次の候補へ
       }
     }
+    const bytes = await fetchFormTemplatePdf(source.url);
+    if (!bytes || bytes.length < MIN_TEMPLATE_BYTES) return null;
+    const normalized = normalizeFormTemplate(bytes);
+    if (!normalized) return null;
+    cached = normalized;
     try {
-      const res = await fetch(source.url, { signal: AbortSignal.timeout(30_000) });
-      if (!res.ok) return null;
-      const bytes = new Uint8Array(await res.arrayBuffer());
-      if (bytes.length < MIN_TEMPLATE_BYTES) return null;
-      const normalized = normalizeFormTemplate(bytes);
-      if (!normalized) return null;
-      cached = normalized;
-      try {
-        await mkdir(join(serverDataDir(), "forms"), { recursive: true });
-        await writeFile(cachePath, normalized);
-      } catch {
-        // キャッシュ保存に失敗しても生成は続ける
-      }
-      return cached;
+      await mkdir(join(serverDataDir(), "forms"), { recursive: true });
+      await writeFile(cachePath, normalized);
     } catch {
-      return null;
+      // キャッシュ保存に失敗しても生成は続ける
     }
+    return cached;
   }
 
   return () => {

@@ -8,9 +8,7 @@
  * 集約し、呼び出し経路で結果がずれないようにする。
  */
 import { computeInvoiceTotals, invoiceLineAmount } from "@etax/shared";
-import { sql } from "drizzle-orm";
 import { Db } from "../../lib/db";
-import { ownerIdForWrite } from "../../lib/tenantContext";
 import {
   deleteInvoice,
   fetchInvoiceResponse,
@@ -21,8 +19,7 @@ import {
   InvoiceLineDraft,
   listInvoiceLines,
   lockInvoiceRow,
-  markInvoiceIssued,
-  nextDocumentNumber,
+  numberAndIssueInvoice,
   updateInvoice,
 } from "../../repositories/invoiceRepository";
 import { MAX_INT4 } from "../../schemas/common";
@@ -122,7 +119,6 @@ export async function deleteInvoiceDocument(db: Db, id: number): Promise<void> {
  * そのまま使い、自動生成・補完はしない）。
  */
 export async function issueInvoiceDocument(db: Db, id: number): Promise<InvoiceResponse> {
-  const ownerUserId = ownerIdForWrite();
   const issued = await db.transaction(async (tx) => {
     const row = await lockInvoiceRow(tx, id);
     if (!row) throw new InvoiceDocumentError(404, "請求書が見つかりません");
@@ -151,11 +147,8 @@ export async function issueInvoiceDocument(db: Db, id: number): Promise<InvoiceR
     if (problems.length > 0) {
       throw new InvoiceDocumentError(400, problems.join("／"));
     }
-    const lockKey = `invoice-document-number:${ownerUserId}:${row.issueDate.slice(0, 4)}`;
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`);
     const issuer = buildIssuerSnapshot(profile, row.isQualified);
-    const documentNumber = await nextDocumentNumber(tx, row.issueDate);
-    const updated = await markInvoiceIssued(tx, id, documentNumber, issuer);
+    const updated = await numberAndIssueInvoice(tx, id, row.issueDate, issuer);
     if (!updated) throw new InvoiceDocumentError(400, "すでに発行済みです");
     return updated;
   });

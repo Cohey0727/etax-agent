@@ -7,7 +7,7 @@
  * 引けないため、短い語も同じ ILIKE 検索（逐次スキャン）で補う。
  */
 import { and, eq, getTableColumns, ilike, like, notInArray, or, sql } from "drizzle-orm";
-import { Db, DbOrTx } from "../lib/db";
+import { Db, DbOrTx, DbTx } from "../lib/db";
 import { KnowledgeDocRow, knowledgeDocsTable } from "./schema";
 
 export interface KnowledgeDocInput {
@@ -17,6 +17,14 @@ export interface KnowledgeDocInput {
   category: string;
   sourceUrl: string;
   content: string;
+}
+
+/** 知識ベースシードを直列化する advisory lock キー。 */
+const SEED_KNOWLEDGE_LOCK_KEY = 727_003;
+
+/** 同梱データのシードを、トランザクション終了まで他プロセスと直列にする。 */
+export async function lockKnowledgeSeed(tx: DbTx): Promise<void> {
+  await tx.execute(sql.raw(`SELECT pg_advisory_xact_lock(${SEED_KNOWLEDGE_LOCK_KEY})`));
 }
 
 /** 知識ドキュメントを slug で upsert する（同梱データの起動時シード用）。 */

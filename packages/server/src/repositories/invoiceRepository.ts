@@ -17,7 +17,7 @@ import {
   InvoiceTaxRounding,
 } from "@etax/shared";
 import { settlementSummaries } from "./reconciliationRepository";
-import { Db, DbOrTx } from "../lib/db";
+import { Db, DbOrTx, DbTx } from "../lib/db";
 import { currentUserId, ownerIdForWrite } from "../lib/tenantContext";
 import {
   InvoiceIssuer,
@@ -419,20 +419,18 @@ export async function markInvoiceIssued(
 
 /**
  * 下書きを採番して発行済みにする。採番（発行済みの件数＋1）は件数を数えて
- * 決めるため、採番から発行までを1トランザクションにし、所有者×年の
- * アドバイザリロックで同時の発行を直列にする（番号の重複を防ぐ）。
+ * 決めるため、呼び出し側のトランザクション内で、所有者×年の
+ * アドバイザリロックにより同時の発行を直列にする（番号の重複を防ぐ）。
  * 下書きでなければ（同時の発行で先に発行済みになった場合も）null。
  */
-export async function issueInvoiceRow(
-  db: Db,
+export async function numberAndIssueInvoice(
+  tx: DbTx,
   id: number,
   issueDate: string,
   issuer: InvoiceIssuer,
 ): Promise<DocumentRow | null> {
   const lockKey = `invoice-document-number:${ownerIdForWrite()}:${issueDate.slice(0, 4)}`;
-  return db.transaction(async (tx) => {
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`);
-    const documentNumber = await nextDocumentNumber(tx, issueDate);
-    return markInvoiceIssued(tx, id, documentNumber, issuer);
-  });
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`);
+  const documentNumber = await nextDocumentNumber(tx, issueDate);
+  return markInvoiceIssued(tx, id, documentNumber, issuer);
 }
