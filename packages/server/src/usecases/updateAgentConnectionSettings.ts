@@ -6,10 +6,8 @@
  * カスタムの接続先は保存前に SSRF 検証を通す。
  */
 import { createRoute, RouteHandler } from "@hono/zod-openapi";
-import { HTTPException } from "hono/http-exception";
 import { loadAgentConfig } from "../lib/config";
-import { getDb } from "../lib/db";
-import { assertSafeUserBaseUrl, UnsafeUrlError } from "../lib/ssrfGuard";
+import { assertSafeUserBaseUrl } from "../lib/ssrfGuard";
 import { saveAgentSettings } from "../repositories/agentSettingsRepository";
 import {
   AgentConnectionSettingsResponseSchema,
@@ -17,6 +15,7 @@ import {
 } from "../schemas/agentSettings";
 import { ErrorSchema } from "../schemas/common";
 import { toAgentConnectionSettingsResponse } from "../services/agent/agentConnectionSettingsView";
+import { requireDb } from "../lib/errors";
 
 export const updateAgentConnectionSettingsRoute = createRoute({
   method: "put",
@@ -49,17 +48,9 @@ export const updateAgentConnectionSettingsRoute = createRoute({
 export const updateAgentConnectionSettingsHandler: RouteHandler<
   typeof updateAgentConnectionSettingsRoute
 > = async (c) => {
-  const db = getDb();
-  if (!db) throw new HTTPException(503, { message: "データベースが設定されていません" });
+  const db = requireDb();
   const body = c.req.valid("json");
-  if (body.baseUrl.trim()) {
-    try {
-      await assertSafeUserBaseUrl(body.baseUrl.trim());
-    } catch (e) {
-      if (e instanceof UnsafeUrlError) throw new HTTPException(400, { message: e.message });
-      throw e;
-    }
-  }
+  if (body.baseUrl.trim()) await assertSafeUserBaseUrl(body.baseUrl.trim());
   const saved = await saveAgentSettings(db, {
     baseUrl: body.baseUrl,
     model: body.model,

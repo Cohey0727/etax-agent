@@ -6,15 +6,9 @@
  * 固定資産台帳から減価償却明細を載せる（MCP の export_xtx と同じ）。
  */
 import { createRoute, RouteHandler } from "@hono/zod-openapi";
-import { HTTPException } from "hono/http-exception";
-import { GeneratedXtx, generateIncomeTaxXtx } from "../services/etax/generateIncomeTaxXtx";
-import { XtxXsdInvalidError } from "../services/etax/xsdValidator";
+import { generateIncomeTaxXtx } from "../services/etax/generateIncomeTaxXtx";
 import { getDb } from "../lib/db";
-import {
-  XtxInputError,
-  depreciationFromLedger,
-  incomeTaxXtxRequestFromWire,
-} from "../services/etax/xtxInputs";
+import { depreciationFromLedger, incomeTaxXtxRequestFromWire } from "../services/etax/xtxInputs";
 import {
   ExportXtxRequestSchema,
   ExportXtxResponse,
@@ -48,19 +42,11 @@ export const exportXtxRoute = createRoute({
 
 export const exportXtxHandler: RouteHandler<typeof exportXtxRoute> = async (c) => {
   const body = c.req.valid("json");
-  let generated: GeneratedXtx;
-  try {
-    const request = incomeTaxXtxRequestFromWire(body);
-    const db = body.fixed_assets === undefined ? getDb() : null;
-    generated = await generateIncomeTaxXtx(
-      db ? { ...request, depreciation: await depreciationFromLedger(db, request.filing.year) } : request,
-    );
-  } catch (e) {
-    if (e instanceof XtxInputError || e instanceof XtxXsdInvalidError) {
-      throw new HTTPException(400, { message: e.message });
-    }
-    throw e;
-  }
+  const request = incomeTaxXtxRequestFromWire(body);
+  const db = body.fixed_assets === undefined ? getDb() : null;
+  const generated = await generateIncomeTaxXtx(
+    db ? { ...request, depreciation: await depreciationFromLedger(db, request.filing.year) } : request,
+  );
   const response: ExportXtxResponse = {
     filename: generated.filename,
     xtx: generated.xtx,

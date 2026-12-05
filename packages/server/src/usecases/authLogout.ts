@@ -6,7 +6,8 @@ import { createRoute, RouteHandler } from "@hono/zod-openapi";
 import { deleteCookie } from "hono/cookie";
 import { deleteSession } from "../repositories/userRepository";
 import { EmptyObjectResponseSchema } from "../schemas/auth";
-import { requestSessionToken, requireAuthDb, SESSION_COOKIE } from "../services/auth/authSession";
+import { requestSessionToken, SESSION_COOKIE } from "../services/auth/authSession";
+import { requireDb } from "../lib/errors";
 
 export const authLogoutRoute = createRoute({
   method: "post",
@@ -23,7 +24,7 @@ export const authLogoutRoute = createRoute({
 });
 
 export const authLogoutHandler: RouteHandler<typeof authLogoutRoute> = async (c) => {
-  const db = requireAuthDb();
+  const db = requireDb();
   const token = requestSessionToken(c);
   if (token) await deleteSession(db, token);
   deleteCookie(c, SESSION_COOKIE, { path: "/" });

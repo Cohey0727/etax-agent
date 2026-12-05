@@ -8,11 +8,12 @@ import { Db } from "../../lib/db";
 import { currentUserId } from "../../lib/tenantContext";
 import { UserRow } from "../../repositories/schema";
 import { getUserById } from "../../repositories/userRepository";
-import { requireAuthDb } from "./authSession";
+import { requireDb } from "../../lib/errors";
+
 
 /** ログイン済みセッションを前提に、DB と現在のユーザー行を返す。 */
 export async function requireTotpUser(): Promise<{ db: Db; user: UserRow }> {
-  const db = requireAuthDb();
+  const db = requireDb();
   const userId = currentUserId();
   if (userId === undefined) {
     throw new HTTPException(401, { message: "ログインが必要です" });

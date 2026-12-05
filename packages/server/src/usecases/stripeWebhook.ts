@@ -6,7 +6,6 @@
 import { createRoute, RouteHandler } from "@hono/zod-openapi";
 import { HTTPException } from "hono/http-exception";
 import { verifyWebhookSignature } from "../gateways/stripeGateway";
-import { getDb } from "../lib/db";
 import {
   getSubscriptionByCustomerId,
   getSubscriptionRow,
@@ -14,6 +13,7 @@ import {
   upsertSubscriptionRow,
 } from "../repositories/subscriptionRepository";
 import { WebhookReceivedResponseSchema } from "../schemas/billing";
+import { requireDb } from "../lib/errors";
 
 export const stripeWebhookRoute = createRoute({
   method: "post",
@@ -61,8 +61,7 @@ function eventCreatedDate(sec: number | undefined): Date | null {
 }
 
 export const stripeWebhookHandler: RouteHandler<typeof stripeWebhookRoute> = async (c) => {
-  const db = getDb();
-  if (!db) throw new HTTPException(503, { message: "データベースが設定されていません" });
+  const db = requireDb();
   const secret = process.env.STRIPE_WEBHOOK_SECRET;
   if (!secret) throw new HTTPException(503, { message: "Webhook が設定されていません" });
   const payload = await c.req.text();

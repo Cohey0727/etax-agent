@@ -6,6 +6,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { and, desc, eq, isNull, lt, sql } from "drizzle-orm";
 import { Db, DbOrTx, DbTx } from "../lib/db";
 import { decryptField, encryptField } from "../lib/encryption";
+import { BusinessError, isUniqueViolation } from "../lib/errors";
 import {
   ApiKeyRow,
   ApiKeyScope,
@@ -22,6 +23,13 @@ const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
 function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
+}
+
+/** メールアドレスが他のユーザーで登録済みであることを表す例外（409）。 */
+export class EmailAlreadyRegisteredError extends BusinessError {
+  constructor(cause: unknown) {
+    super(409, "このメールアドレスは登録済みです", { cause });
+  }
 }
 
 /** メールアドレスでユーザーを引く。 */
@@ -64,11 +72,16 @@ export async function createUser(
   emailVerified: boolean = true,
 ): Promise<UserRow> {
   const passwordHash = await Bun.password.hash(password);
-  const [row] = await db
-    .insert(usersTable)
-    .values({ email, passwordHash, emailVerified })
-    .returning();
-  return row;
+  try {
+    const [row] = await db
+      .insert(usersTable)
+      .values({ email, passwordHash, emailVerified })
+      .returning();
+    return row;
+  } catch (e) {
+    if (isUniqueViolation(e)) throw new EmailAlreadyRegisteredError(e);
+    throw e;
+  }
 }
 
 /** 照合相手がいないときに検証するハッシュ（プロセスで1回だけ作る）。 */
@@ -174,19 +187,24 @@ export async function linkUserAccount(
   password: string,
 ): Promise<UserRow> {
   const passwordHash = await Bun.password.hash(password);
-  const [row] = await db
-    .update(usersTable)
-    .set({
-      email,
-      passwordHash,
-      emailVerified: true,
-      isAnonymous: false,
-      pendingEmail: null,
-      pendingPasswordHash: null,
-    })
-    .where(eq(usersTable.id, userId))
-    .returning();
-  return row;
+  try {
+    const [row] = await db
+      .update(usersTable)
+      .set({
+        email,
+        passwordHash,
+        emailVerified: true,
+        isAnonymous: false,
+        pendingEmail: null,
+        pendingPasswordHash: null,
+      })
+      .where(eq(usersTable.id, userId))
+      .returning();
+    return row;
+  } catch (e) {
+    if (isUniqueViolation(e)) throw new EmailAlreadyRegisteredError(e);
+    throw e;
+  }
 }
 
 /**

@@ -4,12 +4,8 @@
  * APIキーは「新しい値が来たら差し替え、来なければ維持、clearApiKey で削除」。
  */
 import { createRoute, RouteHandler } from "@hono/zod-openapi";
-import { HTTPException } from "hono/http-exception";
 import { loadSystemOneConfig } from "../lib/config";
-import {
-  SystemOneSettingsInputError,
-  updateSystemOneSettings,
-} from "../services/classification/updateSystemOneSettings";
+import { updateSystemOneSettings } from "../services/classification/updateSystemOneSettings";
 import {
   SystemOneSettingsResponseSchema,
   UpdateSystemOneSettingsRequestSchema,
@@ -45,19 +41,11 @@ export const updateSystemOneSettingsHandler: RouteHandler<
   typeof updateSystemOneSettingsRoute
 > = async (c) => {
   const body = c.req.valid("json");
-  let saved;
-  try {
-    saved = await updateSystemOneSettings({
-      baseUrl: body.baseUrl,
-      model: body.model,
-      apiKey: body.apiKey,
-      clearApiKey: body.clearApiKey,
-    });
-  } catch (e) {
-    if (e instanceof SystemOneSettingsInputError) {
-      throw new HTTPException(400, { message: e.message });
-    }
-    throw e;
-  }
+  const saved = await updateSystemOneSettings({
+    baseUrl: body.baseUrl,
+    model: body.model,
+    apiKey: body.apiKey,
+    clearApiKey: body.clearApiKey,
+  });
   return c.json(toSystemOneSettingsResponse(saved, loadSystemOneConfig()), 200);
 };

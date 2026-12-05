@@ -15,7 +15,8 @@ import {
   LoginRequestSchema,
   TotpChallengeResponseSchema,
 } from "../schemas/auth";
-import { issueSession, requireAuthDb } from "../services/auth/authSession";
+import { issueSession } from "../services/auth/authSession";
+import { requireDb } from "../lib/errors";
 
 /** 同じメールアドレスへのログイン試行の上限（接続元 IP を変えた総当たりを止める）。 */
 const ACCOUNT_LOGIN_LIMIT = 10;
@@ -43,7 +44,7 @@ export const authLoginRoute = createRoute({
 });
 
 export const authLoginHandler: RouteHandler<typeof authLoginRoute> = async (c) => {
-  const db = requireAuthDb();
+  const db = requireDb();
   const body = (await c.req.json().catch(() => null)) as {
     email?: unknown;
     password?: unknown;

@@ -2,11 +2,10 @@
  * getBillingPlan.ts — 現在の所有者のプラン状態を返す（usecases）。
  */
 import { createRoute, RouteHandler } from "@hono/zod-openapi";
-import { HTTPException } from "hono/http-exception";
 import { billingEnabled } from "../gateways/stripeGateway";
-import { getDb } from "../lib/db";
 import { getSubscriptionRow } from "../repositories/subscriptionRepository";
 import { BillingPlanResponseSchema } from "../schemas/billing";
+import { requireDb } from "../lib/errors";
 
 export const getBillingPlanRoute = createRoute({
   method: "get",
@@ -23,8 +22,7 @@ export const getBillingPlanRoute = createRoute({
 });
 
 export const getBillingPlanHandler: RouteHandler<typeof getBillingPlanRoute> = async (c) => {
-  const db = getDb();
-  if (!db) throw new HTTPException(503, { message: "データベースが設定されていません" });
+  const db = requireDb();
   const row = await getSubscriptionRow(db);
   return c.json({
     billing_enabled: billingEnabled(),

@@ -6,7 +6,6 @@
 import { createRoute, RouteHandler } from "@hono/zod-openapi";
 import { HTTPException } from "hono/http-exception";
 import { billingEnabled, createCheckoutSession } from "../gateways/stripeGateway";
-import { getDb } from "../lib/db";
 import { publicBaseUrl } from "../lib/publicUrl";
 import { currentUserId } from "../lib/tenantContext";
 import { getSubscriptionRow } from "../repositories/subscriptionRepository";
@@ -15,6 +14,7 @@ import {
   CreateCheckoutRequestSchema,
   CreateCheckoutResponseSchema,
 } from "../schemas/billing";
+import { requireDb } from "../lib/errors";
 
 export const createBillingCheckoutRoute = createRoute({
   method: "post",
@@ -54,8 +54,7 @@ export function isAllowedCheckoutRedirectUrl(
 export const createBillingCheckoutHandler: RouteHandler<
   typeof createBillingCheckoutRoute
 > = async (c) => {
-  const db = getDb();
-  if (!db) throw new HTTPException(503, { message: "データベースが設定されていません" });
+  const db = requireDb();
   if (!billingEnabled()) {
     throw new HTTPException(503, { message: "課金が設定されていません" });
   }

@@ -12,7 +12,8 @@ import { publicBaseUrl } from "../lib/publicUrl";
 import { enforceAccountRateLimit } from "../lib/rateLimit";
 import { createMagicLinkToken } from "../repositories/userRepository";
 import { EmptyObjectResponseSchema, MagicLinkRequestSchema } from "../schemas/auth";
-import { requireAuthDb } from "../services/auth/authSession";
+import { requireDb } from "../lib/errors";
+
 
 /** 同じメールアドレスへのリンク送信の上限（宛先へのメール爆撃を止める）。 */
 const ACCOUNT_MAGIC_LINK_LIMIT = 5;
@@ -36,7 +37,7 @@ export const authMagicLinkRequestRoute = createRoute({
 });
 
 export const authMagicLinkRequestHandler: RouteHandler<typeof authMagicLinkRequestRoute> = async (c) => {
-  const db = requireAuthDb();
+  const db = requireDb();
   const body = (await c.req.json().catch(() => null)) as { email?: unknown } | null;
   const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
   if (email.includes("@")) {

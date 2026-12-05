@@ -20,7 +20,8 @@ import {
   RegisterRequestSchema,
 } from "../schemas/auth";
 import { issueInitialApiKey } from "../services/auth/initialApiKey";
-import { issueSession, requireAuthDb } from "../services/auth/authSession";
+import { issueSession } from "../services/auth/authSession";
+import { requireDb } from "../lib/errors";
 
 export const authRegisterRoute = createRoute({
   method: "post",
@@ -44,7 +45,7 @@ export const authRegisterRoute = createRoute({
 });
 
 export const authRegisterHandler: RouteHandler<typeof authRegisterRoute> = async (c) => {
-  const db = requireAuthDb();
+  const db = requireDb();
   const body = (await c.req.json().catch(() => null)) as {
     email?: unknown;
     password?: unknown;
@@ -59,10 +60,6 @@ export const authRegisterHandler: RouteHandler<typeof authRegisterRoute> = async
   if (await getUserByEmail(db, email)) {
     throw new HTTPException(409, { message: "このメールアドレスは登録済みです" });
   }
-  const isUniqueViolation = (e: unknown): boolean => {
-    const cause = (e as { cause?: { code?: unknown } } | null)?.cause;
-    return ((e as { code?: unknown } | null)?.code ?? cause?.code) === "23505";
-  };
   if (authRequired()) {
     // SaaS 運用: パスワード登録だけではメール所有を証明できないため、
     // 確認メールのリンクを経るまで未確認として作り、セッションは発行しない
@@ -73,18 +70,10 @@ export const authRegisterHandler: RouteHandler<typeof authRegisterRoute> = async
         message: "公開オリジン（ETAX_PUBLIC_URL）が設定されていないため登録できません",
       });
     }
-    let token: string;
-    try {
-      token = await db.transaction(async (tx) => {
-        const user = await createUser(tx, email, password, false);
-        return createEmailVerificationToken(tx, user.id);
-      });
-    } catch (e) {
-      if (isUniqueViolation(e)) {
-        throw new HTTPException(409, { message: "このメールアドレスは登録済みです" });
-      }
-      throw e;
-    }
+    const token = await db.transaction(async (tx) => {
+      const user = await createUser(tx, email, password, false);
+      return createEmailVerificationToken(tx, user.id);
+    });
     const link = `${base}/?verify=${encodeURIComponent(token)}`;
     await sendMail({
       to: email,
@@ -93,15 +82,7 @@ export const authRegisterHandler: RouteHandler<typeof authRegisterRoute> = async
     });
     return c.json({ verification_required: true as const });
   }
-  let user;
-  try {
-    user = await createUser(db, email, password);
-  } catch (e) {
-    if (isUniqueViolation(e)) {
-      throw new HTTPException(409, { message: "このメールアドレスは登録済みです" });
-    }
-    throw e;
-  }
+  const user = await createUser(db, email, password);
   const token = await issueSession(c, db, user.id);
   // サインアップ完了と同時に初回 API キーを発行し、この応答でだけ平文を返す
   // （MCP ファーストの前提。画面は発行済みキーでセットアップを案内する）。

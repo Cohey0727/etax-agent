@@ -26,7 +26,8 @@ import {
   EmailVerificationPendingResponseSchema,
   LinkAccountRequestSchema,
 } from "../schemas/auth";
-import { issueSession, requireAuthDb } from "../services/auth/authSession";
+import { issueSession } from "../services/auth/authSession";
+import { requireDb } from "../lib/errors";
 
 export const authLinkAccountRoute = createRoute({
   method: "post",
@@ -50,7 +51,7 @@ export const authLinkAccountRoute = createRoute({
 });
 
 export const authLinkAccountHandler: RouteHandler<typeof authLinkAccountRoute> = async (c) => {
-  const db = requireAuthDb();
+  const db = requireDb();
   const userId = currentUserId();
   if (userId === undefined) {
     throw new HTTPException(401, { message: "ログインが必要です" });
@@ -78,10 +79,6 @@ export const authLinkAccountHandler: RouteHandler<typeof authLinkAccountRoute> =
   if (pendingOther && pendingOther.id !== user.id) {
     throw new HTTPException(409, { message: "このメールアドレスは登録済みです" });
   }
-  const isUniqueViolation = (e: unknown): boolean => {
-    const cause = (e as { cause?: { code?: unknown } } | null)?.cause;
-    return ((e as { code?: unknown } | null)?.code ?? cause?.code) === "23505";
-  };
   if (authRequired()) {
     // SaaS 運用: パスワードを付けただけではメール所有を証明できないため、
     // 確認メールのリンクを経るまで保留として保持し、確定はさせない。
@@ -91,18 +88,10 @@ export const authLinkAccountHandler: RouteHandler<typeof authLinkAccountRoute> =
         message: "公開オリジン（ETAX_PUBLIC_URL）が設定されていないため連携できません",
       });
     }
-    let token: string;
-    try {
-      token = await db.transaction(async (tx) => {
-        await setUserPendingLink(tx, user.id, email, password);
-        return createEmailVerificationToken(tx, user.id);
-      });
-    } catch (e) {
-      if (isUniqueViolation(e)) {
-        throw new HTTPException(409, { message: "このメールアドレスは登録済みです" });
-      }
-      throw e;
-    }
+    const token = await db.transaction(async (tx) => {
+      await setUserPendingLink(tx, user.id, email, password);
+      return createEmailVerificationToken(tx, user.id);
+    });
     const link = `${base}/?verify=${encodeURIComponent(token)}`;
     await sendMail({
       to: email,
@@ -111,15 +100,7 @@ export const authLinkAccountHandler: RouteHandler<typeof authLinkAccountRoute> =
     });
     return c.json({ verification_required: true as const });
   }
-  let linked;
-  try {
-    linked = await linkUserAccount(db, user.id, email, password);
-  } catch (e) {
-    if (isUniqueViolation(e)) {
-      throw new HTTPException(409, { message: "このメールアドレスは登録済みです" });
-    }
-    throw e;
-  }
+  const linked = await linkUserAccount(db, user.id, email, password);
   const token = await issueSession(c, db, linked.id);
   return c.json({
     user: {

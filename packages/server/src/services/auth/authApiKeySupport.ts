@@ -9,11 +9,12 @@ import { currentUserId } from "../../lib/tenantContext";
 import { apiKeyStatus } from "../../repositories/userRepository";
 import { ApiKeyRow } from "../../repositories/schema";
 import { ApiKeyResponseSchema } from "../../schemas/auth";
-import { requireAuthDb } from "./authSession";
+import { requireDb } from "../../lib/errors";
+
 
 /** ログイン済みセッションを前提に、DB と現在のユーザー ID を返す。 */
 export function requireApiKeyUser(): { db: Db; userId: number } {
-  const db = requireAuthDb();
+  const db = requireDb();
   const userId = currentUserId();
   if (userId === undefined) throw new HTTPException(401, { message: "ログインしていません" });
   return { db, userId };

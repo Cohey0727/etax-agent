@@ -8,7 +8,8 @@ import { resolveCapabilities } from "../lib/accessProfile";
 import { currentUserId } from "../lib/tenantContext";
 import { getUserById } from "../repositories/userRepository";
 import { AuthMeResponseSchema } from "../schemas/auth";
-import { requireAuthDb } from "../services/auth/authSession";
+import { requireDb } from "../lib/errors";
+
 
 export const authMeRoute = createRoute({
   method: "get",
@@ -25,7 +26,7 @@ export const authMeRoute = createRoute({
 });
 
 export const authMeHandler: RouteHandler<typeof authMeRoute> = async (c) => {
-  const db = requireAuthDb();
+  const db = requireDb();
   const userId = currentUserId();
   if (userId === undefined) {
     throw new HTTPException(401, { message: "ログインしていません" });

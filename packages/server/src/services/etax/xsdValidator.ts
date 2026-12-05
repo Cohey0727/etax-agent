@@ -21,27 +21,24 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { XmlDocument, XmlParseError, XmlValidateError, XsdValidator } from "libxml2-wasm";
 import { xmlRegisterFsInputProviders } from "libxml2-wasm/lib/nodejs.mjs";
+import { BusinessError } from "../../lib/errors";
 
 export type XtxXsdValidation =
   | { kind: "valid" }
   | { kind: "invalid"; errors: string[] }
   | { kind: "unavailable"; reason: string };
 
-/** 生成した XTX が公式スキーマに適合しなかったことを表すエラー。 */
-export class XtxXsdInvalidError extends Error {
-  readonly errors: string[];
-
-  constructor(errors: string[]) {
-    super(`生成したXTXが公式XMLスキーマに適合しませんでした: ${errors.slice(0, 3).join(" / ")}`);
-    this.name = "XtxXsdInvalidError";
-    this.errors = errors;
+/** 生成した XTX が公式スキーマに適合しなかったことを表すエラー（400）。 */
+export class XtxXsdInvalidError extends BusinessError {
+  constructor(readonly errors: string[]) {
+    super(400, `生成したXTXが公式XMLスキーマに適合しませんでした: ${errors.slice(0, 3).join(" / ")}`);
   }
 }
 
 /**
  * 生成ユースケース向けの入口: 検証を通れば警告なし（null）、
  * 検証できなければ警告文を返し、スキーマ違反なら XtxXsdInvalidError
- * を投げる（呼び出し側で 400 に変換して生成を止める）。
+ * を投げる（400 として生成を止める）。
  */
 export async function xsdWarningOrThrow(xtx: string): Promise<string | null> {
   const result = await validateXtxWithOfficialXsd(xtx);

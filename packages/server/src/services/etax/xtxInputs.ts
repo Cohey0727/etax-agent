@@ -20,14 +20,14 @@ import {
   normalizeTransactions,
 } from "@etax/shared";
 import { Db } from "../../lib/db";
+import { BusinessError } from "../../lib/errors";
 import { depreciationDetailRowsForYear, listFixedAssetRows } from "../../repositories/fixedAssetRepository";
 import { ExportXtxRequest } from "../../schemas/etax";
 
-/** 入力が原因で XTX を組み立てられなかったことを表すエラー（呼び出し側で 400 にする）。 */
-export class XtxInputError extends Error {
+/** 入力が原因で XTX を組み立てられなかったことを表すエラー（400）。 */
+export class XtxInputError extends BusinessError {
   constructor(message: string) {
-    super(message);
-    this.name = "XtxInputError";
+    super(400, message);
   }
 }
 

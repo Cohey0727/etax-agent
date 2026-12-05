@@ -12,7 +12,8 @@ import { createRoute, RouteHandler } from "@hono/zod-openapi";
 import { createAnonymousUser } from "../repositories/userRepository";
 import { AuthSessionResponseSchema } from "../schemas/auth";
 import { issueInitialApiKey } from "../services/auth/initialApiKey";
-import { issueSession, requireAuthDb } from "../services/auth/authSession";
+import { issueSession } from "../services/auth/authSession";
+import { requireDb } from "../lib/errors";
 
 export const authAnonymousRoute = createRoute({
   method: "post",
@@ -29,7 +30,7 @@ export const authAnonymousRoute = createRoute({
 });
 
 export const authAnonymousHandler: RouteHandler<typeof authAnonymousRoute> = async (c) => {
-  const db = requireAuthDb();
+  const db = requireDb();
   const user = await createAnonymousUser(db);
   const token = await issueSession(c, db, user.id);
   // 匿名利用の開始もサインアップにあたるため、初回 API キーを発行し、

@@ -5,9 +5,7 @@
  */
 import { Context } from "hono";
 import { deleteCookie, getCookie } from "hono/cookie";
-import { HTTPException } from "hono/http-exception";
 import { fetchOAuthProfile } from "../gateways/oauthGateway";
-import { getDb } from "../lib/db";
 import { beginChallengeUse, burnChallenge, issueChallenge } from "../lib/loginChallenge";
 import { findOrCreateOAuthUser } from "../repositories/userRepository";
 import { issueSession } from "../services/auth/authSession";
@@ -18,12 +16,12 @@ import {
   exchangeCode,
   providerFromParam,
 } from "../services/auth/oauthFlow";
+import { requireDb } from "../lib/errors";
 
 /** GET /api/auth/oauth/:provider/callback — コード交換とセッション発行。 */
 export async function authOAuthCallbackHandler(c: Context): Promise<Response> {
   const provider = providerFromParam(c);
-  const db = getDb();
-  if (!db) throw new HTTPException(503, { message: "データベースが設定されていません" });
+  const db = requireDb();
   const code = c.req.query("code") ?? "";
   const state = c.req.query("state") ?? "";
   // state は開始したブラウザの Cookie と一致し、かつ単回使用であること

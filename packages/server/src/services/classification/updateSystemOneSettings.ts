@@ -7,11 +7,16 @@
  * loadClassifyDeps で再検証する二段構え）。
  */
 import { getSystemOneOverrides, SystemOneOverrides } from "../../lib/config";
+import { BusinessError } from "../../lib/errors";
 import { assertSafeUserBaseUrl, UnsafeUrlError } from "../../lib/ssrfGuard";
 import { saveSystemOneSettings } from "../../repositories/systemOneSettingsRepository";
 
-/** 入力が不正で保存しなかったことを表す例外。 */
-export class SystemOneSettingsInputError extends Error {}
+/** 入力が不正で保存しなかったことを表す例外（400）。 */
+export class SystemOneSettingsInputError extends BusinessError {
+  constructor(message: string, options?: ErrorOptions) {
+    super(400, message, options);
+  }
+}
 
 /** 接続設定の変更内容。 */
 export interface SystemOneSettingsPatch {
@@ -49,7 +54,7 @@ export async function updateSystemOneSettings(
     try {
       await assertSafeUserBaseUrl(baseUrl);
     } catch (e) {
-      if (e instanceof UnsafeUrlError) throw new SystemOneSettingsInputError(e.message);
+      if (e instanceof UnsafeUrlError) throw new SystemOneSettingsInputError(e.message, { cause: e });
       throw e;
     }
   }

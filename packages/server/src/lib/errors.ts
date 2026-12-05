@@ -33,8 +33,9 @@ export class BusinessError extends Error {
   constructor(
     readonly status: BusinessErrorStatus,
     message: string,
+    options?: ErrorOptions,
   ) {
-    super(message);
+    super(message, options);
     this.name = new.target.name;
   }
 }
@@ -80,6 +81,12 @@ export function databaseErrorKind(e: unknown): "input" | "unavailable" | null {
   const code = errorCode(cause);
   if (code !== undefined && connectionErrorCodes.has(code)) return "unavailable";
   return e instanceof DrizzleQueryError ? "unavailable" : null;
+}
+
+/** 一意制約違反（SQLSTATE 23505）かどうか。 */
+export function isUniqueViolation(e: unknown): boolean {
+  const cause = e instanceof DrizzleQueryError ? e.cause : e;
+  return cause instanceof DatabaseError && cause.code === "23505";
 }
 
 /** SQL 文・バインド値（個人情報を含む）を出さずに DB 例外の分類・コードだけを整形する。 */

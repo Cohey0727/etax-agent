@@ -17,10 +17,15 @@
  */
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
+import { BusinessError } from "./errors";
 import { authRequired } from "./tenantContext";
 
-/** 接続先 URL が安全でないことを表す例外。 */
-export class UnsafeUrlError extends Error {}
+/** 接続先 URL が安全でないことを表す例外（利用者の指定が原因のため 400）。 */
+export class UnsafeUrlError extends BusinessError {
+  constructor(message: string) {
+    super(400, message);
+  }
+}
 
 /** IPv4 アドレスが内部・予約レンジかどうか。 */
 export function isPrivateIpv4(ip: string): boolean {
