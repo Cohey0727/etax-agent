@@ -1,7 +1,7 @@
 import { clsx } from "clsx";
 import { IncomeType, Transaction } from "@etax/shared";
 import { useMemo, useState } from "react";
-import { Button, Card, Col, Row, Text } from "@components/atoms";
+import { Button, Card, Col, Row, Text, useMediaQuery } from "@components/atoms";
 import { formatYen } from "@utils";
 import styles from "./BalanceRecords.css";
 
@@ -26,6 +26,8 @@ export interface BalanceRecordsProps {
  */
 export const BalanceRecords = ({ transactions }: BalanceRecordsProps) => {
   const [page, setPage] = useState(1);
+  // 税区分は狭い画面では落とす（帳簿側で確認できる）。
+  const showTaxCategory = useMediaQuery("sm");
   const sorted = useMemo(
     () => [...transactions].sort((a, b) => a.date.localeCompare(b.date)),
     [transactions],
@@ -46,7 +48,7 @@ export const BalanceRecords = ({ transactions }: BalanceRecordsProps) => {
           <span>摘要</span>
           <span>勘定科目</span>
           <span>区分</span>
-          <span className={styles.recordTaxCell}>税区分</span>
+          {showTaxCategory && <span className={styles.recordTaxCell}>税区分</span>}
           <span className={styles.recordCellRight}>金額（税込）</span>
         </div>
         {displayed.map((t, index) => (
@@ -55,7 +57,9 @@ export const BalanceRecords = ({ transactions }: BalanceRecordsProps) => {
             <span className={styles.recordDesc}>{t.description}</span>
             <span>{t.category}</span>
             <span>{incomeTypeLabels[t.income_type]}</span>
-            <span className={styles.recordTaxCell}>{t.tax_category || "―"}</span>
+            {showTaxCategory && (
+              <span className={styles.recordTaxCell}>{t.tax_category || "―"}</span>
+            )}
             <span
               className={clsx(styles.recordCellRight, t.amount < 0 && styles.amountNegative)}
             >

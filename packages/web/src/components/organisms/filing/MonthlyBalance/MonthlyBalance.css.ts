@@ -1,5 +1,5 @@
 import { style } from "@vanilla-extract/css";
-import { theme } from "@configs";
+import { mediaquery, theme } from "@configs";
 
 const styles = {
   // マイナスの金額（差引・累計が赤字の月）。
@@ -16,22 +16,25 @@ const styles = {
   monthRow: style({
     display: "grid",
     gridTemplateColumns: "2.5rem repeat(4, minmax(5.5rem, 1fr))",
-    gap: theme.space.sm,
+    gap: theme.space.xs,
+    fontSize: theme.fontSizes.xs,
     paddingTop: theme.space.xs,
     paddingBottom: theme.space.xs,
     borderBottom: `1px solid ${theme.color.lineSoft}`,
     fontVariantNumeric: "tabular-nums",
     whiteSpace: "nowrap",
     "@media": {
-      "(max-width: 640px)": {
-        fontSize: theme.fontSizes.xs,
-        gap: theme.space.xs,
+      [mediaquery.sm]: {
+        fontSize: "inherit",
+        gap: theme.space.sm,
       },
     },
   }),
   monthHead: style({
     color: theme.color.muted,
-    fontSize: theme.fontSizes.sm,
+    "@media": {
+      [mediaquery.sm]: { fontSize: theme.fontSizes.sm },
+    },
     borderBottom: `1px solid ${theme.color.borderStrong}`,
   }),
   monthCell: style({

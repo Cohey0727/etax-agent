@@ -1,5 +1,5 @@
 import { style } from "@vanilla-extract/css";
-import { theme } from "@configs";
+import { theme, mediaquery } from "@configs";
 
 const styles = {
   hiddenInput: style({
@@ -13,17 +13,18 @@ const styles = {
   }),
   fieldRow: style({
     display: "grid",
-    gridTemplateColumns: "120px 1fr",
+    gridTemplateColumns: "1fr",
     alignItems: "center",
     gap: theme.space.sm,
     "@media": {
-      "(max-width: 640px)": { gridTemplateColumns: "1fr" },
+      [mediaquery.sm]: { gridTemplateColumns: "120px 1fr" },
     },
   }),
   // 狭い画面では登録ボタンを横幅いっぱいにして押しやすくする。
   addButton: style({
+    flex: 1,
     "@media": {
-      "(max-width: 640px)": { flex: 1 },
+      [mediaquery.sm]: { flex: "initial" },
     },
   }),
 };

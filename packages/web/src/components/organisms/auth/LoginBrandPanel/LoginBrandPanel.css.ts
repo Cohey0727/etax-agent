@@ -1,5 +1,5 @@
 import { keyframes, style, styleVariants } from "@vanilla-extract/css";
-import { theme } from "@configs";
+import { mediaquery, theme } from "@configs";
 
 // 登場時に下からふわりと弾んで現れる。
 const riseIn = keyframes({
@@ -33,12 +33,13 @@ const styles = {
     position: "relative",
     overflow: "hidden",
     display: "flex",
-    flex: "46 1 0%",
     background: `linear-gradient(165deg, ${theme.color.navy} 0%, ${theme.color.navyDeep} 80%)`,
     color: theme.color.onNavy,
-    padding: theme.space.xxl,
+    flex: "none",
+    width: "100%",
+    padding: theme.space.lg,
     "@media": {
-      "(max-width: 900px)": { flex: "none", width: "100%", padding: theme.space.lg },
+      [mediaquery.lg]: { flex: "46 1 0%", width: "auto", padding: theme.space.xxl },
     },
   }),
   // 罫線グリッドの装飾。下に向けて消える。
@@ -100,8 +101,9 @@ const styles = {
   brandCaption: style({ color: theme.color.onNavySubtle }),
   headline: style({
     color: theme.color.onNavy,
+    fontSize: theme.fontSizes.xxl,
     "@media": {
-      "(max-width: 900px)": { fontSize: theme.fontSizes.xxl },
+      [mediaquery.lg]: { fontSize: theme.fontSizes.hero },
     },
   }),
   headlineAccent: style({
@@ -111,11 +113,6 @@ const styles = {
     color: theme.color.onNavySubtle,
     fontSize: theme.fontSizes.lg,
     lineHeight: theme.lineHeight.normal,
-  }),
-  values: style({
-    "@media": {
-      "(max-width: 900px)": { display: "none" },
-    },
   }),
   valueIcon: style({
     display: "flex",
@@ -132,11 +129,6 @@ const styles = {
   valueText: style({
     color: theme.color.onNavy,
     lineHeight: theme.lineHeight.snug,
-  }),
-  workflow: style({
-    "@media": {
-      "(max-width: 900px)": { display: "none" },
-    },
   }),
   note: style({
     color: theme.color.onNavySubtle,

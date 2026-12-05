@@ -1,17 +1,20 @@
 import { globalStyle, style } from "@vanilla-extract/css";
-import { theme } from "@configs";
+import { mediaquery, theme } from "@configs";
 
 const styles = {
   root: style({
     width: "100%",
     borderCollapse: "collapse",
     fontSize: theme.fontSizes.sm,
+    // 狭い画面では表を横スクロール可能にして、ページ全体の崩れを防ぐ。
+    display: "block",
+    overflowX: "auto",
+    whiteSpace: "nowrap",
     "@media": {
-      // 狭い画面では表を横スクロール可能にして、ページ全体の崩れを防ぐ。
-      "(max-width: 900px)": {
-        display: "block",
-        overflowX: "auto",
-        whiteSpace: "nowrap",
+      [mediaquery.lg]: {
+        display: "table",
+        overflowX: "visible",
+        whiteSpace: "normal",
       },
     },
   }),

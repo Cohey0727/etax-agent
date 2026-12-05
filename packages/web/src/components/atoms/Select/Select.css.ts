@@ -1,5 +1,5 @@
 import { style } from "@vanilla-extract/css";
-import { theme } from "@configs";
+import { theme, mediaquery } from "@configs";
 
 const styles = {
   root: style({
@@ -13,11 +13,11 @@ const styles = {
     padding: `0 calc(${theme.component.controlPaddingX} + 14px) 0 ${theme.component.controlPaddingX}`,
     borderRadius: theme.borderRadius.sm,
     border: `1px solid ${theme.color.border}`,
-    fontSize: theme.fontSizes.sm,
+    fontSize: "16px",
     fontFamily: "inherit",
     "@media": {
       // iOS Safari のフォーカス時自動ズーム防止（Input と同じ）。
-      "(max-width: 640px)": { fontSize: "16px" },
+      [mediaquery.sm]: { fontSize: theme.fontSizes.sm },
     },
     background: theme.color.inputBg,
     // 開く矢印は自前のシェブロンに統一する（ブラウザ標準の矢印は位置・色が揃わないため）。

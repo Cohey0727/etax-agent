@@ -1,5 +1,5 @@
 import { style, styleVariants } from "@vanilla-extract/css";
-import { theme } from "@configs";
+import { theme, mediaquery } from "@configs";
 
 const styles = {
   label: style({
@@ -29,9 +29,9 @@ const styles = {
     // 狭い画面では Input atom と同じく 16px にして iOS の自動ズームを避ける。
     lg: {
       height: "46px",
-      fontSize: theme.fontSizes.base,
+      fontSize: "16px",
       "@media": {
-        "(max-width: 640px)": { fontSize: "16px" },
+        [mediaquery.sm]: { fontSize: theme.fontSizes.base },
       },
     },
   }),

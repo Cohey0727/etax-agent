@@ -1,5 +1,5 @@
 import { keyframes, style } from "@vanilla-extract/css";
-import { theme } from "@configs";
+import { theme, mediaquery } from "@configs";
 
 // カードの登場（Card atom と同じ弾み）。
 const popIn = keyframes({
@@ -25,14 +25,15 @@ const shake = keyframes({
 
 const styles = {
   root: style({
-    flex: "54 1 0%",
+    flex: "none",
+    width: "100%",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
     padding: theme.space.lg,
     background: theme.color.bg,
     "@media": {
-      "(max-width: 900px)": { flex: "none", width: "100%" },
+      [mediaquery.lg]: { flex: "54 1 0%", width: "auto" },
     },
   }),
   card: style({
@@ -41,11 +42,11 @@ const styles = {
     background: theme.color.surface,
     border: `1px solid ${theme.color.border}`,
     borderRadius: theme.borderRadius.lg,
-    padding: theme.space.xl,
+    padding: theme.space.lg,
     boxShadow: theme.shadow.card,
     animation: `${popIn} 0.5s ${theme.animation.springSoft} both`,
     "@media": {
-      "(max-width: 900px)": { padding: theme.space.lg },
+      [mediaquery.lg]: { padding: theme.space.xl },
     },
   }),
   caption: style({

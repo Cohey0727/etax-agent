@@ -1,5 +1,5 @@
 import { style } from "@vanilla-extract/css";
-import { theme } from "@configs";
+import { theme, mediaquery } from "@configs";
 
 // 円グラフ（ドーナツ）のスライス色。科目ごとに別の色を割り当てて
 // 見分けられるようにする（濃淡グラデーションは隣同士が判別しにくい）。
@@ -26,12 +26,10 @@ const styles = {
   // 収入と支出を横並びにする（狭い画面では縦積み）。
   grid: style({
     display: "grid",
-    gridTemplateColumns: "1fr 1fr",
+    gridTemplateColumns: "1fr",
     gap: theme.space.lg,
     "@media": {
-      "(max-width: 900px)": {
-        gridTemplateColumns: "1fr",
-      },
+      [mediaquery.lg]: { gridTemplateColumns: "1fr 1fr" },
     },
   }),
   chartWrap: style({

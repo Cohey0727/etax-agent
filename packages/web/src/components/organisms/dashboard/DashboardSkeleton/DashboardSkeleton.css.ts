@@ -1,5 +1,5 @@
 import { keyframes, style } from "@vanilla-extract/css";
-import { theme } from "@configs";
+import { theme, mediaquery } from "@configs";
 
 // スケルトンの明滅（読み込み中であることを静かに示す）。
 const pulse = keyframes({
@@ -70,12 +70,10 @@ const styles = {
   // 内訳の2列グリッド（BreakdownPanel と同じ）。
   breakdownGrid: style({
     display: "grid",
-    gridTemplateColumns: "1fr 1fr",
+    gridTemplateColumns: "1fr",
     gap: theme.space.md,
     "@media": {
-      "(max-width: 900px)": {
-        gridTemplateColumns: "1fr",
-      },
+      [mediaquery.lg]: { gridTemplateColumns: "1fr 1fr" },
     },
   }),
   // ドーナツグラフの輪。

@@ -6,7 +6,7 @@ import {
   summarizeConsumptionTax,
 } from "@etax/shared";
 import { useEffect, useMemo, useState } from "react";
-import { Button, Card, Col, Input, Row, Select, Text } from "@components/atoms";
+import { Button, Card, Col, Input, Row, Select, Text, useMediaQuery } from "@components/atoms";
 import { AlertBox } from "@components/molecules";
 import { LabeledAmountField } from "@components/molecules/LabeledAmountField";
 import { ConsumptionLedgerSummary } from "@components/organisms/filing/ConsumptionLedgerSummary";
@@ -60,6 +60,8 @@ export const ConsumptionTaxPanel = ({
   onConsumptionFilingChange,
 }: ConsumptionTaxPanelProps) => {
   const [taxpayer, setTaxpayer] = useState<XtxTaxpayerInput>(() => emptyTaxpayer());
+  // 狭い画面ではラベルを積むため、裏付け行を金額の列に揃えるスペーサーは置かない。
+  const alignBackingToAmount = useMediaQuery("sm");
 
   // 納税者プロフィール（DB保存）を読み込む。出力するXTXの見出しに使う。
   useEffect(() => {
@@ -239,7 +241,7 @@ export const ConsumptionTaxPanel = ({
               <Text className={styles.amountValue}>{resultValueFormats[row.unit](row.value)}</Text>
             </Row>
             <Row gap="sm">
-              <div className={styles.backingSpacer} />
+              {alignBackingToAmount && <div className={styles.backingSpacer} />}
               <Text variant="muted" className={styles.resultBacking}>
                 {row.backing}
               </Text>

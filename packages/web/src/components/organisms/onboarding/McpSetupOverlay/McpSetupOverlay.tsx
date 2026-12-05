@@ -12,7 +12,7 @@ import { clsx } from "clsx";
  */
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { Button, Col, Icon, Input, Row, Select, Text } from "@components/atoms";
+import { Button, Col, Icon, Input, Row, Select, Text, useMediaQuery } from "@components/atoms";
 import { StatusMessage } from "@types";
 import { buildOnboardingText, fetchMcpInfo, mcpClientGuides } from "@utils";
 import styles from "./McpSetupOverlay.css";
@@ -50,6 +50,7 @@ const formatLabels: Record<OnboardingFormat, { heading: string; copy: string }> 
 
 export const McpSetupOverlay = ({ apiKey, onClose }: McpSetupOverlayProps) => {
   const [slide, setSlide] = useState(0);
+  const showPageDots = !useMediaQuery("sm");
   const [direction, setDirection] = useState(1);
   const [clientId, setClientId] = useState<string>("claudeCode");
   const [endpointPath, setEndpointPath] = useState("/mcp");
@@ -276,14 +277,13 @@ export const McpSetupOverlay = ({ apiKey, onClose }: McpSetupOverlayProps) => {
           <Icon name="chevronDown" size={22} />
         </span>
       </button>
-      <div className={styles.pageDots} aria-hidden="true">
-        {Array.from({ length: pageCount }, (_, index) => (
-          <span
-            key={index}
-            className={index === slide ? styles.pageDotActive : styles.pageDot}
-          />
-        ))}
-      </div>
+      {showPageDots && (
+        <div className={styles.pageDots} aria-hidden="true">
+          {Array.from({ length: pageCount }, (_, index) => (
+            <span key={index} className={index === slide ? styles.pageDotActive : styles.pageDot} />
+          ))}
+        </div>
+      )}
       {message ? (
         <div className={styles.toast} role="status">
           {message.ok ? "✓ " : "⚠ "}

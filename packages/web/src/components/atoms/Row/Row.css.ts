@@ -1,13 +1,14 @@
 import { style, styleVariants } from "@vanilla-extract/css";
-import { theme } from "@configs";
+import { mediaquery, theme } from "@configs";
 
 const styles = {
   root: style({
     display: "flex",
     flexDirection: "row",
+    // 狭い画面では横並びを維持せず折り返す（潰れ・はみ出し防止）。
+    flexWrap: "wrap",
     "@media": {
-      // 狭い画面では横並びを維持せず折り返す（潰れ・はみ出し防止）。
-      "(max-width: 640px)": { flexWrap: "wrap" },
+      [mediaquery.sm]: { flexWrap: "nowrap" },
     },
   }),
   gap: styleVariants({

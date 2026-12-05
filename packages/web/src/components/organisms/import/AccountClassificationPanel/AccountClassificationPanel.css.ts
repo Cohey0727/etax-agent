@@ -1,14 +1,14 @@
 import { style } from "@vanilla-extract/css";
-import { theme } from "@configs";
+import { theme, mediaquery } from "@configs";
 
 const styles = {
   row: style({
     display: "grid",
-    gridTemplateColumns: "1fr 180px",
+    gridTemplateColumns: "1fr",
     alignItems: "center",
     gap: theme.space.sm,
     "@media": {
-      "(max-width: 640px)": { gridTemplateColumns: "1fr" },
+      [mediaquery.sm]: { gridTemplateColumns: "1fr 180px" },
     },
   }),
   description: style({

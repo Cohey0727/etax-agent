@@ -1,16 +1,16 @@
 import { style } from "@vanilla-extract/css";
-import { theme } from "@configs";
+import { theme, mediaquery } from "@configs";
 
 const styles = {
   root: style({
     padding: `${theme.component.controlPaddingY} ${theme.component.controlPaddingX}`,
     borderRadius: theme.borderRadius.sm,
     border: `1px solid ${theme.color.border}`,
-    fontSize: theme.fontSizes.sm,
+    fontSize: "16px",
     fontFamily: "inherit",
     "@media": {
       // iOS Safari のフォーカス時自動ズーム防止（Input と同じ）。
-      "(max-width: 640px)": { fontSize: "16px" },
+      [mediaquery.sm]: { fontSize: theme.fontSizes.sm },
     },
     lineHeight: 1.6,
     background: theme.color.inputBg,

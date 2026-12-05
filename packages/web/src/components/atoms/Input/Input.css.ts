@@ -1,5 +1,5 @@
 import { style } from "@vanilla-extract/css";
-import { theme } from "@configs";
+import { theme, mediaquery } from "@configs";
 
 const styles = {
   root: style({
@@ -12,11 +12,11 @@ const styles = {
     padding: `0 ${theme.component.controlPaddingX}`,
     borderRadius: theme.borderRadius.sm,
     border: `1px solid ${theme.color.border}`,
-    fontSize: theme.fontSizes.sm,
+    fontSize: "16px",
     fontFamily: "inherit",
     "@media": {
       // iOS Safari は 16px 未満の入力欄でフォーカス時に自動ズームするため、狭い画面では 16px にする。
-      "(max-width: 640px)": { fontSize: "16px" },
+      [mediaquery.sm]: { fontSize: theme.fontSizes.sm },
     },
     background: theme.color.inputBg,
     color: theme.color.text,

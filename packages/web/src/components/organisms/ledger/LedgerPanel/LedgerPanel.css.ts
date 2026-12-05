@@ -1,5 +1,5 @@
 import { globalStyle, keyframes, style } from "@vanilla-extract/css";
-import { theme } from "@configs";
+import { theme, mediaquery } from "@configs";
 import { ROW_REMOVE_ANIMATION_MS } from "./ledgerAnimation";
 
 // 「追加」ドロップダウンの出現アニメーション（小さく跳ねる）。
@@ -58,23 +58,23 @@ const styles = {
   // 狭い画面では固定をやめ、表と一緒にスクロールさせる（固定すると表示領域を圧迫する）。
   actionsCell: style({
     whiteSpace: "nowrap",
-    position: "sticky",
+    position: "static",
     right: 0,
     background: theme.color.surface,
-    boxShadow: "-10px 0 14px -10px rgba(34, 26, 99, 0.35)",
+    boxShadow: "none",
     zIndex: 1,
     "@media": {
-      "(max-width: 640px)": { position: "static", boxShadow: "none" },
+      [mediaquery.sm]: { position: "sticky", boxShadow: "-10px 0 14px -10px rgba(34, 26, 99, 0.35)" },
     },
   }),
   actionsHeader: style({
-    position: "sticky",
+    position: "static",
     right: 0,
     background: theme.color.surface,
-    boxShadow: "-10px 0 14px -10px rgba(34, 26, 99, 0.35)",
+    boxShadow: "none",
     zIndex: 1,
     "@media": {
-      "(max-width: 640px)": { position: "static", boxShadow: "none" },
+      [mediaquery.sm]: { position: "sticky", boxShadow: "-10px 0 14px -10px rgba(34, 26, 99, 0.35)" },
     },
   }),
   actionsRow: style({

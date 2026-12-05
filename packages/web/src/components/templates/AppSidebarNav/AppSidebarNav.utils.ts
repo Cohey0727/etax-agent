@@ -1,5 +1,5 @@
 /**
- * AppTemplate.utils.ts — 年度セレクタの選択肢。
+ * AppSidebarNav.utils.ts — 年度セレクタの選択肢。
  */
 
 /**

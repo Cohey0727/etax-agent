@@ -1,5 +1,5 @@
 import { keyframes, style, styleVariants } from "@vanilla-extract/css";
-import { theme } from "@configs";
+import { theme, mediaquery } from "@configs";
 
 // バーは表示時にバネで伸びる（少し行き過ぎて戻る、scaleX なので行レイアウトに影響しない）。
 const growBounce = keyframes({
@@ -11,12 +11,12 @@ const growBounce = keyframes({
 const styles = {
   barRow: style({
     display: "grid",
-    gridTemplateColumns: "150px 1fr 110px",
+    gridTemplateColumns: "1fr",
     alignItems: "center",
     gap: "12px",
     "@media": {
       // 狭い画面では方式名／バー／金額を縦に積む（150px+110px固定だとバーが潰れるため）。
-      "(max-width: 640px)": { gridTemplateColumns: "1fr" },
+      [mediaquery.sm]: { gridTemplateColumns: "150px 1fr 110px" },
     },
   }),
   barTrack: style({
@@ -39,10 +39,10 @@ const styles = {
     special20: { background: theme.color.barSpecial },
   }),
   barAmount: style({
-    textAlign: "right",
+    textAlign: "left",
     fontVariantNumeric: "tabular-nums",
     "@media": {
-      "(max-width: 640px)": { textAlign: "left" },
+      [mediaquery.sm]: { textAlign: "right" },
     },
   }),
 };

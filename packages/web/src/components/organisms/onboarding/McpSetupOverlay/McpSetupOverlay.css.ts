@@ -1,5 +1,5 @@
 import { keyframes, style } from "@vanilla-extract/css";
-import { theme } from "@configs";
+import { theme, mediaquery } from "@configs";
 
 // 入場はフェード。スライド切り替えは紙がめくれるように、奥から
 // ふわっと浮かび上がる（バウンス・スプリングは使わない）。
@@ -78,13 +78,11 @@ const styles = {
     flex: "1 0 auto",
     width: "min(720px, 100%)",
     margin: "0 auto",
-    padding: `${theme.space.lg} calc(76px + ${theme.space.lg}) ${theme.space.lg} calc(76px + ${theme.space.lg})`,
+    padding: `${theme.space.lg} ${theme.space.md} 104px ${theme.space.md}`,
     display: "flex",
     flexDirection: "column",
     "@media": {
-      "(max-width: 640px)": {
-        padding: `${theme.space.lg} ${theme.space.md} 104px ${theme.space.md}`,
-      },
+      [mediaquery.sm]: { padding: `${theme.space.lg} calc(76px + ${theme.space.lg}) ${theme.space.lg} calc(76px + ${theme.space.lg})` },
     },
   }),
   slideNext: style({
@@ -197,7 +195,7 @@ const styles = {
   toast: style({
     position: "absolute",
     left: "50%",
-    bottom: "28px",
+    bottom: "88px",
     transform: "translateX(-50%)",
     padding: "10px 20px",
     background: "rgba(24, 18, 77, 0.88)",
@@ -210,8 +208,8 @@ const styles = {
     animation: `${fadeIn} 0.25s ease both`,
     zIndex: 1,
     "@media": {
-      // 狭い画面では下部のページングボタンと重ならないよう少し上に置く。
-      "(max-width: 640px)": { bottom: "88px" },
+      // 狭い画面では下部のページングボタンと重ならないよう上に置き、広い画面では下端近くに置く。
+      [mediaquery.sm]: { bottom: "28px" },
     },
   }),
   fieldCopyButton: style({
@@ -236,17 +234,20 @@ const styles = {
   // やめ、下部の左右に置く丸ボタンにする（本文の幅を奪わないため）。
   railPrev: style({
     position: "absolute",
-    top: 0,
-    left: 0,
-    bottom: 0,
-    width: "76px",
+    top: "auto",
+    left: theme.space.md,
+    bottom: "24px",
+    width: "48px",
+    height: "48px",
     display: "flex",
     flexDirection: "column",
     alignItems: "center",
     justifyContent: "center",
     gap: theme.space.lg,
-    background: "transparent",
-    border: "none",
+    borderRadius: theme.borderRadius.pill,
+    background: "rgba(24, 18, 77, 0.38)",
+    border: "1px solid rgba(255, 255, 255, 0.35)",
+    backdropFilter: "blur(8px)",
     color: "#ffffff",
     cursor: "pointer",
     transition: "background 0.25s ease",
@@ -254,32 +255,35 @@ const styles = {
       "&:disabled": { opacity: 0.35, cursor: "default" },
     },
     "@media": {
-      "(max-width: 640px)": {
-        top: "auto",
-        left: theme.space.md,
-        bottom: "24px",
-        width: "48px",
-        height: "48px",
-        borderRadius: theme.borderRadius.pill,
-        background: "rgba(24, 18, 77, 0.38)",
-        border: "1px solid rgba(255, 255, 255, 0.35)",
-        backdropFilter: "blur(8px)",
+      [mediaquery.sm]: {
+        top: 0,
+        left: 0,
+        bottom: 0,
+        width: "76px",
+        height: "auto",
+        borderRadius: 0,
+        background: "transparent",
+        border: "none",
+        backdropFilter: "none",
       },
     },
   }),
   railNext: style({
     position: "absolute",
-    top: 0,
-    right: 0,
-    bottom: 0,
-    width: "76px",
+    top: "auto",
+    right: theme.space.md,
+    bottom: "24px",
+    width: "48px",
+    height: "48px",
     display: "flex",
     flexDirection: "column",
     alignItems: "center",
     justifyContent: "center",
     gap: theme.space.lg,
-    background: "transparent",
-    border: "none",
+    borderRadius: theme.borderRadius.pill,
+    background: "rgba(24, 18, 77, 0.38)",
+    border: "1px solid rgba(255, 255, 255, 0.35)",
+    backdropFilter: "blur(8px)",
     color: "#ffffff",
     cursor: "pointer",
     transition: "background 0.25s ease",
@@ -287,33 +291,28 @@ const styles = {
       "&:disabled": { opacity: 0.35, cursor: "default" },
     },
     "@media": {
-      "(max-width: 640px)": {
-        top: "auto",
-        right: theme.space.md,
-        bottom: "24px",
-        width: "48px",
-        height: "48px",
-        borderRadius: theme.borderRadius.pill,
-        background: "rgba(24, 18, 77, 0.38)",
-        border: "1px solid rgba(255, 255, 255, 0.35)",
-        backdropFilter: "blur(8px)",
+      [mediaquery.sm]: {
+        top: 0,
+        right: 0,
+        bottom: 0,
+        width: "76px",
+        height: "auto",
+        borderRadius: 0,
+        background: "transparent",
+        border: "none",
+        backdropFilter: "none",
       },
     },
   }),
   // 現在のページ位置を示すドット。狭い画面でのみ、下部中央に出す。
   pageDots: style({
-    display: "none",
-    "@media": {
-      "(max-width: 640px)": {
-        display: "flex",
-        position: "absolute",
-        left: "50%",
-        bottom: "44px",
-        transform: "translateX(-50%)",
-        alignItems: "center",
-        gap: theme.space.sm,
-      },
-    },
+    display: "flex",
+    position: "absolute",
+    left: "50%",
+    bottom: "44px",
+    transform: "translateX(-50%)",
+    alignItems: "center",
+    gap: theme.space.sm,
   }),
   pageDot: style({
     width: "7px",

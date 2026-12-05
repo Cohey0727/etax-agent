@@ -1,5 +1,5 @@
 import { clsx } from "clsx";
-import { Col, Icon, Logo, Row, Text } from "@components/atoms";
+import { Col, Icon, Logo, Row, Text, useMediaQuery } from "@components/atoms";
 import { WorkflowSteps } from "@components/organisms/auth/WorkflowSteps";
 import styles from "./LoginBrandPanel.css";
 
@@ -25,6 +25,8 @@ const riseDelays = [
  * 利用者の AI が担うという線引きを、流れ（WorkflowSteps）と注記で伝える。
  */
 export const LoginBrandPanel = () => {
+  // 狭い画面ではブランドを上に積むため、価値訴求と流れの図は描かずに高さを抑える。
+  const isWide = useMediaQuery("lg");
   return (
     <section className={styles.root}>
       <div className={styles.grid} aria-hidden="true" />
@@ -56,20 +58,24 @@ export const LoginBrandPanel = () => {
           </Text>
         </Col>
 
-        <Col gap="sm" className={clsx(styles.values, styles.rise, riseDelays[2])}>
-          {valueProps.map((valueProp) => (
-            <Row key={valueProp} gap="sm" align="start">
-              <span className={styles.valueIcon}>
-                <Icon name="check" size={13} />
-              </span>
-              <Text className={styles.valueText}>{valueProp}</Text>
-            </Row>
-          ))}
-        </Col>
+        {isWide && (
+          <Col gap="sm" className={clsx(styles.rise, riseDelays[2])}>
+            {valueProps.map((valueProp) => (
+              <Row key={valueProp} gap="sm" align="start">
+                <span className={styles.valueIcon}>
+                  <Icon name="check" size={13} />
+                </span>
+                <Text className={styles.valueText}>{valueProp}</Text>
+              </Row>
+            ))}
+          </Col>
+        )}
 
-        <div className={clsx(styles.workflow, styles.rise, riseDelays[3])}>
-          <WorkflowSteps />
-        </div>
+        {isWide && (
+          <div className={clsx(styles.rise, riseDelays[3])}>
+            <WorkflowSteps />
+          </div>
+        )}
 
         <Text variant="caption" className={clsx(styles.note, styles.rise, riseDelays[4])}>
           申告内容の最終確認と e-Tax への提出は、ご本人による操作です。
