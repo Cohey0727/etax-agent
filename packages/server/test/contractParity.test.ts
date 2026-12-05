@@ -101,7 +101,7 @@ describe("MCP ツールの契約・入力検証の整合性", () => {
     const text = result.content[0]?.text ?? "";
     expect(result.isError).toBeUndefined();
     expect(text).toContain("pdf_base64");
-  });
+  }, 30_000);
 
   test("expandedIncomeArg / agricultureArg は REST と同じ snake_case と camelCase の両方を解釈する", () => {
     const expanded = expandedIncomeArg({

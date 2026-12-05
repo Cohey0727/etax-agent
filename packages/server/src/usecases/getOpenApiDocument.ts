@@ -5,11 +5,13 @@
  * ルートアプリのレジストリへ統合される。そのレジストリから生成した
  * スペックを GET /openapi.json で返す（「全 API = OpenAPI = MCP」の
  * OpenAPI 側の公開口）。スキーマ定義そのものが正本で、ここは写すだけ。
+ * 同じ定義の閲覧ページ（/api-docs）も返す。
  * 認証は付けない: スペックは API の形だけを公開し、実データは含まない
  * （各 API の認証はそれぞれのミドルウェアが行う）。
  */
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { Context } from "hono";
+import { renderApiDocs } from "../services/openapi/renderApiDocs";
 
 /** OpenAPI ドキュメントを公開するパス。 */
 export const OPENAPI_DOCUMENT_PATH = "/openapi.json";
@@ -35,4 +37,12 @@ export function buildOpenApiDocument(app: OpenAPIHono) {
  */
 export function createGetOpenApiDocumentHandler(app: OpenAPIHono) {
   return (c: Context) => c.json(buildOpenApiDocument(app));
+}
+
+/** OpenAPI の閲覧ページを公開するパス。 */
+export const API_DOCS_PATH = "/api-docs";
+
+/** OpenAPI 定義から閲覧ページ（静的な HTML）を返すハンドラを作る。 */
+export function createGetApiDocsHandler(app: OpenAPIHono) {
+  return (c: Context) => c.html(renderApiDocs(buildOpenApiDocument(app)));
 }

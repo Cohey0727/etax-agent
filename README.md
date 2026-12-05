@@ -263,6 +263,7 @@ bun run cli -- amend --year 2024 --original examples/original_2024.json --correc
 | GET/POST/PUT/DELETE | `/api/fixed-assets`                                                   | 固定資産台帳・添付画像と減価償却の計算                                                                                        |
 | GET/POST/PUT        | `/api/settings/*`                                                     | 科目判定AI・外部AI接続設定と接続テスト                                                                                        |
 | GET/POST            | `/api/billing/*`                                                      | 課金（Stripe のチェックアウト・プラン状態・Webhook）                                                                          |
+| GET                 | `/openapi.json`・`/api-docs`                                          | OpenAPI 定義（JSON）と、その閲覧ページ（静的 HTML）                                                                           |
 | ALL                 | `/mcp`                                                                | MCP（外部エージェント連携。下記）                                                                                             |
 
 ### MCP（外部エージェント連携）

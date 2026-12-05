@@ -35,7 +35,9 @@ import {
 } from "./services/auth/authSession";
 import {
   OPENAPI_DOCUMENT_PATH,
+  API_DOCS_PATH,
   buildOpenApiDocument,
+  createGetApiDocsHandler,
   createGetOpenApiDocumentHandler,
 } from "./usecases/getOpenApiDocument";
 import agentRoutes from "./routes/agent";
@@ -299,6 +301,7 @@ app.route("/", mcpRoutes);
 // （ドキュメントは集約済みレジストリから生成する）。/api/* の認証
 // ミドルウェアの対象外パスに置き、スペック自体は公開情報として返す。
 app.get(OPENAPI_DOCUMENT_PATH, createGetOpenApiDocumentHandler(app));
+app.get(API_DOCS_PATH, createGetApiDocsHandler(app));
 
 // MCP ツールは OpenAPI 定義から生成し、REST ルートを内部リクエストで呼ぶ。
 registerMcpApp({
