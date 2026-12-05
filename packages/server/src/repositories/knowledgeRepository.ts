@@ -6,7 +6,7 @@
  * 高速化した ILIKE で行う。trigram インデックスは3文字未満の語を
  * 引けないため、短い語も同じ ILIKE 検索（逐次スキャン）で補う。
  */
-import { and, eq, like, notInArray, sql } from "drizzle-orm";
+import { and, eq, getTableColumns, ilike, like, notInArray, or, sql } from "drizzle-orm";
 import { Db, DbOrTx } from "../lib/db";
 import { KnowledgeDocRow, knowledgeDocsTable } from "./schema";
 
@@ -78,18 +78,22 @@ export interface KnowledgeSearchHit extends KnowledgeDocRow {
 }
 
 /**
- * 生SQLの結果行を KnowledgeDocRow の形（camelCase）にそろえるための列リスト。
- * raw クエリはドライバの列名（snake_case）がそのまま返るため、明示的に alias する。
- */
-const docColumns = sql`id, slug, number, title, category, source_url AS "sourceUrl", content, updated_at AS "updatedAt"`;
-
-/**
  * ILIKE のパターン用に検索語をエスケープする。検索語に含まれる
  * % / _ / \ がワイルドカードとして効いてしまうのを防ぐ
  * （PostgreSQL の ILIKE の既定エスケープはバックスラッシュ）。
  */
 function escapeLikeTerm(term: string): string {
   return term.replace(/[\\%_]/g, (ch) => `\\${ch}`);
+}
+
+/** タイトルか本文に部分一致する条件と、タイトル一致を先にする並び順キー。 */
+function partialMatch(term: string) {
+  const pattern = `%${escapeLikeTerm(term)}%`;
+  const titleMatch = ilike(knowledgeDocsTable.title, pattern);
+  return {
+    where: or(titleMatch, ilike(knowledgeDocsTable.content, pattern)),
+    rank: sql<number>`(CASE WHEN ${titleMatch} THEN 0 ELSE 1 END)`.mapWith(Number),
+  };
 }
 
 /**
@@ -101,15 +105,17 @@ export async function searchKnowledgeTrgm(
   term: string,
   limit: number,
 ): Promise<KnowledgeSearchHit[]> {
-  const pattern = `%${escapeLikeTerm(term)}%`;
-  const result = await db.execute(sql`
-    SELECT ${docColumns}, (CASE WHEN title ILIKE ${pattern} THEN 0 ELSE 1 END) AS rank
-    FROM knowledge_docs
-    WHERE title ILIKE ${pattern} OR content ILIKE ${pattern}
-    ORDER BY rank, COALESCE(NULLIF(strpos(content, ${term}), 0), 2147483647), id
-    LIMIT ${limit}
-  `);
-  return result.rows as unknown as KnowledgeSearchHit[];
+  const { where, rank } = partialMatch(term);
+  return db
+    .select({ ...getTableColumns(knowledgeDocsTable), rank })
+    .from(knowledgeDocsTable)
+    .where(where)
+    .orderBy(
+      rank,
+      sql`COALESCE(NULLIF(strpos(${knowledgeDocsTable.content}, ${term}), 0), 2147483647)`,
+      knowledgeDocsTable.id,
+    )
+    .limit(limit);
 }
 
 /** ILIKE による部分一致検索（trigram で引けない2文字の語などの補完）。タイトル一致を先に並べる。 */
@@ -118,13 +124,11 @@ export async function searchKnowledgeLike(
   term: string,
   limit: number,
 ): Promise<KnowledgeDocRow[]> {
-  const pattern = `%${escapeLikeTerm(term)}%`;
-  const result = await db.execute(sql`
-    SELECT ${docColumns}
-    FROM knowledge_docs
-    WHERE title ILIKE ${pattern} OR content ILIKE ${pattern}
-    ORDER BY (CASE WHEN title ILIKE ${pattern} THEN 0 ELSE 1 END), id
-    LIMIT ${limit}
-  `);
-  return result.rows as unknown as KnowledgeDocRow[];
+  const { where, rank } = partialMatch(term);
+  return db
+    .select()
+    .from(knowledgeDocsTable)
+    .where(where)
+    .orderBy(rank, knowledgeDocsTable.id)
+    .limit(limit);
 }

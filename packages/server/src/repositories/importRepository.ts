@@ -84,7 +84,7 @@ export async function createImportWithDeduplicatedTransactions(
       .values({
         filename: input.filename,
         sourceName: input.sourceName,
-        mapping: input.mapping as unknown as Record<string, unknown>,
+        mapping: input.mapping,
         rowCount: fresh.length,
         ownerUserId,
       })
@@ -121,7 +121,7 @@ export async function createImportWithDeduplicatedTransactions(
             transactionId: row.id,
             action: "created",
             before: null,
-            after: transactionToApi(row) as unknown as Record<string, unknown>,
+            after: transactionToApi(row),
           })),
         );
       }
@@ -153,7 +153,7 @@ export async function createImportWithTransactions(
       .values({
         filename: input.filename,
         sourceName: input.sourceName,
-        mapping: input.mapping as unknown as Record<string, unknown>,
+        mapping: input.mapping,
         rowCount: input.transactions.length,
         ownerUserId,
       })
@@ -192,7 +192,7 @@ export async function createImportWithTransactions(
             transactionId: row.id,
             action: "created",
             before: null,
-            after: transactionToApi(row) as unknown as Record<string, unknown>,
+            after: transactionToApi(row),
           })),
         );
       }

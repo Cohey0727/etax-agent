@@ -94,8 +94,8 @@ async function recordTransactionHistory(
   await db.insert(transactionHistoryTable).values({
     transactionId,
     action,
-    before: before as unknown as Record<string, unknown> | null,
-    after: after as unknown as Record<string, unknown> | null,
+    before: before,
+    after: after,
   });
 }
 
@@ -157,8 +157,8 @@ async function unlinkReceiptsForDeletedTransactions(
       chunk.map((r) => ({
         receiptId: r.id,
         action: "unlinked",
-        before: toSnapshot(r, r.transactionId, r.updatedAt) as unknown as Record<string, unknown>,
-        after: toSnapshot(r, null, now) as unknown as Record<string, unknown>,
+        before: toSnapshot(r, r.transactionId, r.updatedAt),
+        after: toSnapshot(r, null, now),
       })),
     );
   }
@@ -493,12 +493,12 @@ export async function replaceYearTransactionRows(
         chunk.map((beforeRow) => ({
           transactionId: beforeRow.id,
           action: "deleted",
-          before: transactionToApi(beforeRow) as unknown as Record<string, unknown>,
+          before: transactionToApi(beforeRow),
           after: {
             ...transactionToApi(beforeRow),
             deleted_at: now.toISOString(),
             updated_at: now.toISOString(),
-          } as unknown as Record<string, unknown>,
+          },
         })),
       );
     }
@@ -517,7 +517,7 @@ export async function replaceYearTransactionRows(
           transactionId: row.id,
           action: "created",
           before: null,
-          after: transactionToApi(row) as unknown as Record<string, unknown>,
+          after: transactionToApi(row),
         })),
       );
     }
