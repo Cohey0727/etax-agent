@@ -1,141 +1,56 @@
 # コーディング規約（共通）
 
-フロントエンド（`CODING_CONVENTIONS.md`）とバックエンド
-（`CODING_CONVENTIONS_BACKEND.md`）に共通する規約。
-個別の規約と矛盾する場合は、本書を正とする。
-設計の理由は `docs/architecture.md`、未達項目は `docs/gaps.md` を参照。
+フロントエンド（`CODING_CONVENTIONS.md`）とバックエンド（`CODING_CONVENTIONS_BACKEND.md`）に共通する正本規約。個別規約と矛盾する場合は本書を正とする。設計の正は `docs/architecture.md`、未達項目は `docs/gaps.md` に記録する。
 
-## 全体原則
+## 1. 全体原則
 
-1. **規約ドリブン**：規約文書が正であり、機械判定できる規約は
-   ツール設定（`eslint.config.ts`、`bun run gate`）に落として
-   自動で判定する。prose だけで終わらせない。
-2. **すべて Bun で統一する**：ツールチェーンは Bun + TypeScript のみ
-   とし、Bun のバージョンは **v1.4.5** に統一する
-   （`package.json` の `packageManager` / `engines` と CI で固定）。
-   パッケージマネージャとスクリプト実行は Bun のみで、npm / npx /
-   yarn 前提の手順を規約・ドキュメント・CI に持ち込まない。
-   リポジトリ内のスクリプトは TypeScript で書き、Bun で実行する。
-   ツールの設定ファイルも可能な限り TypeScript 形式にする。
-   **Bun 標準の機能がある領域は Bun 標準で統一する**：
+1. **規約ドリブン**: 機械判定できる規約は `tsconfig` / `eslint.config.ts` / `bun run gate` に落とし自動で判定する。規約変更は「規約文書 → 機械化 → コード」の順で揃え、未達は `docs/gaps.md` に記録する。
+2. **Bun v1.4.5 + TypeScript 統一**: パッケージ管理（`bun install`）・スクリプト実行（`bun run`）・テスト（`bun test`）・整形（`bun fmt`）・型チェック（`bun check`）は Bun 標準で統一し、npm / npx / yarn 前提や素の JS スクリプトを新規に持ち込まない。例外（ESLint・Vite・OCR の Python ワーカー等）は `docs/gaps.md` に理由つきで記録する。
+3. **検証は `bun run gate`**: format / lint / typecheck / build / test（CI と同一内容）の exit code で完了判定する。部分実行は代替にせず、未実行の検証を通ったと報告しない。
 
-   | 領域                             | 採用                                                                     |
-   | -------------------------------- | ------------------------------------------------------------------------ |
-   | パッケージ管理                   | Bun（`bun install`）                                                     |
-   | スクリプト実行                   | Bun（`bun run` / `bun <file>.ts`）                                       |
-   | テストランナー                   | `bun test`                                                               |
-   | フォーマッタ                     | `bun fmt`（整形設定は `package.json` の `prettier` キーを読む）          |
-   | 型チェック                       | `bun check`                                                              |
-   | 例外：Lint                       | ESLint（Bun 標準に等価物がないため。共有設定で機械化する）               |
-   | 例外：web のビルド／開発サーバー | Vite（プラグイン機構とブラウザ向け配信が必要で、Bun 標準の範囲外のため） |
+## 2. 構成と依存方向
 
-   上記以外の例外は `docs/gaps.md` に理由つきで記録する。
+- `packages/shared`: 決定的な税務計算コア・帳簿・様式（計算の正本。他パッケージに非依存）
+- `packages/server`: API サーバー（Hono on Bun。OpenAPI / MCP 提供面。`server → shared`）
+- `packages/web` / `packages/cli`: 利用面（計算の正本を持たず、`server` API または `shared` を利用）
+- `packages/ocr`: 独立 OCR サービス（Bun HTTP サーバー＋Python ワーカー分離境界）
+- `packages/native-android` / `packages/native`: モバイルシェル（別ツールチェーン。`native` は撤去予定）
+- 運用スクリプトは `scripts/`（TypeScript）、手順書は `.agents/skills/`、設計文書は `docs/`、パッケージ固有ルールは各 `AGENTS.md` に置く（全体ルールはルート `AGENTS.md` に残す）。
 
-3. **検証は gate で判定する**：作業の完了判定は `bun run gate`
-   （format / lint / typecheck / build / test、CI と同一内容）の exit code で
-   行う。部分実行は代替にならない。実行していない検証を
-   「通った」と報告しない。
-4. **未対応を対応済みと見せない**：規約・設計への未達は
-   `docs/gaps.md` に正直に記録する。
+## 3. 安全性・信頼性の原則（OSS ベストプラクティス統合）
 
-## フォルダ構成規約
+税務計算・電子申告を扱う本リポジトリ向けに、主要 OSS 規約から適合する原則を厳選して取り込む。
 
-リポジトリルート：
+- **採用元**: **TigerStyle**（`tigerbeetle/tigerbeetle`、安全性・境界アサーション・上限明示・単位命名）、**Google TypeScript Style Guide**（厳密型・`===`・`Error` のみ `throw`・`try` 最小化）、**typescript-eslint `strictTypeChecked`**（型情報付き静的解析・厳格 `tsconfig`）、**Node.js Best Practices**（操作/プログラムエラー分離・実体テスト）。
+- **不採用（本リポと不整合）**: TigerStyle の `snake_case`・静的メモリ割当、Bulletproof React の `kebab-case`・`features/` 構成（既存の Atomic Design + `PascalCase` と衝突）。
 
-| パス                     | 役割                                                          |
-| ------------------------ | ------------------------------------------------------------- |
-| `packages/`              | 機能パッケージ群（下記）                                      |
-| `docs/`                  | 設計・運用のドキュメント（設計思想は `docs/architecture.md`） |
-| `scripts/`               | リポジトリ運用スクリプト（TypeScript、Bun で実行）            |
-| `.agents/skills/`        | エージェント向け手順書（スキル）。ルールは置かない            |
-| `.github/workflows/`     | CI 定義（gate と同一内容を実行する）                          |
-| `eslint.config.ts`       | 共有 ESLint flat config（正本）                               |
-| `AGENTS.md`              | エージェント向けルールと索引（全体）                          |
-| `CODING_CONVENTIONS*.md` | コーディング規約（本書＋FE＋BE）                              |
+1. **優先順位は「安全性 > 性能 > 開発体験」**: 計算の正確性・テナント分離・データ整合性を損なう最適化や省略を行わない。
+2. **正負双方の境界検証**: 計算コアや外部境界では期待条件だけでなく異常条件（`NaN`/`Infinity`・負値・範囲外の比率や対象年・未定義キー）を本番でも検証し、黙って誤計算せず説明可能な例外で止める。
+3. **すべてに上限を設ける（Bound Everything）**: 外部入力サイズ・件数・並行数・キュー長・キャッシュ・ループ／再帰回数には必ず名前付きの上限定数を置く。無制限の成長や無制限再帰を禁止する。
+4. **操作エラーとプログラムエラーを分ける**: 入力不備や外部/DB 障害（操作エラー）は回復・説明可能な例外で扱い、到達不能分岐や不変条件違反（プログラムエラー）は隠蔽せず即座に失敗させる。
+5. **単位を名前に明示する**: ミリ秒・バイト数・割合・千円単位など曖昧になり得る識別子には `*_MS` / `*_BYTES` / `*_PERCENT` / `*Thousands` のように単位を含める。
 
-パッケージ構成：
+## 4. 共通の TypeScript・コード品質規約
 
-| パッケージ                | 役割                                                        |
-| ------------------------- | ----------------------------------------------------------- |
-| `packages/shared`         | 決定的な計算コア（税計算・帳簿・様式）。数字の計算の正本    |
-| `packages/server`         | API サーバー（Hono on Bun）。OpenAPI と MCP の提供面        |
-| `packages/web`            | Web 画面（React）。API の利用者であり、計算の正本を持たない |
-| `packages/cli`            | コマンドラインの操作面                                      |
-| `packages/ocr`            | 独立 OCR サービス（Bun HTTP サーバー＋Python PaddleOCR ワーカー） |
-| `packages/native-android` | Android の薄い WebView シェル（Kotlin）                     |
-| `packages/native`         | React Native シェル（別ツールチェーン、撤去予定）           |
+- **型安全**: `strict`・`noFallthroughCasesInSwitch`・`noImplicitOverride` 前提（`shared`/`cli`/`ocr`/`scripts` は `noUncheckedIndexedAccess` も有効）。`any` 禁止（必要時は `unknown`）。二重型アサーション（`as unknown as T`）は原則禁止し、境界で Zod 検証する。
+- **import / export**: 型のみでも `import type` は使わない。原則 named export とし、default export の例外は Hono ルート（`routes/*.ts`）、サーバー入口（`packages/server/src/index.ts`）、スタイル（`*.css.ts`）、ツール設定ファイルのみ。
+- **値と分岐**: 計算・比較できる数値に `string` 型を使わない（全面禁止）。比較は厳密等価（`===` / `!==`）かつ enum 型に対して行い、判別共用体・enum の `switch` は全ケースを網羅する。
+- **例外・非同期**: `throw` は `Error` インスタンスのみ、再 throw 時は `{ cause }` 必須、`try` は最小範囲に絞る。浮遊 Promise を作らない（`await` / `return` / `.catch()`、意図的非待機は `void`＋内部捕捉）。`eval`・`new Function`・暗黙 `eval` 禁止、`parseInt` は基数明示。
+- **簡潔さ・命名**: 中身のないラッパー関数（引数の素通し、1 プロパティ抽出のみ、`undefined` 返却と即 throw の分離等）を作らない。`UPPER_SNAKE_CASE` はモジュールスコープのプリミティブ定数・環境変数のみ（オブジェクト・関数内は `camelCase`）。コメントはコードで表せない制約・理由のみ書き、Issue/PR 番号や変更来歴を書かない。
 
-- 依存方向は `web / cli → server の API`、`server → shared` を基本とし、
-  `shared` は他パッケージに依存しない。
-- パッケージ固有のルールは各パッケージの `AGENTS.md` に置き、
-  全体ルールはルートの `AGENTS.md` にも必ず残す
-  （パッケージ側のファイルだけに全体ルールを書かない）。
+## 5. テスト・OpenAPI / MCP 規約
 
-## 共通の TypeScript 規約
+- **実体テスト主義**: モックに対してテストしない。計算は実コア、DB は実 PostgreSQL（テスト専用 DB＋本番同一 DDL）で検証し、モックは外部境界（gateway）に限定する。計算コアには敵対的入力 sweep を置く。
+- **単一の契約**: API 契約の正はサーバーの Zod スキーマ（全 `.openapi()` 名つき）。フロント型と MCP ツールは OpenAPI から導出し、全 API を MCP でも提供する（除外・未達は `docs/gaps.md` に明示）。
 
-詳細は FE / BE 各規約の TypeScript 規約に従う。共通の要点：
+## 6. 機械化・段階導入の状態
 
-- strict 前提。`any` は使用禁止（どうしても必要な場合は `unknown`）。
-- 型のみの場合でも `import type` は使用しない。
-- 数値として計算できる値に `string` 型を使わない（全面禁止）。
-  境界（API・DB・ファイル）で Zod 等により数値へ寄せる。
-- `string` 型の値の比較で分岐しない。比較は enum 型の値に対して行う。
-- named export を使用する（default export は使用しない。
-  スタイルファイルの export は FE 規約の定めに従う）。
-  例外は次の 3 形態のみで、いずれも受け手の仕組みが default export を
-  要求するために限る：ルートモジュールの `export default app`
-  （Hono のアプリ合成）、サーバー入口（`packages/server/src/index.ts`）
-  の Bun 起動形式、ツール設定ファイル（ESLint / Vite 等）。
-  この禁止は ESLint のローカルルールで機械化されている（例外形態は
-  設定側の対象外指定で表現する）。
-- 中身のないラッパー関数を作らない。
-
-## テスト規約（共通）
-
-- **テストはモックに対して行わない。** 実実装に対してテストする：
-  計算は実計算コア、DB アクセスは実 PostgreSQL
-  （テスト専用 DB、本番と同じ DDL）で検証する。
-- モックで置き換えてよいのは外部サービスとの境界（gateway 層）に
-  限る。計算・保存の本体をモック化しない。
-- 税計算コアには敵対的入力の sweep を置く：境界値・不正な
-  日付／金額／年度パラメータで、黙って誤計算せず説明可能な
-  エラーになることを検証する。
-- テストは `bun test` で実行し、gate に含める。
-
-## OpenAPI / MCP の規約（要約）
-
-詳細は `docs/architecture.md`。
-
-- 契約の単一の正はサーバーの Zod スキーマ（全て `.openapi()` 名つき）。
-- フロントのクライアント型は OpenAPI から生成する。
-  ワイヤ型の手書き二重定義は新規に追加しない。
-- すべての API は MCP でも提供し、MCP ツールは OpenAPI 定義から
-  自動生成する。手作業で MCP ツールを書き足さない。
-- 除外と未達は `docs/gaps.md` に明示する。
-
-## 段階導入の状態
-
-機械化の導入途中の項目。状態が変わったら本表と `docs/gaps.md` を
-同じ変更で更新する。
-
-| 項目                                                               | 現在の扱い                            | error 化／完了の条件                        |
-| ------------------------------------------------------------------ | ------------------------------------- | ------------------------------------------- |
-| `bun fmt`（format check）                                          | gate で警告扱い（対象ファイルが多数） | 専用の整形変更で全量を整形してから error 化 |
-| `react-hooks/set-state-in-effect`                                  | warn                                  | 対象コンポーネントの設計是正後に error 化   |
-| `@typescript-eslint/no-explicit-any`                               | error（機械化済み、2026-12-05）       | —                                           |
-| `@typescript-eslint/consistent-type-imports`（import type 不使用） | error（機械化済み、2026-12-05）       | —                                           |
-| `react-hooks/immutability`                                         | error（機械化済み、2026-12-05）       | —                                           |
-| `preserve-caught-error` / `no-useless-assignment`                  | error（機械化済み、2026-12-05）       | —                                           |
-| TypeScript の版                                                    | 6 系に固定                            | typescript-eslint が 7 系に対応したら再移行 |
-| ESLint の版                                                        | 9 系に固定                            | 利用プラグインが 10 系に対応したら再移行    |
-| コンポーネント 300 行制限（`max-lines`）                           | error（機械化済み、2026-12-02）       | —                                           |
-| フォルダ経由 import 制限（`no-restricted-imports`）                | error（機械化済み、2026-12-02）       | —                                           |
-| 年度リテラル分岐の禁止（ローカルルール）                           | error（機械化済み、2026-12-02）       | —                                           |
-| default export 禁止（ローカルルール）                              | error（機械化済み、2026-12-02）       | —                                           |
-
-## 規約の変更手続き
-
-- 規約を変えるときは「規約文書 → 機械化（設定・gate）→ コード」の
-  順に同じ変更（または連続した変更）で揃える。
-- 規約と実態が食い違う状態を放置しない。揃えられない場合は
-  `docs/gaps.md` に理由と状態を記録する。
+| 項目 | 現在の扱い | 完了条件 |
+|---|---|---|
+| `bun fmt --check` | gate 警告扱い（`docs/gaps.md` G6） | 全量整形コミット後に error 化 |
+| `react-hooks/set-state-in-effect` | warn（11 件、G7） | 対象コンポーネント設計是正後に error 化 |
+| `noUncheckedIndexedAccess`（`server` / `web`） | 未有効（G25） | 既存箇所の境界チェック追加後に有効化 |
+| `noUncheckedIndexedAccess`（`shared`/`cli`/`ocr`/`scripts`）・`noFallthroughCasesInSwitch`・`noImplicitOverride` | error（機械化済み） | — |
+| 型情報付き安全ルール 8 種（`no-floating-promises` / `no-misused-promises` / `await-thenable` / `only-throw-error` / `switch-exhaustiveness-check` / `no-implied-eval` / `no-for-in-array` / `prefer-promise-reject-errors`、`src/` 対象） | error（機械化済み） | — |
+| 言語安全・規約ルール（`eqeqeq` / `no-eval` / `no-new-func` / `radix` / `array-callback-return` / `no-promise-executor-return` / `no-explicit-any` / `consistent-type-imports` / `preserve-caught-error` / `no-useless-assignment` / `react-hooks/immutability` / `max-lines` 300 / `no-restricted-imports` / `local/no-default-export` / `local/no-year-literal-branch`） | error（機械化済み） | — |
+| TypeScript 6 系 / ESLint 9 系固定 | 固定（`docs/gaps.md`） | プラグイン対応後に移行 |
