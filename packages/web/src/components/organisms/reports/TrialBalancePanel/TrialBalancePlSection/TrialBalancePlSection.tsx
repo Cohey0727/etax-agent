@@ -5,6 +5,12 @@ import { TrialBalancePl } from "@types";
 import { formatYen } from "@utils";
 import styles from "./TrialBalancePlSection.css";
 
+/** 行の種類（合計・小計）ごとの見た目。科目行は追加のクラスを持たない。 */
+const rowKindClasses: Readonly<Record<string, string | undefined>> = {
+  total: styles.totalRow,
+  subtotal: styles.subtotalRow,
+};
+
 export interface TrialBalancePlSectionProps {
   title: string;
   year: number;
@@ -50,17 +56,7 @@ export const TrialBalancePlSection = ({
               <span className={styles.cell}>増減</span>
             </div>
             {rows.map((row) => (
-              <div
-                key={row.key}
-                className={clsx(
-                  styles.plRow,
-                  row.kind === "total"
-                    ? styles.totalRow
-                    : row.kind === "subtotal"
-                      ? styles.subtotalRow
-                      : "",
-                )}
-              >
+              <div key={row.key} className={clsx(styles.plRow, rowKindClasses[row.kind])}>
                 {row.categories ? (
                   <button
                     type="button"

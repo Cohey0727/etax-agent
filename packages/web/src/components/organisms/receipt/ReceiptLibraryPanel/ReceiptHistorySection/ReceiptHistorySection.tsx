@@ -13,26 +13,41 @@ export interface ReceiptHistorySectionProps {
   onRetry: () => void;
 }
 
-export const ReceiptHistorySection = ({ state, onRetry }: ReceiptHistorySectionProps) => (
-  <Col gap="sm">
-    {(!state || state.status === "loading") && <LoadingCircle />}
-    {state?.status === "failed" && (
-      <Row gap="sm" align="center" wrap>
-        <Text variant="muted">履歴を取得できませんでした。</Text>
-        <Button appearance="outline" tone="neutral" size="sm" onClick={onRetry}>
-          再試行
-        </Button>
-      </Row>
-    )}
-    {state?.status === "ready" && state.entries.length === 0 && (
-      <Text variant="muted">履歴はまだありません。</Text>
-    )}
-    {state?.status === "ready" &&
-      state.entries.map((entry) => (
-        <Text key={entry.id} variant="muted">
-          {historyActionLabels[entry.action] ?? entry.action}{" "}
-          {formatHistoryDateTime(entry.created_at)} {historySummary(entry)}
-        </Text>
-      ))}
-  </Col>
-);
+/** 証憑1件の変更履歴（読み込み中・取得失敗・一覧）。 */
+export const ReceiptHistorySection = ({
+  state = { status: "loading" },
+  onRetry,
+}: ReceiptHistorySectionProps) => {
+  switch (state.status) {
+    case "loading":
+      return <LoadingCircle />;
+    case "failed":
+      return (
+        <Row gap="sm" align="center" wrap>
+          <Text variant="muted">履歴を取得できませんでした。</Text>
+          <Button appearance="outline" tone="neutral" size="sm" onClick={onRetry}>
+            再試行
+          </Button>
+        </Row>
+      );
+    case "ready":
+      return (
+        <Col gap="sm">
+          {state.entries.length === 0 ? (
+            <Text variant="muted">履歴はまだありません。</Text>
+          ) : (
+            state.entries.map((entry) => (
+              <Text key={entry.id} variant="muted">
+                {historyActionLabels[entry.action] ?? entry.action}{" "}
+                {formatHistoryDateTime(entry.created_at)} {historySummary(entry)}
+              </Text>
+            ))
+          )}
+        </Col>
+      );
+    default: {
+      const unreachable: never = state;
+      return unreachable;
+    }
+  }
+};

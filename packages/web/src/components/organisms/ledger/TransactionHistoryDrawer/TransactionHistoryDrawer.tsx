@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { ReactNode, useEffect, useState } from "react";
 import { Col, LoadingCircle, Text } from "@components/atoms";
 import { Drawer, HistoryTimeline } from "@components/molecules";
 import { TransactionHistoryEntry } from "@types";
@@ -57,19 +57,20 @@ export const TransactionHistoryDrawer = ({
     };
   }, [transactionId]);
 
-  return (
-    <Drawer
-      title={transactionId !== undefined ? "取引の変更履歴" : "訂正・削除履歴"}
-      onClose={onClose}
-      width="min(640px, 96vw)"
-    >
-      {state.status === "loading" ? (
-        <LoadingCircle />
-      ) : state.status === "unavailable" ? (
+  let content: ReactNode;
+  switch (state.status) {
+    case "loading":
+      content = <LoadingCircle />;
+      break;
+    case "unavailable":
+      content = (
         <Text variant="muted">
           履歴を取得できませんでした。サーバーへの接続を確認してください。
         </Text>
-      ) : (
+      );
+      break;
+    case "ready":
+      content = (
         <Col gap="md">
           <Text variant="muted">
             取引の登録・訂正・削除の記録です（電子帳簿保存法の訂正・削除履歴）。
@@ -80,7 +81,21 @@ export const TransactionHistoryDrawer = ({
             emptyText="変更履歴はまだありません。"
           />
         </Col>
-      )}
+      );
+      break;
+    default: {
+      const unreachable: never = state;
+      content = unreachable;
+    }
+  }
+
+  return (
+    <Drawer
+      title={transactionId !== undefined ? "取引の変更履歴" : "訂正・削除履歴"}
+      onClose={onClose}
+      width="min(640px, 96vw)"
+    >
+      {content}
     </Drawer>
   );
 };

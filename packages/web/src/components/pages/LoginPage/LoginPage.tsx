@@ -6,7 +6,7 @@
  * そのままログインする。ログインできたら onAuthenticated を呼ぶ。
  * 見た目は organisms/auth の部品に委ね、このファイルは状態と認証の配線だけを持つ。
  */
-import { useEffect, useRef, useState } from "react";
+import { ReactNode, useEffect, useRef, useState } from "react";
 import { Button, Col, Icon, Text } from "@components/atoms";
 import {
   AuthModeTabs,
@@ -201,80 +201,87 @@ export const LoginPage = ({
     ...(config.methods.github ? [{ key: "github" as const, label: "GitHub でログイン" }] : []),
   ];
 
-  return (
-    <div className={styles.root}>
-      <LoginBrandPanel />
-      <LoginFormPanel mode={mode} error={error}>
-        {mode === "login" || mode === "register" ? (
-          <Col gap="md">
-            <AuthModeTabs mode={mode} onChange={handleSwitchMode} />
-            <PasswordAuthForm
-              mode={mode}
-              email={email}
-              secret={secret}
-              busy={busy}
-              onEmailChange={setEmail}
-              onSecretChange={setSecret}
-              onSubmit={handlePasswordSubmit}
-            />
-            <OAuthButtons providers={oauthProviders} onSelect={handleOAuthSelect} />
-            {config.methods.magic_link ? (
+  let content: ReactNode;
+  switch (mode) {
+    case "login":
+    case "register":
+      content = (
+        <Col gap="md">
+          <AuthModeTabs mode={mode} onChange={handleSwitchMode} />
+          <PasswordAuthForm
+            mode={mode}
+            email={email}
+            secret={secret}
+            busy={busy}
+            onEmailChange={setEmail}
+            onSecretChange={setSecret}
+            onSubmit={handlePasswordSubmit}
+          />
+          <OAuthButtons providers={oauthProviders} onSelect={handleOAuthSelect} />
+          {config.methods.magic_link ? (
+            <Button appearance="outline" tone="neutral" size="sm" onClick={() => setMode("magic")}>
+              <Icon name="mail" size={15} />
+              メールリンクでログイン
+            </Button>
+          ) : null}
+          {config.methods.anonymous && mode === "login" ? (
+            <>
               <Button
                 appearance="outline"
                 tone="neutral"
                 size="sm"
-                onClick={() => setMode("magic")}
+                disabled={busy}
+                onClick={() => void handleAnonymousStart()}
               >
-                <Icon name="mail" size={15} />
-                メールリンクでログイン
+                登録せずに使う（匿名・無料）
               </Button>
-            ) : null}
-            {config.methods.anonymous && mode === "login" ? (
-              <>
-                <Button
-                  appearance="outline"
-                  tone="neutral"
-                  size="sm"
-                  disabled={busy}
-                  onClick={() => void handleAnonymousStart()}
-                >
-                  登録せずに使う（匿名・無料）
-                </Button>
-                <Text variant="caption">
-                  匿名利用ではAI機能（AIチャット・画像の自動判定）は使えません（画像アップロード・MCP・申告データの生成は利用できます）
-                </Text>
-              </>
-            ) : null}
-          </Col>
-        ) : null}
+              <Text variant="caption">
+                匿名利用ではAI機能（AIチャット・画像の自動判定）は使えません（画像アップロード・MCP・申告データの生成は利用できます）
+              </Text>
+            </>
+          ) : null}
+        </Col>
+      );
+      break;
+    case "totp":
+      content = (
+        <TotpAuthForm
+          code={code}
+          busy={busy}
+          onCodeChange={setCode}
+          onSubmit={handleTotpSubmit}
+          onRestart={() => setMode("login")}
+        />
+      );
+      break;
+    case "magic":
+      content = (
+        <MagicLinkForm
+          email={email}
+          busy={busy}
+          onEmailChange={setEmail}
+          onSubmit={handleMagicSubmit}
+          onBack={() => setMode("login")}
+        />
+      );
+      break;
+    case "magicSent":
+      content = <AuthSentNotice variant="magicSent" onBack={() => setMode("login")} />;
+      break;
+    case "verifySent":
+      content = <AuthSentNotice variant="verifySent" onBack={() => setMode("login")} />;
+      break;
+    default: {
+      const unreachable: never = mode;
+      content = unreachable;
+    }
+  }
 
-        {mode === "totp" ? (
-          <TotpAuthForm
-            code={code}
-            busy={busy}
-            onCodeChange={setCode}
-            onSubmit={handleTotpSubmit}
-            onRestart={() => setMode("login")}
-          />
-        ) : null}
-
-        {mode === "magic" ? (
-          <MagicLinkForm
-            email={email}
-            busy={busy}
-            onEmailChange={setEmail}
-            onSubmit={handleMagicSubmit}
-            onBack={() => setMode("login")}
-          />
-        ) : null}
-
-        {mode === "magicSent" ? (
-          <AuthSentNotice variant="magicSent" onBack={() => setMode("login")} />
-        ) : null}
-
-        {mode === "verifySent" ? (
-          <AuthSentNotice variant="verifySent" onBack={() => setMode("login")} />
-        ) : null}
+  return (
+    <div className={styles.root}>
+      <LoginBrandPanel />
+      <LoginFormPanel mode={mode} error={error}>
+        {content}
       </LoginFormPanel>
     </div>
   );

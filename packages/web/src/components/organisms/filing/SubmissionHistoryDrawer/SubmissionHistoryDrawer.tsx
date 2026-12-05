@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { ReactNode, useEffect, useState } from "react";
 import { Col, LoadingCircle, Text } from "@components/atoms";
 import { Drawer, HistoryTimeline } from "@components/molecules";
 import { FilingSubmissionHistoryEntry, FilingSubmissionKind } from "@types";
@@ -55,19 +55,20 @@ export const SubmissionHistoryDrawer = ({ onClose, year, kind }: SubmissionHisto
     };
   }, [year, kind]);
 
-  return (
-    <Drawer
-      title={`提出の記録の変更履歴（${kindLabels[kind]}）`}
-      onClose={onClose}
-      width="min(640px, 96vw)"
-    >
-      {state.status === "loading" ? (
-        <LoadingCircle />
-      ) : state.status === "unavailable" ? (
+  let content: ReactNode;
+  switch (state.status) {
+    case "loading":
+      content = <LoadingCircle />;
+      break;
+    case "unavailable":
+      content = (
         <Text variant="muted">
           履歴を取得できませんでした。サーバーへの接続を確認してください。
         </Text>
-      ) : (
+      );
+      break;
+    case "ready":
+      content = (
         <Col gap="md">
           <Text variant="muted">
             提出の記録の登録・更新・削除の記録です。新しい順に表示しています。
@@ -77,7 +78,21 @@ export const SubmissionHistoryDrawer = ({ onClose, year, kind }: SubmissionHisto
             emptyText="変更履歴はまだありません。"
           />
         </Col>
-      )}
+      );
+      break;
+    default: {
+      const unreachable: never = state;
+      content = unreachable;
+    }
+  }
+
+  return (
+    <Drawer
+      title={`提出の記録の変更履歴（${kindLabels[kind]}）`}
+      onClose={onClose}
+      width="min(640px, 96vw)"
+    >
+      {content}
     </Drawer>
   );
 };

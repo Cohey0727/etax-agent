@@ -1,4 +1,4 @@
-import { AgentUiAction, sampleTransactions } from "@etax/shared";
+import { sampleTransactions } from "@etax/shared";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { PageSkeleton, TableSkeleton } from "@components/molecules";
 import { DashboardSkeleton } from "@components/organisms/dashboard";
@@ -7,7 +7,7 @@ import {
   AgentHeaderActions,
   useAgentConversation,
 } from "@components/organisms/agent";
-import { applyDeductionPatchToSaved, cancelPendingDeductionSaves } from "@utils";
+import { cancelPendingDeductionSaves } from "@utils";
 import { McpSetupOverlay } from "@components/organisms/onboarding";
 import { AppTemplate } from "@components/templates";
 import {
@@ -27,7 +27,6 @@ import {
   saveAgentConnection,
 } from "@utils";
 import { LoginPage } from "../LoginPage";
-import { agentScreenViews, withEntryIds } from "./AppPage.utils";
 import { applyThemeMode, followSystemTheme } from "./AppPage.utils";
 import { appViews, filingNavChildren } from "./appViews";
 import { useAuthGate } from "./hooks/useAuthGate";
@@ -36,6 +35,7 @@ import { useInitialApiKeySetup } from "./hooks/useInitialApiKeySetup";
 import { useLedgerSync } from "./hooks/useLedgerSync";
 import { useUrlRouting } from "./hooks/useUrlRouting";
 import { useYearSelection } from "./hooks/useYearSelection";
+import { useAgentUiActions } from "./hooks/useAgentUiActions";
 
 export const AppPage = () => {
   const sample = useMemo(() => sampleTransactions(), []);
@@ -96,11 +96,6 @@ export const AppPage = () => {
   );
   const [themeMode, setThemeMode] = useState<ThemeMode>("system");
   const [sendKeyMode, setSendKeyMode] = useState<SendKeyMode>("enter");
-  // エージェントが控除入力を変更したときに、表示中の画面を読み直させる。
-  const [viewRefreshKey, setViewRefreshKey] = useState(0);
-  // エージェントの変更の影響を受けた画面ごとの読み直し回数。表示中の画面の key に使い、
-  // 影響の無い画面（入力途中の設定など）は作り直さない。
-  const [viewReloads, setViewReloads] = useState<Partial<Record<AppView, number>>>({});
   const deductionsSnapshot = useDeductionsSnapshot(
     authChecked,
     loginRequired,
@@ -153,26 +148,12 @@ export const AppPage = () => {
     setViewingSession(null);
     setHistoryOpen(false);
   };
-  const handleUiAction = (action: AgentUiAction) => {
-    if (action.type === "setYear") {
-      handleYearChange(action.year);
-    } else if (action.type === "applyDeductions") {
-      // エージェントの控除変更を、サーバーの保存値に当てて保存する。保存が
-      // 終わってから画面を読み直させる（先に読み直すと変更前の値が出る）。
-      void applyDeductionPatchToSaved(action.year, withEntryIds(action.patch)).then((ok) => {
-        if (ok) setViewRefreshKey((v) => v + 1);
-      });
-    } else if (action.type === "reloadView") {
-      const view = agentScreenViews[action.screen];
-      setViewReloads((current) => ({ ...current, [view]: (current[view] ?? 0) + 1 }));
-    } else if (action.type === "reloadTransactions") {
-      reloadTransactions();
-    } else if (action.type === "setTheme") {
-      handleThemeModeChange(action.mode);
-    } else if (action.type === "navigate") {
-      setActiveView(agentScreenViews[action.screen]);
-    }
-  };
+  const { viewRefreshKey, viewReloads, handleUiAction } = useAgentUiActions({
+    onYearChange: handleYearChange,
+    onReloadTransactions: reloadTransactions,
+    onThemeModeChange: handleThemeModeChange,
+    onNavigate: setActiveView,
+  });
 
   // エージェントとの会話。クリアのボタンは見出し（履歴の隣）に置くので、パネルではなくここで持つ。
   const conversation = useAgentConversation({
