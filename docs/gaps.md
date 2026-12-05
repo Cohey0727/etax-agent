@@ -7,33 +7,44 @@
 
 ## 契約・生成まわり
 
-### G1. MCP ツールが手書きで、OpenAPI から自動生成されていない
+### G1. MCP ツールが手書きで、OpenAPI から自動生成されていない（解消済み）
 
 - 状態： MCP ツール 87 件が `packages/server/src/services/mcp/`
-  （14 ファイル）で手書き定義されている。ツール名・説明・入力
+  （14 ファイル）で手書き定義されており、ツール名・説明・入力
   スキーマが REST の `createRoute` / Zod スキーマと独立に管理され、
-  ツール名の体系も `operationId` と異なる。
-- 現在の担保： 契約テスト（`packages/server/test/mcpContract.test.ts`）
-  が、全 operationId とツール名の集合対応（対応表・除外リスト・
-  MCP のみリストをテスト内に明示）と、対応ペアの入力項目の
-  対応（名前変換と明示した別名・例外リストの範囲での一致、
-  REST 側の必須入力の存在）を検証している。加えて
-  `mcpCoverage.test.ts` 等が一部ツールの振る舞いを検証する。
-  入力スキーマの同一性は、OpenAPI が宣言する範囲（パス・
-  クエリ・ヘッダ・ボディのプロパティ名）までの検証である（全ルートが
-  ボディを `createRoute` に宣言している）。
-- 対応は厳密な 1:1 ではない。内訳（実測）：
-  - MCP のみ（対応する operationId がない）： `get_transaction`、
-    `list_account_master`、`monthly_breakdown`、
-    `search_tax_knowledge` の 4 件。
-  - 統合： classify 設定の 4 オペレーションを 2 ツールに統合
-    （`services/mcp/mcpMetaTools.ts`）。
-  - 非等価対応： `presignUploadFile` ↔ `upload_receipt` は
-    署名付き URL 発行と実体アップロードでフローが異なる。
-  - MCP 除外の operationId： 全 24 件（認証の入口 16 件・API キー
-    管理 5 件・課金 2 件・`getMcpInfo` 1 件。内訳は G13 を参照）。
-- 解消条件： OpenAPI 定義から MCP ツールを自動生成する仕組みを
-  導入し、手書き定義を置き換える（専用の変更で行う）。
+  ツール名の体系も `operationId` と異なっていた。
+- 解消： `services/mcp/openApiTools.ts` が OpenAPI 定義（`buildOpenApiDocument`）
+  から、除外リスト（`mcpExcludedOperations`）以外の全オペレーションを
+  MCP ツールとして生成する。ツール名は `operationId` の snake_case、説明は
+  summary / description、入力はパス・クエリ・ボディのプロパティを 1 つに
+  まとめたもの、実行は同じプロセスの REST ルートへの内部リクエスト
+  （`lib/internalRequest`。認証・スコープの判定とテナント文脈は MCP 接続で
+  済ませたものを引き継ぐ）。検証・課金プランの制限・AI 機能の制限・エラー
+  文言は REST のものがそのまま効き、ファイルの応答は `content_base64` で
+  返す。読み取り／書き込みの分類は、呼び出す REST のメソッドとパスから
+  API キーの判定（`apiKeyRestDenialReason`）と同じ規則で決まる。
+  手書きの 14 ファイルのうち 9 ファイルと、REST と重複していた定義は削除した。
+- 手書きで残す MCP 専用ツール（OpenAPI に対応するオペレーションが無い。
+  契約テスト `mcpContract.test.ts` の専用リストに固定）：
+  - 帳簿DBの取引を読む集計・税額計算・申告書類の出力： `aggregate_year`、
+    `consumption_tax`、`income_tax`、`amendment_delta`、`get_trial_balance`、
+    `export_ledger_xtx`、`export_ledger_return_pdf`（REST は取引を引数で受ける
+    純粋な計算・出力で、同等の REST は `calculate_*` / `export_xtx` /
+    `export_return_pdf` として生成される）。
+  - 読み取りの補助： `get_transaction`、`list_account_master`、
+    `monthly_breakdown`、`search_tax_knowledge`。
+  - ファイル実体の受け渡し： `upload_file`（署名付き URL の発行と PUT を
+    REST へ内部リクエストで行い、`file_id` を返す）。
+- 担保： `mcpContract.test.ts` が、全 operationId が「ツールとして生成される」か
+  「除外リスト入り」のどちらかであること、ツール名の重複がないこと、
+  入力項目が REST のパス・クエリ・ボディと一致すること、手書きツールが
+  専用リストと一致し生成ツールと重ならないことを検証する。
+  `mcpScope.test.ts` が権限分類を検証する。
+- 影響： ツール名は `operationId` 由来に変わった（例: `add_transaction` →
+  `create_transaction`、`register_fixed_asset` → `create_fixed_asset`）。
+  引数名も REST のもの（`fileId`・`baseUrl` など camelCase を含む）になり、
+  帳簿の取引を省略して読む・保存済みプロフィールを省略時に使う等の
+  MCP 独自の既定動作は、上記の MCP 専用ツール以外では無くなった。
 
 ### G2. フロントのクライアント型が手書きで、OpenAPI から生成されていない（解消済み）
 
@@ -54,7 +65,7 @@
   - ファイル実体の PUT（`routes/files.ts`）：バイナリ実体の
     アップロードであり、署名付き URL の受け口。
   - `/mcp`（`routes/mcp.ts`）：JSON-RPC プロトコル自体の受け口
-    （ツール定義の正は G1 の解消後は OpenAPI になる）。
+    （ツール定義の正は OpenAPI。G1）。
   - `GET /openapi.json`（`src/app.ts`）：OpenAPI 定義そのものの
     公開であり、JSON の契約としては表現しない。
 - 扱い： 上記は明示的な除外として記録する。新規の素ルートは
@@ -72,8 +83,10 @@
   一覧にも出さず実行も拒否する。スコープ導入前のキー（`scope` が `null`）は
   範囲未指定として一切の操作を許可しない。同じスコープ境界を REST API
   （`/api/*`）の認証ミドルウェアでも適用し、REST 経由の迂回を防いでいる。
-  ツールの読み書き分類は `services/mcp/mcpAccess.ts` に全件明示し、
-  契約テスト（`test/mcpScope.test.ts`）で漏れを検出する。テナント分離は
+  生成ツールの読み書き分類は呼び出す REST のメソッドとパスから API キーの
+  判定と同じ規則で決まり（手書きの MCP 専用ツールだけ
+  `services/mcp/mcpAccess.ts` に明示）、契約テスト（`test/mcpScope.test.ts`）で
+  検証する。テナント分離は
   従来どおり API と共有（対象の事業者＝キーの所有者）。
 - 残り： 対象年度をキーに固定する指定は未実装（年度はツール
   引数ごとに指定する現行方式）。設定画面でスコープを選ぶ UI も
@@ -200,6 +213,9 @@
     Checkout はブラウザ遷移の開始、Webhook は Stripe からの
     受け口であり、どちらも MCP の対象ではない。
   - `getMcpInfo`： MCP 自体の案内であり、ツール化しない。
+  - `presignUploadFile`： 署名付き URL の発行は MCP のクライアントが
+    使えない（実体の PUT が要る）ため、実体を直接渡す MCP 専用ツール
+    `upload_file` を用意してツール化しない。
     この項目は閉じる。
 
 ### G14. 敵対的 sweep の未被覆の計算エントリがある（解消済み）

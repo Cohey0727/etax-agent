@@ -18,22 +18,20 @@
 3. **ルートを登録する**（`packages/server/src/routes/`)
    - 該当ドメインのルートモジュールに `app.openapi(route, handler)`
      を追加する。登録以外のことは routes に書かない。
-4. **MCP 側と権限分類を揃える**
-   - 設計の正は OpenAPI からの自動生成だが、自動生成が入るまで
-     （`docs/gaps.md` の G1）は `packages/server/src/services/mcp/`
-     に対応ツールを同じ変更で追加し、名前・引数・結果が REST と
-     一致することを確認する。
-   - `packages/server/src/services/mcp/mcpAccess.ts` に新しいツールの
-     読み取り／書き込み分類（`mcpReadTools` / `mcpWriteTools`）を
-     追加する。読み取り専用の `POST` エンドポイントを追加した場合は、
-     `packages/server/src/usecases/authSession.ts` の
-     `apiKeyReadPostPaths` も合わせて更新する。
-   - 除外する場合は理由を `docs/gaps.md` に記録する。
+4. **MCP ツールは自動で増える**
+   - MCP ツールは OpenAPI から自動生成される（`services/mcp/openApiTools.ts`）。
+     ツール名は `operationId` の snake_case、実行は同じ REST ルートへの
+     内部リクエストなので、ツールを手書きしない。
+   - 読み取り／書き込みの分類は、呼び出す REST のメソッドとパスから
+     API キーの判定（`apiKeyReadPostPaths`、`services/auth/authSession.ts`）と
+     同じ規則で決まる。読み取り専用の `POST` エンドポイントを追加した場合は
+     `apiKeyReadPostPaths` に足す。
+   - MCP に出さない場合は `mcpExcludedOperations`（`openApiTools.ts`）に足し、
+     理由を `docs/gaps.md` の G13 に記録する。
 5. **クライアントを生成し直し、契約テストを揃える**
    - `bun run generate:api` で `packages/api-client` を生成し直す。
      画面からは生成した関数（`@etax/api-client`）で呼び、型を手書きしない。
-   - `packages/server/test/mcpContract.test.ts`（対応表・除外リスト）と
-     `packages/server/test/mcpScope.test.ts`（読み書き分類）に
-     新しいエンドポイント／ツールが含まれ、契約テストが通ることを確認する。
+   - `packages/server/test/mcpContract.test.ts`（除外リストの期待値）と
+     `packages/server/test/mcpScope.test.ts`（読み書き分類）が通ることを確認する。
 6. **検証する**
    - `bun run gate` を実行し、exit code で判定する。
