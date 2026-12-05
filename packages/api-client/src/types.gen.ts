@@ -155,7 +155,7 @@ export type ErrorResponse = {
 };
 
 export type ClaimInitialApiKeyResponse = {
-  api_key: ApiKeyResponse | unknown;
+  api_key: ApiKeyResponse | null;
 };
 
 export type ApiKeyResponse = {
@@ -316,7 +316,7 @@ export type TrialBalanceReport = {
   real_estate: TrialBalancePl;
   other: TrialBalanceOther;
   monthly: Array<TrialBalanceMonth>;
-  balance_sheet: TrialBalanceBs | unknown;
+  balance_sheet: TrialBalanceBs | null;
 };
 
 export type CalculateTrialBalanceRequest = {
@@ -443,8 +443,8 @@ export type CalculateIncomeTaxResponse = {
   income_tax_separate_stocks: number;
   income_tax_separate_dividends: number;
   income_tax_separate_total: number;
-  expanded_income: ExpandedIncomeBreakdown | unknown;
-  agriculture: AgricultureStatement | unknown;
+  expanded_income: ExpandedIncomeBreakdown | null;
+  agriculture: AgricultureStatement | null;
   tax_credits: TaxCreditBreakdown;
   tax_credits_total: number;
   reconstruction_tax: number;
@@ -601,7 +601,7 @@ export type DeductionInputs = {
   medicalExpensesPaid: number;
   medicalReimbursement: number;
   donationsTotal: number;
-  casualtyLoss: CasualtyLossInput | unknown;
+  casualtyLoss: CasualtyLossInput | null;
   spouseCategory: "none" | "general" | "elderly";
   spouseTotalIncome: number | null;
   dependents: {
@@ -737,7 +737,7 @@ export type Transaction = {
   amount: number;
   account: string;
   category: string;
-  income_type: string;
+  income_type: IncomeType;
   tax_category: string;
   business_ratio_percent: number;
   business_ratio_basis: string;
@@ -747,12 +747,14 @@ export type Transaction = {
   deleted_at: string | null;
 };
 
+export type IncomeType = "business" | "real_estate" | "other";
+
 export type Year = number;
 
 export type BinaryFile = Blob | File;
 
 export type SingleTransaction = {
-  transaction: Transaction | unknown;
+  transaction: Transaction | null;
 };
 
 export type CreateTransactionRequest = {
@@ -801,11 +803,13 @@ export type TransactionHistoryList = {
 export type TransactionHistoryEntry = {
   id: number;
   transaction_id: number;
-  action: string;
-  before: Transaction | unknown;
-  after: Transaction | unknown;
+  action: HistoryAction;
+  before: Transaction | null;
+  after: Transaction | null;
   created_at: string;
 };
+
+export type HistoryAction = "created" | "updated" | "deleted";
 
 export type ImportRecordList = {
   count: number;
@@ -906,7 +910,7 @@ export type Invoice = {
   memo: string;
   corrects_document_id: number | null;
   corrects_document_number: string | null;
-  issuer: InvoiceIssuer | unknown;
+  issuer: InvoiceIssuer | null;
   lines: Array<InvoiceLine>;
   totals: InvoiceTotals;
   payment_status: "unpaid" | "partial" | "paid" | null;
@@ -950,7 +954,7 @@ export type InvoiceRateGroup = {
 };
 
 export type SingleInvoiceResponse = {
-  invoice: Invoice | unknown;
+  invoice: Invoice | null;
 };
 
 export type CreateInvoiceRequest = {
@@ -1000,7 +1004,7 @@ export type InvoicePayment = {
   adjustment_transaction_id: number | null;
   kind: InvoicePaymentKind;
   amount: number;
-  transaction: Transaction | unknown;
+  transaction: Transaction | null;
   created_at: string;
 };
 
@@ -1205,14 +1209,14 @@ export type FileId = string;
 export type UploadableImageMimeType = "image/jpeg" | "image/png" | "image/webp" | "image/gif";
 
 export type SingleReceiptResponse = {
-  receipt: Receipt | unknown;
+  receipt: Receipt | null;
 };
 
 export type Receipt = {
   id: number;
   file_id: string;
   mime_type: string;
-  extracted: AnalyzeReceiptResponse | unknown;
+  extracted: AnalyzeReceiptResponse | null;
   transaction_id: number | null;
   created_at: string;
   updated_at: string;
@@ -1240,11 +1244,13 @@ export type ReceiptHistoryList = {
 export type ReceiptHistoryEntry = {
   id: number;
   receipt_id: number;
-  action: string;
-  before: Receipt | unknown;
-  after: Receipt | unknown;
+  action: ReceiptHistoryAction;
+  before: Receipt | null;
+  after: Receipt | null;
   created_at: string;
 };
+
+export type ReceiptHistoryAction = "created" | "updated" | "linked" | "unlinked";
 
 export type LinkReceiptRequest = {
   transaction_id: number;
@@ -1386,9 +1392,9 @@ export type FilingSubmissionHistoryEntry = {
   id: number;
   year: number;
   kind: FilingSubmissionKind;
-  action: string;
-  before: FilingSubmission | unknown;
-  after: FilingSubmission | unknown;
+  action: HistoryAction;
+  before: FilingSubmission | null;
+  after: FilingSubmission | null;
   created_at: string;
 };
 
@@ -1446,7 +1452,7 @@ export type SaveFilingInputsRequest = {
 };
 
 export type BusinessStartInputsResponse = {
-  state: BusinessStartInputs | unknown;
+  state: BusinessStartInputs | null;
   updated_at: string | null;
 };
 
@@ -1470,7 +1476,7 @@ export type BusinessStartInputs = {
   inheritance_has: boolean | null;
   inheritance_date: string;
   predecessor_name: string;
-  bookkeeping: BookkeepingMethod | unknown;
+  bookkeeping: BookkeepingMethod | null;
   bookkeeping_other: string;
   books: Array<string>;
   blue_other_notes: string;
@@ -1554,7 +1560,7 @@ export type FixedAsset = {
   id: number;
   name: string;
   quantity: string;
-  income_type: string;
+  income_type: FixedAssetIncomeType;
   acquisition_date: string;
   service_start_date: string | null;
   cost: number;
@@ -1566,24 +1572,26 @@ export type FixedAsset = {
   updated_at: string;
 };
 
+export type FixedAssetIncomeType = "business" | "real_estate" | "agriculture";
+
 export type DepreciationMethod =
   "straight_line" | "declining_balance" | "lump_sum" | "small_special";
 
 export type SingleFixedAssetResponse = {
-  asset: FixedAsset | unknown;
+  asset: FixedAsset | null;
 };
 
 export type CreateFixedAssetRequest = {
   name: string;
   quantity?: string;
-  income_type?: "business" | "real_estate" | "agriculture";
+  income_type?: FixedAssetIncomeType;
   acquisition_date: CalendarDate;
-  service_start_date?: CalendarDate | unknown;
+  service_start_date?: CalendarDate | null;
   cost: number;
   useful_life_years: number;
   method?: DepreciationMethod;
   business_ratio_percent?: number;
-  disposed_date?: CalendarDate | unknown;
+  disposed_date?: CalendarDate | null;
 };
 
 export type CalendarDate = string;
@@ -1606,7 +1614,7 @@ export type DepreciationScheduleResponse = {
 export type DepreciationRow = {
   asset_id: number;
   name: string;
-  income_type: string;
+  income_type: FixedAssetIncomeType;
   year: number;
   months: number;
   opening_book_value: number;
@@ -1621,18 +1629,18 @@ export type DepreciationRow = {
 export type UpdateFixedAssetRequest = {
   name?: string;
   quantity?: string;
-  income_type?: "business" | "real_estate" | "agriculture";
+  income_type?: FixedAssetIncomeType;
   acquisition_date?: CalendarDate;
-  service_start_date?: CalendarDate | unknown;
+  service_start_date?: CalendarDate | null;
   cost?: number;
   useful_life_years?: number;
   method?: DepreciationMethod;
   business_ratio_percent?: number;
-  disposed_date?: CalendarDate | unknown;
+  disposed_date?: CalendarDate | null;
 };
 
 export type SingleFixedAssetImageResponse = {
-  image: FixedAssetImage | unknown;
+  image: FixedAssetImage | null;
 };
 
 export type FixedAssetImage = {
@@ -2461,7 +2469,7 @@ export type ListTransactionsData = {
   path?: never;
   query?: {
     year?: Year;
-    income_type?: string;
+    income_type?: IncomeType;
   };
   url: "/api/transactions";
 };

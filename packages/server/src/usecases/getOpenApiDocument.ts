@@ -22,8 +22,8 @@ export const OPENAPI_DOCUMENT_PATH = "/openapi.json";
 export function createGetOpenApiDocumentHandler(app: OpenAPIHono) {
   return (c: Context) =>
     c.json(
-      app.getOpenAPIDocument({
-        openapi: "3.0.0",
+      app.getOpenAPI31Document({
+        openapi: "3.1.0",
         info: {
           title: "eTaxAgent API",
           version: "0.1.0",

@@ -1,12 +1,17 @@
 /**
  * transaction.ts — 取引エンドポイントのスキーマ（schemas）。
  *
- * リクエスト検証はハンドラ側で行う（DB 未設定の 503 をバリデーションの
- * 400 より先に返すため）。文字列フィールドは型が違う値を未指定として扱い
- * （z.catch で undefined へ落とす）、date と amount の不正は 400 にする。
+ * 文字列フィールドは型が違う値を未指定として扱い（z.catch で undefined へ
+ * 落とす）、date と amount の不正は 400 にする。
  */
 import { z } from "@hono/zod-openapi";
-import { FileIdSchema, IdSchema, IncomeTypeSchema, YearSchema } from "./common";
+import {
+  FileIdSchema,
+  HistoryActionSchema,
+  IdSchema,
+  IncomeTypeSchema,
+  YearSchema,
+} from "./common";
 
 export const TransactionSchema = z
   .object({
@@ -20,7 +25,7 @@ export const TransactionSchema = z
     amount: z.number(),
     account: z.string(),
     category: z.string(),
-    income_type: z.string(),
+    income_type: IncomeTypeSchema,
     tax_category: z.string(),
     /** 事業専用割合（家事按分、0〜100の整数）。100 は全額事業分 */
     business_ratio_percent: z.number(),
@@ -47,7 +52,7 @@ export type TransactionIdParam = z.infer<typeof TransactionIdParamSchema>;
 export const ListTransactionsQuerySchema = z
   .object({
     year: YearSchema.optional(),
-    income_type: z.string().optional(),
+    income_type: IncomeTypeSchema.optional(),
   })
   .openapi("ListTransactionsQuery");
 
@@ -159,7 +164,7 @@ export type UpdateTransactionRequest = z.infer<typeof UpdateTransactionRequestSc
 /**
  * 1年分の取引の置き換えリクエスト（帳簿の確定保存）。
  * 項目の検証は CreateTransactionRequest と同じ緩さで受け、
- * date / amount の厳格チェックはハンドラ側で行う。
+ * date / amount の厳格チェックは置き換えの本体で行う。
  */
 export const ReplaceYearTransactionsRequestSchema = z
   .object({
@@ -175,8 +180,7 @@ export const TransactionHistoryEntrySchema = z
   .object({
     id: z.number(),
     transaction_id: z.number(),
-    /** created / updated / deleted */
-    action: z.string(),
+    action: HistoryActionSchema,
     before: z.union([TransactionSchema, z.null()]),
     after: z.union([TransactionSchema, z.null()]),
     created_at: z.string(),

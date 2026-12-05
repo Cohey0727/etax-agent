@@ -1,5 +1,5 @@
 {
-  "openapi": "3.0.0",
+  "openapi": "3.1.0",
   "info": {
     "title": "eTaxAgent API",
     "version": "0.1.0",
@@ -26,8 +26,7 @@
             "type": "boolean"
           },
           "agentSchema": {
-            "type": "string",
-            "nullable": true
+            "type": ["string", "null"]
           },
           "storageConfigured": {
             "type": "boolean"
@@ -333,7 +332,7 @@
                 "$ref": "#/components/schemas/ApiKeyResponse"
               },
               {
-                "nullable": true
+                "type": "null"
               }
             ]
           }
@@ -356,24 +355,20 @@
             "type": "string"
           },
           "last_used_at": {
-            "type": "string",
-            "nullable": true
+            "type": ["string", "null"]
           },
           "expires_at": {
-            "type": "string",
-            "nullable": true
+            "type": ["string", "null"]
           },
           "revoked_at": {
-            "type": "string",
-            "nullable": true
+            "type": ["string", "null"]
           },
           "status": {
             "type": "string",
             "enum": ["active", "revoked", "expired"]
           },
           "scope": {
-            "type": "string",
-            "nullable": true,
+            "type": ["string", "null"],
             "enum": ["read", "write", null]
           },
           "created_at": {
@@ -417,8 +412,7 @@
             "description": "MCP の操作範囲（read = 読み取り専用 / write = 読み書き）"
           },
           "expires_at": {
-            "type": "string",
-            "nullable": true,
+            "type": ["string", "null"],
             "description": "有効期限（ISO 8601文字列）。null は無期限"
           }
         }
@@ -434,8 +428,7 @@
       },
       "Id": {
         "type": "integer",
-        "minimum": 0,
-        "exclusiveMinimum": true,
+        "exclusiveMinimum": 0,
         "maximum": 2147483647
       },
       "McpInfoResponse": {
@@ -478,8 +471,7 @@
             "type": "string"
           },
           "current_period_end": {
-            "type": "string",
-            "nullable": true
+            "type": ["string", "null"]
           }
         },
         "required": ["billing_enabled", "status", "current_period_end"]
@@ -520,8 +512,7 @@
         "type": "object",
         "properties": {
           "year": {
-            "type": "number",
-            "nullable": true
+            "type": ["number", "null"]
           },
           "count": {
             "type": "number"
@@ -594,12 +585,8 @@
       "CalculateAggregateRequest": {
         "type": "object",
         "properties": {
-          "transactions": {
-            "nullable": true
-          },
-          "year": {
-            "nullable": true
-          }
+          "transactions": {},
+          "year": {}
         }
       },
       "TrialBalanceResponse": {
@@ -832,7 +819,7 @@
                 "$ref": "#/components/schemas/TrialBalanceBs"
               },
               {
-                "nullable": true
+                "type": "null"
               }
             ]
           }
@@ -842,9 +829,7 @@
       "CalculateTrialBalanceRequest": {
         "type": "object",
         "properties": {
-          "transactions": {
-            "nullable": true
-          },
+          "transactions": {},
           "year": {
             "type": "number",
             "minimum": 1
@@ -1008,8 +993,7 @@
         "type": "object",
         "properties": {
           "year": {
-            "type": "number",
-            "nullable": true
+            "type": ["number", "null"]
           },
           "count": {
             "type": "number"
@@ -1024,8 +1008,7 @@
             "type": "number"
           },
           "small_business_special_rate": {
-            "type": "number",
-            "nullable": true
+            "type": ["number", "null"]
           },
           "results": {
             "type": "array",
@@ -1078,9 +1061,7 @@
           },
           "detail": {
             "type": "object",
-            "additionalProperties": {
-              "nullable": true
-            }
+            "additionalProperties": {}
           }
         },
         "required": [
@@ -1098,12 +1079,8 @@
       "CalculateConsumptionRequest": {
         "type": "object",
         "properties": {
-          "transactions": {
-            "nullable": true
-          },
-          "year": {
-            "nullable": true
-          },
+          "transactions": {},
+          "year": {},
           "business_kind": {
             "type": "string",
             "enum": ["wholesale", "retail", "manufacturing", "other", "services", "real_estate"]
@@ -1123,8 +1100,7 @@
             }
           },
           "tax_delta": {
-            "type": "number",
-            "nullable": true
+            "type": ["number", "null"]
           }
         },
         "required": ["year", "field_diffs", "tax_delta"]
@@ -1132,15 +1108,10 @@
       "FieldDiff": {
         "type": "object",
         "properties": {
-          "original": {
-            "nullable": true
-          },
-          "corrected": {
-            "nullable": true
-          },
+          "original": {},
+          "corrected": {},
           "diff": {
-            "type": "number",
-            "nullable": true
+            "type": ["number", "null"]
           }
         },
         "required": ["diff"]
@@ -1150,19 +1121,13 @@
         "properties": {
           "original": {
             "type": "object",
-            "additionalProperties": {
-              "nullable": true
-            }
+            "additionalProperties": {}
           },
           "corrected": {
             "type": "object",
-            "additionalProperties": {
-              "nullable": true
-            }
+            "additionalProperties": {}
           },
-          "year": {
-            "nullable": true
-          }
+          "year": {}
         },
         "required": ["original", "corrected"]
       },
@@ -1214,7 +1179,7 @@
                 "$ref": "#/components/schemas/ExpandedIncomeBreakdown"
               },
               {
-                "nullable": true
+                "type": "null"
               }
             ]
           },
@@ -1224,7 +1189,7 @@
                 "$ref": "#/components/schemas/AgricultureStatement"
               },
               {
-                "nullable": true
+                "type": "null"
               }
             ]
           },
@@ -1791,7 +1756,7 @@
                 "$ref": "#/components/schemas/CasualtyLossInput"
               },
               {
-                "nullable": true
+                "type": "null"
               }
             ]
           },
@@ -1800,8 +1765,7 @@
             "enum": ["none", "general", "elderly"]
           },
           "spouseTotalIncome": {
-            "type": "number",
-            "nullable": true
+            "type": ["number", "null"]
           },
           "dependents": {
             "type": "object",
@@ -1846,8 +1810,7 @@
             "type": "boolean"
           },
           "specialRelativeTotalIncome": {
-            "type": "number",
-            "nullable": true
+            "type": ["number", "null"]
           },
           "hasDependentUnder23": {
             "type": "boolean"
@@ -2236,7 +2199,7 @@
             "type": "string"
           },
           "income_type": {
-            "type": "string"
+            "$ref": "#/components/schemas/IncomeType"
           },
           "tax_category": {
             "type": "string"
@@ -2248,8 +2211,7 @@
             "type": "string"
           },
           "import_id": {
-            "type": "number",
-            "nullable": true
+            "type": ["number", "null"]
           },
           "created_at": {
             "type": "string"
@@ -2258,8 +2220,7 @@
             "type": "string"
           },
           "deleted_at": {
-            "type": "string",
-            "nullable": true
+            "type": ["string", "null"]
           }
         },
         "required": [
@@ -2281,6 +2242,10 @@
           "deleted_at"
         ]
       },
+      "IncomeType": {
+        "type": "string",
+        "enum": ["business", "real_estate", "other"]
+      },
       "Year": {
         "type": "integer",
         "minimum": 1900,
@@ -2299,7 +2264,7 @@
                 "$ref": "#/components/schemas/Transaction"
               },
               {
-                "nullable": true
+                "type": "null"
               }
             ]
           }
@@ -2439,7 +2404,7 @@
             "type": "number"
           },
           "action": {
-            "type": "string"
+            "$ref": "#/components/schemas/HistoryAction"
           },
           "before": {
             "anyOf": [
@@ -2447,7 +2412,7 @@
                 "$ref": "#/components/schemas/Transaction"
               },
               {
-                "nullable": true
+                "type": "null"
               }
             ]
           },
@@ -2457,7 +2422,7 @@
                 "$ref": "#/components/schemas/Transaction"
               },
               {
-                "nullable": true
+                "type": "null"
               }
             ]
           },
@@ -2466,6 +2431,10 @@
           }
         },
         "required": ["id", "transaction_id", "action", "before", "after", "created_at"]
+      },
+      "HistoryAction": {
+        "type": "string",
+        "enum": ["created", "updated", "deleted"]
       },
       "ImportRecordList": {
         "type": "object",
@@ -2489,16 +2458,12 @@
             "type": "number"
           },
           "filename": {
-            "type": "string",
-            "nullable": true
+            "type": ["string", "null"]
           },
           "sourceName": {
-            "type": "string",
-            "nullable": true
+            "type": ["string", "null"]
           },
-          "mapping": {
-            "nullable": true
-          },
+          "mapping": {},
           "rowCount": {
             "type": "number"
           },
@@ -2539,12 +2504,10 @@
             "type": "boolean"
           },
           "importId": {
-            "type": "number",
-            "nullable": true
+            "type": ["number", "null"]
           },
           "persistWarning": {
-            "type": "string",
-            "nullable": true
+            "type": ["string", "null"]
           },
           "transactions": {
             "type": "array",
@@ -2572,48 +2535,37 @@
         "type": "object",
         "properties": {
           "dateColumn": {
-            "type": "string",
-            "nullable": true
+            "type": ["string", "null"]
           },
           "descriptionColumn": {
-            "type": "string",
-            "nullable": true
+            "type": ["string", "null"]
           },
           "amountColumn": {
-            "type": "string",
-            "nullable": true
+            "type": ["string", "null"]
           },
           "debitColumn": {
-            "type": "string",
-            "nullable": true
+            "type": ["string", "null"]
           },
           "creditColumn": {
-            "type": "string",
-            "nullable": true
+            "type": ["string", "null"]
           },
           "balanceColumn": {
-            "type": "string",
-            "nullable": true
+            "type": ["string", "null"]
           },
           "accountColumn": {
-            "type": "string",
-            "nullable": true
+            "type": ["string", "null"]
           },
           "categoryColumn": {
-            "type": "string",
-            "nullable": true
+            "type": ["string", "null"]
           },
           "incomeTypeColumn": {
-            "type": "string",
-            "nullable": true
+            "type": ["string", "null"]
           },
           "taxCategoryColumn": {
-            "type": "string",
-            "nullable": true
+            "type": ["string", "null"]
           },
           "counterpartyColumn": {
-            "type": "string",
-            "nullable": true
+            "type": ["string", "null"]
           },
           "dateFormat": {
             "type": "string"
@@ -2775,15 +2727,13 @@
             "enum": ["draft", "issued"]
           },
           "document_number": {
-            "type": "string",
-            "nullable": true
+            "type": ["string", "null"]
           },
           "issue_date": {
             "type": "string"
           },
           "due_date": {
-            "type": "string",
-            "nullable": true
+            "type": ["string", "null"]
           },
           "counterparty_name": {
             "type": "string"
@@ -2801,12 +2751,10 @@
             "type": "string"
           },
           "corrects_document_id": {
-            "type": "number",
-            "nullable": true
+            "type": ["number", "null"]
           },
           "corrects_document_number": {
-            "type": "string",
-            "nullable": true
+            "type": ["string", "null"]
           },
           "issuer": {
             "anyOf": [
@@ -2814,7 +2762,7 @@
                 "$ref": "#/components/schemas/InvoiceIssuer"
               },
               {
-                "nullable": true
+                "type": "null"
               }
             ]
           },
@@ -2828,8 +2776,7 @@
             "$ref": "#/components/schemas/InvoiceTotals"
           },
           "payment_status": {
-            "type": "string",
-            "nullable": true,
+            "type": ["string", "null"],
             "enum": ["unpaid", "partial", "paid", null]
           },
           "settled_amount": {
@@ -2975,7 +2922,7 @@
                 "$ref": "#/components/schemas/Invoice"
               },
               {
-                "nullable": true
+                "type": "null"
               }
             ]
           }
@@ -2990,8 +2937,7 @@
             "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
           },
           "due_date": {
-            "type": "string",
-            "nullable": true,
+            "type": ["string", "null"],
             "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
           },
           "counterparty_name": {
@@ -3026,8 +2972,7 @@
           },
           "quantity": {
             "type": "number",
-            "minimum": 0,
-            "exclusiveMinimum": true,
+            "exclusiveMinimum": 0,
             "maximum": 1000000000
           },
           "unit": {
@@ -3057,8 +3002,7 @@
             "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
           },
           "due_date": {
-            "type": "string",
-            "nullable": true,
+            "type": ["string", "null"],
             "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
           },
           "counterparty_name": {
@@ -3122,8 +3066,7 @@
             "type": "number"
           },
           "adjustment_transaction_id": {
-            "type": "number",
-            "nullable": true
+            "type": ["number", "null"]
           },
           "kind": {
             "$ref": "#/components/schemas/InvoicePaymentKind"
@@ -3137,7 +3080,7 @@
                 "$ref": "#/components/schemas/Transaction"
               },
               {
-                "nullable": true
+                "type": "null"
               }
             ]
           },
@@ -3196,14 +3139,12 @@
         "properties": {
           "transaction_id": {
             "type": "integer",
-            "minimum": 0,
-            "exclusiveMinimum": true,
+            "exclusiveMinimum": 0,
             "maximum": 2147483647
           },
           "amount": {
             "type": "integer",
-            "minimum": 0,
-            "exclusiveMinimum": true,
+            "exclusiveMinimum": 0,
             "maximum": 2147483647
           },
           "fee_amount": {
@@ -3382,8 +3323,7 @@
             "type": "integer"
           },
           "document_number": {
-            "type": "string",
-            "nullable": true
+            "type": ["string", "null"]
           },
           "counterparty_name": {
             "type": "string"
@@ -3393,8 +3333,7 @@
             "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
           },
           "due_date": {
-            "type": "string",
-            "nullable": true,
+            "type": ["string", "null"],
             "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
           },
           "total_amount": {
@@ -3442,13 +3381,9 @@
           },
           "arguments": {
             "type": "object",
-            "additionalProperties": {
-              "nullable": true
-            }
+            "additionalProperties": {}
           },
-          "result": {
-            "nullable": true
-          }
+          "result": {}
         },
         "required": ["name", "arguments"]
       },
@@ -3457,13 +3392,9 @@
         "properties": {
           "messages": {
             "type": "array",
-            "items": {
-              "nullable": true
-            }
+            "items": {}
           },
-          "transactions": {
-            "nullable": true
-          },
+          "transactions": {},
           "csvText": {
             "type": "string"
           },
@@ -3479,9 +3410,7 @@
               "year": {
                 "type": "integer"
               },
-              "state": {
-                "nullable": true
-              }
+              "state": {}
             },
             "required": ["year"]
           },
@@ -3527,8 +3456,7 @@
             "type": "string"
           },
           "confidence": {
-            "type": "number",
-            "nullable": true
+            "type": ["number", "null"]
           },
           "source": {
             "type": "string",
@@ -3729,12 +3657,10 @@
         "type": "object",
         "properties": {
           "date": {
-            "type": "string",
-            "nullable": true
+            "type": ["string", "null"]
           },
           "amount": {
-            "type": "number",
-            "nullable": true
+            "type": ["number", "null"]
           },
           "payee": {
             "type": "string"
@@ -3787,7 +3713,7 @@
                 "$ref": "#/components/schemas/Receipt"
               },
               {
-                "nullable": true
+                "type": "null"
               }
             ]
           }
@@ -3812,13 +3738,12 @@
                 "$ref": "#/components/schemas/AnalyzeReceiptResponse"
               },
               {
-                "nullable": true
+                "type": "null"
               }
             ]
           },
           "transaction_id": {
-            "type": "number",
-            "nullable": true
+            "type": ["number", "null"]
           },
           "created_at": {
             "type": "string"
@@ -3849,12 +3774,10 @@
             "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
           },
           "date": {
-            "type": "string",
-            "nullable": true
+            "type": ["string", "null"]
           },
           "amount": {
-            "type": "number",
-            "nullable": true
+            "type": ["number", "null"]
           },
           "payee": {
             "type": "string"
@@ -3905,7 +3828,7 @@
             "type": "number"
           },
           "action": {
-            "type": "string"
+            "$ref": "#/components/schemas/ReceiptHistoryAction"
           },
           "before": {
             "anyOf": [
@@ -3913,7 +3836,7 @@
                 "$ref": "#/components/schemas/Receipt"
               },
               {
-                "nullable": true
+                "type": "null"
               }
             ]
           },
@@ -3923,7 +3846,7 @@
                 "$ref": "#/components/schemas/Receipt"
               },
               {
-                "nullable": true
+                "type": "null"
               }
             ]
           },
@@ -3933,13 +3856,16 @@
         },
         "required": ["id", "receipt_id", "action", "before", "after", "created_at"]
       },
+      "ReceiptHistoryAction": {
+        "type": "string",
+        "enum": ["created", "updated", "linked", "unlinked"]
+      },
       "LinkReceiptRequest": {
         "type": "object",
         "properties": {
           "transaction_id": {
             "type": "integer",
-            "minimum": 0,
-            "exclusiveMinimum": true
+            "exclusiveMinimum": 0
           }
         },
         "required": ["transaction_id"]
@@ -3960,8 +3886,7 @@
             "type": "string"
           },
           "effectiveModel": {
-            "type": "string",
-            "nullable": true
+            "type": ["string", "null"]
           }
         },
         "required": ["baseUrl", "model", "apiKeySet", "effectiveBaseUrl", "effectiveModel"]
@@ -3994,12 +3919,10 @@
             "type": "boolean"
           },
           "top": {
-            "type": "string",
-            "nullable": true
+            "type": ["string", "null"]
           },
           "error": {
-            "type": "string",
-            "nullable": true
+            "type": ["string", "null"]
           }
         },
         "required": ["ok", "top", "error"]
@@ -4028,16 +3951,13 @@
             "type": "boolean"
           },
           "model": {
-            "type": "string",
-            "nullable": true
+            "type": ["string", "null"]
           },
           "reply": {
-            "type": "string",
-            "nullable": true
+            "type": ["string", "null"]
           },
           "error": {
-            "type": "string",
-            "nullable": true
+            "type": ["string", "null"]
           }
         },
         "required": ["ok", "model", "reply", "error"]
@@ -4203,22 +4123,19 @@
             "type": "boolean"
           },
           "confirmed_at": {
-            "type": "string",
-            "nullable": true
+            "type": ["string", "null"]
           },
           "calculated": {
             "type": "boolean"
           },
           "calculated_at": {
-            "type": "string",
-            "nullable": true
+            "type": ["string", "null"]
           },
           "submitted": {
             "type": "boolean"
           },
           "submitted_at": {
-            "type": "string",
-            "nullable": true
+            "type": ["string", "null"]
           }
         },
         "required": [
@@ -4279,12 +4196,10 @@
             "type": "string"
           },
           "submitted_date": {
-            "type": "string",
-            "nullable": true
+            "type": ["string", "null"]
           },
           "receipt": {
-            "type": "object",
-            "nullable": true,
+            "type": ["object", "null"],
             "properties": {
               "file_id": {
                 "type": "string"
@@ -4336,7 +4251,7 @@
             "$ref": "#/components/schemas/FilingSubmissionKind"
           },
           "action": {
-            "type": "string"
+            "$ref": "#/components/schemas/HistoryAction"
           },
           "before": {
             "anyOf": [
@@ -4344,7 +4259,7 @@
                 "$ref": "#/components/schemas/FilingSubmission"
               },
               {
-                "nullable": true
+                "type": "null"
               }
             ]
           },
@@ -4354,7 +4269,7 @@
                 "$ref": "#/components/schemas/FilingSubmission"
               },
               {
-                "nullable": true
+                "type": "null"
               }
             ]
           },
@@ -4381,8 +4296,7 @@
             "maxLength": 64
           },
           "submitted_date": {
-            "type": "string",
-            "nullable": true,
+            "type": ["string", "null"],
             "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
           }
         },
@@ -4477,12 +4391,9 @@
           "year": {
             "type": "number"
           },
-          "state": {
-            "nullable": true
-          },
+          "state": {},
           "updated_at": {
-            "type": "string",
-            "nullable": true
+            "type": ["string", "null"]
           }
         },
         "required": ["year", "updated_at"]
@@ -4492,9 +4403,7 @@
         "properties": {
           "state": {
             "type": "object",
-            "additionalProperties": {
-              "nullable": true
-            },
+            "additionalProperties": {},
             "description": "申告入力（DeductionState）"
           }
         },
@@ -4509,13 +4418,12 @@
                 "$ref": "#/components/schemas/BusinessStartInputs"
               },
               {
-                "nullable": true
+                "type": "null"
               }
             ]
           },
           "updated_at": {
-            "type": "string",
-            "nullable": true
+            "type": ["string", "null"]
           }
         },
         "required": ["state", "updated_at"]
@@ -4574,15 +4482,13 @@
             "maxItems": 2
           },
           "blue_cancellation_has": {
-            "type": "boolean",
-            "nullable": true
+            "type": ["boolean", "null"]
           },
           "blue_cancellation_date": {
             "type": "string"
           },
           "inheritance_has": {
-            "type": "boolean",
-            "nullable": true
+            "type": ["boolean", "null"]
           },
           "inheritance_date": {
             "type": "string"
@@ -4596,7 +4502,7 @@
                 "$ref": "#/components/schemas/BookkeepingMethod"
               },
               {
-                "nullable": true
+                "type": "null"
               }
             ]
           },
@@ -4625,8 +4531,7 @@
             "$ref": "#/components/schemas/SalarySituationRow"
           },
           "withholding_special": {
-            "type": "boolean",
-            "nullable": true
+            "type": ["boolean", "null"]
           },
           "salary_start_date": {
             "type": "string"
@@ -4677,16 +4582,14 @@
         "type": "object",
         "properties": {
           "count": {
-            "type": "integer",
-            "nullable": true,
+            "type": ["integer", "null"],
             "minimum": 0
           },
           "terms": {
             "type": "string"
           },
           "has_tax": {
-            "type": "boolean",
-            "nullable": true
+            "type": ["boolean", "null"]
           }
         },
         "required": ["count", "terms", "has_tax"]
@@ -4707,8 +4610,7 @@
             "$ref": "#/components/schemas/TaxpayerProfile"
           },
           "carried_from": {
-            "type": "number",
-            "nullable": true
+            "type": ["number", "null"]
           }
         },
         "required": ["taxpayer", "carried_from"]
@@ -4878,14 +4780,13 @@
             "type": "string"
           },
           "income_type": {
-            "type": "string"
+            "$ref": "#/components/schemas/FixedAssetIncomeType"
           },
           "acquisition_date": {
             "type": "string"
           },
           "service_start_date": {
-            "type": "string",
-            "nullable": true
+            "type": ["string", "null"]
           },
           "cost": {
             "type": "number"
@@ -4900,8 +4801,7 @@
             "type": "number"
           },
           "disposed_date": {
-            "type": "string",
-            "nullable": true
+            "type": ["string", "null"]
           },
           "created_at": {
             "type": "string"
@@ -4926,6 +4826,10 @@
           "updated_at"
         ]
       },
+      "FixedAssetIncomeType": {
+        "type": "string",
+        "enum": ["business", "real_estate", "agriculture"]
+      },
       "DepreciationMethod": {
         "type": "string",
         "enum": ["straight_line", "declining_balance", "lump_sum", "small_special"]
@@ -4939,7 +4843,7 @@
                 "$ref": "#/components/schemas/FixedAsset"
               },
               {
-                "nullable": true
+                "type": "null"
               }
             ]
           }
@@ -4957,8 +4861,7 @@
             "type": "string"
           },
           "income_type": {
-            "type": "string",
-            "enum": ["business", "real_estate", "agriculture"]
+            "$ref": "#/components/schemas/FixedAssetIncomeType"
           },
           "acquisition_date": {
             "$ref": "#/components/schemas/CalendarDate"
@@ -4969,14 +4872,13 @@
                 "$ref": "#/components/schemas/CalendarDate"
               },
               {
-                "nullable": true
+                "type": "null"
               }
             ]
           },
           "cost": {
             "type": "integer",
-            "minimum": 0,
-            "exclusiveMinimum": true,
+            "exclusiveMinimum": 0,
             "maximum": 2147483647
           },
           "useful_life_years": {
@@ -4998,7 +4900,7 @@
                 "$ref": "#/components/schemas/CalendarDate"
               },
               {
-                "nullable": true
+                "type": "null"
               }
             ]
           }
@@ -5064,7 +4966,7 @@
             "type": "string"
           },
           "income_type": {
-            "type": "string"
+            "$ref": "#/components/schemas/FixedAssetIncomeType"
           },
           "year": {
             "type": "number"
@@ -5082,8 +4984,7 @@
             "type": "number"
           },
           "guarantee_amount": {
-            "type": "number",
-            "nullable": true
+            "type": ["number", "null"]
           },
           "ordinary": {
             "type": "number"
@@ -5121,8 +5022,7 @@
             "type": "string"
           },
           "income_type": {
-            "type": "string",
-            "enum": ["business", "real_estate", "agriculture"]
+            "$ref": "#/components/schemas/FixedAssetIncomeType"
           },
           "acquisition_date": {
             "$ref": "#/components/schemas/CalendarDate"
@@ -5133,14 +5033,13 @@
                 "$ref": "#/components/schemas/CalendarDate"
               },
               {
-                "nullable": true
+                "type": "null"
               }
             ]
           },
           "cost": {
             "type": "integer",
-            "minimum": 0,
-            "exclusiveMinimum": true,
+            "exclusiveMinimum": 0,
             "maximum": 2147483647
           },
           "useful_life_years": {
@@ -5162,7 +5061,7 @@
                 "$ref": "#/components/schemas/CalendarDate"
               },
               {
-                "nullable": true
+                "type": "null"
               }
             ]
           }
@@ -5177,7 +5076,7 @@
                 "$ref": "#/components/schemas/FixedAssetImage"
               },
               {
-                "nullable": true
+                "type": "null"
               }
             ]
           }
@@ -5239,8 +5138,7 @@
             "type": "string"
           },
           "xsd_warning": {
-            "type": "string",
-            "nullable": true
+            "type": ["string", "null"]
           }
         },
         "required": ["filename", "xtx", "xsd_warning"]
@@ -5260,9 +5158,7 @@
           "taxpayer": {
             "$ref": "#/components/schemas/XtxTaxpayer"
           },
-          "transactions": {
-            "nullable": true
-          },
+          "transactions": {},
           "deductions": {
             "$ref": "#/components/schemas/DeductionInputs"
           },
@@ -5295,8 +5191,7 @@
             "type": "number"
           },
           "original_third_period_tax": {
-            "type": "number",
-            "nullable": true
+            "type": ["number", "null"]
           },
           "fixed_assets": {
             "type": "array",
@@ -5597,8 +5492,7 @@
             "type": "string"
           },
           "service_start_date": {
-            "type": "string",
-            "nullable": true
+            "type": ["string", "null"]
           },
           "cost": {
             "type": "number"
@@ -5614,8 +5508,7 @@
             "type": "number"
           },
           "disposed_date": {
-            "type": "string",
-            "nullable": true
+            "type": ["string", "null"]
           }
         },
         "required": [
@@ -5653,8 +5546,7 @@
             "type": "number"
           },
           "xsd_warning": {
-            "type": "string",
-            "nullable": true
+            "type": ["string", "null"]
           }
         },
         "required": ["filename", "xtx", "total_payable", "xsd_warning"]
@@ -5714,12 +5606,10 @@
             "type": "number"
           },
           "original_national": {
-            "type": "number",
-            "nullable": true
+            "type": ["number", "null"]
           },
           "original_local": {
-            "type": "number",
-            "nullable": true
+            "type": ["number", "null"]
           },
           "method": {
             "type": "string",
@@ -6890,7 +6780,7 @@
           },
           {
             "schema": {
-              "type": "string"
+              "$ref": "#/components/schemas/IncomeType"
             },
             "required": false,
             "name": "income_type",
@@ -8115,8 +8005,7 @@
           },
           {
             "schema": {
-              "type": "integer",
-              "nullable": true
+              "type": ["integer", "null"]
             },
             "required": false,
             "name": "opening_balance",
@@ -10850,5 +10739,6 @@
         }
       }
     }
-  }
+  },
+  "webhooks": {}
 }

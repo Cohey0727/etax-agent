@@ -53,7 +53,7 @@ const existingValues = {
   amount: -3000,
   account: "事業口座",
   category: "消耗品費",
-  incomeType: "business",
+  incomeType: "business" as const,
   taxCategory: "",
   businessRatioPercent: 100,
   businessRatioBasis: "",

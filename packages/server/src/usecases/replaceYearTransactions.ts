@@ -2,8 +2,8 @@
  * replaceYearTransactions.ts — 1年分の取引の置き換えユースケース（usecases）。DB必須。
  *
  * 画面（取込の確定・領収書の追加など）で確定した1年分の取引リストを、
- * 帳簿（DB）のその年の内容として丸ごと保存する。ボディ検証は
- * createTransaction と同じくハンドラ側で行う（503 を 400 より先に返す）。
+ * 帳簿（DB）のその年の内容として丸ごと保存する。DB 未設定の 503 は
+ * ボディの検証の 400 より先に返す（requireDbFirst）。
  * 置き換えの本体は services/transactions/replaceYearTransactions（MCP と共用）。
  */
 import { createRoute, RouteHandler } from "@hono/zod-openapi";

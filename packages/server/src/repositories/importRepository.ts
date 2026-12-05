@@ -116,7 +116,7 @@ export async function createImportWithDeduplicatedTransactions(
         await tx.insert(transactionHistoryTable).values(
           chunk.map((row) => ({
             transactionId: row.id,
-            action: "created",
+            action: "created" as const,
             before: null,
             after: transactionToApi(row),
           })),
@@ -187,7 +187,7 @@ export async function createImportWithTransactions(
         await tx.insert(transactionHistoryTable).values(
           chunk.map((row) => ({
             transactionId: row.id,
-            action: "created",
+            action: "created" as const,
             before: null,
             after: transactionToApi(row),
           })),

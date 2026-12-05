@@ -52,7 +52,7 @@ describe("マルチテナント分離", () => {
       amount: 1000,
       account: "売上高",
       category: "income",
-      incomeType: "business",
+      incomeType: "business" as const,
       taxCategory: "taxable_10",
       businessRatioPercent: 100,
       businessRatioBasis: "",

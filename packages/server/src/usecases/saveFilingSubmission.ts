@@ -5,7 +5,6 @@
  * 受付番号が記録されたら、申告ステータスの「提出済み（submitted）」を
  * 立てる（表示との連動）。受付番号を空にしても提出済みは自動では
  * 戻さない（もう一方の税目の提出で立っている場合があるため）。
- * ボディ検証はハンドラ側で行う（updateFilingStatus と同じ流儀）。
  */
 import { createRoute, RouteHandler } from "@hono/zod-openapi";
 import { requireDb, requireDbFirst } from "../lib/errors";

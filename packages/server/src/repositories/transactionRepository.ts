@@ -8,6 +8,7 @@
  * 論理削除（deleted_at）にし、登録・更新・削除のたびに変更前後の値を
  * transaction_history へ残す。通常の読み取りは削除済みを返さない。
  */
+import { IncomeType } from "@etax/shared";
 import { and, asc, desc, eq, gte, inArray, isNull, like, lte, or, sql } from "drizzle-orm";
 import { Db, DbOrTx } from "../lib/db";
 
@@ -153,7 +154,7 @@ async function unlinkReceiptsForDeletedTransactions(
     await executor.insert(receiptHistoryTable).values(
       chunk.map((r) => ({
         receiptId: r.id,
-        action: "unlinked",
+        action: "unlinked" as const,
         before: toSnapshot(r, r.transactionId, r.updatedAt),
         after: toSnapshot(r, null, now),
       })),
@@ -204,7 +205,7 @@ export async function findActiveTransactionsExact(
  */
 export async function listTransactionRows(
   db: Db,
-  incomeType?: string,
+  incomeType?: IncomeType,
   year?: number,
 ): Promise<TransactionRow[]> {
   const owner = currentUserId();
@@ -280,7 +281,7 @@ type TransactionValues = {
   amount: number;
   account: string;
   category: string;
-  incomeType: string;
+  incomeType: IncomeType;
   taxCategory: string;
   businessRatioPercent: number;
   businessRatioBasis: string;
@@ -451,7 +452,7 @@ export async function replaceYearTransactionRows(
     amount: number;
     account: string;
     category: string;
-    incomeType: string;
+    incomeType: IncomeType;
     taxCategory: string;
     businessRatioPercent: number;
     businessRatioBasis: string;
@@ -490,7 +491,7 @@ export async function replaceYearTransactionRows(
       await tx.insert(transactionHistoryTable).values(
         chunk.map((beforeRow) => ({
           transactionId: beforeRow.id,
-          action: "deleted",
+          action: "deleted" as const,
           before: transactionToApi(beforeRow),
           after: {
             ...transactionToApi(beforeRow),
@@ -513,7 +514,7 @@ export async function replaceYearTransactionRows(
       await tx.insert(transactionHistoryTable).values(
         chunk.map((row) => ({
           transactionId: row.id,
-          action: "created",
+          action: "created" as const,
           before: null,
           after: transactionToApi(row),
         })),

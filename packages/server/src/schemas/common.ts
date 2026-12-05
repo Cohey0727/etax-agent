@@ -49,3 +49,8 @@ export const FileIdSchema = z
 
 /** ファイルの中身（バイト列）。PDF・画像などバイナリの応答に使う。 */
 export const BinaryFileSchema = z.string().openapi("BinaryFile", { format: "binary" });
+
+/** 変更履歴の操作（登録・訂正・削除）。 */
+export const HistoryActionSchema = z
+  .enum(["created", "updated", "deleted"])
+  .openapi("HistoryAction");

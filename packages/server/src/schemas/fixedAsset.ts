@@ -8,12 +8,17 @@ export const DepreciationMethodSchema = z
   .enum(["straight_line", "declining_balance", "lump_sum", "small_special"])
   .openapi("DepreciationMethod");
 
+/** 固定資産の所得区分。 */
+export const FixedAssetIncomeTypeSchema = z
+  .enum(["business", "real_estate", "agriculture"])
+  .openapi("FixedAssetIncomeType");
+
 export const FixedAssetSchema = z
   .object({
     id: z.number(),
     name: z.string(),
     quantity: z.string(),
-    income_type: z.string(),
+    income_type: FixedAssetIncomeTypeSchema,
     acquisition_date: z.string(),
     service_start_date: z.string().nullable(),
     cost: z.number(),
@@ -34,7 +39,7 @@ export const CreateFixedAssetRequestSchema = z
   .object({
     name: z.string().min(1),
     quantity: z.string().optional(),
-    income_type: z.enum(["business", "real_estate", "agriculture"]).optional(),
+    income_type: FixedAssetIncomeTypeSchema.optional(),
     acquisition_date: CalendarDateSchema,
     service_start_date: z.union([CalendarDateSchema, z.null()]).optional(),
     cost: z.number().int().positive().max(MAX_INT4),
@@ -117,7 +122,7 @@ export const DepreciationRowSchema = z
   .object({
     asset_id: z.number(),
     name: z.string(),
-    income_type: z.string(),
+    income_type: FixedAssetIncomeTypeSchema,
     year: z.number(),
     months: z.number(),
     opening_book_value: z.number(),

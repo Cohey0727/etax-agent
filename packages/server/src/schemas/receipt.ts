@@ -116,8 +116,7 @@ export const ReceiptHistoryEntrySchema = z
   .object({
     id: z.number(),
     receipt_id: z.number(),
-    /** created / updated / linked / unlinked */
-    action: z.string(),
+    action: z.enum(["created", "updated", "linked", "unlinked"]).openapi("ReceiptHistoryAction"),
     before: z.union([ReceiptSchema, z.null()]),
     after: z.union([ReceiptSchema, z.null()]),
     created_at: z.string(),

@@ -28,6 +28,12 @@ import {
   timestamp,
   unique,
 } from "drizzle-orm/pg-core";
+import { FixedAssetIncomeType, IncomeType } from "@etax/shared";
+
+/** 変更履歴の操作。 */
+type HistoryAction = "created" | "updated" | "deleted";
+/** 証憑の変更履歴の操作（取引との紐付けを含む）。 */
+type ReceiptHistoryAction = "created" | "updated" | "linked" | "unlinked";
 
 /** 日時カラム（timestamptz、Date として読み書きする）。 */
 const timestampColumn = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
@@ -63,7 +69,7 @@ export const transactionsTable = pgTable("transactions", {
   account: text("account").notNull().default(""),
   category: text("category").notNull().default("未分類"),
   /** business / real_estate / other */
-  incomeType: text("income_type").notNull().default("other"),
+  incomeType: text("income_type").$type<IncomeType>().notNull().default("other"),
   /** 消費税の税区分（freee表記）。"" は未設定 */
   taxCategory: text("tax_category").notNull().default(""),
   /** 事業専用割合（家事按分、0〜100の整数）。100 は全額事業分 */
@@ -96,8 +102,7 @@ export const transactionHistoryTable = pgTable("transaction_history", {
   transactionId: integer("transaction_id")
     .notNull()
     .references(() => transactionsTable.id),
-  /** created / updated / deleted */
-  action: text("action").notNull(),
+  action: text("action").$type<HistoryAction>().notNull(),
   /** 変更前の値（TransactionResponse の JSON）。登録時は null */
   before: jsonb("before"),
   /** 変更後の値（TransactionResponse の JSON） */
@@ -224,7 +229,7 @@ export const fixedAssetsTable = pgTable("fixed_assets", {
   /** 面積又は数量（任意の表示用文字列） */
   quantity: text("quantity").notNull().default(""),
   /** business / real_estate */
-  incomeType: text("income_type").notNull().default("business"),
+  incomeType: text("income_type").$type<FixedAssetIncomeType>().notNull().default("business"),
   /** 取得年月日 YYYY-MM-DD */
   acquisitionDate: text("acquisition_date").notNull(),
   /** 事業供用年月日 YYYY-MM-DD。未設定なら取得日 */
@@ -316,8 +321,7 @@ export const receiptHistoryTable = pgTable("receipt_history", {
   receiptId: integer("receipt_id")
     .notNull()
     .references(() => receiptsTable.id),
-  /** created / updated / linked / unlinked */
-  action: text("action").notNull(),
+  action: text("action").$type<ReceiptHistoryAction>().notNull(),
   /** 変更前の値（ReceiptResponse の JSON）。登録時は null */
   before: jsonb("before"),
   /** 変更後の値（ReceiptResponse の JSON） */
@@ -585,8 +589,7 @@ export const filingSubmissionHistoryTable = pgTable("filing_submission_history",
   year: integer("year").notNull(),
   /** 税目: income / consumption */
   kind: text("kind").notNull(),
-  /** created / updated / deleted */
-  action: text("action").notNull(),
+  action: text("action").$type<HistoryAction>().notNull(),
   /** 変更前の値（FilingSubmission の JSON）。登録時は null */
   before: jsonb("before"),
   /** 変更後の値（FilingSubmission の JSON）。削除時は null */

@@ -32,12 +32,12 @@ import { createUser } from "../src/repositories/userRepository";
 const assetValues = {
   name: "パソコン",
   quantity: "1台",
-  incomeType: "business",
+  incomeType: "business" as const,
   acquisitionDate: "2025-04-01",
   serviceStartDate: null,
   cost: 600_000,
   usefulLifeYears: 4,
-  method: "straight_line",
+  method: "straight_line" as const,
   businessRatioPercent: 100,
   disposedDate: null,
 };
@@ -49,7 +49,7 @@ const txValues = {
   amount: 1000,
   account: "事業口座",
   category: "売上高",
-  incomeType: "business",
+  incomeType: "business" as const,
   taxCategory: "",
   businessRatioPercent: 100,
   businessRatioBasis: "",

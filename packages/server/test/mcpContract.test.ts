@@ -137,6 +137,8 @@ const mcpExcludedOperations = [
   "authTotpEnable",
   "authTotpDisable",
   "authLoginTotp",
+  "authOAuthStart",
+  "authOAuthCallback",
   // API キー管理（権限昇格にあたるため意図的にツール化しない）
   "authCreateApiKey",
   "authClaimInitialApiKey",
@@ -190,9 +192,7 @@ const inputAliases: Record<string, Record<string, string>> = {
 };
 
 /**
- * ツール側にだけある入力項目。理由は次の3種:
- *   - REST ルートが createRoute にボディを宣言しておらず、OpenAPI に
- *     入力スキーマが出ない（ハンドラが Zod で検証する本体の引数）
+ * ツール側にだけある入力項目。理由は次の2種:
  *   - 統合ツールの相方 operation の引数
  *   - ツール側の利便引数（presignUploadFile の実体アップロード等）
  */
@@ -201,109 +201,46 @@ const toolOnlyArgs: Record<string, string[]> = {
   attachFixedAssetImage: ["content_base64", "content_type"],
   calculateAggregate: ["filing_type", "real_estate_business_scale"],
   calculateIncomeTax: ["filing_type", "real_estate_business_scale"],
-  createFixedAsset: [
-    "name",
-    "quantity",
-    "income_type",
-    "acquisition_date",
-    "service_start_date",
-    "cost",
-    "useful_life_years",
-    "method",
-    "business_ratio_percent",
-    "disposed_date",
-  ],
-  createInvoice: [
-    "issue_date",
-    "due_date",
-    "counterparty_name",
-    "counterparty_address",
-    "is_qualified",
-    "tax_rounding",
-    "memo",
-    "lines",
-  ],
-  createInvoicePayment: [
-    "transaction_id",
-    "amount",
-    "fee_amount",
-    "discount_amount",
-    "treat_excess_as_deposit",
-  ],
-  createTransaction: [
-    "date",
-    "description",
-    "amount",
-    "account",
-    "category",
-    "income_type",
-    "tax_category",
-    "fiscal_year",
-    "business_ratio_percent",
-    "business_ratio_basis",
-    "counterparty",
-  ],
-  importCsv: ["content", "content_base64", "filename", "source_name", "mapping"],
-  linkReceipt: ["transaction_id"],
   presignUploadFile: ["content_base64"],
-  replaceYearTransactions: ["year", "transactions"],
-  runAgentChat: [
-    "messages",
-    "transactions",
-    "csv_text",
-    "attachments",
-    "deductions",
-    "agent_config",
-  ],
-  saveFilingSubmission: ["acceptance_number", "submitted_date"],
   // REST はプロフィール自体をボディで受け、ツールは taxpayer に包む
   saveTaxpayerProfile: ["taxpayer"],
-  updateFilingStatus: ["confirmed", "calculated", "submitted"],
-  updateFixedAsset: [
-    "name",
-    "quantity",
-    "income_type",
-    "acquisition_date",
-    "service_start_date",
-    "cost",
-    "useful_life_years",
-    "method",
-    "business_ratio_percent",
-    "disposed_date",
-  ],
-  updateInvoice: [
-    "issue_date",
-    "due_date",
-    "counterparty_name",
-    "counterparty_address",
-    "is_qualified",
-    "tax_rounding",
-    "memo",
-    "lines",
-  ],
   updateJevPrompt: ["regex_rules"],
   updateRegexRules: ["jev_prompt"],
-  updateTransaction: [
-    "date",
-    "fiscal_year",
-    "description",
-    "amount",
-    "account",
-    "category",
-    "income_type",
-    "tax_category",
-    "business_ratio_percent",
-    "business_ratio_basis",
-    "counterparty",
-  ],
 };
 
 /**
  * REST 側にだけある入力項目。計算系は REST が純粋な計算機として
  * 取引配列や総所得を明示で受け、ツールは台帳から読む設計差。
- * それ以外はツールが絞った絞り込み条件や固定値（purpose）。
+ * 添付系は REST がアップロード済みのファイル ID を受け、ツールは実体を
+ * 直接受ける。それ以外はツールが絞った絞り込み条件や固定値（purpose）。
  */
 const restOnlyArgs: Record<string, string[]> = {
+  attachFilingReceipt: ["file_id"],
+  attachFixedAssetImage: ["file_id"],
+  // 画面で解析した証憑の同時紐付け（ツールは link_receipt で紐付ける）
+  createTransaction: ["receipt_file_ids"],
+  // 生バイトで送るときのファイル名ヘッダ（ツールは filename 引数で受ける）
+  importCsv: ["x-filename"],
+  // REST はプロフィール自体をボディで受け、ツールは taxpayer に包む（toolOnlyArgs 側と対）
+  saveTaxpayerProfile: [
+    "name",
+    "name_kana",
+    "zip_code",
+    "address",
+    "address_line2",
+    "birth_date",
+    "phone",
+    "tax_office_name",
+    "tax_office_code",
+    "my_number",
+    "user_id",
+    "occupation",
+    "shop_name",
+    "jan1_address",
+    "invoice_number",
+    "previous_zip_code",
+    "previous_address",
+  ],
   calculateAggregate: ["transactions"],
   calculateAmendment: ["year"],
   calculateConsumption: ["transactions"],

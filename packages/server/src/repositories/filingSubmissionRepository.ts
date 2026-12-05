@@ -244,7 +244,7 @@ export async function deleteFilingSubmissionRow(
       year,
       kind,
       ownerUserId: ownerIdForWrite(),
-      action: "deleted",
+      action: "deleted" as const,
       before: filingSubmissionToApi(before),
       after: null,
       createdAt: new Date(),

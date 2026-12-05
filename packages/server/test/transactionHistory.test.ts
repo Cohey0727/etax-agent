@@ -22,7 +22,7 @@ const values = {
   amount: -5500,
   account: "事業口座",
   category: "通信費",
-  incomeType: "business",
+  incomeType: "business" as const,
   taxCategory: "",
   businessRatioPercent: 100,
   businessRatioBasis: "",

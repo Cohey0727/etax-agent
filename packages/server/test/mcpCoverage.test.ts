@@ -569,7 +569,7 @@ describe("MCP の接続テスト・エージェントと OpenAPI", () => {
       openapi: string;
       paths: Record<string, Record<string, unknown>>;
     };
-    expect(doc.openapi).toBe("3.0.0");
+    expect(doc.openapi).toBe("3.1.0");
     // 全オペレーション数（ルートを足したら更新する）
     let operations = 0;
     for (const methods of Object.values(doc.paths)) {
