@@ -3,7 +3,7 @@
  */
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { rateLimitMiddleware } from "../lib/rateLimit";
-import { validationHook } from "../lib/validationHook";
+import { defaultValidationHook } from "../lib/validationHook";
 import {
   getSystemOneSettingsHandler,
   getSystemOneSettingsRoute,
@@ -36,26 +36,14 @@ app.use(
   rateLimitMiddleware("agent-test", AGENT_TEST_LIMIT, AGENT_TEST_WINDOW_MS),
 );
 app.openapi(getSystemOneSettingsRoute, getSystemOneSettingsHandler);
-app.openapi(
-  updateSystemOneSettingsRoute,
-  updateSystemOneSettingsHandler,
-  validationHook(() => "JSONボディが必要です"),
-);
-app.openapi(
-  testSystemOneSettingsRoute,
-  testSystemOneSettingsHandler,
-  validationHook(() => "JSONボディが必要です"),
-);
-app.openapi(
-  testAgentSettingsRoute,
-  testAgentSettingsHandler,
-  validationHook(() => "JSONボディが必要です"),
-);
+app.openapi(updateSystemOneSettingsRoute, updateSystemOneSettingsHandler, defaultValidationHook);
+app.openapi(testSystemOneSettingsRoute, testSystemOneSettingsHandler, defaultValidationHook);
+app.openapi(testAgentSettingsRoute, testAgentSettingsHandler, defaultValidationHook);
 app.openapi(getAgentConnectionSettingsRoute, getAgentConnectionSettingsHandler);
 app.openapi(
   updateAgentConnectionSettingsRoute,
   updateAgentConnectionSettingsHandler,
-  validationHook(() => "JSONボディが必要です"),
+  defaultValidationHook,
 );
 
 export default app;

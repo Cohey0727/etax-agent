@@ -2,7 +2,11 @@
  * etax.ts — e-Tax 連携ルートの登録（routes: 登録のみ、ロジックは持たない）。
  */
 import { OpenAPIHono } from "@hono/zod-openapi";
-import { taxYearValidationMessage, validationHook } from "../lib/validationHook";
+import {
+  defaultValidationHook,
+  taxYearValidationMessage,
+  validationHook,
+} from "../lib/validationHook";
 import {
   exportConsumptionXtxHandler,
   exportConsumptionXtxRoute,
@@ -22,25 +26,9 @@ import { exportXtxHandler, exportXtxRoute } from "../usecases/exportXtx";
 const app = new OpenAPIHono();
 app.openapi(exportXtxRoute, exportXtxHandler, validationHook(taxYearValidationMessage));
 app.openapi(exportReturnPdfRoute, exportReturnPdfHandler, validationHook(taxYearValidationMessage));
-app.openapi(
-  exportConsumptionXtxRoute,
-  exportConsumptionXtxHandler,
-  validationHook(() => "JSONボディが必要です"),
-);
-app.openapi(
-  exportDomicilePdfRoute,
-  exportDomicilePdfHandler,
-  validationHook(() => "JSONボディが必要です"),
-);
-app.openapi(
-  exportOpeningNoticePdfRoute,
-  exportOpeningNoticePdfHandler,
-  validationHook(() => "JSONボディが必要です"),
-);
-app.openapi(
-  exportBlueReturnPdfRoute,
-  exportBlueReturnPdfHandler,
-  validationHook(() => "JSONボディが必要です"),
-);
+app.openapi(exportConsumptionXtxRoute, exportConsumptionXtxHandler, defaultValidationHook);
+app.openapi(exportDomicilePdfRoute, exportDomicilePdfHandler, defaultValidationHook);
+app.openapi(exportOpeningNoticePdfRoute, exportOpeningNoticePdfHandler, defaultValidationHook);
+app.openapi(exportBlueReturnPdfRoute, exportBlueReturnPdfHandler, defaultValidationHook);
 
 export default app;

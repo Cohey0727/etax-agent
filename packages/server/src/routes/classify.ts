@@ -2,7 +2,7 @@
  * classify.ts — 科目判定系ルートの登録（routes: 登録のみ）。
  */
 import { OpenAPIHono } from "@hono/zod-openapi";
-import { validationHook } from "../lib/validationHook";
+import { defaultValidationHook, validationHook } from "../lib/validationHook";
 import { classifyAccountHandler, classifyAccountRoute } from "../usecases/classifyAccount";
 import {
   classifyAccountsBatchHandler,
@@ -18,32 +18,40 @@ import { updateJevPromptHandler, updateJevPromptRoute } from "../usecases/update
 import { updateRegexRulesHandler, updateRegexRulesRoute } from "../usecases/updateRegexRules";
 
 const app = new OpenAPIHono();
-app.openapi(
-  classifyAccountRoute,
-  classifyAccountHandler,
-  validationHook(() => "JSONボディが必要です"),
-);
+app.openapi(classifyAccountRoute, classifyAccountHandler, defaultValidationHook);
 app.openapi(
   classifyAccountsBatchRoute,
   classifyAccountsBatchHandler,
-  validationHook(() => "JSONボディが必要です"),
+  validationHook((issuePaths) =>
+    issuePaths.some((path) => path === "items")
+      ? "items は200件以内で指定してください"
+      : "JSONボディが必要です",
+  ),
 );
 app.openapi(
   recordClassificationFeedbackRoute,
   recordClassificationFeedbackHandler,
-  validationHook(() => "JSONボディが必要です"),
+  defaultValidationHook,
 );
 app.openapi(getRegexRulesRoute, getRegexRulesHandler);
 app.openapi(
   updateRegexRulesRoute,
   updateRegexRulesHandler,
-  validationHook(() => "JSONボディが必要です"),
+  validationHook((issuePaths) =>
+    issuePaths.some((path) => path === "rules")
+      ? "rules は500件以内で指定してください"
+      : "JSONボディが必要です",
+  ),
 );
 app.openapi(getJevPromptRoute, getJevPromptHandler);
 app.openapi(
   updateJevPromptRoute,
   updateJevPromptHandler,
-  validationHook(() => "JSONボディが必要です"),
+  validationHook((issuePaths) =>
+    issuePaths.some((path) => path === "prompt")
+      ? "prompt は8000文字以内で指定してください"
+      : "JSONボディが必要です",
+  ),
 );
 
 export default app;

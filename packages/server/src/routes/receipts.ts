@@ -2,7 +2,7 @@
  * receipts.ts — 領収書・証憑系ルートの登録（routes: 登録のみ）。
  */
 import { OpenAPIHono } from "@hono/zod-openapi";
-import { validationHook } from "../lib/validationHook";
+import { defaultValidationHook } from "../lib/validationHook";
 import { analyzeReceiptHandler, analyzeReceiptRoute } from "../usecases/analyzeReceipt";
 import { getReceiptContentHandler, getReceiptContentRoute } from "../usecases/getReceiptContent";
 import { getReceiptHistoryHandler, getReceiptHistoryRoute } from "../usecases/getReceiptHistory";
@@ -20,16 +20,8 @@ import { registerReceiptHandler, registerReceiptRoute } from "../usecases/regist
 import { unlinkReceiptHandler, unlinkReceiptRoute } from "../usecases/unlinkReceipt";
 
 const app = new OpenAPIHono();
-app.openapi(
-  analyzeReceiptRoute,
-  analyzeReceiptHandler,
-  validationHook(() => "JSONボディが必要です"),
-);
-app.openapi(
-  registerReceiptRoute,
-  registerReceiptHandler,
-  validationHook(() => "JSONボディが必要です"),
-);
+app.openapi(analyzeReceiptRoute, analyzeReceiptHandler, defaultValidationHook);
+app.openapi(registerReceiptRoute, registerReceiptHandler, defaultValidationHook);
 app.openapi(listReceiptsRoute, listReceiptsHandler);
 app.openapi(getReceiptHistoryRoute, getReceiptHistoryHandler);
 app.openapi(getReceiptContentRoute, getReceiptContentHandler);

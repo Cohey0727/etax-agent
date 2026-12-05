@@ -2,7 +2,11 @@
  * calc.ts — 計算系ルートの登録（routes: 登録のみ、ロジックは持たない）。
  */
 import { OpenAPIHono } from "@hono/zod-openapi";
-import { taxYearValidationMessage, validationHook } from "../lib/validationHook";
+import {
+  defaultValidationHook,
+  taxYearValidationMessage,
+  validationHook,
+} from "../lib/validationHook";
 import { calculateAggregateHandler, calculateAggregateRoute } from "../usecases/calculateAggregate";
 import {
   calculateTrialBalanceHandler,
@@ -21,21 +25,13 @@ import {
 import { calculateIncomeTaxHandler, calculateIncomeTaxRoute } from "../usecases/calculateIncomeTax";
 
 const app = new OpenAPIHono();
-app.openapi(
-  calculateAggregateRoute,
-  calculateAggregateHandler,
-  validationHook(() => "JSONボディが必要です"),
-);
+app.openapi(calculateAggregateRoute, calculateAggregateHandler, defaultValidationHook);
 app.openapi(
   calculateTrialBalanceRoute,
   calculateTrialBalanceHandler,
   validationHook(calculateTrialBalanceValidationMessage),
 );
-app.openapi(
-  calculateConsumptionRoute,
-  calculateConsumptionHandler,
-  validationHook(() => "JSONボディが必要です"),
-);
+app.openapi(calculateConsumptionRoute, calculateConsumptionHandler, defaultValidationHook);
 app.openapi(
   calculateAmendmentRoute,
   calculateAmendmentHandler,
