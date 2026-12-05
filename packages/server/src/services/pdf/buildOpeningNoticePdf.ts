@@ -20,6 +20,8 @@ import {
   drawTextFitted,
   drawTextRight,
   drawTextRightFitted,
+  positionAt,
+  firstFormPage,
 } from "./pdfDraw";
 
 /** チェックボックスのフィールド名（様式 r06 の注釈名）。 */
@@ -155,7 +157,7 @@ function drawForm(
   // 電話番号（3部分）
   const phoneX: readonly number[] = [0.512, 0.67, 0.831];
   values.phoneParts.forEach((part, i) => {
-    drawText(ctx, part, phoneX[i] ?? phoneX[0], 0.2027, 10);
+    drawText(ctx, part, phoneX[i] ?? positionAt(phoneX, 0), 0.2027, 10);
   });
   // 納税地: 郵便番号・住所
   drawText(ctx, values.zipFirst, 0.192, 0.2323, 10);
@@ -240,7 +242,7 @@ export async function buildOpeningNoticePdf(
   const doc = await PDFDocument.load(templateBytes, { ignoreEncryption: true });
   doc.registerFontkit(fontkit);
   const font = await doc.embedFont(fontBytes, { subset: false });
-  const first = doc.getPages()[0];
+  const first = firstFormPage(doc);
   const { width, height } = first.getSize();
   drawForm({ page: first, font, width, height, scale: height / 841.89 }, values, (fieldName) =>
     checkFieldWithVectorAppearance(doc, fieldName),

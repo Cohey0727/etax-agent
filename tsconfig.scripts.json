@@ -1,6 +1,5 @@
 {
   "compilerOptions": {
-    "noUncheckedIndexedAccess": true,
     "paths": {
       "@aws-sdk/client-s3": ["./packages/server/node_modules/@aws-sdk/client-s3"]
     },

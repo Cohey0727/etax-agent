@@ -14,7 +14,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Button, Col, Icon, Input, Row, Select, Text } from "@components/atoms";
 import { StatusMessage } from "@types";
-import { buildOnboardingText, fetchMcpInfo, mcpClientGuides } from "@utils";
+import { buildOnboardingText, fetchMcpInfo, mcpClientGuideFor, mcpClientGuides } from "@utils";
 import { McpSetupPaging } from "./McpSetupPaging";
 import styles from "./McpSetupOverlay.css";
 
@@ -86,12 +86,13 @@ export const McpSetupOverlay = ({ apiKey, onClose }: McpSetupOverlayProps) => {
   }, []);
 
   const endpoint = `${window.location.origin}${endpointPath}`;
-  const client = mcpClientGuides.find((guide) => guide.id === clientId) ?? mcpClientGuides[0];
+  const client = mcpClientGuideFor(clientId);
   const onboardingText = buildOnboardingText(client, endpoint, apiKey);
   const formatLabel = formatLabels[client.onboardingFormat];
   const pageCount = introSlides.length + 1;
-  const isSetupSlide = slide >= introSlides.length;
-  const intro = introSlides[Math.min(slide, introSlides.length - 1)];
+  // 導入スライドの後ろに設定のページが続く。導入スライドが無い位置は設定のページ。
+  const intro = introSlides[slide];
+  const isSetupSlide = intro === undefined;
 
   /** ページ移動。めくる向きを覚えて、スライドの入り方を変える。 */
   const goTo = (next: number) => {
@@ -140,7 +141,7 @@ export const McpSetupOverlay = ({ apiKey, onClose }: McpSetupOverlayProps) => {
             key={slide}
             className={direction >= 0 ? styles.slideNext : styles.slidePrev}
           >
-            {isSetupSlide ? (
+            {intro === undefined ? (
               <Col gap="md">
                 <Col gap="sm" align="center" className={styles.setupHead}>
                   <Text variant="title" className={styles.introTitle}>

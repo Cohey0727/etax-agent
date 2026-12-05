@@ -223,3 +223,10 @@ function buildVsCodeSnippet(endpoint: string): string {
     2,
   );
 }
+
+/** id に対応する接続ガイド。該当が無ければ先頭（Claude Code）を返す。 */
+export function mcpClientGuideFor(id: string): McpClientGuide {
+  const guide = mcpClientGuides.find((candidate) => candidate.id === id) ?? mcpClientGuides[0];
+  if (!guide) throw new Error("MCP の接続ガイドが定義されていません");
+  return guide;
+}

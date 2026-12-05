@@ -19,6 +19,8 @@ import {
   drawTextFitted,
   drawTextRight,
   drawTextRightFitted,
+  positionAt,
+  firstFormPage,
 } from "./pdfDraw";
 
 /** 備付帳簿名の○の位置（様式の印字順。中心 x と半径 x は比率、y は行の中心）。 */
@@ -78,7 +80,7 @@ function drawForm(ctx: DrawContext, values: BlueReturnFormValues): void {
   drawText(ctx, values.zipSecond, 0.42, 0.2552, 10);
   const phoneX: readonly number[] = [0.683, 0.796, 0.899];
   values.phoneParts.forEach((part, i) => {
-    drawText(ctx, part, phoneX[i] ?? phoneX[0], 0.256, 10);
+    drawText(ctx, part, phoneX[i] ?? positionAt(phoneX, 0), 0.256, 10);
   });
   drawTextFitted(ctx, values.address, 0.29, 0.2869, 10.5, 0.682);
   // 納税地以外の住所地等: 郵便番号・電話番号・住所
@@ -86,7 +88,7 @@ function drawForm(ctx: DrawContext, values: BlueReturnFormValues): void {
   drawText(ctx, values.otherZipSecond, 0.42, 0.3175, 10);
   const otherPhoneX: readonly number[] = [0.682, 0.798, 0.903];
   values.otherPhoneParts.forEach((part, i) => {
-    drawText(ctx, part, otherPhoneX[i] ?? otherPhoneX[0], 0.3175, 10);
+    drawText(ctx, part, otherPhoneX[i] ?? positionAt(otherPhoneX, 0), 0.3175, 10);
   });
   drawTextFitted(ctx, values.otherAddress, 0.29, 0.3485, 10.5, 0.682);
   // 「◯年分以後の所得税の申告は、青色申告書によりたいので申請します」
@@ -144,7 +146,7 @@ function drawForm(ctx: DrawContext, values: BlueReturnFormValues): void {
   // 6(2) 備付帳簿名（○で囲む）
   for (const book of bookCircles) {
     if (values.books.includes(book.key)) {
-      drawCircle(ctx, book.cx, bookRowCenters[book.row], book.rx, 0.0105);
+      drawCircle(ctx, book.cx, positionAt(bookRowCenters, book.row), book.rx, 0.0105);
     }
   }
   // 6(3) その他
@@ -163,7 +165,7 @@ export async function buildBlueReturnPdf(
   const doc = await PDFDocument.load(templateBytes, { ignoreEncryption: true });
   doc.registerFontkit(fontkit);
   const font = await doc.embedFont(fontBytes, { subset: false });
-  const first = doc.getPages()[0];
+  const first = firstFormPage(doc);
   const { width, height } = first.getSize();
   drawForm({ page: first, font, width, height, scale: height / 841.89 }, values);
   return doc.save();

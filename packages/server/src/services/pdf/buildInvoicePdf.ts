@@ -73,7 +73,10 @@ function drawRight(
   page.drawText(line, { x: right - font.widthOfTextAtSize(line, size), y, size, font, color });
 }
 
+type ColumnKey = "item" | "quantity" | "unit" | "unitPrice" | "amount";
+
 interface Column {
+  key: ColumnKey;
   label: string;
   x: number;
   width: number;
@@ -81,11 +84,17 @@ interface Column {
 }
 
 const columns: readonly Column[] = [
-  { label: "品目", x: MARGIN, width: 216, align: "left" },
-  { label: "数量", x: MARGIN + 216, width: 52, align: "right" },
-  { label: "単位", x: MARGIN + 268, width: 40, align: "left" },
-  { label: "単価（税抜）", x: MARGIN + 308, width: 88, align: "right" },
-  { label: "金額（税抜）", x: MARGIN + 396, width: CONTENT_WIDTH - 396, align: "right" },
+  { key: "item", label: "品目", x: MARGIN, width: 216, align: "left" },
+  { key: "quantity", label: "数量", x: MARGIN + 216, width: 52, align: "right" },
+  { key: "unit", label: "単位", x: MARGIN + 268, width: 40, align: "left" },
+  { key: "unitPrice", label: "単価（税抜）", x: MARGIN + 308, width: 88, align: "right" },
+  {
+    key: "amount",
+    label: "金額（税抜）",
+    x: MARGIN + 396,
+    width: CONTENT_WIDTH - 396,
+    align: "right",
+  },
 ];
 
 /** 明細表の見出しと罫を描く。戻り値は最初の行の上端 Y。 */
@@ -242,15 +251,15 @@ export async function buildInvoicePdf(
     }
     const baseline = rowTop - 10.5;
     const itemLabel = line.is_reduced_rate ? `${line.item_name} ※` : line.item_name;
-    const values = [
-      itemLabel,
-      formatQuantity(line.quantity),
-      line.unit,
-      formatAmount(line.unit_price),
-      formatAmount(line.amount),
-    ];
-    columns.forEach((column, i) => {
-      const text = fitText(font, values[i], column.width - 4, FONT_SIZE);
+    const values: Record<ColumnKey, string> = {
+      item: itemLabel,
+      quantity: formatQuantity(line.quantity),
+      unit: line.unit,
+      unitPrice: formatAmount(line.unit_price),
+      amount: formatAmount(line.amount),
+    };
+    columns.forEach((column) => {
+      const text = fitText(font, values[column.key], column.width - 4, FONT_SIZE);
       const x =
         column.align === "right"
           ? column.x + column.width - 2 - font.widthOfTextAtSize(text, FONT_SIZE)

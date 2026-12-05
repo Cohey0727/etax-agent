@@ -146,9 +146,9 @@ describe("候補推測（shared）", () => {
       { id: 3, date: "2026-04-15", description: "関係ない少額", amount: 100, appliedAmount: 0 },
     ]);
     expect(candidates.map((c) => c.transactionId)).toEqual([1, 2]);
-    expect(candidates[0].reasons).toContain("amount_exact");
-    expect(candidates[0].reasons).toContain("name_match");
-    expect(candidates[0].suggestedAmount).toBe(78080);
+    expect(candidates[0]?.reasons).toContain("amount_exact");
+    expect(candidates[0]?.reasons).toContain("name_match");
+    expect(candidates[0]?.suggestedAmount).toBe(78080);
   });
 
   test("全額消込済みの取引と、金額も名称も合わない取引は候補に出ない", () => {
@@ -170,8 +170,8 @@ describe("候補推測（shared）", () => {
       { id: 1, date: "2026-04-15", description: "内金", amount: 30000, appliedAmount: 0 },
     ]);
     expect(candidates.length).toBe(1);
-    expect(candidates[0].reasons).toContain("amount_partial");
-    expect(candidates[0].suggestedAmount).toBe(30000);
+    expect(candidates[0]?.reasons).toContain("amount_partial");
+    expect(candidates[0]?.suggestedAmount).toBe(30000);
   });
 });
 
@@ -327,7 +327,7 @@ describe("消込リポジトリ", () => {
       discountAmount: 0,
       excessAsDeposit: 0,
     });
-    expect(await deleteReconciliation(db, invoice.id, created[0].id)).toBe(true);
+    expect(await deleteReconciliation(db, invoice.id, created[0]!.id)).toBe(true);
     expect(await getTransactionRow(db, tx.id)).not.toBeNull();
     const { settlement, payments } = await fetchPaymentsResponse(db, invoice);
     expect(payments).toEqual([]);

@@ -98,11 +98,11 @@ function sumByMonth(transactions: Transaction[]): MonthlyAmount[] {
     cumulative: 0,
   }));
   for (const t of transactions) {
-    const month = Number(t.date.slice(5, 7));
-    if (month < 1 || month > 12) continue;
+    const row = rows[Number(t.date.slice(5, 7)) - 1];
+    if (!row) continue;
     const amount = transactionBusinessAmount(t);
-    if (amount > 0) rows[month - 1].income += amount;
-    else rows[month - 1].expense += -amount;
+    if (amount > 0) row.income += amount;
+    else row.expense += -amount;
   }
   let cumulative = 0;
   for (const row of rows) {

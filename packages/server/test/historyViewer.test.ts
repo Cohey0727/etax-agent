@@ -95,13 +95,13 @@ describe("全取引の変更履歴一覧（ビューア用）", () => {
     expect(history.length).toBe(4);
     // 新しい順: B削除 → A更新 → B登録 → A登録
     expect(history.map((h) => h.action)).toEqual(["deleted", "updated", "created", "created"]);
-    expect(history[0].transaction_id).toBe(idB);
-    expect(history[0].after?.["deleted_at"]).not.toBeNull();
-    expect(history[1].transaction_id).toBe(idA);
-    expect(history[1].before?.["amount"]).toBe(-5500);
-    expect(history[1].after?.["amount"]).toBe(-6600);
-    expect(history[3].transaction_id).toBe(idA);
-    expect(history[3].before).toBeNull();
+    expect(history[0]?.transaction_id).toBe(idB);
+    expect(history[0]!.after?.["deleted_at"]).not.toBeNull();
+    expect(history[1]?.transaction_id).toBe(idA);
+    expect(history[1]?.before?.["amount"]).toBe(-5500);
+    expect(history[1]?.after?.["amount"]).toBe(-6600);
+    expect(history[3]?.transaction_id).toBe(idA);
+    expect(history[3]?.before).toBeNull();
   });
 
   test("limit で件数を絞れる", async () => {
@@ -122,8 +122,8 @@ describe("全取引の変更履歴一覧（ビューア用）", () => {
     expect(single.status).toBe(200);
     const history = historyOf(single.body);
     expect(history.length).toBe(1);
-    expect(history[0].action).toBe("created");
-    expect(history[0].transaction_id).toBe(id);
+    expect(history[0]?.action).toBe("created");
+    expect(history[0]?.transaction_id).toBe(id);
   });
 });
 
@@ -149,12 +149,12 @@ describe("提出の記録の変更履歴（ビューア用）", () => {
     expect(history.length).toBe(3);
     expect(history.map((h) => h.action)).toEqual(["deleted", "updated", "created"]);
     expect(history.every((h) => h.kind === "income")).toBe(true);
-    expect(history[0].before?.["acceptance_number"]).toBe("202602150002");
-    expect(history[0].after).toBeNull();
-    expect(history[1].before?.["acceptance_number"]).toBe("202602150001");
-    expect(history[1].after?.["acceptance_number"]).toBe("202602150002");
-    expect(history[2].before).toBeNull();
-    expect(history[2].after?.["submitted_date"]).toBe("2026-02-15");
+    expect(history[0]?.before?.["acceptance_number"]).toBe("202602150002");
+    expect(history[0]?.after).toBeNull();
+    expect(history[1]?.before?.["acceptance_number"]).toBe("202602150001");
+    expect(history[1]?.after?.["acceptance_number"]).toBe("202602150002");
+    expect(history[2]?.before).toBeNull();
+    expect(history[2]?.after?.["submitted_date"]).toBe("2026-02-15");
   });
 
   test("履歴のない年度は空で返る", async () => {

@@ -6,7 +6,7 @@
  * （scale = height / 841.89）を掛ける。申告書・異動申出書・開業届・
  * 青色申告承認申請書の各 builder が共有する。
  */
-import { PDFPage, PDFFont, rgb } from "pdf-lib";
+import { PDFDocument, PDFPage, PDFFont, rgb } from "pdf-lib";
 import { toSingleLine } from "./pdfText";
 
 export const formInk = rgb(0.05, 0.05, 0.25);
@@ -18,6 +18,20 @@ export interface DrawContext {
   height: number;
   /** A4（595×842pt）換算のフォントサイズを実ページへ直す倍率。 */
   scale: number;
+}
+
+/** 様式の座標表から位置を引く。表に無い位置は座標定義の誤りとして失敗させる。 */
+export function positionAt(positions: readonly number[], index: number): number {
+  const position = positions[index];
+  if (position === undefined) throw new Error(`様式の座標表に ${index} 番目の位置がありません`);
+  return position;
+}
+
+/** 様式 PDF の1ページ目。ページが無いのは様式の取り違えとして失敗させる。 */
+export function firstFormPage(doc: PDFDocument): PDFPage {
+  const [page] = doc.getPages();
+  if (!page) throw new Error("様式 PDF にページがありません");
+  return page;
 }
 
 /** セル中心（上から比率 center）を、文字ベースラインの y 座標へ変換する。 */

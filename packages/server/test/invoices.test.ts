@@ -84,7 +84,7 @@ describe("請求書リポジトリ", () => {
       { tax_rate_percent: 10, subtotal: 70000, tax: 7000 },
       { tax_rate_percent: 8, subtotal: 1000, tax: 80 },
     ]);
-    expect(invoice.lines[0].amount).toBe(70000);
+    expect(invoice.lines[0]?.amount).toBe(70000);
   });
 
   test("一覧は交付先・日付・金額・ステータスで絞り込める（発行控えの検索）", async () => {

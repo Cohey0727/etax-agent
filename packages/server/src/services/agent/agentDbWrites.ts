@@ -213,7 +213,8 @@ export async function deleteTransactionExact(args: DeleteTransactionArgs) {
     description: args.description,
     amount: args.amount,
   });
-  if (matched.length === 0) {
+  const [target] = matched;
+  if (!target) {
     throw new Error("日付・摘要・金額が完全一致する取引が帳簿DBに見つかりませんでした");
   }
   if (matched.length > 1) {
@@ -221,7 +222,7 @@ export async function deleteTransactionExact(args: DeleteTransactionArgs) {
       `同じ日付・摘要・金額の取引が ${matched.length} 件あります。削除は1件に特定できる場合だけ可能です`,
     );
   }
-  const deleted = await deleteTransactionRow(db, matched[0].id);
+  const deleted = await deleteTransactionRow(db, target.id);
   if (!deleted) throw new Error("取引の削除に失敗しました");
   return { ok: true as const, deleted: transactionToApi(deleted) };
 }

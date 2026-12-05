@@ -1,7 +1,6 @@
 {
   "compilerOptions": {
     "lib": ["ES2022"],
-    "noUncheckedIndexedAccess": true,
     "types": ["bun"]
   },
   "extends": "../../tsconfig.base.json",

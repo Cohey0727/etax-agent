@@ -18,6 +18,16 @@ export type DbTx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 /** DB 本体でもトランザクション内でも実行できる関数の受け口。 */
 export type DbOrTx = Db | DbTx;
 
+/**
+ * RETURNING で1行返るはずの書き込みの結果から、その行を取り出す。
+ * 返らなければ不変条件の違反として即座に失敗させる。
+ */
+export function returnedRow<T>(rows: readonly T[]): T {
+  const [row] = rows;
+  if (row === undefined) throw new Error("書き込みが行を返しませんでした");
+  return row;
+}
+
 let cached: Db | null = null;
 let cachedPool: Pool | null = null;
 

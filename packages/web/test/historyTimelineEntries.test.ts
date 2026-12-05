@@ -78,8 +78,8 @@ describe("取引履歴の表示変換", () => {
     const timeline = toTransactionTimelineEntry(entry);
     expect(timeline.actionLabel).toBe("削除");
     expect(timeline.changes.length).toBe(1);
-    expect(timeline.changes[0].label).toBe("削除日時");
-    expect(timeline.changes[0].before).toBe("―");
+    expect(timeline.changes[0]?.label).toBe("削除日時");
+    expect(timeline.changes[0]?.before).toBe("―");
   });
 });
 

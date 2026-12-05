@@ -12,7 +12,7 @@ import { useEffect, useState } from "react";
 import { Button, Card, Col, Icon, Input, Row, Text } from "@components/atoms";
 import { Tabs } from "@components/molecules";
 import { AppView, McpInfo, StatusMessage } from "@types";
-import { fetchApiKeys, fetchMcpInfo, mcpClientGuides } from "@utils";
+import { fetchApiKeys, fetchMcpInfo, mcpClientGuideFor, mcpClientGuides } from "@utils";
 import styles from "./AgentConnectPanel.css";
 
 export interface AgentConnectPanelProps {
@@ -51,7 +51,7 @@ export const AgentConnectPanel = ({ onNavigate }: AgentConnectPanelProps) => {
   if (loadState !== "ready" || !info) return null;
 
   const endpoint = `${window.location.origin}${info.endpoint_path}`;
-  const client = mcpClientGuides.find((guide) => guide.id === clientId) ?? mcpClientGuides[0];
+  const client = mcpClientGuideFor(clientId);
   const snippet = client.buildSnippet(endpoint);
 
   const handleCopy = async (text: string, doneText: string) => {

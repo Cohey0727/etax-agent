@@ -29,20 +29,31 @@ const incomeTypeLabels: Record<string, string> = {
   other: "対象外",
 };
 
+type ColumnKey = "date" | "description" | "amount" | "category" | "incomeType" | "account";
+
 interface Column {
+  key: ColumnKey;
   label: string;
   x: number;
   width: number;
   align: "left" | "right";
 }
 
+const amountColumn: Column = {
+  key: "amount",
+  label: "金額（税込）",
+  x: MARGIN + 250,
+  width: 78,
+  align: "right",
+};
+
 const columns: readonly Column[] = [
-  { label: "日付", x: MARGIN, width: 64, align: "left" },
-  { label: "摘要", x: MARGIN + 64, width: 186, align: "left" },
-  { label: "金額（税込）", x: MARGIN + 250, width: 78, align: "right" },
-  { label: "勘定科目", x: MARGIN + 328, width: 72, align: "left" },
-  { label: "区分", x: MARGIN + 400, width: 34, align: "left" },
-  { label: "出所", x: MARGIN + 434, width: CONTENT_WIDTH - 434, align: "left" },
+  { key: "date", label: "日付", x: MARGIN, width: 64, align: "left" },
+  { key: "description", label: "摘要", x: MARGIN + 64, width: 186, align: "left" },
+  amountColumn,
+  { key: "category", label: "勘定科目", x: MARGIN + 328, width: 72, align: "left" },
+  { key: "incomeType", label: "区分", x: MARGIN + 400, width: 34, align: "left" },
+  { key: "account", label: "出所", x: MARGIN + 434, width: CONTENT_WIDTH - 434, align: "left" },
 ];
 
 function drawCell(page: PDFPage, font: PDFFont, column: Column, baseline: number, text: string) {
@@ -143,15 +154,15 @@ export async function buildLedgerPdf(
       });
     }
     const baseline = rowTop - 10.5;
-    const values = [
-      row.date,
-      row.description,
-      formatAmount(row.amount),
-      row.category,
-      incomeTypeLabels[row.income_type] ?? row.income_type,
-      row.account,
-    ];
-    columns.forEach((column, i) => drawCell(page, font, column, baseline, values[i]));
+    const values: Record<ColumnKey, string> = {
+      date: row.date,
+      description: row.description,
+      amount: formatAmount(row.amount),
+      category: row.category,
+      incomeType: incomeTypeLabels[row.income_type] ?? row.income_type,
+      account: row.account,
+    };
+    for (const column of columns) drawCell(page, font, column, baseline, values[column.key]);
     page.drawLine({
       start: { x: MARGIN, y: rowTop - ROW_HEIGHT },
       end: { x: MARGIN + CONTENT_WIDTH, y: rowTop - ROW_HEIGHT },
@@ -175,7 +186,6 @@ export async function buildLedgerPdf(
     thickness: 0.8,
     color: lineColor,
   });
-  const amountColumn = columns[2];
   const totals: Array<[string, number]> = [
     ["収入合計", incomeTotal],
     ["支出合計", expenseTotal],

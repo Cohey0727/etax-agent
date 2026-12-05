@@ -35,7 +35,7 @@ describe("取引の変更履歴と論理削除", () => {
     expect(row).toBeDefined();
     const history = await listTransactionHistoryRows(db, row!.id);
     expect(history.length).toBe(1);
-    const entry = transactionHistoryToApi(history[0]);
+    const entry = transactionHistoryToApi(history[0]!);
     expect(entry.action).toBe("created");
     expect(entry.before).toBeNull();
     expect(entry.after?.amount).toBe(-5500);
@@ -51,7 +51,7 @@ describe("取引の変更履歴と論理削除", () => {
     const updated = await updateTransactionRow(db, row!.id, { counterparty: "AWS ジャパン" });
     expect(updated?.counterparty).toBe("AWS ジャパン");
     const history = await listTransactionHistoryRows(db, row!.id);
-    const entry = transactionHistoryToApi(history[0]);
+    const entry = transactionHistoryToApi(history[0]!);
     expect(entry.before?.counterparty).toBe("Amazon Web Services");
     expect(entry.after?.counterparty).toBe("AWS ジャパン");
   });
@@ -63,7 +63,7 @@ describe("取引の変更履歴と論理削除", () => {
     expect(updated?.amount).toBe(-6600);
     const history = await listTransactionHistoryRows(db, row!.id);
     expect(history.length).toBe(2);
-    const entry = transactionHistoryToApi(history[0]);
+    const entry = transactionHistoryToApi(history[0]!);
     expect(entry.action).toBe("updated");
     expect(entry.before?.amount).toBe(-5500);
     expect(entry.after?.amount).toBe(-6600);
@@ -73,12 +73,12 @@ describe("取引の変更履歴と論理削除", () => {
     const db = await createTestDb();
     const row = await insertTransactionRow(db, values);
     const deleted = await deleteTransactionRow(db, row!.id);
-    expect(deleted?.deletedAt).not.toBeNull();
+    expect(deleted!.deletedAt).not.toBeNull();
     expect((await listTransactionRows(db)).length).toBe(0);
     // 2回目の削除は対象なし
     expect(await deleteTransactionRow(db, row!.id)).toBeUndefined();
     const history = await listTransactionHistoryRows(db, row!.id);
-    const entry = transactionHistoryToApi(history[0]);
+    const entry = transactionHistoryToApi(history[0]!);
     expect(entry.action).toBe("deleted");
     expect(entry.before?.deleted_at).toBeNull();
     expect(entry.after?.deleted_at).not.toBeNull();
@@ -90,7 +90,7 @@ describe("取引の変更履歴と論理削除", () => {
     await deleteTransactionRow(db, row!.id);
     const fingerprints = await listTransactionFingerprintRows(db);
     expect(fingerprints.length).toBe(1);
-    expect(fingerprints[0].amount).toBe(-5500);
+    expect(fingerprints[0]?.amount).toBe(-5500);
   });
 
   test("年度の置き換えで消える取引は論理削除＋履歴になる", async () => {
@@ -102,10 +102,10 @@ describe("取引の変更履歴と論理削除", () => {
     expect(inserted.length).toBe(1);
     const rows = await listTransactionRows(db);
     expect(rows.length).toBe(1);
-    expect(rows[0].description).toBe("GCP 利用料");
+    expect(rows[0]?.description).toBe("GCP 利用料");
     const oldHistory = await listTransactionHistoryRows(db, old!.id);
     expect(oldHistory.map((h) => h.action)).toEqual(["deleted", "created"]);
-    const newHistory = await listTransactionHistoryRows(db, inserted[0].id);
+    const newHistory = await listTransactionHistoryRows(db, inserted[0]!.id);
     expect(newHistory.map((h) => h.action)).toEqual(["created"]);
   });
 

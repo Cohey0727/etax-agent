@@ -58,7 +58,7 @@ describe("APIキーの有効期限（リポジトリ）", () => {
     const usedAt = new Date("2026-06-01T00:00:00.000Z");
     expect(await resolveApiKeyUserId(db, key, usedAt)).toBe(user.id);
     const [listed] = await listApiKeyRows(db, user.id);
-    expect(listed.lastUsedAt?.toISOString()).toBe(usedAt.toISOString());
+    expect(listed?.lastUsedAt?.toISOString()).toBe(usedAt.toISOString());
     // 無期限なので遠未来でも有効
     expect(await resolveApiKeyUserId(db, key, new Date("2099-01-01T00:00:00.000Z"))).toBe(user.id);
   });
@@ -82,7 +82,7 @@ describe("APIキーの有効期限（リポジトリ）", () => {
       await resolveApiKeyUserId(db, key, new Date("2026-06-01T00:00:00.000Z")),
     ).toBeUndefined();
     const [listed] = await listApiKeyRows(db, user.id);
-    expect(listed.lastUsedAt).toBeNull();
+    expect(listed?.lastUsedAt).toBeNull();
   });
 });
 
@@ -96,8 +96,8 @@ describe("APIキーの失効と状態（リポジトリ）", () => {
     expect(await revokeApiKeyRow(db, user.id, row.id)).toBe(true);
     expect(await revokeApiKeyRow(db, user.id, row.id)).toBe(true);
     const [listed] = await listApiKeyRows(db, user.id);
-    expect(listed.revokedAt).not.toBeNull();
-    expect(apiKeyStatus(listed, new Date("2026-06-01T00:00:00.000Z"))).toBe("revoked");
+    expect(listed!.revokedAt).not.toBeNull();
+    expect(apiKeyStatus(listed!, new Date("2026-06-01T00:00:00.000Z"))).toBe("revoked");
     // 期限内の時点で使っても、失効済みなので拒否される
     expect(
       await resolveApiKeyUserId(db, key, new Date("2025-12-01T00:00:00.000Z")),
@@ -112,8 +112,8 @@ describe("APIキーの失効と状態（リポジトリ）", () => {
     expect(await revokeApiKeyRow(db, userB.id, row.id)).toBe(false);
     expect(await listApiKeyRows(db, userB.id)).toHaveLength(0);
     const [listed] = await listApiKeyRows(db, userA.id);
-    expect(listed.revokedAt).toBeNull();
-    expect(apiKeyStatus(listed)).toBe("active");
+    expect(listed?.revokedAt).toBeNull();
+    expect(apiKeyStatus(listed!)).toBe("active");
   });
 });
 
@@ -153,7 +153,7 @@ describe("APIキー REST API（HTTP）", () => {
     expect(listText).not.toContain(created.key);
     const list = JSON.parse(listText) as { id: number; status: string }[];
     expect(list).toHaveLength(1);
-    expect(list[0].status).toBe("active");
+    expect(list[0]?.status).toBe("active");
 
     // 発行したキー自体でも REST の認証が通る（失効前）
     const byKeyRes = await appFetch(
@@ -176,8 +176,8 @@ describe("APIキー REST API（HTTP）", () => {
       new Request("http://localhost/api/auth/api-keys", { headers: auth }),
     );
     const after = (await afterRes.json()) as { status: string; revoked_at: string | null }[];
-    expect(after[0].status).toBe("revoked");
-    expect(after[0].revoked_at).not.toBeNull();
+    expect(after[0]?.status).toBe("revoked");
+    expect(after[0]!.revoked_at).not.toBeNull();
 
     // 失効したキーは認証で拒否される
     const rejectedRes = await appFetch(
@@ -223,7 +223,7 @@ describe("APIキー REST API（HTTP）", () => {
     }
     expect(await listApiKeyRows(db, user.id)).toHaveLength(1);
     const [listed] = await listApiKeyRows(db, user.id);
-    expect(listed.revokedAt).toBeNull();
+    expect(listed?.revokedAt).toBeNull();
 
     // セッションなら同じ操作を行える
     const session = await createSession(db, user.id);
@@ -260,7 +260,7 @@ describe("APIキー REST API（HTTP）", () => {
     );
     expect(foreignRes.status).toBe(404);
     const [listed] = await listApiKeyRows(db, userA.id);
-    expect(listed.revokedAt).toBeNull();
+    expect(listed?.revokedAt).toBeNull();
   });
 
   test("MCP 接続情報にエンドポイントとツール一覧が返る", async () => {

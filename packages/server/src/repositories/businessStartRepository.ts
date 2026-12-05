@@ -5,7 +5,7 @@
  * 形の検証は usecase 側の Zod スキーマが担う。
  */
 import { eq } from "drizzle-orm";
-import { Db } from "../lib/db";
+import { Db, returnedRow } from "../lib/db";
 import { ownerIdForWrite } from "../lib/tenantContext";
 import { BusinessStartInputRow, businessStartInputsTable } from "./schema";
 
@@ -30,7 +30,7 @@ export async function upsertBusinessStartInputRow(
     state: JSON.stringify(state),
     updatedAt: new Date(),
   };
-  const [row] = await db
+  const rows = await db
     .insert(businessStartInputsTable)
     .values(values)
     .onConflictDoUpdate({
@@ -38,5 +38,5 @@ export async function upsertBusinessStartInputRow(
       set: { state: values.state, updatedAt: values.updatedAt },
     })
     .returning();
-  return row;
+  return returnedRow(rows);
 }

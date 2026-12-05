@@ -17,6 +17,8 @@ import {
   drawTextFitted,
   drawTextRight,
   drawTextRightFitted,
+  positionAt,
+  firstFormPage,
 } from "./pdfDraw";
 
 /** 職業欄は狭いため、括弧書きがあればそこで、無ければ半分で2行に分ける。 */
@@ -47,7 +49,7 @@ function drawForm(ctx: DrawContext, values: DomicileFormValues): void {
   drawTextFitted(ctx, values.address, 0.50393, 0.16787, 10.5, 0.4117);
   const phoneX: readonly number[] = [0.75086, 0.80293, 0.85669];
   values.phoneParts.forEach((part, i) => {
-    drawText(ctx, part, phoneX[i] ?? phoneX[0], 0.18053, 10);
+    drawText(ctx, part, phoneX[i] ?? positionAt(phoneX, 0), 0.18053, 10);
   });
   // フリガナ・氏名・生年月日
   // 氏名・フリガナの右には生年月日の欄（0.72 付近から）がある
@@ -60,11 +62,12 @@ function drawForm(ctx: DrawContext, values: DomicileFormValues): void {
   }
   // 職業（2行まで）・屋号
   const occupationLines = splitOccupation(values.occupation);
-  if (occupationLines.length === 1) {
-    drawText(ctx, occupationLines[0], 0.50219, 0.33481, 9);
-  } else if (occupationLines.length >= 2) {
-    drawText(ctx, occupationLines[0], 0.50219, 0.3274, 8);
-    drawText(ctx, occupationLines[1], 0.50219, 0.3399, 8);
+  const [occupationFirst = "", occupationSecond] = occupationLines;
+  if (occupationSecond === undefined) {
+    drawText(ctx, occupationFirst, 0.50219, 0.33481, 9);
+  } else {
+    drawText(ctx, occupationFirst, 0.50219, 0.3274, 8);
+    drawText(ctx, occupationSecond, 0.50219, 0.3399, 8);
   }
   drawTextFitted(ctx, values.shopName, 0.72566, 0.34032, 10, 0.19);
   // 1 納税地（1）異動・変更前: 郵便番号・住所、区分は「住所」に○
@@ -88,7 +91,7 @@ export async function buildDomicilePdf(
   doc.registerFontkit(fontkit);
   // 申告書の紙イメージと同様、フォントは丸ごと埋め込む（サブセット化で化けるため）。
   const font = await doc.embedFont(fontBytes, { subset: false });
-  const first = doc.getPages()[0];
+  const first = firstFormPage(doc);
   const { width, height } = first.getSize();
   drawForm({ page: first, font, width, height, scale: height / 841.89 }, values);
   return doc.save();

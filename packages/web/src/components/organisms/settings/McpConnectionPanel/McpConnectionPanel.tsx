@@ -23,7 +23,7 @@ import {
 } from "@components/atoms";
 import { Tabs } from "@components/molecules";
 import { McpInfo, StatusMessage } from "@types";
-import { ApiError, fetchMcpInfo, mcpClientGuides } from "@utils";
+import { ApiError, fetchMcpInfo, mcpClientGuideFor, mcpClientGuides } from "@utils";
 import styles from "./McpConnectionPanel.css";
 
 type LoadState = "loading" | "anonymous" | "error" | "ready";
@@ -73,7 +73,7 @@ export const McpConnectionPanel = () => {
   }, []);
 
   const endpoint = info ? `${window.location.origin}${info.endpoint_path}` : "";
-  const client = mcpClientGuides.find((guide) => guide.id === clientId) ?? mcpClientGuides[0];
+  const client = mcpClientGuideFor(clientId);
   const snippet = client.buildSnippet(endpoint);
 
   const handleCopy = async (text: string, doneText: string) => {

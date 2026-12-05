@@ -105,11 +105,11 @@ describe("サインアップ完了時の自動発行（HTTP）", () => {
     expect(await resolveApiKeyUserId(db, verified.initial_api_key!)).toBe(user!.id);
     const rows = await listApiKeyRows(db, user!.id);
     expect(rows).toHaveLength(1);
-    expect(rows[0].name).toBe(INITIAL_API_KEY_NAME);
+    expect(rows[0]?.name).toBe(INITIAL_API_KEY_NAME);
     // 発行しただけでは記録しない（記録は閉じたとき）。平文は保持される。
     const after = await getUserById(db, user!.id);
     expect(after?.initialApiKeyPresentedAt).toBeNull();
-    expect(after?.initialApiKeyCiphertext).not.toBeNull();
+    expect(after!.initialApiKeyCiphertext).not.toBeNull();
   });
 
   test("マジックリンクの新規登録で発行され、再ログインでは発行されない", async () => {
@@ -184,7 +184,7 @@ describe("初回キーの提示 claim / 提示終了 dismiss（HTTP）", () => {
     const dismissRes = await postJson("/api/auth/api-keys/initial/dismiss", {}, session);
     expect(dismissRes.status).toBe(200);
     const afterDismiss = await getUserById(db, user.id);
-    expect(afterDismiss?.initialApiKeyPresentedAt).not.toBeNull();
+    expect(afterDismiss!.initialApiKeyPresentedAt).not.toBeNull();
     expect(afterDismiss?.initialApiKeyCiphertext).toBeNull();
 
     const thirdRes = await postJson("/api/auth/api-keys/initial", {}, session);

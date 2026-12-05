@@ -355,7 +355,10 @@
   - `packages/ocr/Dockerfile` の Python 依存はトップレベル（`paddlepaddle==3.3.1`・`paddleocr==3.8.0`）のみ固定しており、`requirements.txt` による間接依存（`numpy`・`pillow` 等）の全量ピン留めは未実施。
 - 解消条件： 本番環境に `DEPLOY_KNOWN_HOSTS` を登録してフォールバックを削除し、ベースイメージのダイジェスト固定と `packages/ocr/requirements.txt` のロックを導入する。
 
-### G25. `noUncheckedIndexedAccess` の段階導入（`server` / `web`）
+### G25. `noUncheckedIndexedAccess` の段階導入（解消済み）
 
-- 状態： 配列・辞書インデックス参照の `undefined` 漏れをコンパイル時に防ぐ `noUncheckedIndexedAccess: true` は、`packages/shared`・`packages/cli`・`packages/ocr`・`tsconfig.scripts.json` で有効化済み。一方、`packages/server`（201 件）と `packages/web`（36 件）は既存の配列・辞書参照の是正が必要なため未有効（2026-12-05 実測）。
-- 解消条件： `packages/web`・`packages/server` の既存インデックス参照に境界チェックを補い、`tsconfig.base.json` へ引き上げて全パッケージで有効化する。
+- 状態： 解消（2026-12-05）。`tsconfig.base.json` で有効にし、全パッケージ
+  （`server` / `web` を含む）へ適用した。`server` の RETURNING 結果は
+  `returnedRow`、様式 PDF の座標表とページは `positionAt` / `firstFormPage`、
+  PDF のバイト読み取りは範囲外を例外にする読み取りで境界を確認する。
+  この項目は閉じる。

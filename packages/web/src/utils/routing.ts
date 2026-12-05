@@ -113,46 +113,41 @@ export const parseAuthQuery = (search: string): AuthQuery => {
   };
 };
 
+/** 年度に属さず、/<画面> だけで開く画面。 */
+const yearlessViews: readonly AppView[] = [
+  AppView.McpSettings,
+  AppView.Ledger,
+  AppView.Taxpayer,
+  AppView.FixedAssets,
+  AppView.Invoices,
+  AppView.CashFlow,
+  AppView.Receipt,
+];
+
 /** URLパスから画面と年度を読む。未知のパスは null。/accounts/<年度> だけならその年のダッシュボード。 */
 export const parsePath = (pathname: string): ParsedRoute | null => {
-  const parts = pathname.split("/").filter((part) => part.length > 0);
-  if (parts.length === 0) return null;
-  if (parts[0] === viewSlugs[AppView.Settings]) {
+  const [root, yearPart, viewPart, tabPart] = pathname.split("/").filter((part) => part.length > 0);
+  if (root === undefined) return null;
+  // 設定は下位のパスが付いていても設定画面として読む。
+  if (root === viewSlugs[AppView.Settings]) {
     return { view: AppView.Settings, year: null, filingTab: null };
   }
-  if (parts[0] === viewSlugs[AppView.McpSettings] && parts.length === 1) {
-    return { view: AppView.McpSettings, year: null, filingTab: null };
+  const yearless = yearlessViews.find((view) => viewSlugs[view] === root);
+  if (yearless !== undefined) {
+    return yearPart === undefined ? { view: yearless, year: null, filingTab: null } : null;
   }
-  if (parts[0] === viewSlugs[AppView.Ledger] && parts.length === 1) {
-    return { view: AppView.Ledger, year: null, filingTab: null };
-  }
-  if (parts[0] === viewSlugs[AppView.Taxpayer] && parts.length === 1) {
-    return { view: AppView.Taxpayer, year: null, filingTab: null };
-  }
-  if (parts[0] === viewSlugs[AppView.FixedAssets] && parts.length === 1) {
-    return { view: AppView.FixedAssets, year: null, filingTab: null };
-  }
-  if (parts[0] === viewSlugs[AppView.Invoices] && parts.length === 1) {
-    return { view: AppView.Invoices, year: null, filingTab: null };
-  }
-  if (parts[0] === viewSlugs[AppView.CashFlow] && parts.length === 1) {
-    return { view: AppView.CashFlow, year: null, filingTab: null };
-  }
-  if (parts[0] === viewSlugs[AppView.Receipt] && parts.length === 1) {
-    return { view: AppView.Receipt, year: null, filingTab: null };
-  }
-  if (parts[0] !== "accounts" || parts.length < 2) return null;
-  const year = asYear(parts[1]);
+  if (root !== "accounts" || yearPart === undefined) return null;
+  const year = asYear(yearPart);
   if (year === null) return null;
-  if (parts.length === 2) return { view: AppView.Dashboard, year, filingTab: null };
-  const view = viewForSlug(parts[2]);
+  if (viewPart === undefined) return { view: AppView.Dashboard, year, filingTab: null };
+  const view = viewForSlug(viewPart);
   if (!view) return null;
   // 確定申告の下の taxpayer は、納税者情報の画面として読む。
-  if (view === AppView.Filing && parts[3] === "taxpayer") {
+  if (view === AppView.Filing && tabPart === "taxpayer") {
     return { view: AppView.Taxpayer, year, filingTab: null };
   }
-  if (view === AppView.Filing && parts.length >= 4) {
-    const filingTab = filingTabForSlug(parts[3]);
+  if (view === AppView.Filing && tabPart !== undefined) {
+    const filingTab = filingTabForSlug(tabPart);
     return filingTab ? { view, year, filingTab } : null;
   }
   return { view, year, filingTab: null };

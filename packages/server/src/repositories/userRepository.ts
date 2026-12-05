@@ -4,7 +4,7 @@
  */
 import { createHash, randomBytes } from "node:crypto";
 import { and, desc, eq, isNull, lt, sql } from "drizzle-orm";
-import { Db, DbOrTx, DbTx } from "../lib/db";
+import { Db, DbOrTx, DbTx, returnedRow } from "../lib/db";
 import { decryptField, encryptField } from "../lib/encryption";
 import { BusinessError, isUniqueViolation } from "../lib/errors";
 import {
@@ -53,11 +53,11 @@ export async function getUserById(db: DbOrTx, userId: number): Promise<UserRow |
  */
 export async function createAnonymousUser(db: Db): Promise<UserRow> {
   const email = `anonymous-${randomBytes(16).toString("hex")}@anonymous.invalid`;
-  const [row] = await db
+  const rows = await db
     .insert(usersTable)
     .values({ email, passwordHash: "", emailVerified: true, isAnonymous: true })
     .returning();
-  return row;
+  return returnedRow(rows);
 }
 
 /**
@@ -74,11 +74,11 @@ export async function createUser(
 ): Promise<UserRow> {
   const passwordHash = await Bun.password.hash(password);
   try {
-    const [row] = await db
+    const rows = await db
       .insert(usersTable)
       .values({ email, passwordHash, emailVerified })
       .returning();
-    return row;
+    return returnedRow(rows);
   } catch (e) {
     if (isUniqueViolation(e)) throw new EmailAlreadyRegisteredError(e);
     throw e;
@@ -111,11 +111,11 @@ export async function verifyUserPassword(
  * emailVerified は true で作る。
  */
 export async function createPasswordlessUser(db: DbOrTx, email: string): Promise<UserRow> {
-  const [row] = await db
+  const rows = await db
     .insert(usersTable)
     .values({ email, passwordHash: "", emailVerified: true })
     .returning();
-  return row;
+  return returnedRow(rows);
 }
 
 /** メール確認済みに更新する。 */
@@ -165,7 +165,7 @@ export async function applyUserPendingLink(
 ): Promise<UserRow | undefined> {
   const user = await getUserById(db, userId);
   if (!user?.pendingEmail || !user.pendingPasswordHash) return undefined;
-  const [row] = await db
+  const rows = await db
     .update(usersTable)
     .set({
       email: user.pendingEmail,
@@ -177,7 +177,7 @@ export async function applyUserPendingLink(
     })
     .where(eq(usersTable.id, userId))
     .returning();
-  return row;
+  return returnedRow(rows);
 }
 
 /** アカウント連携を即時に確定する（自己ホスト運用: メール確認を挟まない）。 */
@@ -189,7 +189,7 @@ export async function linkUserAccount(
 ): Promise<UserRow> {
   const passwordHash = await Bun.password.hash(password);
   try {
-    const [row] = await db
+    const rows = await db
       .update(usersTable)
       .set({
         email,
@@ -201,7 +201,7 @@ export async function linkUserAccount(
       })
       .where(eq(usersTable.id, userId))
       .returning();
-    return row;
+    return returnedRow(rows);
   } catch (e) {
     if (isUniqueViolation(e)) throw new EmailAlreadyRegisteredError(e);
     throw e;
@@ -457,7 +457,7 @@ export async function createApiKey(
   scope: ApiKeyScope = "write",
 ): Promise<{ row: ApiKeyRow; key: string }> {
   const key = `etax_${randomBytes(24).toString("base64url")}`;
-  const [row] = await db
+  const rows = await db
     .insert(apiKeysTable)
     .values({
       userId,
@@ -468,7 +468,7 @@ export async function createApiKey(
       scope,
     })
     .returning();
-  return { row, key };
+  return { row: returnedRow(rows), key };
 }
 
 /** API キーの最終利用日時（last_used_at）を更新する最小間隔（並行読取での行ロック競合を抑える）。 */

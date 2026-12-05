@@ -22,6 +22,20 @@ const passwordPadding = Buffer.from([
   0x2e, 0x2e, 0x00, 0xb6, 0xd0, 0x68, 0x3e, 0x80, 0x2f, 0x0c, 0xa9, 0xfe, 0x64, 0x53, 0x69, 0x7a,
 ]);
 
+/** バイト列の index 番目。範囲外は壊れた PDF として失敗させる。 */
+function byteAt(bytes: Uint8Array, index: number): number {
+  const value = bytes[index];
+  if (value === undefined) throw new Error(`PDF のバイト列の範囲外を読もうとしました (${index})`);
+  return value;
+}
+
+/** 正規表現の捕捉グループ。無いのはパターンの誤りとして失敗させる。 */
+function groupOf(match: RegExpExecArray | RegExpMatchArray, index: number): string {
+  const value = match[index];
+  if (value === undefined) throw new Error(`正規表現の捕捉グループ ${index} がありません`);
+  return value;
+}
+
 function md5(data: Buffer): Buffer {
   return createHash("md5").update(data).digest();
 }
@@ -30,19 +44,24 @@ function md5(data: Buffer): Buffer {
 function rc4(key: Buffer, data: Buffer): Buffer {
   const s = new Uint8Array(256);
   for (let i = 0; i < 256; i++) s[i] = i;
+  const swap = (x: number, y: number) => {
+    const t = byteAt(s, x);
+    s[x] = byteAt(s, y);
+    s[y] = t;
+  };
   let j = 0;
   for (let i = 0; i < 256; i++) {
-    j = (j + s[i] + key[i % key.length]) % 256;
-    [s[i], s[j]] = [s[j], s[i]];
+    j = (j + byteAt(s, i) + byteAt(key, i % key.length)) % 256;
+    swap(i, j);
   }
   const out = Buffer.alloc(data.length);
   let a = 0;
   let b = 0;
   for (let n = 0; n < data.length; n++) {
     a = (a + 1) % 256;
-    b = (b + s[a]) % 256;
-    [s[a], s[b]] = [s[b], s[a]];
-    out[n] = data[n] ^ s[(s[a] + s[b]) % 256];
+    b = (b + byteAt(s, a)) % 256;
+    swap(a, b);
+    out[n] = byteAt(data, n) ^ byteAt(s, (byteAt(s, a) + byteAt(s, b)) % 256);
   }
   return out;
 }
@@ -68,14 +87,14 @@ const delimiters = new Set(["(", ")", "<", ">", "[", "]", "{", "}", "/", "%"]);
 function skipWhitespaceAndComments(bytes: Buffer, pos: number): number {
   let p = pos;
   while (p < bytes.length) {
-    const c = bytes[p];
+    const c = byteAt(bytes, p);
     if (whitespace.has(c)) {
       p++;
       continue;
     }
     if (c === 0x25) {
       // '%' コメントは行末まで
-      while (p < bytes.length && bytes[p] !== 0x0a && bytes[p] !== 0x0d) p++;
+      while (p < bytes.length && byteAt(bytes, p) !== 0x0a && byteAt(bytes, p) !== 0x0d) p++;
       continue;
     }
     break;
@@ -89,10 +108,10 @@ function readLiteralString(bytes: Buffer, pos: number): { data: Buffer; end: num
   let depth = 1;
   let p = pos + 1;
   while (p < bytes.length && depth > 0) {
-    const c = bytes[p];
+    const c = byteAt(bytes, p);
     if (c === 0x5c) {
       // バックスラッシュエスケープ
-      const next = bytes[p + 1];
+      const next = byteAt(bytes, p + 1);
       if (next === 0x6e) {
         out.push(0x0a);
         p += 2;
@@ -114,8 +133,13 @@ function readLiteralString(bytes: Buffer, pos: number): { data: Buffer; end: num
       } else if (next >= 0x30 && next <= 0x37) {
         let octal = "";
         let q = p + 1;
-        while (q < bytes.length && octal.length < 3 && bytes[q] >= 0x30 && bytes[q] <= 0x37) {
-          octal += String.fromCharCode(bytes[q]);
+        while (
+          q < bytes.length &&
+          octal.length < 3 &&
+          byteAt(bytes, q) >= 0x30 &&
+          byteAt(bytes, q) <= 0x37
+        ) {
+          octal += String.fromCharCode(byteAt(bytes, q));
           q++;
         }
         out.push(parseInt(octal, 8) & 0xff);
@@ -123,7 +147,7 @@ function readLiteralString(bytes: Buffer, pos: number): { data: Buffer; end: num
       } else if (next === 0x0d || next === 0x0a) {
         // 行継続
         p += 2;
-        if (next === 0x0d && bytes[p] === 0x0a) p++;
+        if (next === 0x0d && byteAt(bytes, p) === 0x0a) p++;
       } else {
         out.push(next);
         p += 2;
@@ -148,8 +172,8 @@ function readLiteralString(bytes: Buffer, pos: number): { data: Buffer; end: num
 function readHexString(bytes: Buffer, pos: number): { data: Buffer; end: number } {
   let hex = "";
   let p = pos + 1;
-  while (p < bytes.length && bytes[p] !== 0x3e) {
-    const c = bytes[p];
+  while (p < bytes.length && byteAt(bytes, p) !== 0x3e) {
+    const c = byteAt(bytes, p);
     if (!whitespace.has(c)) hex += String.fromCharCode(c);
     p++;
   }
@@ -161,14 +185,14 @@ function readHexString(bytes: Buffer, pos: number): { data: Buffer; end: number 
 function parseValue(bytes: Buffer, pos: number): { value: PdfValue; end: number } {
   const p = skipWhitespaceAndComments(bytes, pos);
   if (p >= bytes.length) throw new Error("PDF の値が途中で終わっています");
-  const c = bytes[p];
-  if (c === 0x3c && bytes[p + 1] === 0x3c) {
+  const c = byteAt(bytes, p);
+  if (c === 0x3c && byteAt(bytes, p + 1) === 0x3c) {
     // 辞書
     const entries = new Map<string, PdfValue>();
     let q = p + 2;
     for (;;) {
       q = skipWhitespaceAndComments(bytes, q);
-      if (bytes[q] === 0x3e && bytes[q + 1] === 0x3e) {
+      if (byteAt(bytes, q) === 0x3e && byteAt(bytes, q + 1) === 0x3e) {
         return { value: { type: "dict", entries }, end: q + 2 };
       }
       const key = parseValue(bytes, q);
@@ -191,7 +215,7 @@ function parseValue(bytes: Buffer, pos: number): { value: PdfValue; end: number 
     let q = p + 1;
     for (;;) {
       q = skipWhitespaceAndComments(bytes, q);
-      if (bytes[q] === 0x5d) return { value: { type: "array", items }, end: q + 1 };
+      if (byteAt(bytes, q) === 0x5d) return { value: { type: "array", items }, end: q + 1 };
       const item = parseValue(bytes, q);
       items.push(item.value);
       q = item.end;
@@ -202,7 +226,7 @@ function parseValue(bytes: Buffer, pos: number): { value: PdfValue; end: number 
     let q = p + 1;
     let name = "";
     while (q < bytes.length) {
-      const ch = bytes[q];
+      const ch = byteAt(bytes, q);
       if (whitespace.has(ch) || delimiters.has(String.fromCharCode(ch))) break;
       if (ch === 0x23 && q + 2 < bytes.length) {
         name += String.fromCharCode(parseInt(bytes.toString("latin1", q + 1, q + 3), 16));
@@ -217,7 +241,7 @@ function parseValue(bytes: Buffer, pos: number): { value: PdfValue; end: number 
   // 数値・キーワード・参照（数値 数値 R）
   let q = p;
   while (q < bytes.length) {
-    const ch = bytes[q];
+    const ch = byteAt(bytes, q);
     if (whitespace.has(ch) || delimiters.has(String.fromCharCode(ch))) break;
     q++;
   }
@@ -226,14 +250,14 @@ function parseValue(bytes: Buffer, pos: number): { value: PdfValue; end: number 
     // 参照かもしれない（後続が 数値 R なら参照）
     const afterFirst = skipWhitespaceAndComments(bytes, q);
     let r = afterFirst;
-    while (r < bytes.length && bytes[r] >= 0x30 && bytes[r] <= 0x39) r++;
+    while (r < bytes.length && byteAt(bytes, r) >= 0x30 && byteAt(bytes, r) <= 0x39) r++;
     const second = bytes.toString("latin1", afterFirst, r);
     const afterSecond = skipWhitespaceAndComments(bytes, r);
-    if (second && bytes[afterSecond] === 0x52) {
+    if (second && byteAt(bytes, afterSecond) === 0x52) {
       const afterR = afterSecond + 1;
       const nextCh = bytes[afterR];
       if (
-        afterR >= bytes.length ||
+        nextCh === undefined ||
         whitespace.has(nextCh) ||
         delimiters.has(String.fromCharCode(nextCh))
       ) {
@@ -266,28 +290,28 @@ function applyPngPredictor(data: Buffer, columns: number): Buffer {
   let dst = 0;
   let prevRow = Buffer.alloc(rowLength);
   while (src + rowLength + 1 <= data.length) {
-    const filter = data[src++];
+    const filter = byteAt(data, src++);
     const row = Buffer.from(data.subarray(src, src + rowLength));
     src += rowLength;
     for (let i = 0; i < rowLength; i++) {
-      const left = i > 0 ? row[i - 1] : 0;
-      const up = prevRow[i];
-      const upLeft = i > 0 ? prevRow[i - 1] : 0;
+      const left = i > 0 ? byteAt(row, i - 1) : 0;
+      const up = byteAt(prevRow, i);
+      const upLeft = i > 0 ? byteAt(prevRow, i - 1) : 0;
       if (filter === 0) {
         // そのまま
       } else if (filter === 1) {
-        row[i] = (row[i] + left) & 0xff;
+        row[i] = (byteAt(row, i) + left) & 0xff;
       } else if (filter === 2) {
-        row[i] = (row[i] + up) & 0xff;
+        row[i] = (byteAt(row, i) + up) & 0xff;
       } else if (filter === 3) {
-        row[i] = (row[i] + Math.floor((left + up) / 2)) & 0xff;
+        row[i] = (byteAt(row, i) + Math.floor((left + up) / 2)) & 0xff;
       } else if (filter === 4) {
         const p = left + up - upLeft;
         const pa = Math.abs(p - left);
         const pb = Math.abs(p - up);
         const pc = Math.abs(p - upLeft);
         const predictor = pa <= pb && pa <= pc ? left : pb <= pc ? up : upLeft;
-        row[i] = (row[i] + predictor) & 0xff;
+        row[i] = (byteAt(row, i) + predictor) & 0xff;
       } else {
         throw new Error(`未対応の PNG Predictor フィルタです (${filter})`);
       }
@@ -373,16 +397,16 @@ function readIndirectObject(
 ): ParsedObject {
   const header = /^(\d+)\s+(\d+)\s+obj\b/.exec(bytes.toString("latin1", offset, offset + 64));
   if (!header) throw new Error(`間接オブジェクトのヘッダが読めません (offset ${offset})`);
-  const num = parseInt(header[1], 10);
-  const gen = parseInt(header[2], 10);
-  const valueStart = offset + header[0].length;
+  const num = parseInt(groupOf(header, 1), 10);
+  const gen = parseInt(groupOf(header, 2), 10);
+  const valueStart = offset + groupOf(header, 0).length;
   const parsed = parseValue(bytes, valueStart);
   let stream: ParsedObject["stream"] = null;
   const afterValue = skipWhitespaceAndComments(bytes, parsed.end);
   if (bytes.toString("latin1", afterValue, afterValue + 6) === "stream") {
     let dataStart = afterValue + 6;
-    if (bytes[dataStart] === 0x0d && bytes[dataStart + 1] === 0x0a) dataStart += 2;
-    else if (bytes[dataStart] === 0x0a || bytes[dataStart] === 0x0d) dataStart += 1;
+    if (byteAt(bytes, dataStart) === 0x0d && byteAt(bytes, dataStart + 1) === 0x0a) dataStart += 2;
+    else if (byteAt(bytes, dataStart) === 0x0a || byteAt(bytes, dataStart) === 0x0d) dataStart += 1;
     let length = numberOf(dictGet(parsed.value, "Length"));
     if (length === null) {
       const ref = refOf(dictGet(parsed.value, "Length"));
@@ -557,20 +581,20 @@ function readXrefAt(
     let cursor = 0;
     for (const [start, count] of ranges) {
       for (let i = 0; i < count; i++) {
-        const fields = [0, 0, 0];
-        for (let f = 0; f < 3; f++) {
+        // 各欄は W の幅（バイト数）の big-endian 整数。範囲外のバイトは 0 として読む。
+        const readField = (width: number) => {
           let v = 0;
-          for (let b = 0; b < widths[f]; b++) v = v * 256 + (data[cursor++] ?? 0);
-          fields[f] = v;
-        }
+          for (let b = 0; b < width; b++) v = v * 256 + (data[cursor++] ?? 0);
+          return v;
+        };
+        const [typeWidth = 0, field2Width = 0, field3Width = 0] = widths;
+        // 種別欄の幅が 0 のときの既定は type 1
+        const type = typeWidth === 0 ? 1 : readField(typeWidth);
+        const field2 = readField(field2Width);
+        const field3 = readField(field3Width);
         const objNum = start + i;
-        if (widths[0] === 0) fields[0] = 1; // 省略時の既定は type 1
-        if (!entries.has(objNum) && fields[0] !== 0) {
-          entries.set(objNum, {
-            type: fields[0] as 1 | 2,
-            field2: fields[1],
-            field3: fields[2],
-          });
+        if (!entries.has(objNum) && type !== 0) {
+          entries.set(objNum, { type: type as 1 | 2, field2, field3 });
         }
       }
     }
@@ -597,24 +621,25 @@ function readXrefAt(
       }
       const sectionHead = /^(\d+)\s+(\d+)\s*\r?\n/.exec(bytes.toString("latin1", pos, pos + 32));
       if (!sectionHead) throw new Error("xref テーブルの節が読めません");
-      const start = parseInt(sectionHead[1], 10);
-      const count = parseInt(sectionHead[2], 10);
-      pos += sectionHead[0].length;
+      const start = parseInt(groupOf(sectionHead, 1), 10);
+      const count = parseInt(groupOf(sectionHead, 2), 10);
+      pos += groupOf(sectionHead, 0).length;
       for (let i = 0; i < count; i++) {
         const line = bytes.toString("latin1", pos, pos + 20);
         const m = /^(\d{10})\s(\d{5})\s([nf])/.exec(line);
         if (!m) throw new Error("xref テーブルの行が読めません");
-        if (m[3] === "n" && !entries.has(start + i)) {
+        if (groupOf(m, 3) === "n" && !entries.has(start + i)) {
           entries.set(start + i, {
             type: 1,
-            field2: parseInt(m[1], 10),
-            field3: parseInt(m[2], 10),
+            field2: parseInt(groupOf(m, 1), 10),
+            field3: parseInt(groupOf(m, 2), 10),
           });
         }
-        pos += m[0].length;
-        while (pos < bytes.length && (bytes[pos] === 0x20 || bytes[pos] === 0x09)) pos++;
-        if (bytes[pos] === 0x0d) pos++;
-        if (bytes[pos] === 0x0a) pos++;
+        pos += groupOf(m, 0).length;
+        while (pos < bytes.length && (byteAt(bytes, pos) === 0x20 || byteAt(bytes, pos) === 0x09))
+          pos++;
+        if (byteAt(bytes, pos) === 0x0d) pos++;
+        if (byteAt(bytes, pos) === 0x0a) pos++;
       }
     }
   }
@@ -640,10 +665,9 @@ export function decryptPdfTemplate(input: Uint8Array): Uint8Array {
   const bytes = Buffer.from(input);
   // 最後の startxref（最新の xref 位置）を使う
   const startxrefMatches = [...bytes.toString("latin1").matchAll(/startxref\s*(\d+)/g)];
-  if (startxrefMatches.length === 0) {
-    throw new Error("様式 PDF の startxref が見つかりません");
-  }
-  const startxref = parseInt(startxrefMatches[startxrefMatches.length - 1][1], 10);
+  const lastStartxref = startxrefMatches[startxrefMatches.length - 1];
+  if (!lastStartxref) throw new Error("様式 PDF の startxref が見つかりません");
+  const startxref = parseInt(groupOf(lastStartxref, 1), 10);
 
   const entries = new Map<number, XrefEntry>();
   const state: { trailer: PdfValue | null } = { trailer: null };
@@ -772,6 +796,9 @@ export function decryptPdfTemplate(input: Uint8Array): Uint8Array {
       const objNum = pairs[i * 2];
       const offsetInStm = pairs[i * 2 + 1];
       const nextOffset = i + 1 < n ? pairs[(i + 1) * 2 + 1] : data.length - first;
+      if (objNum === undefined || offsetInStm === undefined || nextOffset === undefined) {
+        throw new Error("オブジェクトストリームの見出しが読めません");
+      }
       // オブジェクトストリーム内の文字列は個別には暗号化されていない
       // （ストリーム全体が暗号化される）ので、そのまま使う。
       const rawBody = data.subarray(first + offsetInStm, first + nextOffset);
@@ -780,8 +807,9 @@ export function decryptPdfTemplate(input: Uint8Array): Uint8Array {
   }
 
   // 書き直し: 間接オブジェクトを並べ、xref テーブルと trailer を付け直す
-  const out: Buffer[] = [Buffer.from("%PDF-1.7\n%\xe2\xe3\xcf\xd3\n", "latin1")];
-  let cursor = out[0].length;
+  const fileHeader = Buffer.from("%PDF-1.7\n%\xe2\xe3\xcf\xd3\n", "latin1");
+  const out: Buffer[] = [fileHeader];
+  let cursor = fileHeader.length;
   const offsets = new Map<number, number>();
   const sortedNums = [...bodies.keys()].sort((a, b) => a - b);
   for (const num of sortedNums) {
@@ -792,7 +820,7 @@ export function decryptPdfTemplate(input: Uint8Array): Uint8Array {
     out.push(header, body, footer);
     cursor += header.length + body.length + footer.length;
   }
-  const maxNum = sortedNums.length ? sortedNums[sortedNums.length - 1] : 0;
+  const maxNum = sortedNums.at(-1) ?? 0;
   const xrefStart = cursor;
   const xrefLines: string[] = [`xref\n0 ${maxNum + 1}\n`, "0000000000 65535 f \n"];
   for (let num = 1; num <= maxNum; num++) {

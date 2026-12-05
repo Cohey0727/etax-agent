@@ -35,10 +35,9 @@ export const ConfirmComparePanel = ({
   snapshots,
   currentFigures,
 }: ConfirmComparePanelProps) => {
-  if (!snapshots || snapshots.length === 0 || !currentFigures) return null;
-
-  const last = snapshots[snapshots.length - 1];
-  const prev = snapshots.length >= 2 ? snapshots[snapshots.length - 2] : undefined;
+  const last = snapshots?.at(-1);
+  if (!last || !currentFigures) return null;
+  const prev = snapshots?.at(-2);
 
   let title: string;
   let base: FilingSnapshotFigures;

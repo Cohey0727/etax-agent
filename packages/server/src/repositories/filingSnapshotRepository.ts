@@ -2,7 +2,7 @@
  * filingSnapshotRepository.ts — 確定スナップショットテーブルへのデータアクセス（repositories）。
  */
 import { and, asc, eq } from "drizzle-orm";
-import { Db } from "../lib/db";
+import { Db, returnedRow } from "../lib/db";
 import { currentUserId, ownerIdForWrite } from "../lib/tenantContext";
 import { FilingSnapshotFigures, FilingSnapshotResponse } from "../schemas/filingSnapshot";
 import { FilingSnapshotRow, filingSnapshotsTable } from "./schema";
@@ -39,5 +39,5 @@ export async function insertFilingSnapshotRow(
     .insert(filingSnapshotsTable)
     .values({ year, figures, ownerUserId: ownerIdForWrite() })
     .returning();
-  return inserted[0];
+  return returnedRow(inserted);
 }

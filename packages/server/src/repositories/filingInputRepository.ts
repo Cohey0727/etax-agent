@@ -4,7 +4,7 @@
  * そのまま保持する（形の検証は画面側の読み込み処理が担う）。
  */
 import { and, eq } from "drizzle-orm";
-import { Db } from "../lib/db";
+import { Db, returnedRow } from "../lib/db";
 import { ownerIdForWrite } from "../lib/tenantContext";
 import { FilingInputRow, filingInputsTable } from "./schema";
 
@@ -31,7 +31,7 @@ export async function upsertFilingInputRow(
     state: JSON.stringify(state),
     updatedAt: new Date(),
   };
-  const [row] = await db
+  const rows = await db
     .insert(filingInputsTable)
     .values(values)
     .onConflictDoUpdate({
@@ -39,5 +39,5 @@ export async function upsertFilingInputRow(
       set: { state: values.state, updatedAt: values.updatedAt },
     })
     .returning();
-  return row;
+  return returnedRow(rows);
 }
