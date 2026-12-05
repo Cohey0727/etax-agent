@@ -54,8 +54,8 @@ describe("定額法", () => {
   test("5年・期首供用: 毎年同額、最終年は残高1円で止まる", () => {
     const schedule = depreciationSchedule(asset({}), 2030);
     expect(schedule.map((y) => y.ordinary)).toEqual([200_000, 200_000, 200_000, 200_000, 199_999]);
-    expect(schedule[schedule.length - 1].closingBookValue).toBe(1);
-    expect(schedule[schedule.length - 1].year).toBe(2029);
+    expect(schedule.at(-1)?.closingBookValue).toBe(1);
+    expect(schedule.at(-1)?.year).toBe(2029);
   });
 
   test("期中供用は初年度だけ月割（7月供用=6か月）", () => {
@@ -77,7 +77,7 @@ describe("定率法（200%）", () => {
     const a = asset({ cost: 3_000_000, method: "declining_balance" });
     const schedule = depreciationSchedule(a, 2030);
     // 償却保証額 = 3,000,000 × 0.10800 = 324,000
-    expect(schedule[0].guaranteeAmount).toBe(324_000);
+    expect(schedule[0]?.guaranteeAmount).toBe(324_000);
     expect(schedule.map((y) => y.ordinary)).toEqual([
       1_200_000, // 3,000,000 × 0.400
       720_000, // 1,800,000 × 0.400
@@ -85,9 +85,9 @@ describe("定率法（200%）", () => {
       324_000, // 調整前 648,000×0.400=259,200 < 324,000 → 改定 648,000 × 0.500
       323_999, // 最終年は残高1円に調整
     ]);
-    expect(schedule[3].rate).toBe(0.5);
-    expect(schedule[3].basisAmount).toBe(648_000);
-    expect(schedule[schedule.length - 1].closingBookValue).toBe(1);
+    expect(schedule[3]?.rate).toBe(0.5);
+    expect(schedule[3]?.basisAmount).toBe(648_000);
+    expect(schedule.at(-1)?.closingBookValue).toBe(1);
   });
 
   test("期中供用の初年度は調整前償却額を月割する", () => {
@@ -103,7 +103,7 @@ describe("一括償却資産・少額特例", () => {
     const a = asset({ cost: 100_000, method: "lump_sum", acquisitionDate: "2025-11-01" });
     const schedule = depreciationSchedule(a, 2030);
     expect(schedule.map((y) => y.ordinary)).toEqual([33_333, 33_333, 33_334]);
-    expect(schedule[0].months).toBe(2); // 供用月数は記録するが計算は月割しない
+    expect(schedule[0]?.months).toBe(2); // 供用月数は記録するが計算は月割しない
   });
 
   test("少額特例は取得年に全額、残高0", () => {

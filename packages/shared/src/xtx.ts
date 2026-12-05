@@ -1358,8 +1358,9 @@ function buildKoa130(data: XtxFilingData, vr: string): string {
     ([account, value]) =>
       value > 0 && !fixedAccounts.has(account) && account !== "家賃収入" && account !== "雑費",
   );
-  const extraName = extras.length > 0 ? extras[0][0] : null;
-  const extraAmount = extras.length > 0 ? extras[0][1] : 0;
+  const firstExtra = extras[0];
+  const extraName = firstExtra ? firstExtra[0] : null;
+  const extraAmount = firstExtra ? firstExtra[1] : 0;
   let misc = totals["雑費"] ?? 0;
   for (const [, value] of extras.slice(1)) misc += value;
 

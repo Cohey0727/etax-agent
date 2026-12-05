@@ -187,7 +187,7 @@ async function runJob(image: OcrImageInput): Promise<OcrEngineResult> {
       }),
     ]);
   } catch (e) {
-    stopWorker(instance);
+    void stopWorker(instance);
     throw e;
   } finally {
     if (startTimer) clearTimeout(startTimer);
@@ -201,7 +201,7 @@ async function runJob(image: OcrImageInput): Promise<OcrEngineResult> {
   });
   let jobTimer: ReturnType<typeof setTimeout> | undefined;
   try {
-    instance.proc.stdin.write(`${JSON.stringify({ id, imageBase64: image.dataBase64 })}\n`);
+    await instance.proc.stdin.write(`${JSON.stringify({ id, imageBase64: image.dataBase64 })}\n`);
     await instance.proc.stdin.flush();
     return await Promise.race([
       result,
@@ -215,7 +215,7 @@ async function runJob(image: OcrImageInput): Promise<OcrEngineResult> {
   } catch (e) {
     instance.pending.delete(id);
     // 送信失敗・タイムアウト時はワーカーの状態が不明なため、次回用に再起動する。
-    stopWorker(instance);
+    void stopWorker(instance);
     throw e;
   } finally {
     if (jobTimer) clearTimeout(jobTimer);

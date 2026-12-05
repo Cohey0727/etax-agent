@@ -36,9 +36,9 @@ export async function compressImageForUpload(file: File): Promise<Blob> {
       const context = canvas.getContext("2d");
       if (!context) return file;
       context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-      const blob = await new Promise<Blob | null>((resolve) =>
-        canvas.toBlob(resolve, "image/jpeg", JPEG_QUALITY),
-      );
+      const blob = await new Promise<Blob | null>((resolve) => {
+        canvas.toBlob(resolve, "image/jpeg", JPEG_QUALITY);
+      });
       // 圧縮結果が元より大きくなる場合は元を送る（小さな画像の
       // 再エンコードで容量が増えるのを防ぐ）。
       if (!blob || blob.size >= file.size) return file;

@@ -64,7 +64,7 @@ export function detectDateFormat(sample: string): string {
  * ▲△（マイナス表記）に対応。読めなければ null。
  */
 export function parseAmountCell(raw: string): number | null {
-  if (raw == null) return null;
+  if (raw === null || raw === undefined) return null;
   let s = String(raw).trim();
   if (!s) return null;
   s = s.replace(/[\uFF10-\uFF19]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xfee0));

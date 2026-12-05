@@ -522,7 +522,9 @@ export function tablesReady(): Promise<void> {
             // 初期化のリトライは起動側ループも行う。ここでは待機に徹する。
           }
           if (!tablesEnsured) {
-            await new Promise((resolve) => setTimeout(resolve, 500));
+            await new Promise<void>((resolve) => {
+              setTimeout(resolve, 500);
+            });
           }
         }
       } finally {

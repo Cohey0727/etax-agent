@@ -1,1 +1,9 @@
-{"compilerOptions":{"lib":["ES2022"],"types":["bun"]},"extends":"../../tsconfig.base.json","include":["src","test"]}
+{
+  "compilerOptions": {
+    "lib": ["ES2022"],
+    "noUncheckedIndexedAccess": true,
+    "types": ["bun"]
+  },
+  "extends": "../../tsconfig.base.json",
+  "include": ["src", "test"]
+}

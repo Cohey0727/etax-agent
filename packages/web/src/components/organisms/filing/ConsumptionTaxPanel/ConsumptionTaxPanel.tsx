@@ -64,9 +64,11 @@ export const ConsumptionTaxPanel = ({
   // 納税者プロフィール（DB保存）を読み込む。出力するXTXの見出しに使う。
   useEffect(() => {
     let cancelled = false;
-    loadTaxpayer(year).then((loadedProfile) => {
-      if (!cancelled && loadedProfile) setTaxpayer(loadedProfile.taxpayer);
-    });
+    void loadTaxpayer(year)
+      .then((loadedProfile) => {
+        if (!cancelled && loadedProfile) setTaxpayer(loadedProfile.taxpayer);
+      })
+      .catch(() => undefined);
     return () => {
       cancelled = true;
     };

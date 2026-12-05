@@ -143,6 +143,10 @@ export function parseFiltersFromSearch(search: string): { query: string; filters
         return { field, values: params.getAll("tax") };
       case "mismatch":
         return { field };
+      default: {
+        const unexpected: never = field;
+        throw new Error(`未対応のフィルター項目です: ${String(unexpected)}`);
+      }
     }
   });
   if (!filters.some((f) => f.field === "period")) {

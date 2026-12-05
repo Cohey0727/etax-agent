@@ -33,12 +33,15 @@ const navigate = async (path: string, response: Response): Promise<string | null
     match: async (key: string) => stored.get(key),
     keys: async () => [],
   };
+  // eslint-disable-next-line no-new-func -- Service Worker スクリプト（sw.js）をテスト用サンドボックスで評価するため
   new Function("self", "caches", "fetch", source)(fakeSelf, fakeCaches, async () => response);
   const request = { method: "GET", url: `https://app.example${path}`, mode: "navigate" } as Request;
   let responded: Promise<Response> | null = null;
   (fetchListener as FetchListener | null)?.({ request, respondWith: (r) => (responded = r) });
   await responded;
-  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise<void>((resolve) => {
+    setTimeout(resolve, 0);
+  });
   const saved = stored.get("/");
   return saved ? saved.text() : null;
 };

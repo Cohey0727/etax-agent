@@ -468,7 +468,9 @@ void (async () => {
         console.warn(`帳簿DBのテーブル確認に失敗しました (${formatSafeDbError(e)})`);
         return;
       }
-      await new Promise((resolve) => setTimeout(resolve, 2000));
+      await new Promise<void>((resolve) => {
+        setTimeout(resolve, 2000);
+      });
     }
   }
 })();

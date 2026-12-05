@@ -306,7 +306,7 @@ badDebtTax,
 const basis10 = Math.max(outputTax10 + badDebtRecoveryTax10 - returnsTax10, 0);
 const basis8 = Math.max(outputTax8 + badDebtRecoveryTax8 - returnsTax8, 0);
 
-const singleCategory = categories.length === 1? categories[0].category: null;
+const singleCategory = categories.length === 1 ? (categories[0]?.category ?? null) : null;
 const taxTotal10 = categories.reduce((s, c) => s + c.tax10, 0);
 const taxTotal8 = categories.reduce((s, c) => s + c.tax8, 0);
 let principleRaw10 = 0;
@@ -353,6 +353,7 @@ for (let i = 0; i < categories.length; i++) {
 for (let j = i + 1; j < categories.length; j++) {
 const higher = categories[i];
 const lower = categories[j];
+if (!higher || !lower) continue;
 if (!shareAtLeast75(higher.exclTotal + lower.exclTotal)) continue;
 // 特例2号: 高い方の事業はその率、残り全部（第3の事業を含む）に
 // 低い方の率を適用し、原則計算と同じ按分式で求める
@@ -528,7 +529,7 @@ data.filingKind === 3? amendmentNational + amendmentLocal: r.totalPayable,
 const abl: string[] = [];
 abl.push(kubun("ABL00010", 2)); // 売上税額の積上げ計算は使わない（割戻し計算）
 const categoryBlocks: string[] = [];
-const ablTags: Record<number, [string, string, string]> = {
+const ablTags: Record<1 | 2 | 3 | 4 | 5 | 6, [string, string, string]> = {
 1: ["ABL00030", "ABL00040", "ABL00050"],
 2: ["ABL00060", "ABL00070", "ABL00080"],
 3: ["ABL00090", "ABL00100", "ABL00110"],

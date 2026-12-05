@@ -160,8 +160,51 @@ export default tseslint.config(
       ],
       "preserve-caught-error": "error",
       "no-useless-assignment": "error",
+      // 言語安全ルール（Google TS Style Guide / TigerStyle 由来の機械化項目）
+      eqeqeq: ["error", "always"],
+      "no-eval": "error",
+      "no-new-func": "error",
+      "no-implied-eval": "error",
+      "no-throw-literal": "error",
+      radix: "error",
+      "array-callback-return": "error",
+      "no-promise-executor-return": "error",
+      "no-self-compare": "error",
+      "no-unreachable-loop": "error",
+      "default-case-last": "error",
       // Props 型を interface で拡張するのがこのリポジトリの型パターン
       "@typescript-eslint/no-empty-object-type": "off",
+    },
+  },
+  {
+    // 型情報付き安全ルール（typescript-eslint strictTypeChecked の主要項目）
+    files: [
+      "packages/shared/src/**/*.{ts,tsx}",
+      "packages/server/src/**/*.{ts,tsx}",
+      "packages/web/src/**/*.{ts,tsx}",
+      "packages/cli/src/**/*.{ts,tsx}",
+      "packages/ocr/src/**/*.{ts,tsx}",
+    ],
+    languageOptions: {
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+    rules: {
+      "no-throw-literal": "off",
+      "no-implied-eval": "off",
+      "@typescript-eslint/no-floating-promises": "error",
+      "@typescript-eslint/no-misused-promises": [
+        "error",
+        { checksVoidReturn: { attributes: false } },
+      ],
+      "@typescript-eslint/await-thenable": "error",
+      "@typescript-eslint/only-throw-error": "error",
+      "@typescript-eslint/switch-exhaustiveness-check": "error",
+      "@typescript-eslint/no-implied-eval": "error",
+      "@typescript-eslint/no-for-in-array": "error",
+      "@typescript-eslint/prefer-promise-reject-errors": "error",
     },
   },
   {

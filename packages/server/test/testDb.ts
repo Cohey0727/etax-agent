@@ -88,7 +88,9 @@ const resetTables = async (db: Db): Promise<void> => {
       if (!isDeadlock(err) || attempt >= RESET_MAX_ATTEMPTS) {
         throw err;
       }
-      await new Promise((resolve) => setTimeout(resolve, 100 * attempt));
+      await new Promise<void>((resolve) => {
+        setTimeout(resolve, 100 * attempt);
+      });
     }
   }
 };
