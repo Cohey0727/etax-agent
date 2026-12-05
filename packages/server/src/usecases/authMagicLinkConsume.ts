@@ -16,9 +16,9 @@ import {
   TotpChallengeResponseSchema,
 } from "../schemas/auth";
 import { issueInitialApiKey } from "../services/auth/initialApiKey";
-import { issueSession, requireAuthDb } from "./authSession";
+import { issueSession, requireAuthDb } from "../services/auth/authSession";
 
-export const magicLinkConsumeRoute = createRoute({
+export const authMagicLinkConsumeRoute = createRoute({
   method: "post",
   path: "/api/auth/magic-link/consume",
   operationId: "authMagicLinkConsume",
@@ -42,7 +42,7 @@ export const magicLinkConsumeRoute = createRoute({
   },
 });
 
-export const magicLinkConsumeHandler: RouteHandler<typeof magicLinkConsumeRoute> = async (c) => {
+export const authMagicLinkConsumeHandler: RouteHandler<typeof authMagicLinkConsumeRoute> = async (c) => {
   const db = requireAuthDb();
   const body = (await c.req.json().catch(() => null)) as { token?: unknown } | null;
   const token = typeof body?.token === "string" ? body.token : "";

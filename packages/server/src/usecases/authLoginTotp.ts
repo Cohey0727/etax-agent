@@ -10,13 +10,13 @@ import { enforceAccountRateLimit } from "../lib/rateLimit";
 import { getUserById, readUserTotpSecret } from "../repositories/userRepository";
 import { AuthSessionResponseSchema, LoginTotpRequestSchema } from "../schemas/auth";
 import { consumeTotpCode } from "../services/auth/totpVerification";
-import { issueSession, requireAuthDb } from "./authSession";
+import { issueSession, requireAuthDb } from "../services/auth/authSession";
 
 /** 同じユーザーへの TOTP 試行の上限。 */
 const ACCOUNT_TOTP_LIMIT = 10;
 const ACCOUNT_TOTP_WINDOW_MS = 5 * 60 * 1000;
 
-export const loginTotpRoute = createRoute({
+export const authLoginTotpRoute = createRoute({
   method: "post",
   path: "/api/auth/login/totp",
   operationId: "authLoginTotp",
@@ -33,7 +33,7 @@ export const loginTotpRoute = createRoute({
   },
 });
 
-export const loginTotpHandler: RouteHandler<typeof loginTotpRoute> = async (c) => {
+export const authLoginTotpHandler: RouteHandler<typeof authLoginTotpRoute> = async (c) => {
   const db = requireAuthDb();
   const body = (await c.req.json().catch(() => null)) as
     | { challenge?: unknown; code?: unknown }

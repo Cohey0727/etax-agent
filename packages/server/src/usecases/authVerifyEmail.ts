@@ -22,9 +22,9 @@ import {
   VerifyEmailRequestSchema,
 } from "../schemas/auth";
 import { issueInitialApiKey } from "../services/auth/initialApiKey";
-import { issueSession, requireAuthDb } from "./authSession";
+import { issueSession, requireAuthDb } from "../services/auth/authSession";
 
-export const verifyEmailRoute = createRoute({
+export const authVerifyEmailRoute = createRoute({
   method: "post",
   path: "/api/auth/verify-email",
   operationId: "authVerifyEmail",
@@ -45,7 +45,7 @@ export const verifyEmailRoute = createRoute({
   },
 });
 
-export const verifyEmailHandler: RouteHandler<typeof verifyEmailRoute> = async (c) => {
+export const authVerifyEmailHandler: RouteHandler<typeof authVerifyEmailRoute> = async (c) => {
   const db = requireAuthDb();
   const body = (await c.req.json().catch(() => null)) as { token?: unknown } | null;
   const token = typeof body?.token === "string" ? body.token : "";

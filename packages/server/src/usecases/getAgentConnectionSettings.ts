@@ -9,7 +9,7 @@ import { getDb } from "../lib/db";
 import { readStoredAgentSettings } from "../repositories/agentSettingsRepository";
 import { AgentConnectionSettingsResponseSchema } from "../schemas/agentSettings";
 import { ErrorSchema } from "../schemas/common";
-import { toAgentConnectionSettingsResponse } from "./agentConnectionSettingsView";
+import { toAgentConnectionSettingsResponse } from "../services/agent/agentConnectionSettingsView";
 
 export const getAgentConnectionSettingsRoute = createRoute({
   method: "get",

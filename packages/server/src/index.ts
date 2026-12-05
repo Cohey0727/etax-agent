@@ -75,10 +75,10 @@ import {
   apiKeyRestDenialReason,
   requiresSessionCredential,
   resolveRequestCredential,
-} from "./usecases/authSession";
+} from "./services/auth/authSession";
 import {
   OPENAPI_DOCUMENT_PATH,
-  createOpenApiDocumentHandler,
+  createGetOpenApiDocumentHandler,
 } from "./usecases/getOpenApiDocument";
 import { seedTaxKnowledge } from "./services/knowledge/seedTaxKnowledge";
 import { deleteExpiredAuthRows } from "./repositories/userRepository";
@@ -349,7 +349,7 @@ app.route("/", mcpRoutes);
 // OpenAPI ドキュメントの公開。全ルートの登録が済んだ後に載せる
 // （ドキュメントは集約済みレジストリから生成する）。/api/* の認証
 // ミドルウェアの対象外パスに置き、スペック自体は公開情報として返す。
-app.get(OPENAPI_DOCUMENT_PATH, createOpenApiDocumentHandler(app));
+app.get(OPENAPI_DOCUMENT_PATH, createGetOpenApiDocumentHandler(app));
 
 // 画面（React のビルド成果物）を API と同一ポートで配信する。
 // API ルートより後に登録するので、/api/* は上のルートが先に処理する。

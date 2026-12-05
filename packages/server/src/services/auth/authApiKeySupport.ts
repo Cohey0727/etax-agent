@@ -1,14 +1,14 @@
 /**
- * authApiKeySupport.ts — API キー系ユースケースの共通部品（usecases）。
+ * authApiKeySupport.ts — API キー系ユースケースの共通部品（services/auth）。
  * セッションから現在のユーザーを引き、キー行を API 形式へ整形する。
  */
 import { z } from "@hono/zod-openapi";
 import { HTTPException } from "hono/http-exception";
-import { Db } from "../lib/db";
-import { currentUserId } from "../lib/tenantContext";
-import { apiKeyStatus } from "../repositories/userRepository";
-import { ApiKeyRow } from "../repositories/schema";
-import { ApiKeyResponseSchema } from "../schemas/auth";
+import { Db } from "../../lib/db";
+import { currentUserId } from "../../lib/tenantContext";
+import { apiKeyStatus } from "../../repositories/userRepository";
+import { ApiKeyRow } from "../../repositories/schema";
+import { ApiKeyResponseSchema } from "../../schemas/auth";
 import { requireAuthDb } from "./authSession";
 
 /** ログイン済みセッションを前提に、DB と現在のユーザー ID を返す。 */

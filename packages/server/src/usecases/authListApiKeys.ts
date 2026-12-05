@@ -5,9 +5,9 @@
 import { createRoute, RouteHandler, z } from "@hono/zod-openapi";
 import { listApiKeyRows } from "../repositories/userRepository";
 import { ApiKeyResponseSchema } from "../schemas/auth";
-import { apiKeyToApi, requireApiKeyUser } from "./authApiKeySupport";
+import { apiKeyToApi, requireApiKeyUser } from "../services/auth/authApiKeySupport";
 
-export const listApiKeysRoute = createRoute({
+export const authListApiKeysRoute = createRoute({
   method: "get",
   path: "/api/auth/api-keys",
   operationId: "authListApiKeys",
@@ -21,7 +21,7 @@ export const listApiKeysRoute = createRoute({
   },
 });
 
-export const listApiKeysHandler: RouteHandler<typeof listApiKeysRoute> = async (c) => {
+export const authListApiKeysHandler: RouteHandler<typeof authListApiKeysRoute> = async (c) => {
   const { db, userId } = requireApiKeyUser();
   const rows = await listApiKeyRows(db, userId);
   return c.json(rows.map(apiKeyToApi));

@@ -1,10 +1,10 @@
 /**
  * agentConnectionSettingsView.ts — AI接続設定（BYOK）のレスポンス整形
- * （usecases 共通）。保存値と有効値を並べ、APIキーは有無だけにする。
+ * （services/agent）。保存値と有効値を並べ、APIキーは有無だけにする。
  */
-import { AgentConfig } from "../lib/config";
-import { StoredAgentSettings } from "../repositories/agentSettingsRepository";
-import { AgentConnectionSettingsResponse } from "../schemas/agentSettings";
+import { AgentConfig } from "../../lib/config";
+import { StoredAgentSettings } from "../../repositories/agentSettingsRepository";
+import { AgentConnectionSettingsResponse } from "../../schemas/agentSettings";
 
 export function toAgentConnectionSettingsResponse(
   stored: StoredAgentSettings,

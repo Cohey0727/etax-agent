@@ -8,9 +8,9 @@ import { resolveCapabilities } from "../lib/accessProfile";
 import { currentUserId } from "../lib/tenantContext";
 import { getUserById } from "../repositories/userRepository";
 import { AuthMeResponseSchema } from "../schemas/auth";
-import { requireAuthDb } from "./authSession";
+import { requireAuthDb } from "../services/auth/authSession";
 
-export const meRoute = createRoute({
+export const authMeRoute = createRoute({
   method: "get",
   path: "/api/auth/me",
   operationId: "authMe",
@@ -24,7 +24,7 @@ export const meRoute = createRoute({
   },
 });
 
-export const meHandler: RouteHandler<typeof meRoute> = async (c) => {
+export const authMeHandler: RouteHandler<typeof authMeRoute> = async (c) => {
   const db = requireAuthDb();
   const userId = currentUserId();
   if (userId === undefined) {

@@ -8,7 +8,7 @@ import { createRoute, RouteHandler } from "@hono/zod-openapi";
 import { HTTPException } from "hono/http-exception";
 import { createApiKey } from "../repositories/userRepository";
 import { ApiKeyResponseSchema, CreateApiKeyRequestSchema } from "../schemas/auth";
-import { apiKeyToApi, requireApiKeyUser } from "./authApiKeySupport";
+import { apiKeyToApi, requireApiKeyUser } from "../services/auth/authApiKeySupport";
 
 /** 有効期限の入力を検証する。null・未指定は無期限（null を返す）。過去・解釈不能は 400。 */
 function parseExpiresAt(input: string | null | undefined): Date | null {
@@ -23,7 +23,7 @@ function parseExpiresAt(input: string | null | undefined): Date | null {
   return date;
 }
 
-export const createApiKeyRoute = createRoute({
+export const authCreateApiKeyRoute = createRoute({
   method: "post",
   path: "/api/auth/api-keys",
   operationId: "authCreateApiKey",
@@ -43,7 +43,7 @@ export const createApiKeyRoute = createRoute({
   },
 });
 
-export const createApiKeyHandler: RouteHandler<typeof createApiKeyRoute> = async (c) => {
+export const authCreateApiKeyHandler: RouteHandler<typeof authCreateApiKeyRoute> = async (c) => {
   const { db, userId } = requireApiKeyUser();
   const body = c.req.valid("json");
   const expiresAt = parseExpiresAt(body.expires_at);

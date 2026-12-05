@@ -8,9 +8,9 @@ import { HTTPException } from "hono/http-exception";
 import { generateTotpSecret, totpOtpauthUrl } from "../lib/totp";
 import { setUserTotpSecret } from "../repositories/userRepository";
 import { TotpSetupResponseSchema } from "../schemas/auth";
-import { assertNotAnonymousUser, requireTotpUser } from "./authTotpSupport";
+import { assertNotAnonymousUser, requireTotpUser } from "../services/auth/authTotpSupport";
 
-export const totpSetupRoute = createRoute({
+export const authTotpSetupRoute = createRoute({
   method: "post",
   path: "/api/auth/totp/setup",
   operationId: "authTotpSetup",
@@ -24,7 +24,7 @@ export const totpSetupRoute = createRoute({
   },
 });
 
-export const totpSetupHandler: RouteHandler<typeof totpSetupRoute> = async (c) => {
+export const authTotpSetupHandler: RouteHandler<typeof authTotpSetupRoute> = async (c) => {
   const { db, user } = await requireTotpUser();
   assertNotAnonymousUser(user);
   if (user.totpEnabled) {

@@ -3,39 +3,40 @@
  */
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { rateLimitMiddleware } from "../lib/rateLimit";
-import { loginHandler, loginRoute } from "../usecases/authLogin";
-import { logoutHandler, logoutRoute } from "../usecases/authLogout";
-import { meHandler, meRoute } from "../usecases/authMe";
-import { registerHandler, registerRoute } from "../usecases/authRegister";
+import { authLoginHandler, authLoginRoute } from "../usecases/authLogin";
+import { authLogoutHandler, authLogoutRoute } from "../usecases/authLogout";
+import { authMeHandler, authMeRoute } from "../usecases/authMe";
+import { authRegisterHandler, authRegisterRoute } from "../usecases/authRegister";
 import {
-  claimInitialApiKeyHandler,
-  claimInitialApiKeyRoute,
+  authClaimInitialApiKeyHandler,
+  authClaimInitialApiKeyRoute,
 } from "../usecases/authClaimInitialApiKey";
 import {
-  dismissInitialApiKeyHandler,
-  dismissInitialApiKeyRoute,
+  authDismissInitialApiKeyHandler,
+  authDismissInitialApiKeyRoute,
 } from "../usecases/authDismissInitialApiKey";
-import { createApiKeyHandler, createApiKeyRoute } from "../usecases/authCreateApiKey";
-import { listApiKeysHandler, listApiKeysRoute } from "../usecases/authListApiKeys";
-import { revokeApiKeyHandler, revokeApiKeyRoute } from "../usecases/authRevokeApiKey";
-import { anonymousStartHandler, anonymousStartRoute } from "../usecases/authAnonymous";
-import { linkAccountHandler, linkAccountRoute } from "../usecases/authLinkAccount";
+import { authCreateApiKeyHandler, authCreateApiKeyRoute } from "../usecases/authCreateApiKey";
+import { authListApiKeysHandler, authListApiKeysRoute } from "../usecases/authListApiKeys";
+import { authRevokeApiKeyHandler, authRevokeApiKeyRoute } from "../usecases/authRevokeApiKey";
+import { authAnonymousHandler, authAnonymousRoute } from "../usecases/authAnonymous";
+import { authLinkAccountHandler, authLinkAccountRoute } from "../usecases/authLinkAccount";
 import { getMcpInfoHandler, getMcpInfoRoute } from "../usecases/getMcpInfo";
 import { authConfigHandler, authConfigRoute } from "../usecases/authConfig";
 import {
-  magicLinkConsumeHandler,
-  magicLinkConsumeRoute,
+  authMagicLinkConsumeHandler,
+  authMagicLinkConsumeRoute,
 } from "../usecases/authMagicLinkConsume";
 import {
-  magicLinkRequestHandler,
-  magicLinkRequestRoute,
+  authMagicLinkRequestHandler,
+  authMagicLinkRequestRoute,
 } from "../usecases/authMagicLinkRequest";
-import { oauthCallbackHandler, oauthStartHandler } from "../usecases/authOAuth";
-import { verifyEmailHandler, verifyEmailRoute } from "../usecases/authVerifyEmail";
-import { loginTotpHandler, loginTotpRoute } from "../usecases/authLoginTotp";
-import { totpDisableHandler, totpDisableRoute } from "../usecases/authTotpDisable";
-import { totpEnableHandler, totpEnableRoute } from "../usecases/authTotpEnable";
-import { totpSetupHandler, totpSetupRoute } from "../usecases/authTotpSetup";
+import { authOAuthCallbackHandler } from "../usecases/authOAuthCallback";
+import { authOAuthStartHandler } from "../usecases/authOAuthStart";
+import { authVerifyEmailHandler, authVerifyEmailRoute } from "../usecases/authVerifyEmail";
+import { authLoginTotpHandler, authLoginTotpRoute } from "../usecases/authLoginTotp";
+import { authTotpDisableHandler, authTotpDisableRoute } from "../usecases/authTotpDisable";
+import { authTotpEnableHandler, authTotpEnableRoute } from "../usecases/authTotpEnable";
+import { authTotpSetupHandler, authTotpSetupRoute } from "../usecases/authTotpSetup";
 
 const app = new OpenAPIHono();
 // 認証系の総当たり・濫用対策。IP 単位の固定ウィンドウ制限。
@@ -49,27 +50,27 @@ app.use("/api/auth/magic-link/consume", rateLimitMiddleware("magic-consume", 30,
 app.use("/api/auth/verify-email", rateLimitMiddleware("verify-email", 30, 5 * 60 * 1000));
 app.use("/api/auth/totp/*", rateLimitMiddleware("totp", 30, 5 * 60 * 1000));
 app.use("/api/auth/oauth/*", rateLimitMiddleware("oauth", 60, 5 * 60 * 1000));
-app.openapi(registerRoute, registerHandler);
-app.openapi(anonymousStartRoute, anonymousStartHandler);
-app.openapi(linkAccountRoute, linkAccountHandler);
-app.openapi(loginRoute, loginHandler);
-app.openapi(logoutRoute, logoutHandler);
-app.openapi(meRoute, meHandler);
+app.openapi(authRegisterRoute, authRegisterHandler);
+app.openapi(authAnonymousRoute, authAnonymousHandler);
+app.openapi(authLinkAccountRoute, authLinkAccountHandler);
+app.openapi(authLoginRoute, authLoginHandler);
+app.openapi(authLogoutRoute, authLogoutHandler);
+app.openapi(authMeRoute, authMeHandler);
 app.openapi(authConfigRoute, authConfigHandler);
-app.openapi(loginTotpRoute, loginTotpHandler);
-app.openapi(totpSetupRoute, totpSetupHandler);
-app.openapi(totpEnableRoute, totpEnableHandler);
-app.openapi(totpDisableRoute, totpDisableHandler);
-app.openapi(magicLinkRequestRoute, magicLinkRequestHandler);
-app.openapi(magicLinkConsumeRoute, magicLinkConsumeHandler);
-app.openapi(verifyEmailRoute, verifyEmailHandler);
-app.get("/api/auth/oauth/:provider/start", oauthStartHandler);
-app.get("/api/auth/oauth/:provider/callback", oauthCallbackHandler);
-app.openapi(claimInitialApiKeyRoute, claimInitialApiKeyHandler);
-app.openapi(dismissInitialApiKeyRoute, dismissInitialApiKeyHandler);
-app.openapi(createApiKeyRoute, createApiKeyHandler);
-app.openapi(listApiKeysRoute, listApiKeysHandler);
-app.openapi(revokeApiKeyRoute, revokeApiKeyHandler);
+app.openapi(authLoginTotpRoute, authLoginTotpHandler);
+app.openapi(authTotpSetupRoute, authTotpSetupHandler);
+app.openapi(authTotpEnableRoute, authTotpEnableHandler);
+app.openapi(authTotpDisableRoute, authTotpDisableHandler);
+app.openapi(authMagicLinkRequestRoute, authMagicLinkRequestHandler);
+app.openapi(authMagicLinkConsumeRoute, authMagicLinkConsumeHandler);
+app.openapi(authVerifyEmailRoute, authVerifyEmailHandler);
+app.get("/api/auth/oauth/:provider/start", authOAuthStartHandler);
+app.get("/api/auth/oauth/:provider/callback", authOAuthCallbackHandler);
+app.openapi(authClaimInitialApiKeyRoute, authClaimInitialApiKeyHandler);
+app.openapi(authDismissInitialApiKeyRoute, authDismissInitialApiKeyHandler);
+app.openapi(authCreateApiKeyRoute, authCreateApiKeyHandler);
+app.openapi(authListApiKeysRoute, authListApiKeysHandler);
+app.openapi(authRevokeApiKeyRoute, authRevokeApiKeyHandler);
 app.openapi(getMcpInfoRoute, getMcpInfoHandler);
 
 export default app;

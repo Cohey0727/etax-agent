@@ -12,9 +12,9 @@ import { createRoute, RouteHandler } from "@hono/zod-openapi";
 import { createAnonymousUser } from "../repositories/userRepository";
 import { AuthSessionResponseSchema } from "../schemas/auth";
 import { issueInitialApiKey } from "../services/auth/initialApiKey";
-import { issueSession, requireAuthDb } from "./authSession";
+import { issueSession, requireAuthDb } from "../services/auth/authSession";
 
-export const anonymousStartRoute = createRoute({
+export const authAnonymousRoute = createRoute({
   method: "post",
   path: "/api/auth/anonymous",
   operationId: "authAnonymous",
@@ -28,7 +28,7 @@ export const anonymousStartRoute = createRoute({
   },
 });
 
-export const anonymousStartHandler: RouteHandler<typeof anonymousStartRoute> = async (c) => {
+export const authAnonymousHandler: RouteHandler<typeof authAnonymousRoute> = async (c) => {
   const db = requireAuthDb();
   const user = await createAnonymousUser(db);
   const token = await issueSession(c, db, user.id);

@@ -15,7 +15,7 @@ import {
   UpdateSystemOneSettingsRequestSchema,
 } from "../schemas/systemOneSettings";
 import { ErrorSchema } from "../schemas/common";
-import { toSystemOneSettingsResponse } from "./systemOneSettingsView";
+import { toSystemOneSettingsResponse } from "../services/classification/systemOneSettingsView";
 
 export const updateSystemOneSettingsRoute = createRoute({
   method: "put",

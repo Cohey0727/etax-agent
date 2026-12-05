@@ -6,7 +6,7 @@ import { createRoute, RouteHandler } from "@hono/zod-openapi";
 import { getSystemOneOverrides, loadSystemOneConfig } from "../lib/config";
 import { SystemOneSettingsResponseSchema } from "../schemas/systemOneSettings";
 import { ErrorSchema } from "../schemas/common";
-import { toSystemOneSettingsResponse } from "./systemOneSettingsView";
+import { toSystemOneSettingsResponse } from "../services/classification/systemOneSettingsView";
 
 export const getSystemOneSettingsRoute = createRoute({
   method: "get",

@@ -26,9 +26,9 @@ import {
   EmailVerificationPendingResponseSchema,
   LinkAccountRequestSchema,
 } from "../schemas/auth";
-import { issueSession, requireAuthDb } from "./authSession";
+import { issueSession, requireAuthDb } from "../services/auth/authSession";
 
-export const linkAccountRoute = createRoute({
+export const authLinkAccountRoute = createRoute({
   method: "post",
   path: "/api/auth/link",
   operationId: "authLinkAccount",
@@ -49,7 +49,7 @@ export const linkAccountRoute = createRoute({
   },
 });
 
-export const linkAccountHandler: RouteHandler<typeof linkAccountRoute> = async (c) => {
+export const authLinkAccountHandler: RouteHandler<typeof authLinkAccountRoute> = async (c) => {
   const db = requireAuthDb();
   const userId = currentUserId();
   if (userId === undefined) {

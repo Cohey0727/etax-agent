@@ -20,9 +20,9 @@ import {
   RegisterRequestSchema,
 } from "../schemas/auth";
 import { issueInitialApiKey } from "../services/auth/initialApiKey";
-import { issueSession, requireAuthDb } from "./authSession";
+import { issueSession, requireAuthDb } from "../services/auth/authSession";
 
-export const registerRoute = createRoute({
+export const authRegisterRoute = createRoute({
   method: "post",
   path: "/api/auth/register",
   operationId: "authRegister",
@@ -43,7 +43,7 @@ export const registerRoute = createRoute({
   },
 });
 
-export const registerHandler: RouteHandler<typeof registerRoute> = async (c) => {
+export const authRegisterHandler: RouteHandler<typeof authRegisterRoute> = async (c) => {
   const db = requireAuthDb();
   const body = (await c.req.json().catch(() => null)) as {
     email?: unknown;

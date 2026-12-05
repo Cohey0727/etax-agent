@@ -8,9 +8,9 @@
 import { createRoute, RouteHandler } from "@hono/zod-openapi";
 import { ClaimInitialApiKeyResponseSchema } from "../schemas/auth";
 import { claimInitialApiKey } from "../services/auth/initialApiKey";
-import { apiKeyToApi, requireApiKeyUser } from "./authApiKeySupport";
+import { apiKeyToApi, requireApiKeyUser } from "../services/auth/authApiKeySupport";
 
-export const claimInitialApiKeyRoute = createRoute({
+export const authClaimInitialApiKeyRoute = createRoute({
   method: "post",
   path: "/api/auth/api-keys/initial",
   operationId: "authClaimInitialApiKey",
@@ -25,7 +25,7 @@ export const claimInitialApiKeyRoute = createRoute({
   },
 });
 
-export const claimInitialApiKeyHandler: RouteHandler<typeof claimInitialApiKeyRoute> = async (
+export const authClaimInitialApiKeyHandler: RouteHandler<typeof authClaimInitialApiKeyRoute> = async (
   c,
 ) => {
   const { db, userId } = requireApiKeyUser();

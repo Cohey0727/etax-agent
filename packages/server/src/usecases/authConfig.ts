@@ -9,7 +9,7 @@ import { createRoute, RouteHandler } from "@hono/zod-openapi";
 import { authRequired } from "../lib/tenantContext";
 import { AuthConfigResponseSchema } from "../schemas/auth";
 import { mailConfigured } from "../gateways/mailGateway";
-import { oauthConfigured } from "./authOAuth";
+import { oauthConfigured } from "../services/auth/oauthFlow";
 
 export const authConfigRoute = createRoute({
   method: "get",

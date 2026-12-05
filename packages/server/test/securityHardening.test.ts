@@ -23,7 +23,7 @@ import {
 } from "../src/repositories/systemOneSettingsRepository";
 import { RegisterRequestSchema } from "../src/schemas/auth";
 import { dispatchMcpTool } from "../src/services/mcp/mcpTools";
-import { requiresSessionCredential } from "../src/usecases/authSession";
+import { requiresSessionCredential } from "../src/services/auth/authSession";
 import { isAllowedCheckoutRedirectUrl } from "../src/usecases/createBillingCheckout";
 
 const restoreEnv = captureEnv([

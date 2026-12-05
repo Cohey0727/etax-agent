@@ -7,9 +7,9 @@ import { createRoute, RouteHandler } from "@hono/zod-openapi";
 import { HTTPException } from "hono/http-exception";
 import { revokeApiKeyRow } from "../repositories/userRepository";
 import { ApiKeyIdParamSchema, RevokeApiKeyResponseSchema } from "../schemas/auth";
-import { requireApiKeyUser } from "./authApiKeySupport";
+import { requireApiKeyUser } from "../services/auth/authApiKeySupport";
 
-export const revokeApiKeyRoute = createRoute({
+export const authRevokeApiKeyRoute = createRoute({
   method: "delete",
   path: "/api/auth/api-keys/{id}",
   operationId: "authRevokeApiKey",
@@ -24,7 +24,7 @@ export const revokeApiKeyRoute = createRoute({
   },
 });
 
-export const revokeApiKeyHandler: RouteHandler<typeof revokeApiKeyRoute> = async (c) => {
+export const authRevokeApiKeyHandler: RouteHandler<typeof authRevokeApiKeyRoute> = async (c) => {
   const { db, userId } = requireApiKeyUser();
   const { id } = c.req.valid("param");
   const revoked = await revokeApiKeyRow(db, userId, id);

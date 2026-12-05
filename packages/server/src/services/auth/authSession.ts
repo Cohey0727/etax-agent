@@ -1,5 +1,5 @@
 /**
- * authSession.ts — リクエストからセッション/APIキーを解決する共通処理（usecases）。
+ * authSession.ts — リクエストからセッション/APIキーを解決する共通処理（services/auth）。
  *
  * Authorization: Bearer <token>（セッショントークン、または etax_ で始まる
  * API キー）と Cookie（etax_session）の両方を受ける。MCP クライアントは
@@ -8,15 +8,15 @@
 import { Context } from "hono";
 import { getCookie, setCookie } from "hono/cookie";
 import { HTTPException } from "hono/http-exception";
-import { Db, getDb } from "../lib/db";
-import { isSecureDeployment } from "../lib/publicUrl";
+import { Db, getDb } from "../../lib/db";
+import { isSecureDeployment } from "../../lib/publicUrl";
 import {
   createSession,
   getUserById,
   resolveApiKeyRow,
   resolveSessionUserId,
-} from "../repositories/userRepository";
-import { ApiKeyScope } from "../repositories/schema";
+} from "../../repositories/userRepository";
+import { ApiKeyScope } from "../../repositories/schema";
 
 export const SESSION_COOKIE = "etax_session";
 

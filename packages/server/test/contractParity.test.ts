@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, test } from "bun:test";
 import { XtxFixedAssetSchema } from "../src/schemas/etax";
 import { MCP_TOOLS, dispatchMcpTool } from "../src/services/mcp/mcpTools";
 import { agricultureArg, expandedIncomeArg, idArg } from "../src/services/mcp/mcpToolKit";
-import { apiKeyRestDenialReason } from "../src/usecases/authSession";
+import { apiKeyRestDenialReason } from "../src/services/auth/authSession";
 
 process.env.DATABASE_URL =
   process.env.TEST_DATABASE_URL ?? "postgres://etax:etax@127.0.0.1:5432/etaxagent_test";

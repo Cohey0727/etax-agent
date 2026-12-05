@@ -1,13 +1,13 @@
 /**
- * authTotpSupport.ts — TOTP 設定系ユースケースの共通部品（usecases）。
+ * authTotpSupport.ts — TOTP 設定系ユースケースの共通部品（services/auth）。
  * セッションから現在のユーザーを引き、リクエスト本文のコードを読む。
  */
 import { Context } from "hono";
 import { HTTPException } from "hono/http-exception";
-import { Db } from "../lib/db";
-import { currentUserId } from "../lib/tenantContext";
-import { UserRow } from "../repositories/schema";
-import { getUserById } from "../repositories/userRepository";
+import { Db } from "../../lib/db";
+import { currentUserId } from "../../lib/tenantContext";
+import { UserRow } from "../../repositories/schema";
+import { getUserById } from "../../repositories/userRepository";
 import { requireAuthDb } from "./authSession";
 
 /** ログイン済みセッションを前提に、DB と現在のユーザー行を返す。 */

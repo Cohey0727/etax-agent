@@ -19,7 +19,7 @@ export const OPENAPI_DOCUMENT_PATH = "/openapi.json";
  * ドキュメント生成には集約済みアプリが要るため、組み立て側（index）が
  * 全ルート登録後にこのハンドラを載せる。
  */
-export function createOpenApiDocumentHandler(app: OpenAPIHono) {
+export function createGetOpenApiDocumentHandler(app: OpenAPIHono) {
   return (c: Context) =>
     c.json(
       app.getOpenAPIDocument({

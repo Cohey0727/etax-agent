@@ -8,9 +8,9 @@
 import { createRoute, RouteHandler } from "@hono/zod-openapi";
 import { DismissInitialApiKeyResponseSchema } from "../schemas/auth";
 import { dismissInitialApiKey } from "../services/auth/initialApiKey";
-import { requireApiKeyUser } from "./authApiKeySupport";
+import { requireApiKeyUser } from "../services/auth/authApiKeySupport";
 
-export const dismissInitialApiKeyRoute = createRoute({
+export const authDismissInitialApiKeyRoute = createRoute({
   method: "post",
   path: "/api/auth/api-keys/initial/dismiss",
   operationId: "authDismissInitialApiKey",
@@ -24,8 +24,8 @@ export const dismissInitialApiKeyRoute = createRoute({
   },
 });
 
-export const dismissInitialApiKeyHandler: RouteHandler<
-  typeof dismissInitialApiKeyRoute
+export const authDismissInitialApiKeyHandler: RouteHandler<
+  typeof authDismissInitialApiKeyRoute
 > = async (c) => {
   const { db, userId } = requireApiKeyUser();
   await dismissInitialApiKey(db, userId);

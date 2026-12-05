@@ -30,7 +30,7 @@ import { updateSystemOneSettings } from "../classification/updateSystemOneSettin
 import { saveFilingStatus } from "../filingStatus/saveFilingStatus";
 import { validateJevPrompt } from "../classification/validateJevPrompt";
 import { validateRegexRules } from "../classification/validateRegexRules";
-import { toSystemOneSettingsResponse } from "../../usecases/systemOneSettingsView";
+import { toSystemOneSettingsResponse } from "../classification/systemOneSettingsView";
 import { requireDb } from "../mcp/mcpToolKit";
 
 /** 正規表現ルール一式（カスタム／自動生成／実効）を返す。 */

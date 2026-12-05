@@ -16,7 +16,7 @@ import {
   UpdateAgentConnectionSettingsRequestSchema,
 } from "../schemas/agentSettings";
 import { ErrorSchema } from "../schemas/common";
-import { toAgentConnectionSettingsResponse } from "./agentConnectionSettingsView";
+import { toAgentConnectionSettingsResponse } from "../services/agent/agentConnectionSettingsView";
 
 export const updateAgentConnectionSettingsRoute = createRoute({
   method: "put",
