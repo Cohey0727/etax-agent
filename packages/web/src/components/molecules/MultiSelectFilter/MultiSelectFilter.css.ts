@@ -4,27 +4,15 @@ import { theme } from "@configs";
 const styles = {
   wrap: style({
     position: "relative",
-    display: "inline-flex",
   }),
-  selectedRow: style({
-    display: "inline-flex",
-    alignItems: "center",
-    flexWrap: "wrap",
-    gap: theme.space.xs,
-  }),
+  selectedRow: style({}),
   // 色・角丸・文字は共通 Badge が持ち、ここは外すボタンと並べる配置だけを持つ。
   valueChip: style({
-    display: "inline-flex",
-    alignItems: "center",
-    gap: "2px",
     padding: "2px 4px 2px 10px",
     fontWeight: theme.fontWeight.medium,
     lineHeight: 1.6,
   }),
   valueRemove: style({
-    display: "inline-flex",
-    alignItems: "center",
-    justifyContent: "center",
     width: "16px",
     height: "16px",
     padding: 0,
@@ -38,9 +26,6 @@ const styles = {
     },
   }),
   toggle: style({
-    display: "inline-flex",
-    alignItems: "center",
-    gap: "4px",
     // フィルターチップ内で Select と高さを揃える（チップ同士の高さズレ防止）。
     height: theme.component.controlHeight,
     background: "transparent",

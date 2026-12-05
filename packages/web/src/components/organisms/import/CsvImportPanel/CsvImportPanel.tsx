@@ -97,7 +97,7 @@ export const CsvImportPanel = ({
             （MCPで接続したAIから取り込む場合は、AIが判定して指定できます）。 Shift_JIS
             のCSVにも対応しています。
           </Text>
-          <Row gap="sm" align="center" wrap>
+          <Row gap="sm" align="center" wrap="always">
             <input
               ref={fileRef}
               type="file"

@@ -20,9 +20,6 @@ const styles = {
     borderRadius: theme.borderRadius.pill,
   }),
   chipRemove: style({
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
     width: "20px",
     height: "20px",
     padding: 0,

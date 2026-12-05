@@ -2,7 +2,6 @@ import { style } from "@vanilla-extract/css";
 import { theme } from "@configs";
 
 const chevronBase = {
-  display: "inline-flex",
   transition: `transform ${theme.animation.durationBase} ${theme.animation.springSoft}`,
 } as const;
 
@@ -10,9 +9,6 @@ const styles = {
   // 見出しの開閉トグル。ボタンらしく見せない、ただのテキストとして置く
   // （押せることだけ、矢印とホバー色で伝える）。
   toggle: style({
-    display: "inline-flex",
-    alignItems: "center",
-    gap: "6px",
     background: "none",
     border: "none",
     padding: 0,

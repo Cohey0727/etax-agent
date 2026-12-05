@@ -1,11 +1,11 @@
 import { clsx } from "clsx";
-import { ElementType, HTMLAttributes, ReactNode, Ref } from "react";
+import { AllHTMLAttributes, ElementType, ReactNode, Ref } from "react";
 import styles from "./Col.css";
 
-/** 並べる要素のタグ。行内（span）・ラベル・セクションの中でも同じ並べ方を使えるようにする。 */
-type ColTag = "div" | "span" | "label" | "section";
+/** 並べる要素のタグ。行内・ラベル・セクション・ボタン・リンクでも同じ並べ方を使えるようにする。 */
+type ColTag = "div" | "span" | "label" | "section" | "button" | "a";
 
-export interface ColProps extends HTMLAttributes<HTMLElement> {
+export interface ColProps extends Omit<AllHTMLAttributes<HTMLElement>, "wrap"> {
   /** 描画するタグ @default "div" */
   as?: ColTag;
   /** 子要素間の間隔 @default "md" */

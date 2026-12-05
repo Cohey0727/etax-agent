@@ -103,7 +103,7 @@ export const McpConnectionPanel = () => {
             ))}
           </Col>
         ) : loadState === "error" ? (
-          <Row gap="sm" align="center" wrap>
+          <Row gap="sm" align="center" wrap="always">
             <Text variant="body">
               接続情報を取得できませんでした。時間をおいて再度お試しください。
             </Text>
@@ -133,14 +133,19 @@ export const McpConnectionPanel = () => {
                   aria-label="MCPエンドポイント"
                   className={styles.endpointInput}
                 />
-                <button
+                <Row
+                  as="button"
+                  gap="none"
+                  align="center"
+                  justify="center"
+                  wrap="never"
                   type="button"
                   className={styles.fieldCopyButton}
                   onClick={() => void handleCopy(endpoint, "エンドポイントをコピーしました")}
                   aria-label="エンドポイントをコピー"
                 >
                   <Icon name="copy" size={16} />
-                </button>
+                </Row>
               </div>
               <Text variant="body">
                 認証は Authorization: Bearer &lt;APIキー&gt; ヘッダーで行います。

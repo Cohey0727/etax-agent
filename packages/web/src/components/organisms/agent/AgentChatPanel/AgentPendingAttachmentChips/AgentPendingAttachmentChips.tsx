@@ -14,19 +14,26 @@ export const AgentPendingAttachmentChips = ({
 }: AgentPendingAttachmentChipsProps) => {
   if (pending.length === 0) return null;
   return (
-    <Row gap="xs" align="stretch" wrap className={styles.attachmentList}>
+    <Row gap="xs" align="stretch" wrap="always" className={styles.attachmentList}>
       {pending.map((file) => (
         <Badge key={file.id} className={styles.attachmentChip}>
-          <Icon name="fileCheck" size={13} />
-          <span className={styles.attachmentName}>{file.name}</span>
-          <button
-            type="button"
-            className={styles.attachmentRemove}
-            onClick={() => onRemove(file.id)}
-            aria-label={`${file.name} を取り消す`}
-          >
-            <Icon name="close" size={12} />
-          </button>
+          <Row as="span" inline gap="xs" align="center" wrap="never">
+            <Icon name="fileCheck" size={13} />
+            <span className={styles.attachmentName}>{file.name}</span>
+            <Row
+              as="button"
+              gap="none"
+              align="center"
+              justify="center"
+              wrap="never"
+              type="button"
+              className={styles.attachmentRemove}
+              onClick={() => onRemove(file.id)}
+              aria-label={`${file.name} を取り消す`}
+            >
+              <Icon name="close" size={12} />
+            </Row>
+          </Row>
         </Badge>
       ))}
     </Row>

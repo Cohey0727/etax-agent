@@ -57,7 +57,7 @@ export const YearlyTrendPanel = ({ transactions }: YearlyTrendPanelProps) => {
   return (
     <Card>
       <Col gap="md">
-        <Row gap="md" align="center" justify="spaceBetween" wrap>
+        <Row gap="md" align="center" justify="spaceBetween" wrap="always">
           <Text variant="sectionTitle">年ごとの推移</Text>
           <Row gap="md" align="center">
             {trendSeries.map((series) => (

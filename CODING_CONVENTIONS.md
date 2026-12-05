@@ -39,6 +39,6 @@
 
 ## 5. レイアウト・スタイリング
 
-- **レイアウト**: フレックス配置は生の `display: flex` ではなく `Row` / `Col` と `gap` を使う（兄弟要素への `margin` 禁止、既存残件は `docs/gaps.md` G18）。
+- **レイアウト**: フレックス配置は生の `display: flex` ではなく `Row` / `Col` と `gap` を使う（兄弟要素への `margin` 禁止）。
 - **Vanilla Extract**: 1 ファイル 1 `styles` オブジェクトにまとめて `export default styles`（`keyframes` は外に定義）。複数クラス結合は `clsx` を使う（テンプレートリテラル結合禁止）。
 - **レスポンシブ**: モバイルファースト（`min-width`）で記述し、ブレークポイントは `@configs` の `mediaquery` を使う（直書き禁止）。DOM 構造やデータ取得が変わる切替は `useMediaQuery` で非表示側を描画しない（CSS `display: none` で隠さない）。

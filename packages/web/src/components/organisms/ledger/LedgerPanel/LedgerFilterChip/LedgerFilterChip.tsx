@@ -12,18 +12,23 @@ export interface LedgerFilterChipProps extends LedgerFilterChipInputProps {
 export const LedgerFilterChip = ({ onRemove, ...inputProps }: LedgerFilterChipProps) => {
   const { field } = inputProps.filter;
   return (
-    <Row gap="xs" align="center" wrap className={styles.filterChip}>
+    <Row gap="xs" align="center" wrap="always" className={styles.filterChip}>
       <Text variant="caption">{filterFieldLabels[field]}</Text>
       <LedgerFilterChipInput {...inputProps} />
       {onRemove ? (
-        <button
+        <Row
+          as="button"
+          gap="none"
+          align="center"
+          justify="center"
+          wrap="never"
           type="button"
           className={styles.chipRemove}
           onClick={onRemove}
           aria-label={`${filterFieldLabels[field]}フィルターを削除`}
         >
           <Icon name="close" size={12} />
-        </button>
+        </Row>
       ) : null}
     </Row>
   );

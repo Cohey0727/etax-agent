@@ -40,7 +40,7 @@ export const FilingTypeFields = ({
   const note = filingTypeNotes[filingType];
   return (
     <Col gap="sm">
-      <Row gap="sm" align="center" wrap>
+      <Row gap="sm" align="center" wrap="always">
         <Text variant="muted" className={styles.label}>
           申告の種類
         </Text>
@@ -58,7 +58,7 @@ export const FilingTypeFields = ({
         </Select>
       </Row>
       {showScale ? (
-        <Row gap="sm" align="center" wrap>
+        <Row gap="sm" align="center" wrap="always">
           <Text variant="muted" className={styles.label}>
             不動産貸付けの規模
           </Text>

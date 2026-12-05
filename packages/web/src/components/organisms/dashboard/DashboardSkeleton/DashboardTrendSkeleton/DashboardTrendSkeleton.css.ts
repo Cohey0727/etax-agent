@@ -8,10 +8,13 @@ const styles = {
     width: "fit-content",
   }),
   // 推移グラフの描画域。ベースライン（下辺の罫）に棒を立てる。
+  // 実物のグラフと同じ 44px 間隔で年度グループを横に並べる（間隔トークンに無い値のため格子で組む）。
   chart: style({
-    display: "flex",
-    alignItems: "flex-end",
-    gap: "44px",
+    display: "grid",
+    gridAutoFlow: "column",
+    gridAutoColumns: "max-content",
+    alignItems: "end",
+    columnGap: "44px",
     height: "158px",
     padding: "0 8px",
     borderBottom: `2px solid ${theme.color.lineSoft}`,
@@ -22,8 +25,10 @@ const styles = {
   barCol: style({}),
   // 年度ラベルの並び（棒グループと同じ幅・間隔で揃える）。
   yearRow: style({
-    display: "flex",
-    gap: "44px",
+    display: "grid",
+    gridAutoFlow: "column",
+    gridAutoColumns: "max-content",
+    columnGap: "44px",
     padding: "8px 8px 0",
   }),
   yearCell: style({

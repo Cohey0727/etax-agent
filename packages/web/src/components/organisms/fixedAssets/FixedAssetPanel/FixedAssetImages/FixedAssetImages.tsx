@@ -96,7 +96,12 @@ export const FixedAssetImages = ({
               >
                 <img className={styles.galleryImage} src={image.url} alt="" />
               </button>
-              <button
+              <Row
+                as="button"
+                gap="none"
+                align="center"
+                justify="center"
+                wrap="never"
                 type="button"
                 className={styles.galleryDelete}
                 aria-label={deleteArmedId === image.file_id ? "本当に削除しますか" : "画像を削除"}
@@ -105,7 +110,7 @@ export const FixedAssetImages = ({
                 onClick={() => handleDelete(image.file_id)}
               >
                 <Icon name="trash" size={15} />
-              </button>
+              </Row>
             </div>
           ))}
         </div>

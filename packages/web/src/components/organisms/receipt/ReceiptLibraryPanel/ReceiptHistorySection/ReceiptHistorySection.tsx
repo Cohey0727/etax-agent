@@ -23,7 +23,7 @@ export const ReceiptHistorySection = ({
       return <LoadingCircle />;
     case "failed":
       return (
-        <Row gap="sm" align="center" wrap>
+        <Row gap="sm" align="center" wrap="always">
           <Text variant="muted">履歴を取得できませんでした。</Text>
           <Button appearance="outline" tone="neutral" size="sm" onClick={onRetry}>
             再試行

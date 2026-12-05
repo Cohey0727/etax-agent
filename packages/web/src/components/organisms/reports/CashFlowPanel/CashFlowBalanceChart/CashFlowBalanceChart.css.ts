@@ -4,9 +4,6 @@ import { theme } from "@configs";
 const styles = {
   // 残高推移のバーチャート。
   chart: style({
-    display: "flex",
-    alignItems: "flex-end",
-    gap: theme.space.xs,
     height: "9rem",
     paddingTop: theme.space.sm,
   }),

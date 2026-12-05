@@ -144,7 +144,7 @@ export const BusinessStartPanel = ({ year }: BusinessStartPanelProps) => {
             aria-label="事業の概要"
           />
         </Row>
-        <Row gap="sm" align="center" wrap>
+        <Row gap="sm" align="center" wrap="always">
           <Row gap="none" align="center" className={styles.fieldLabel}>
             <Text variant="muted">所得の種類</Text>
           </Row>
@@ -184,7 +184,7 @@ export const BusinessStartPanel = ({ year }: BusinessStartPanelProps) => {
 
         <BusinessStartBlueFields inputs={inputs} onChange={update} />
 
-        <Row gap="sm" wrap>
+        <Row gap="sm" wrap="always">
           <Button
             onClick={() => void handleExport("opening")}
             disabled={exporting !== null}

@@ -145,7 +145,7 @@ export const ReceiptPanel = ({
             className={styles.hiddenInput}
             onChange={handleFileInput}
           />
-          <Row gap="sm" align="center" wrap>
+          <Row gap="sm" align="center" wrap="always">
             <Button
               size="md"
               disabled={loading}
@@ -211,7 +211,7 @@ export const ReceiptPanel = ({
               </AlertBox>
             )}
             <ReceiptDraftFields draft={draft} onChange={setDraft} />
-            <Row gap="sm" align="center" wrap>
+            <Row gap="sm" align="center" wrap="always">
               <Button
                 size="md"
                 className={styles.addButton}

@@ -11,6 +11,7 @@ import {
   LedgerFilter,
   LedgerFilterField,
 } from "@utils/ledgerFilters";
+import { LedgerMenuItem } from "./LedgerMenuItem";
 import styles from "./LedgerToolbar.css";
 import { LedgerStatCard } from "./LedgerStatCard";
 
@@ -109,30 +110,24 @@ export const LedgerToolbar = ({
                   onClick={() => setDownloadMenuOpen(false)}
                 />
                 <div className={styles.addMenu} role="menu">
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className={styles.menuItem}
-                    onClick={() => {
+                  <LedgerMenuItem
+                    icon="bill"
+                    onSelect={() => {
                       setDownloadMenuOpen(false);
                       onDownloadPdf();
                     }}
                   >
-                    <Icon name="bill" size={16} />
                     PDFでダウンロード
-                  </button>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className={styles.menuItem}
-                    onClick={() => {
+                  </LedgerMenuItem>
+                  <LedgerMenuItem
+                    icon="grid"
+                    onSelect={() => {
                       setDownloadMenuOpen(false);
                       onDownloadCsv();
                     }}
                   >
-                    <Icon name="grid" size={16} />
                     CSVでダウンロード
-                  </button>
+                  </LedgerMenuItem>
                 </div>
               </>
             ) : null}
@@ -159,42 +154,33 @@ export const LedgerToolbar = ({
                   onClick={() => setMenuOpen(false)}
                 />
                 <div className={styles.addMenu} role="menu">
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className={styles.menuItem}
-                    onClick={() => {
+                  <LedgerMenuItem
+                    icon="receipt"
+                    onSelect={() => {
                       setMenuOpen(false);
                       onIntakeNavigate(AppView.Receipt);
                     }}
                   >
-                    <Icon name="receipt" size={16} />
                     写真から
-                  </button>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className={styles.menuItem}
-                    onClick={() => {
+                  </LedgerMenuItem>
+                  <LedgerMenuItem
+                    icon="import"
+                    onSelect={() => {
                       setMenuOpen(false);
                       onIntakeNavigate(AppView.Import);
                     }}
                   >
-                    <Icon name="import" size={16} />
                     CSVから
-                  </button>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className={styles.menuItem}
-                    onClick={() => {
+                  </LedgerMenuItem>
+                  <LedgerMenuItem
+                    icon="plus"
+                    onSelect={() => {
                       setMenuOpen(false);
                       onManualAdd();
                     }}
                   >
-                    <Icon name="plus" size={16} />
                     手動
-                  </button>
+                  </LedgerMenuItem>
                 </div>
               </>
             ) : null}
@@ -207,10 +193,10 @@ export const LedgerToolbar = ({
         <LedgerStatCard label="支出">{formatYen(summary.expense)}</LedgerStatCard>
         <LedgerStatCard label="差引">{formatYen(summary.income - summary.expense)}</LedgerStatCard>
       </div>
-      <Row gap="sm" align="center" justify="spaceBetween" wrap>
-        <Row gap="sm" align="center" wrap>
+      <Row gap="sm" align="center" justify="spaceBetween" wrap="always">
+        <Row gap="sm" align="center" wrap="always">
           {periodFilter ? (
-            <Row gap="xs" align="center" wrap className={styles.filterBare}>
+            <Row gap="xs" align="center" wrap="always" className={styles.filterBare}>
               <LedgerFilterChipInput
                 filter={periodFilter}
                 years={yearOptions}
@@ -237,7 +223,7 @@ export const LedgerToolbar = ({
           クリア
         </Button>
       </Row>
-      <Row gap="sm" align="center" wrap>
+      <Row gap="sm" align="center" wrap="always">
         {otherFilters.map((filter) => (
           <LedgerFilterChip
             key={filter.field}
@@ -272,7 +258,11 @@ export const LedgerToolbar = ({
                 {filterFields
                   .filter((field) => !filters.some((f) => f.field === field))
                   .map((field) => (
-                    <button
+                    <Row
+                      as="button"
+                      gap="sm"
+                      align="center"
+                      wrap="never"
                       key={field}
                       type="button"
                       role="menuitem"
@@ -283,7 +273,7 @@ export const LedgerToolbar = ({
                       }}
                     >
                       {filterFieldLabels[field]}
-                    </button>
+                    </Row>
                   ))}
                 {filters.length === filterFields.length ? (
                   <Text variant="muted" className={styles.menuNote}>

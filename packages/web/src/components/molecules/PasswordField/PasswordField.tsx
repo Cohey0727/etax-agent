@@ -1,5 +1,5 @@
 import { InputHTMLAttributes, useState } from "react";
-import { Icon } from "@components/atoms";
+import { Icon, Row } from "@components/atoms";
 import { FormField } from "@components/molecules/FormField";
 import styles from "./PasswordField.css";
 
@@ -26,7 +26,12 @@ export const PasswordField = ({ label, size = "md", ...props }: PasswordFieldPro
       size={size}
       type={visible ? "text" : "password"}
       trailing={
-        <button
+        <Row
+          as="button"
+          gap="none"
+          align="center"
+          justify="center"
+          wrap="never"
           type="button"
           className={styles.toggle}
           onClick={() => setVisible((v) => !v)}
@@ -34,7 +39,7 @@ export const PasswordField = ({ label, size = "md", ...props }: PasswordFieldPro
           aria-pressed={visible}
         >
           <Icon name={visible ? "eyeOff" : "eye"} size={18} />
-        </button>
+        </Row>
       }
       {...props}
     />

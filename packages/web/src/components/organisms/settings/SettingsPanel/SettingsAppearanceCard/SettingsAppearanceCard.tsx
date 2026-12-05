@@ -34,7 +34,7 @@ export const SettingsAppearanceCard = ({
         <Text variant="sectionTitle">外観</Text>
         <Col gap="sm">
           <Text variant="statLabel">テーマ</Text>
-          <Row gap="sm" wrap>
+          <Row gap="sm" wrap="always">
             {themeOptions.map((option) => (
               <Button
                 key={option.mode}

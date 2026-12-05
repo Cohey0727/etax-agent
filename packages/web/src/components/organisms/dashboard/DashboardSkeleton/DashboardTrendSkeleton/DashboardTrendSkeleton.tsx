@@ -18,7 +18,7 @@ const trendTableRows: readonly number[] = [1, 2, 3, 4];
 export const DashboardTrendSkeleton = () => (
   <Card>
     <Col gap="md">
-      <Row gap="md" align="center" justify="spaceBetween" wrap>
+      <Row gap="md" align="center" justify="spaceBetween" wrap="always">
         <Text variant="sectionTitle">年ごとの推移</Text>
         <Row gap="md" align="center">
           {trendLegend.map((label) => (

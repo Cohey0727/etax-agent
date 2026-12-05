@@ -69,17 +69,28 @@ export const BreakdownEntriesFields = ({
   return (
     <Col gap="sm">
       <Row gap="sm" align="center" justify="spaceBetween">
-        <button
+        <Row
+          as="button"
+          gap="sm"
+          align="center"
+          inline
+          wrap="never"
           type="button"
           className={styles.toggle}
           aria-expanded={open}
           onClick={() => setOpen((v) => !v)}
         >
-          <span className={open ? styles.chevronOpen : styles.chevron}>
+          <Row
+            as="span"
+            inline
+            gap="none"
+            wrap="never"
+            className={open ? styles.chevronOpen : styles.chevron}
+          >
             <Icon name="chevronDown" />
-          </span>
+          </Row>
           <Text>{title}</Text>
-        </button>
+        </Row>
         <Row gap="sm" align="center">
           <Text variant="muted">合計</Text>
           <Text>

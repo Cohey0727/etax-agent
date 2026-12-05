@@ -24,7 +24,7 @@ export const SettingsChatCard = ({ sendKeyMode, onSendKeyModeChange }: SettingsC
         <Text variant="sectionTitle">チャット</Text>
         <Col gap="sm">
           <Text variant="statLabel">送信キー</Text>
-          <Row gap="sm" wrap>
+          <Row gap="sm" wrap="always">
             {sendKeyOptions.map((option) => (
               <Button
                 key={option.mode}

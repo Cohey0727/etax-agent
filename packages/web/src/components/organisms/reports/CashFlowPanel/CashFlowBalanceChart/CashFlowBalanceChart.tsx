@@ -1,4 +1,4 @@
-import { Card, Col, Text } from "@components/atoms";
+import { Card, Col, Row, Text } from "@components/atoms";
 import { CashFlowMonth } from "@types";
 import { formatYen } from "@utils";
 import styles from "./CashFlowBalanceChart.css";
@@ -21,7 +21,7 @@ export const CashFlowBalanceChart = ({ months }: CashFlowBalanceChartProps) => {
     <Card>
       <Col gap="sm">
         <Text variant="statLabel">残高推移</Text>
-        <div className={styles.chart}>
+        <Row gap="xs" align="end" wrap="never" className={styles.chart}>
           {months.map((row) => {
             const heightRatio = range > 0 ? Math.abs(row.closing_balance) / range : 0;
             const topRatio = row.closing_balance >= 0 ? zeroRatio - heightRatio : zeroRatio;
@@ -43,7 +43,7 @@ export const CashFlowBalanceChart = ({ months }: CashFlowBalanceChartProps) => {
               </Col>
             );
           })}
-        </div>
+        </Row>
         <Text variant="caption">各月の月末残高です。マイナスの月は残高不足を示します。</Text>
       </Col>
     </Card>

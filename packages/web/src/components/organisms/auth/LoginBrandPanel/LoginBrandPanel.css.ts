@@ -34,11 +34,9 @@ const styles = {
     overflow: "hidden",
     background: `linear-gradient(165deg, ${theme.color.navy} 0%, ${theme.color.navyDeep} 80%)`,
     color: theme.color.onNavy,
-    flex: "none",
-    width: "100%",
     padding: theme.space.lg,
     "@media": {
-      [mediaquery.lg]: { flex: "46 1 0%", width: "auto", padding: theme.space.xxl },
+      [mediaquery.lg]: { padding: theme.space.xxl },
     },
   }),
   // 罫線グリッドの装飾。下に向けて消える。

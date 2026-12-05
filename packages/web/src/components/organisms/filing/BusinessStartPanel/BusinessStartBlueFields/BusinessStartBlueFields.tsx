@@ -103,7 +103,7 @@ export const BusinessStartBlueFields = ({
           onChange={(v) => update({ bookkeeping_other: v })}
         />
       ) : null}
-      <Row gap="sm" wrap>
+      <Row gap="sm" wrap="always">
         <Row gap="none" align="center" className={styles.fieldLabel}>
           <Text variant="muted">備付帳簿名</Text>
         </Row>

@@ -82,7 +82,7 @@ export const FixedAssetList = ({
                 )}
                 <Col gap="sm">
                   <Text variant="sectionTitle">{asset.name}</Text>
-                  <Row gap="sm" wrap>
+                  <Row gap="sm" wrap="always">
                     <Badge>{fixedAssetIncomeTypeLabel(asset.income_type)}</Badge>
                     <Badge>{depreciationMethodLabels[asset.method].short}</Badge>
                     {disposedYear !== null ? (

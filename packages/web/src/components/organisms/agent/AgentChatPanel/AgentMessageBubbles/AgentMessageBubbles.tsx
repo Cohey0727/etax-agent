@@ -41,7 +41,7 @@ export const AgentMessageBubbles = memo(function AgentMessageBubbles({
               </div>
             </div>
             {m.toolCalls && m.toolCalls.length > 0 ? (
-              <Row gap="xs" align="stretch" wrap className={styles.toolList}>
+              <Row gap="xs" align="stretch" wrap="always" className={styles.toolList}>
                 {m.toolCalls.map((tc, j) => (
                   <span key={j} className={styles.toolChip} title={tc.name}>
                     🔧 {agentToolLabel(tc.name)}
@@ -57,12 +57,20 @@ export const AgentMessageBubbles = memo(function AgentMessageBubbles({
           <div key={i} className={clsx(styles.bubble, styles.role[m.role])}>
             {m.content}
             {m.attachments && m.attachments.length > 0 ? (
-              <Row gap="xs" align="stretch" wrap className={styles.bubbleAttachments}>
+              <Row gap="xs" align="stretch" wrap="always" className={styles.bubbleAttachments}>
                 {m.attachments.map((attachment, j) => (
-                  <span key={j} className={styles.bubbleAttachmentChip}>
+                  <Row
+                    as="span"
+                    gap="xs"
+                    align="center"
+                    inline
+                    wrap="never"
+                    key={j}
+                    className={styles.bubbleAttachmentChip}
+                  >
                     <Icon name="fileCheck" size={13} />
                     <span className={styles.attachmentName}>{attachment.name}</span>
-                  </span>
+                  </Row>
                 ))}
               </Row>
             ) : null}

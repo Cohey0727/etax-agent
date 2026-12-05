@@ -174,14 +174,19 @@ export const McpSetupOverlay = ({ apiKey, onClose }: McpSetupOverlayProps) => {
                   </Text>
                   <div className={styles.promptWrap}>
                     <pre className={styles.codeBlock}>{onboardingText}</pre>
-                    <button
+                    <Row
+                      as="button"
+                      gap="none"
+                      align="center"
+                      justify="center"
+                      wrap="never"
                       type="button"
                       className={styles.copyIconButton}
                       onClick={() => void handleCopy(onboardingText, "設定内容をコピーしました")}
                       aria-label={formatLabel.copy}
                     >
                       <Icon name="copy" size={16} />
-                    </button>
+                    </Row>
                   </div>
                   <Text variant="body" className={styles.onGlassSubtle}>
                     {client.hint}
@@ -198,14 +203,19 @@ export const McpSetupOverlay = ({ apiKey, onClose }: McpSetupOverlayProps) => {
                       aria-label="APIキー"
                       className={styles.keyInput}
                     />
-                    <button
+                    <Row
+                      as="button"
+                      gap="none"
+                      align="center"
+                      justify="center"
+                      wrap="never"
                       type="button"
                       className={styles.fieldCopyButton}
                       onClick={() => void handleCopy(apiKey, "APIキーをコピーしました")}
                       aria-label="APIキーをコピー"
                     >
                       <Icon name="copy" size={16} />
-                    </button>
+                    </Row>
                   </div>
                   <Text variant="body" className={styles.fieldLabel}>
                     エンドポイント
@@ -217,14 +227,19 @@ export const McpSetupOverlay = ({ apiKey, onClose }: McpSetupOverlayProps) => {
                       aria-label="MCPエンドポイント"
                       className={styles.keyInput}
                     />
-                    <button
+                    <Row
+                      as="button"
+                      gap="none"
+                      align="center"
+                      justify="center"
+                      wrap="never"
                       type="button"
                       className={styles.fieldCopyButton}
                       onClick={() => void handleCopy(endpoint, "エンドポイントをコピーしました")}
                       aria-label="エンドポイントをコピー"
                     >
                       <Icon name="copy" size={16} />
-                    </button>
+                    </Row>
                   </div>
                   <Text variant="body" className={styles.onGlassSubtle}>
                     このAPIキーの平文は、この画面でだけ表示されます。キーの追加・失効は、あとから

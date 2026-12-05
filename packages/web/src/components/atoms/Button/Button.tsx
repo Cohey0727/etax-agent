@@ -1,5 +1,6 @@
 import { clsx } from "clsx";
 import { ButtonHTMLAttributes } from "react";
+import { Row } from "../Row";
 import styles from "./Button.css";
 
 /**
@@ -62,7 +63,13 @@ export const Button = ({
   ...props
 }: ButtonProps) => {
   const button = (
-    <button
+    <Row
+      as="button"
+      inline={!block}
+      gap="sm"
+      align="center"
+      justify={block ? "start" : "center"}
+      wrap="never"
       className={clsx(
         styles.base,
         styles.tone[tone][appearance],
@@ -76,17 +83,17 @@ export const Button = ({
       {...props}
     >
       {children}
-    </button>
+    </Row>
   );
   // 無効なボタン自体はホバーイベントを受け取れないため、ラッパー側で受ける。
   if (disabled && disabledReason) {
     return (
-      <span className={styles.tooltipWrap}>
+      <Row as="span" inline gap="none" wrap="never" className={styles.tooltipWrap}>
         {button}
         <span className={styles.tooltip} role="tooltip">
           {disabledReason}
         </span>
-      </span>
+      </Row>
     );
   }
   return button;

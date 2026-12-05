@@ -173,14 +173,19 @@ export const ApiKeysPanel = () => {
                 aria-label="発行したAPIキー"
                 className={styles.keyInput}
               />
-              <button
+              <Row
+                as="button"
+                gap="none"
+                align="center"
+                justify="center"
+                wrap="never"
                 type="button"
                 className={styles.fieldCopyButton}
                 onClick={handleCopyCreated}
                 aria-label="発行したAPIキーをコピー"
               >
                 <Icon name="copy" size={16} />
-              </button>
+              </Row>
             </div>
           </Col>
         ) : null}

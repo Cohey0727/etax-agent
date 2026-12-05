@@ -12,7 +12,6 @@ const popIn = keyframes({
 // 受け取れないため、ラッパー側でホバー／フォーカスを検知する。
 const tooltipWrap = style({
   position: "relative",
-  display: "inline-flex",
 });
 
 const tooltip = style({
@@ -123,10 +122,6 @@ const styles = {
   tooltipWrap,
   tooltip,
   base: style({
-    display: "inline-flex",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: "8px",
     // ボタンのテキストは絶対に折り返さない（狭幅で縦折れさせない）。
     whiteSpace: "nowrap",
     flexShrink: 0,
@@ -162,10 +157,7 @@ const styles = {
   }),
   // 幅いっぱいに広げ、アイコンとラベルを左寄せで並べる（サイドバーのナビ用）。
   block: style({
-    display: "flex",
     width: "100%",
-    justifyContent: "flex-start",
-    gap: "10px",
     textAlign: "left",
     selectors: {
       "&:hover": { transform: "translateX(3px)" },

@@ -19,9 +19,6 @@ const styles = {
     marginTop: theme.space.xs,
   }),
   bubbleAttachmentChip: style({
-    display: "inline-flex",
-    alignItems: "center",
-    gap: theme.space.xs,
     background: theme.color.surface,
     color: theme.color.accentText,
     borderRadius: theme.borderRadius.sm,

@@ -45,7 +45,7 @@ export const InvoiceDetail = ({
   const isIssued = invoice.status === "issued";
   return (
     <Col gap="md">
-      <Row gap="sm" align="center" wrap>
+      <Row gap="sm" align="center" wrap="always">
         <Badge>{invoiceStatusLabels[invoice.status]}</Badge>
         {invoice.document_number ? <Badge>{invoice.document_number}</Badge> : null}
         {invoice.is_qualified ? <Badge>適格請求書</Badge> : null}
@@ -135,7 +135,7 @@ export const InvoiceDetail = ({
         />
       ) : null}
 
-      <Row gap="sm" justify="end" wrap>
+      <Row gap="sm" justify="end" wrap="always">
         {isIssued ? (
           <>
             <Button onClick={onDownloadPdf} disabled={busy}>

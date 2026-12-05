@@ -138,7 +138,13 @@ export const FilingPanel = ({
             </Col>
           ))}
 
-          <Row gap="md" align="center" justify="spaceBetween" wrap className={styles.itemRow}>
+          <Row
+            gap="md"
+            align="center"
+            justify="spaceBetween"
+            wrap="always"
+            className={styles.itemRow}
+          >
             <Col gap="sm" className={styles.itemMain}>
               <Text className={styles.itemLabel}>消費税</Text>
               <Text variant="muted">

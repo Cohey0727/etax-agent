@@ -28,7 +28,7 @@ export const InvoiceList = ({ invoices, onSelect }: InvoiceListProps) => {
           }}
         >
           <Col gap="sm">
-            <Row gap="sm" align="center" wrap>
+            <Row gap="sm" align="center" wrap="always">
               <Badge>{invoiceStatusLabels[invoice.status]}</Badge>
               {invoice.document_number ? <Badge>{invoice.document_number}</Badge> : null}
               {invoice.corrects_document_number ? (

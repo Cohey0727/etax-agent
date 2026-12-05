@@ -35,22 +35,35 @@ export const MultiSelectFilter = ({
     onChange(values.includes(value) ? values.filter((v) => v !== value) : [...values, value]);
   };
   return (
-    <div className={styles.wrap}>
-      <div className={styles.selectedRow}>
+    <Row gap="none" align="stretch" inline wrap="never" className={styles.wrap}>
+      <Row gap="xs" align="center" inline wrap="always" className={styles.selectedRow}>
         {values.map((value) => (
           <Badge key={value} className={styles.valueChip}>
-            {labelOf(value)}
-            <button
-              type="button"
-              className={styles.valueRemove}
-              onClick={() => toggleValue(value)}
-              aria-label={`${labelOf(value)}を外す`}
-            >
-              <Icon name="close" size={10} />
-            </button>
+            <Row as="span" inline gap="xs" align="center" wrap="never">
+              {labelOf(value)}
+              <Row
+                as="button"
+                gap="none"
+                align="center"
+                justify="center"
+                inline
+                wrap="never"
+                type="button"
+                className={styles.valueRemove}
+                onClick={() => toggleValue(value)}
+                aria-label={`${labelOf(value)}を外す`}
+              >
+                <Icon name="close" size={10} />
+              </Row>
+            </Row>
           </Badge>
         ))}
-        <button
+        <Row
+          as="button"
+          gap="xs"
+          align="center"
+          inline
+          wrap="never"
           type="button"
           className={styles.toggle}
           onClick={() => setOpen((current) => !current)}
@@ -60,8 +73,8 @@ export const MultiSelectFilter = ({
         >
           <Icon name={values.length === 0 ? "chevronDown" : "plus"} size={12} />
           {values.length === 0 ? placeholder : "追加"}
-        </button>
-      </div>
+        </Row>
+      </Row>
       {open ? (
         <>
           <button
@@ -91,6 +104,6 @@ export const MultiSelectFilter = ({
           </div>
         </>
       ) : null}
-    </div>
+    </Row>
   );
 };

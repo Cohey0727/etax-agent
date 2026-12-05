@@ -106,14 +106,19 @@ export const AgentConnectPanel = ({ onNavigate }: AgentConnectPanelProps) => {
               aria-label="MCPエンドポイント"
               className={styles.endpointInput}
             />
-            <button
+            <Row
+              as="button"
+              gap="none"
+              align="center"
+              justify="center"
+              wrap="never"
               type="button"
               className={styles.fieldCopyButton}
               onClick={() => void handleCopy(endpoint, "エンドポイントをコピーしました")}
               aria-label="エンドポイントをコピー"
             >
               <Icon name="copy" size={16} />
-            </button>
+            </Row>
           </div>
           <Text variant="body">
             認証は Authorization: Bearer &lt;APIキー&gt; ヘッダーで行います。

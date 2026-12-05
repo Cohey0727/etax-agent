@@ -44,11 +44,19 @@ export const WorkflowSteps = () => {
           <Text variant="caption" className={styles.cardTitle}>
             AI ワークフロー
           </Text>
-          <span className={styles.dots} aria-hidden="true">
+          <Row
+            as="span"
+            gap="xs"
+            align="stretch"
+            inline
+            wrap="never"
+            className={styles.dots}
+            aria-hidden="true"
+          >
             {dotDelays.map((delayClass) => (
               <span key={delayClass} className={clsx(styles.dot, delayClass)} />
             ))}
-          </span>
+          </Row>
         </Row>
         <Col gap="sm" className={styles.steps}>
           <div className={styles.line} aria-hidden="true" />

@@ -158,7 +158,7 @@ export const ReceiptLibraryPanel = ({ year }: ReceiptLibraryPanelProps) => {
           解析した領収書画像の一覧です。取引へ紐付けると、帳簿から証憑を辿れるようになります
           （電子帳簿保存法の相互関連性）。
         </Text>
-        <Row gap="sm" align="end" wrap>
+        <Row gap="sm" align="end" wrap="always">
           <Col gap="sm">
             <Text variant="statLabel">日付（から）</Text>
             <Input

@@ -25,13 +25,8 @@ const shake = keyframes({
 
 const styles = {
   root: style({
-    flex: "none",
-    width: "100%",
     padding: theme.space.lg,
     background: theme.color.bg,
-    "@media": {
-      [mediaquery.lg]: { flex: "54 1 0%", width: "auto" },
-    },
   }),
   card: style({
     width: "100%",

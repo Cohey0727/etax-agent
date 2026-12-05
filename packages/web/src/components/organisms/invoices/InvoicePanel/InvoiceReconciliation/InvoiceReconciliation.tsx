@@ -89,7 +89,7 @@ export const InvoiceReconciliation = ({ invoice, onChanged }: InvoiceReconciliat
 
   return (
     <Col gap="md">
-      <Row gap="sm" align="center" wrap>
+      <Row gap="sm" align="center" wrap="always">
         <Text variant="sectionTitle">入金消込</Text>
         <Badge>{invoicePaymentStatusLabels[settlement.status]}</Badge>
       </Row>
@@ -165,7 +165,7 @@ export const InvoiceReconciliation = ({ invoice, onChanged }: InvoiceReconciliat
         <Col gap="sm">
           <Text variant="sectionTitle">消込の候補（自動推測）</Text>
           {candidates.map((candidate) => (
-            <Row key={candidate.transaction.id} gap="sm" align="center" wrap>
+            <Row key={candidate.transaction.id} gap="sm" align="center" wrap="always">
               <Text variant="body">
                 {candidate.transaction.date} {candidate.transaction.description}
               </Text>

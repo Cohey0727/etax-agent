@@ -138,7 +138,7 @@ export const BalanceSummary = ({
 
       {unclassifiedCount > 0 ? (
         <AlertBox variant="notice">
-          <Row gap="sm" align="center" justify="spaceBetween" wrap>
+          <Row gap="sm" align="center" justify="spaceBetween" wrap="always">
             <Text>
               未分類の取引が {unclassifiedCount}{" "}
               件あります。帳簿で勘定科目を付けてから確認済みにしてください。

@@ -5,11 +5,9 @@ const styles = {
   root: style({
     display: "flex",
     flexDirection: "row",
-    // 狭い画面では横並びを維持せず折り返す（潰れ・はみ出し防止）。
-    flexWrap: "wrap",
-    "@media": {
-      [mediaquery.sm]: { flexWrap: "nowrap" },
-    },
+  }),
+  inline: style({
+    display: "inline-flex",
   }),
   gap: styleVariants({
     none: { gap: 0 },
@@ -30,12 +28,15 @@ const styles = {
     end: { justifyContent: "flex-end" },
     spaceBetween: { justifyContent: "space-between" },
   }),
-  // 広い画面でも折り返す。root の広い画面用の指定（nowrap）より後に置いて優先させる。
-  wrap: style({
-    flexWrap: "wrap",
-    "@media": {
-      [mediaquery.sm]: { flexWrap: "wrap" },
+  wrap: styleVariants({
+    narrow: {
+      flexWrap: "wrap",
+      "@media": {
+        [mediaquery.sm]: { flexWrap: "nowrap" },
+      },
     },
+    always: { flexWrap: "wrap" },
+    never: { flexWrap: "nowrap" },
   }),
 };
 

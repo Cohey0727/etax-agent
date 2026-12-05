@@ -8,7 +8,7 @@ export interface TabsProps<ViewId extends string> {
 
 export const Tabs = <ViewId extends string>({ items, activeId, onChange }: TabsProps<ViewId>) => {
   return (
-    <Row gap="sm" wrap role="tablist">
+    <Row gap="sm" wrap="always" role="tablist">
       {items.map((item) => (
         <Button
           key={item.id}

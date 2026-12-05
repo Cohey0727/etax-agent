@@ -40,7 +40,7 @@ export const ReceiptLibraryRow = ({
   onToggleHistory,
   onRetryHistory,
 }: ReceiptLibraryRowProps) => (
-  <Row gap="md" align="start" wrap className={styles.row}>
+  <Row gap="md" align="start" wrap="always" className={styles.row}>
     <img
       src={receiptContentUrl(receipt.file_id)}
       alt="証憑のサムネイル"
@@ -55,14 +55,14 @@ export const ReceiptLibraryRow = ({
           : "未解析の証憑"}
       </Text>
       {linkedLabel ? (
-        <Row gap="sm" align="center" wrap>
+        <Row gap="sm" align="center" wrap="always">
           <Text variant="muted">紐付け先: {linkedLabel}</Text>
           <Button disabled={busy} disabledReason="処理中です" onClick={onUnlink}>
             紐付けを外す
           </Button>
         </Row>
       ) : linking ? (
-        <Row gap="sm" align="center" wrap>
+        <Row gap="sm" align="center" wrap="always">
           <Select
             aria-label="紐付け先の取引"
             value={selectedTransactionId}
@@ -83,7 +83,7 @@ export const ReceiptLibraryRow = ({
           </Button>
         </Row>
       ) : (
-        <Row gap="sm" align="center" wrap>
+        <Row gap="sm" align="center" wrap="always">
           <Button
             appearance="outline"
             tone="neutral"
@@ -96,7 +96,7 @@ export const ReceiptLibraryRow = ({
           </Button>
         </Row>
       )}
-      <Row gap="sm" align="center" wrap>
+      <Row gap="sm" align="center" wrap="always">
         <Button appearance="outline" tone="neutral" size="sm" onClick={onToggleHistory}>
           {historyOpen ? "履歴を閉じる" : "履歴"}
         </Button>

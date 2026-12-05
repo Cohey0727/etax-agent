@@ -1,4 +1,4 @@
-import { Icon, Row, useMediaQuery } from "@components/atoms";
+import { Col, Icon, Row, useMediaQuery } from "@components/atoms";
 import styles from "./McpSetupPaging.css";
 
 export interface McpSetupPagingProps {
@@ -17,7 +17,11 @@ export const McpSetupPaging = ({ slide, pageCount, nextDisabled, onGoTo }: McpSe
   const showPageDots = !useMediaQuery("sm");
   return (
     <>
-      <button
+      <Col
+        as="button"
+        gap="lg"
+        align="center"
+        justify="center"
         type="button"
         className={styles.railPrev}
         onClick={() => onGoTo(slide - 1)}
@@ -27,8 +31,12 @@ export const McpSetupPaging = ({ slide, pageCount, nextDisabled, onGoTo }: McpSe
         <Row as="span" gap="none" align="stretch" className={styles.chevronPrev}>
           <Icon name="chevronDown" size={22} />
         </Row>
-      </button>
-      <button
+      </Col>
+      <Col
+        as="button"
+        gap="lg"
+        align="center"
+        justify="center"
         type="button"
         className={styles.railNext}
         onClick={() => onGoTo(slide + 1)}
@@ -38,7 +46,7 @@ export const McpSetupPaging = ({ slide, pageCount, nextDisabled, onGoTo }: McpSe
         <Row as="span" gap="none" align="stretch" className={styles.chevronNext}>
           <Icon name="chevronDown" size={22} />
         </Row>
-      </button>
+      </Col>
       {showPageDots && (
         <Row gap="sm" align="center" className={styles.pageDots} aria-hidden="true">
           {Array.from({ length: pageCount }, (_, index) => (

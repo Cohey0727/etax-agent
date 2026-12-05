@@ -40,7 +40,7 @@ export const ConsumptionLedgerSummary = ({
     ))}
     {summary.unsetCount > 0 ? (
       <AlertBox variant="notice">
-        <Row gap="sm" align="center" justify="spaceBetween" wrap>
+        <Row gap="sm" align="center" justify="spaceBetween" wrap="always">
           <Text>
             税区分が未設定の取引が {summary.unsetCount} 件（合計 {formatYen(summary.unsetAmount)}
             ）あります。集計に含まれていません。

@@ -15,9 +15,19 @@ export const EtaxSubmitActions = () => {
   return (
     <Col gap="sm">
       <Row gap="sm">
-        <a className={styles.submitLink} href={ETAX_URL} target="_blank" rel="noreferrer">
+        <Row
+          as="a"
+          gap="none"
+          align="center"
+          inline
+          wrap="never"
+          className={styles.submitLink}
+          href={ETAX_URL}
+          target="_blank"
+          rel="noreferrer"
+        >
           提出する（e-Taxを開く）
-        </a>
+        </Row>
       </Row>
       <Row gap="md" align="center">
         <div className={styles.qrBox}>

@@ -95,7 +95,7 @@ export const FixedAssetPanel = ({ year, imageUploadDisabled = false }: FixedAsse
 
   return (
     <Col gap="lg">
-      <Row justify="end" align="center" wrap>
+      <Row justify="end" align="center" wrap="always">
         <Button onClick={openCreate} disabled={busy}>
           <Icon name="plus" size={16} /> 資産を登録
         </Button>

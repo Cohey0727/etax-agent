@@ -5,8 +5,6 @@ const styles = {
   // e-Tax への提出リンク。主ボタン（primary）と同じ見た目にする
   // （薄い色だと「押せないボタン」に見えるため、はっきりした色にする）。
   submitLink: style({
-    display: "inline-flex",
-    alignItems: "center",
     height: theme.component.controlHeight,
     padding: "0 16px",
     borderRadius: theme.borderRadius.md,

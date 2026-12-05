@@ -35,7 +35,7 @@ export const FilingStatusToggle = ({
   const doneAt = status[`${statusKey}_at`];
 
   return (
-    <Row gap="md" align="center" justify="spaceBetween" wrap>
+    <Row gap="md" align="center" justify="spaceBetween" wrap="always">
       <Col gap="sm" className={styles.itemMain}>
         <Text className={styles.itemLabel}>
           <Row as="span" gap="sm" align="center">

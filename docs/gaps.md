@@ -259,30 +259,16 @@
     未検証の依存面を増やす。
     この項目は閉じる。将来、利用 API が増えたら再判断する。
 
-### G18. FE の flex 直書きの残件（段階導入中）
+### G18. FE の flex 直書き（解消済み）
 
-- 状態： 段階導入中（2026-12-05 実測で `display: "flex"` / `inline-flex` が 31 件、
-  Row / Col 自身を除く）。Row / Col に間隔 `xs`（4px）と描画タグの指定
-  （`as`: div / span / label / section）を足し、div・span・label・section で
-  静的に並べている箇所（入力欄のラベル列、Text 内のアイコン＋ラベル、
-  チェック欄のラベル、アイコンの中央寄せ、スクロール領域など）は Row / Col に
-  置き換えた。
-- 残件の内訳と理由：
-  - button 要素の内部配置 19 件（コピー・削除・閉じる等のアイコンボタン、
-    McpSetupOverlay のページング、LedgerToolbar のメニュー項目、
-    MultiSelectFilter・PasswordField・BreakdownEntriesFields の切替、
-    Button atom）： Row / Col は button を描画できず、button の中に
-    並べ用の要素を足すと押下領域と寸法の指定を作り直す必要がある。
-  - inline-flex で行内に置く部品 8 件（MultiSelectFilter の選択欄と選択中
-    チップ、AgentPendingAttachmentChips / AgentMessageBubbles の添付チップ、
-    EtaxImportGuide の手順番号、EtaxSubmitActions の外部リンク、
-    WorkflowSteps の点列）： Row / Col は block の flex で、行内の並びを保てない。
-  - DashboardTrendSkeleton 2 件： 実際のグラフの 44px 間隔をピクセル再現する
-    スケルトンで、間隔トークンに無い値。
-  - CashFlowBalanceChart の棒グラフ 1 件： 棒を横一列に保つ必要があり、
-    狭い画面で折り返す Row にすると棒が段落ちする。
-  - LoginPage の root 1 件： 1024px で縦積み／横並びを切り替える。Row / Col を
-    切り替えると子（ログインフォーム）が作り直され入力中の値が消える。
+- 状態： 解消（2026-12-05）。`display: flex` / `inline-flex` の直書きは
+  Row / Col 自身を除いて 0 件。Row / Col に間隔 `xs`、描画タグの指定
+  （`as`: div / span / label / section / button / a）、行内配置（`inline`）、
+  折り返しの指定（Row の `wrap`: narrow / always / never）を足し、ボタンの
+  内部配置・行内のチップ・リンクも Row / Col で組んだ。Button atom も Row で
+  描く。間隔トークンに無い 44px でグラフを再現するスケルトンと、1024px で
+  縦積み／横並びを切り替えるログイン画面は、flex ではなく格子（grid）で組む。
+  この項目は閉じる。
 
 ### G19. フォルダ経由 import の例外（履歴の変換関数）（解消済み）
 

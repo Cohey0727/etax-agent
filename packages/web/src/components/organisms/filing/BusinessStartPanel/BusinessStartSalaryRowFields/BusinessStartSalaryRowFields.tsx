@@ -15,7 +15,7 @@ export const BusinessStartSalaryRowFields = ({
   row,
   onChange,
 }: BusinessStartSalaryRowFieldsProps) => (
-  <Row gap="sm" align="center" wrap>
+  <Row gap="sm" align="center" wrap="always">
     <Row gap="none" align="center" className={styles.fieldLabel}>
       <Text variant="muted">給与等の支払（{label}）</Text>
     </Row>

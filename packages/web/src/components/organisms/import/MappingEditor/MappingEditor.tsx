@@ -167,7 +167,7 @@ export const MappingEditor = ({
             日付の列と、金額の列（符号つき1列、または出金/入金のいずれか）を指定してください。
           </Text>
         )}
-        <Row gap="sm" align="center" wrap>
+        <Row gap="sm" align="center" wrap="always">
           <Button
             disabled={!canSubmit}
             disabledReason="日付と金額の列を指定してください"

@@ -51,10 +51,7 @@ const styles = {
     fontWeight: theme.fontWeight.semibold,
     letterSpacing: theme.letterSpacing.wide,
   }),
-  dots: style({
-    display: "inline-flex",
-    gap: "4px",
-  }),
+  dots: style({}),
   dot: style({
     width: "5px",
     height: "5px",
