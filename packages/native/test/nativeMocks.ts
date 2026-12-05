@@ -68,11 +68,15 @@ export interface FetchCall {
 export function stubFetch(handler: (call: FetchCall) => Promise<Response> | Response): FetchCall[] {
   const calls: FetchCall[] = [];
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    // API は Request 1つ、署名付き URL へのアップロードは URL と RequestInit で渡る
+    const request = new Request(input, init);
+    const isJson = request.headers.get("content-type")?.includes("application/json") ?? false;
+    const text = isJson ? await request.text() : "";
     const call: FetchCall = {
-      url: String(input),
-      method: init?.method ?? "GET",
-      headers: (init?.headers ?? {}) as Record<string, string>,
-      body: typeof init?.body === "string" ? JSON.parse(init.body) : init?.body,
+      url: request.url,
+      method: request.method,
+      headers: Object.fromEntries(request.headers),
+      body: text ? (JSON.parse(text) as unknown) : init?.body,
     };
     calls.push(call);
     return handler(call);

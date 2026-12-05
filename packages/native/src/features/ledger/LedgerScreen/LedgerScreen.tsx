@@ -5,7 +5,7 @@ import { FlatList, StyleSheet, View } from "react-native";
 import {
   createLedgerTransaction,
   deleteLedgerTransaction,
-  downloadApiFile,
+  downloadLedgerPdf,
   LedgerTransaction,
   LedgerTransactionInput,
   recordClassificationFeedback,
@@ -77,7 +77,7 @@ export function LedgerScreen({ initialCategories, initialIncomeType }: LedgerScr
     setExporting("pdf");
     setError(null);
     try {
-      const file = await downloadApiFile(`/api/transactions/pdf?year=${year}`, `帳簿_${year}.pdf`);
+      const file = await downloadLedgerPdf(year);
       await shareFile(file, "application/pdf");
     } catch (e) {
       setError(e instanceof Error ? e.message : "PDFの出力に失敗しました");

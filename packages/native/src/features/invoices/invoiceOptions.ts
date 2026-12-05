@@ -3,7 +3,7 @@
  * 表示名・入力の変換・検証・集計は @etax/shared（invoiceForm）が持つ。
  */
 import { invoiceTaxRateOptions } from "@etax/shared";
-import { InvoicePaymentStatus } from "@/api";
+import { InvoicePaymentStatus } from "@etax/shared";
 
 /** 税率の選択肢（選択欄が文字列の値を取るため、値を文字列にしたもの）。 */
 export const TAX_RATE_OPTIONS: readonly { value: string; label: string }[] =

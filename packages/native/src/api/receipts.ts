@@ -3,8 +3,16 @@
  * 解析は署名付きURLでアップロードしてファイルIDで依頼し、
  * アップロードできない場合は画像を Base64 で直接渡す。
  */
-import { apiJson, apiJsonOrNull, ApiError, LONG_TIMEOUT_MS } from "./client";
-import { encodeBase64, readLocalFileBytes, uploadViaPresignedUrl, UPLOADABLE_IMAGE_TYPES } from "./files";
+import * as sdk from "@etax/api-client";
+import { File } from "expo-file-system";
+import { ApiError, dataOf, dataOrNull, longRequest } from "./client";
+import {
+  encodeBase64,
+  isUploadableImageType,
+  readLocalFileBytes,
+  saveApiFile,
+  uploadViaPresignedUrl,
+} from "./files";
 import { AnalyzeReceiptResponse, ReceiptRecord } from "./types";
 
 /** 領収書の解析結果と、証憑台帳に記録されたファイルID（Base64 経路では記録されないので null）。 */
@@ -22,29 +30,27 @@ export async function analyzeReceiptImage(
   uri: string,
   mimeType: string,
 ): Promise<AnalyzedReceipt> {
-  const bytes = await readLocalFileBytes(uri);
-  if (UPLOADABLE_IMAGE_TYPES.includes(mimeType)) {
-    const fileId = await uploadViaPresignedUrl(bytes, mimeType).catch(() => null);
-    if (fileId) {
-      const result = await apiJson<AnalyzeReceiptResponse>("/api/receipts/analyze", {
-        method: "POST",
-        body: { fileId },
-        timeoutMs: LONG_TIMEOUT_MS,
-      });
-      return { result, fileId };
-    }
+  if (!isUploadableImageType(mimeType)) {
+    throw new Error("対応していないファイル形式です（JPEG / PNG / WebP / GIF のみ）");
   }
-  const result = await apiJson<AnalyzeReceiptResponse>("/api/receipts/analyze", {
-    method: "POST",
-    body: { imageBase64: encodeBase64(bytes), mimeType },
-    timeoutMs: LONG_TIMEOUT_MS,
-  });
+  const bytes = await readLocalFileBytes(uri);
+  const fileId = await uploadViaPresignedUrl(bytes, mimeType).catch(() => null);
+  if (fileId) {
+    const result = await dataOf(sdk.analyzeReceipt({ ...longRequest, body: { fileId } }));
+    return { result, fileId };
+  }
+  const result = await dataOf(
+    sdk.analyzeReceipt({
+      ...longRequest,
+      body: { imageBase64: encodeBase64(bytes), mimeType },
+    }),
+  );
   return { result, fileId: null };
 }
 
 /** 証憑の一覧を取得する。DB未接続の場合は null。 */
 export async function fetchReceipts(): Promise<ReceiptRecord[] | null> {
-  const data = await apiJsonOrNull<{ receipts: ReceiptRecord[] }>("/api/receipts");
+  const data = await dataOrNull(sdk.listReceipts());
   return data?.receipts ?? null;
 }
 
@@ -53,9 +59,8 @@ export async function linkReceipt(
   fileId: string,
   transactionId: number,
 ): Promise<ReceiptRecord> {
-  const data = await apiJson<{ receipt: ReceiptRecord | null }>(
-    `/api/receipts/${fileId}/link`,
-    { method: "POST", body: { transaction_id: transactionId } },
+  const data = await dataOf(
+    sdk.linkReceipt({ path: { fileId }, body: { transaction_id: transactionId } }),
   );
   if (!data.receipt) throw new ApiError(500, "証憑の紐付けに失敗しました");
   return data.receipt;
@@ -63,10 +68,13 @@ export async function linkReceipt(
 
 /** 証憑と取引の紐付けを外す。 */
 export async function unlinkReceipt(fileId: string): Promise<void> {
-  await apiJson(`/api/receipts/${fileId}/link`, { method: "DELETE" });
+  await dataOf(sdk.unlinkReceipt({ path: { fileId } }));
 }
 
-/** 証憑画像の配信パス（表示時は認証付きで取得する）。 */
-export function receiptContentPath(fileId: string): string {
-  return `/api/receipts/${fileId}/content`;
+/** 証憑画像を認証付きで取得し、ファイルに保存する。 */
+export async function downloadReceiptContent(fileId: string): Promise<File> {
+  return saveApiFile(
+    sdk.getReceiptContent({ ...longRequest, path: { fileId }, parseAs: "arrayBuffer" }),
+    `receipt-${fileId}.img`,
+  );
 }

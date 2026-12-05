@@ -1,8 +1,12 @@
 /**
- * client.ts — サーバーAPIの共通呼び出し。認証はセッショントークンを
- * Authorization: Bearer で送る（session.ts）。エラーはサーバーの
- * error 文言を持つ ApiError として投げる。
+ * client.ts — サーバー API の呼び出しの共通設定と、生成した API 関数の結果の取り出し。
+ *
+ * 呼び出しはすべて OpenAPI から生成した @etax/api-client の関数で行う（パスや
+ * リクエストの形は手書きしない）。ここでは呼び出し先・認証（セッション
+ * トークンを Authorization: Bearer で送る）・期限・401 の扱いを設定し、
+ * エラーはサーバーの error 文言を持つ ApiError として投げる。
  */
+import { client } from "@etax/api-client/client";
 import { API_URL } from "../config";
 import { clearSessionToken, currentSessionToken } from "./session";
 
@@ -21,107 +25,119 @@ export class ApiError extends Error {
  */
 const DEFAULT_TIMEOUT_MS = 30_000;
 /** AI の判定・解析やファイルの送受信など、時間のかかる呼び出しの期限。 */
-export const LONG_TIMEOUT_MS = 180_000;
+const LONG_TIMEOUT_MS = 180_000;
 
-interface RequestOptions {
-  method?: string;
-  body?: unknown;
-  /** JSON でない生ボディ（CSV・ファイルのバイト列など）。 */
-  rawBody?: BodyInit;
-  contentType?: string;
-  headers?: Record<string, string>;
-  /** 認証ヘッダを付けない（ログイン前の公開API用）。 */
-  anonymous?: boolean;
-  /** 応答を待つ上限（ミリ秒）。既定は 30 秒。 */
-  timeoutMs?: number;
+/** 期限で中断する signal。 */
+function timeoutSignal(timeoutMs: number): AbortSignal {
+  const controller = new AbortController();
+  setTimeout(() => controller.abort(), timeoutMs);
+  return controller.signal;
 }
 
-/** 期限つきの fetch。通信できない・期限切れはどちらも ApiError(0) にする。 */
-async function fetchWithTimeout(
-  url: string,
-  init: RequestInit,
-  timeoutMs: number,
-): Promise<Response> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    return await fetch(url, { ...init, signal: controller.signal });
-  } catch {
+/** 呼び出しのオプションの meta（解決済みオプションの型には無いが、そのまま渡ってくる）。 */
+function metaOf(options: object): Record<string, unknown> {
+  const meta: unknown = Reflect.get(options, "meta");
+  return typeof meta === "object" && meta !== null ? { ...meta } : {};
+}
+
+/** 時間のかかる呼び出しに付けるオプション。 */
+export const longRequest = { meta: { timeoutMs: LONG_TIMEOUT_MS } };
+
+/** 認証ヘッダを付けない呼び出し（ログイン前の公開 API）に付けるオプション。 */
+export const anonymousRequest = { meta: { anonymous: true } };
+
+client.setConfig({ baseUrl: API_URL });
+
+client.interceptors.request.use((request, options) => {
+  const meta = metaOf(options);
+  const timeoutMs = typeof meta.timeoutMs === "number" ? meta.timeoutMs : DEFAULT_TIMEOUT_MS;
+  const timed = new Request(request, { signal: timeoutSignal(timeoutMs) });
+  const token = currentSessionToken();
+  if (token && meta.anonymous !== true) timed.headers.set("Authorization", `Bearer ${token}`);
+  return timed;
+});
+
+// 送ったトークンが拒否されたらセッションは失効している。購読者（AuthContext）へ
+// 知らせてログイン画面へ戻す。待つ間に別のトークンへ替わっていたら消さない。
+client.interceptors.response.use(async (response, request) => {
+  const token = currentSessionToken();
+  if (
+    response.status === 401 &&
+    token &&
+    request.headers.get("Authorization") === `Bearer ${token}`
+  ) {
+    await clearSessionToken();
+  }
+  return response;
+});
+
+/** 生成した API 関数の結果（成功ならデータ、失敗ならエラー応答の中身）。 */
+export interface ApiResult<T> {
+  data?: T;
+  error?: unknown;
+  request?: Request;
+  response?: Response;
+}
+
+/** エラー応答（{ error: string }）の文言。無ければ undefined。 */
+function errorMessageOf(error: unknown): string | undefined {
+  if (typeof error !== "object" || error === null || !("error" in error)) return undefined;
+  return typeof error.error === "string" ? error.error : undefined;
+}
+
+/** 結果のデータを取り出す。失敗は ApiError で投げる。 */
+export async function dataOf<T>(pending: Promise<ApiResult<T>>): Promise<T> {
+  const { data, error, request, response } = await pending;
+  if (response?.ok && data !== undefined) return data;
+  // 応答が無いのは通信自体の失敗（期限切れ・接続不可）
+  if (!response) {
     throw new ApiError(
       0,
-      controller.signal.aborted
+      request?.signal.aborted
         ? "サーバーからの応答がありませんでした"
         : "ネットワークに接続できませんでした",
     );
-  } finally {
-    clearTimeout(timer);
   }
-}
-
-/** 生の Response を返す低レベル呼び出し（二進データの取得用）。 */
-export async function apiRaw(path: string, options: RequestOptions = {}): Promise<Response> {
-  const headers: Record<string, string> = { ...(options.headers ?? {}) };
-  if (options.body !== undefined || options.contentType) {
-    headers["Content-Type"] = options.contentType ?? "application/json";
-  }
-  const token = options.anonymous ? null : currentSessionToken();
-  if (token) headers.Authorization = `Bearer ${token}`;
-  const resp = await fetchWithTimeout(
-    `${API_URL}${path}`,
-    {
-      method: options.method ?? (options.body !== undefined || options.rawBody ? "POST" : "GET"),
-      headers,
-      body:
-        options.rawBody ??
-        (options.body !== undefined ? JSON.stringify(options.body) : undefined),
-    },
-    options.timeoutMs ?? DEFAULT_TIMEOUT_MS,
-  );
-  // 送ったトークンが拒否されたらセッションは失効している。購読者（AuthContext）へ
-  // 知らせてログイン画面へ戻す。待つ間に別のトークンへ替わっていたら消さない。
-  if (resp.status === 401 && token && currentSessionToken() === token) {
-    await clearSessionToken();
-  }
-  return resp;
-}
-
-async function parseJson<T>(resp: Response): Promise<T> {
-  const data = (await resp.json().catch(() => ({}))) as T & { error?: string };
-  if (!resp.ok) {
-    throw new ApiError(resp.status, data.error ?? `HTTP ${resp.status}`);
-  }
-  return data;
-}
-
-/** JSON を返すAPI呼び出し。失敗時は ApiError。 */
-export async function apiJson<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const resp = await apiRaw(path, options);
-  return parseJson<T>(resp);
+  const status = response.status;
+  throw new ApiError(status, errorMessageOf(error) ?? `HTTP ${status}`);
 }
 
 /**
- * 失敗時に null を返すAPI呼び出し（DB未接続などで「取得できない」ことが
- * 正常系に含まれる取得系API用）。
+ * 失敗時に null を返す呼び出し（DB 未接続などで「取得できない」ことが
+ * 正常系に含まれる取得系 API 用）。
  */
-export async function apiJsonOrNull<T>(
-  path: string,
-  options: RequestOptions = {},
-): Promise<T | null> {
+export async function dataOrNull<T>(pending: Promise<ApiResult<T>>): Promise<T | null> {
   try {
-    const resp = await apiRaw(path, options);
-    if (!resp.ok) return null;
-    return (await resp.json().catch(() => null)) as T | null;
+    const { data, response } = await pending;
+    return response?.ok && data !== undefined ? data : null;
   } catch {
     return null;
   }
 }
 
-/** 絶対URLへの生リクエスト（署名付きアップロードURLなど、API外の宛先用）。 */
+/** 成功したかどうかだけを返す（通信の失敗も失敗）。 */
+export async function succeeded(pending: Promise<ApiResult<unknown>>): Promise<boolean> {
+  try {
+    return (await pending).response?.ok ?? false;
+  } catch {
+    return false;
+  }
+}
+
+/** 絶対URLへの生リクエスト（署名付きアップロードURLなど、API 外の宛先用）。 */
 export async function rawFetch(
   url: string,
   init: { method: string; headers?: Record<string, string>; body?: BodyInit },
 ): Promise<Response> {
-  return fetchWithTimeout(url, init, LONG_TIMEOUT_MS);
+  const signal = timeoutSignal(LONG_TIMEOUT_MS);
+  try {
+    return await fetch(url, { ...init, signal });
+  } catch {
+    throw new ApiError(
+      0,
+      signal.aborted ? "サーバーからの応答がありませんでした" : "ネットワークに接続できませんでした",
+    );
+  }
 }
 
 /**

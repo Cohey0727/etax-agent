@@ -25,6 +25,9 @@ import {
 import { clearAgentConnection } from "@/features/settings/agentConnectionStorage";
 import { bootstrapAuth } from "./bootstrapAuth";
 
+/** ログインの結果（API の応答、または外部ログインから受け取ったセッショントークン）。 */
+type LoginResult = LoginResponse | { token: string };
+
 export type LoginOutcome =
   | { kind: "signedIn"; user: AuthUser }
   | { kind: "totp"; challenge: string }
@@ -42,7 +45,7 @@ export interface AuthContextValue {
   /** ログイン必須の構成か。 */
   loginRequired: boolean;
   /** ログイン応答を適用する。TOTP 要求・メール確認待ちも判別して返す。 */
-  applyLoginResponse: (response: LoginResponse) => Promise<LoginOutcome>;
+  applyLoginResponse: (response: LoginResult) => Promise<LoginOutcome>;
   /** セッションを破棄して未ログイン状態にする。 */
   signOut: () => Promise<void>;
   /** ユーザー情報を読み直す（TOTP 有効化などの反映用）。 */
@@ -84,17 +87,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const applyLoginResponse = useCallback(
-    async (response: LoginResponse): Promise<LoginOutcome> => {
-      if (response.totp_required && response.challenge) {
+    async (response: LoginResult): Promise<LoginOutcome> => {
+      if ("totp_required" in response) {
         return { kind: "totp", challenge: response.challenge };
       }
-      if (response.verification_required) {
+      if ("verification_required" in response) {
         return { kind: "verificationRequired" };
       }
-      if (response.token) {
-        await saveSessionToken(response.token);
-      }
-      const me = response.user ?? (await fetchMe());
+      await saveSessionToken(response.token);
+      const me = ("user" in response ? response.user : null) ?? (await fetchMe());
       if (me) setUser(me);
       if (me) return { kind: "signedIn", user: me };
       return { kind: "verificationRequired" };

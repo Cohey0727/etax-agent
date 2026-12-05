@@ -2,19 +2,25 @@
  * files.ts — ファイルのアップロード（署名付きURL経由）と、
  * 生成ファイル（二進データ・Base64）の保存＋共有シート表示。
  */
+import * as sdk from "@etax/api-client";
+import { PresignUploadFileRequest, UploadableImageMimeType } from "@etax/api-client";
 import { File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
 import { API_URL } from "../config";
-import { absoluteApiUrl, apiJson, ApiError, apiRaw, LONG_TIMEOUT_MS, rawFetch } from "./client";
+import { absoluteApiUrl, ApiError, ApiResult, dataOf, rawFetch } from "./client";
 import { currentSessionToken } from "./session";
-import { PresignUploadFileResponse } from "./types";
 
-export const UPLOADABLE_IMAGE_TYPES: readonly string[] = [
+const uploadableImageTypes: readonly string[] = [
   "image/jpeg",
   "image/png",
   "image/webp",
   "image/gif",
-];
+] satisfies UploadableImageMimeType[];
+
+/** 署名付き URL でアップロードできる画像の形式か。 */
+export function isUploadableImageType(type: string): type is UploadableImageMimeType {
+  return uploadableImageTypes.includes(type);
+}
 
 /** 端末上のファイル（file:// URI）のバイト列を読む。 */
 export async function readLocalFileBytes(uri: string): Promise<Uint8Array<ArrayBuffer>> {
@@ -28,13 +34,12 @@ export async function readLocalFileBytes(uri: string): Promise<Uint8Array<ArrayB
  */
 export async function uploadViaPresignedUrl(
   bytes: Uint8Array<ArrayBuffer>,
-  contentType: string,
-  purpose?: string,
+  contentType: PresignUploadFileRequest["contentType"],
+  purpose?: PresignUploadFileRequest["purpose"],
 ): Promise<string> {
-  const presign = await apiJson<PresignUploadFileResponse>("/api/files/presign-upload", {
-    method: "POST",
-    body: { contentType, ...(purpose ? { purpose } : {}) },
-  });
+  const presign = await dataOf(
+    sdk.presignUploadFile({ body: { contentType, ...(purpose ? { purpose } : {}) } }),
+  );
   // ストレージが同一オリジン配信のとき uploadUrl は相対パスで返る。
   // その場合は API オリジンへ解決し、認証ヘッダも付ける（外部ストレージの
   // 署名付きURLには付けない）。
@@ -136,16 +141,12 @@ export async function shareFile(file: File, mimeType: string): Promise<void> {
   await Sharing.shareAsync(file.uri, { mimeType, dialogTitle: file.name });
 }
 
-/** APIの二進応答（PDF等）を認証付きで取得し、ファイルに保存する。 */
-export async function downloadApiFile(
-  path: string,
+/** APIの二進応答（PDF等、parseAs: "arrayBuffer" で受けたもの）をファイルに保存する。 */
+export async function saveApiFile(
+  pending: Promise<ApiResult<unknown>>,
   filename: string,
 ): Promise<File> {
-  const resp = await apiRaw(path, { timeoutMs: LONG_TIMEOUT_MS });
-  if (!resp.ok) {
-    const data = (await resp.json().catch(() => ({}))) as { error?: string };
-    throw new ApiError(resp.status, data.error ?? `HTTP ${resp.status}`);
-  }
-  const buffer = await resp.arrayBuffer();
-  return saveBytesToCacheFile(filename, new Uint8Array(buffer));
+  const data = await dataOf(pending);
+  if (!(data instanceof ArrayBuffer)) throw new ApiError(0, "ファイルを取得できませんでした");
+  return saveBytesToCacheFile(filename, new Uint8Array(data));
 }

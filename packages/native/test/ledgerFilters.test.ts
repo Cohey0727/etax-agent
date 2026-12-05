@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { LedgerTransaction } from "@etax/shared/apiWire";
+import type { LedgerTransaction } from "../src/api/types";
 import {
   applyLedgerFilters,
   LedgerFilters,

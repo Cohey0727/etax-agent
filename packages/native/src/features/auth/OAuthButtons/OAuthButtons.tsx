@@ -1,7 +1,8 @@
 import * as WebBrowser from "expo-web-browser";
 import { View } from "react-native";
+import { AuthOAuthStartData } from "@etax/api-client";
+import { client } from "@etax/api-client/client";
 import { ApiError } from "@/api";
-import { API_URL } from "@/config";
 import { AppButton } from "@/components/AppButton";
 import { space } from "@/theme";
 
@@ -23,7 +24,11 @@ export const NATIVE_AUTH_CALLBACK = "etaxagent://auth-callback";
 
 /** OAuth の開始 URL（サーバーがネイティブ戻り先へ結果を返す）。 */
 export function oauthStartUrl(provider: OAuthProviderKey): string {
-  return `${API_URL}/api/auth/oauth/${provider}/start?native_return=${encodeURIComponent(NATIVE_AUTH_CALLBACK)}`;
+  return client.buildUrl<AuthOAuthStartData>({
+    url: "/api/auth/oauth/{provider}/start",
+    path: { provider },
+    query: { native_return: NATIVE_AUTH_CALLBACK },
+  });
 }
 
 function queryOf(url: string): URLSearchParams {

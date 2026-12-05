@@ -6,9 +6,8 @@ import {
   FilingSubmission,
   FilingSubmissionKind,
   deleteFilingSubmission,
-  downloadApiFile,
+  downloadFilingReceiptPdf,
   fetchFilingSubmissions,
-  filingReceiptContentPath,
   saveFilingSubmission,
   shareFile,
   uploadFilingReceiptPdf,
@@ -115,10 +114,7 @@ export function SubmissionRecordPanel({ year, kind }: SubmissionRecordPanelProps
     setBusy(true);
     setError(null);
     try {
-      const file = await downloadApiFile(
-        filingReceiptContentPath(year, kind),
-        `受信通知-${year}-${kind}.pdf`,
-      );
+      const file = await downloadFilingReceiptPdf(year, kind, `受信通知-${year}-${kind}.pdf`);
       await shareFile(file, "application/pdf");
     } catch (e) {
       setError(e instanceof Error ? e.message : "受信通知PDFを開けませんでした");

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Image, View } from "react-native";
 import {
-  downloadApiFile, LedgerTransaction, linkReceipt, ReceiptRecord, receiptContentPath, unlinkReceipt,
+  downloadReceiptContent, LedgerTransaction, linkReceipt, ReceiptRecord, unlinkReceipt,
 } from "@/api";
 import { AppButton, AppText, Card, Chip, SelectField } from "@/components";
 import { formatYen } from "@/utils";
@@ -19,7 +19,7 @@ function ReceiptThumb({ fileId }: { fileId: string }) {
   const [uri, setUri] = useState<string | null>(null);
   useEffect(() => {
     let cancelled = false;
-    void downloadApiFile(receiptContentPath(fileId), `receipt-${fileId}.img`)
+    void downloadReceiptContent(fileId)
       .then((file) => { if (!cancelled) setUri(file.uri); })
       .catch(() => undefined);
     return () => { cancelled = true; };

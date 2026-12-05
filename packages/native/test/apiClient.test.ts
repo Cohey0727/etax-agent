@@ -1,7 +1,8 @@
 import { json, restoreFetch, secureStore, stubFetch } from "./nativeMocks";
 import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:test";
 
-const { apiJson, apiJsonOrNull, ApiError } = await import("../src/api/client");
+const sdk = await import("@etax/api-client");
+const { anonymousRequest, ApiError, dataOf, dataOrNull } = await import("../src/api/client");
 const { clearSessionToken, currentSessionToken, saveSessionToken, subscribeSessionToken } =
   await import("../src/api/session");
 
@@ -14,13 +15,14 @@ afterAll(async () => {
   secureStore.clear();
 });
 
-describe("apiRaw の期限", () => {
+describe("API 呼び出しの期限", () => {
   test("期限までに応答が無ければ ApiError(0) で打ち切る", async () => {
-    globalThis.fetch = ((_input: RequestInfo | URL, init?: RequestInit) =>
+    globalThis.fetch = ((input: RequestInfo | URL) =>
       new Promise<Response>((_resolve, reject) => {
-        init?.signal?.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError")));
+        if (!(input instanceof Request)) return;
+        input.signal.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError")));
       })) as typeof fetch;
-    const error = await apiJson("/api/health", { timeoutMs: 20 }).catch((e: unknown) => e);
+    const error = await dataOf(sdk.getHealth({ meta: { timeoutMs: 20 } })).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(ApiError);
     expect(error).toMatchObject({ status: 0, message: "サーバーからの応答がありませんでした" });
   });
@@ -29,7 +31,7 @@ describe("apiRaw の期限", () => {
     stubFetch(() => {
       throw new TypeError("Network request failed");
     });
-    await expect(apiJson("/api/health")).rejects.toMatchObject({
+    await expect(dataOf(sdk.getHealth())).rejects.toMatchObject({
       status: 0,
       message: "ネットワークに接続できませんでした",
     });
@@ -45,7 +47,7 @@ describe("セッションの失効（401）", () => {
     const notified: (string | null)[] = [];
     const unsubscribe = subscribeSessionToken((token) => notified.push(token));
     stubFetch(() => json(401, { message: "ログインが必要です" }));
-    expect(await apiJsonOrNull("/api/transactions")).toBeNull();
+    expect(await dataOrNull(sdk.listTransactions())).toBeNull();
     unsubscribe();
     expect(currentSessionToken()).toBeNull();
     expect(notified).toEqual([null]);
@@ -53,7 +55,8 @@ describe("セッションの失効（401）", () => {
 
   test("トークンを送らない呼び出し（ログイン等）の 401 ではトークンを消さない", async () => {
     stubFetch(() => json(401, { error: "メールアドレスまたはパスワードが違います" }));
-    await expect(apiJson("/api/auth/login", { method: "POST", body: {}, anonymous: true })).rejects.toMatchObject({
+    const login = sdk.authLogin({ ...anonymousRequest, body: { email: "a@example.com", password: "x" } });
+    await expect(dataOf(login)).rejects.toMatchObject({
       status: 401,
     });
     expect(currentSessionToken()).toBe("token-a");
@@ -64,7 +67,7 @@ describe("セッションの失効（401）", () => {
       await saveSessionToken("token-b");
       return json(401, { message: "ログインが必要です" });
     });
-    await apiJsonOrNull("/api/transactions");
+    await dataOrNull(sdk.listTransactions());
     expect(currentSessionToken()).toBe("token-b");
   });
 });

@@ -11,10 +11,8 @@ import {
   createInvoice,
   createInvoiceCorrection,
   deleteInvoice,
-  downloadApiFile,
+  downloadInvoicePdf,
   fetchInvoices,
-  invoicePdfFilename,
-  invoicePdfPath,
   issueInvoice,
   shareFile,
   updateInvoice,
@@ -159,7 +157,7 @@ export function useInvoicesData() {
   const handleSharePdf = async (invoice: InvoiceRecord) => {
     setError(null);
     try {
-      const file = await downloadApiFile(invoicePdfPath(invoice), invoicePdfFilename(invoice));
+      const file = await downloadInvoicePdf(invoice);
       await shareFile(file, "application/pdf");
     } catch (e) {
       setError(e instanceof Error ? e.message : "PDFの取得に失敗しました");

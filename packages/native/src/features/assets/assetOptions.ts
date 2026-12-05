@@ -7,7 +7,8 @@ import {
   fixedAssetIncomeTypeLabels,
   FixedAssetIncomeType,
 } from "@etax/shared";
-import { DepreciationMethod, FixedAssetInput, FixedAssetRecord } from "@/api";
+import { DepreciationMethod } from "@etax/shared";
+import { FixedAssetInput, FixedAssetRecord } from "@/api";
 
 export const METHOD_OPTIONS: readonly { value: DepreciationMethod; label: string }[] = (
   Object.keys(depreciationMethodLabels) as DepreciationMethod[]

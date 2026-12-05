@@ -2,8 +2,9 @@
  * agent.ts — エージェントチャットのAPI。取引と申告入力の現在値を渡し、
  * サーバー側のツール実行込みで応答を得る。
  */
+import * as sdk from "@etax/api-client";
 import { Transaction } from "@etax/shared";
-import { apiJson, LONG_TIMEOUT_MS } from "./client";
+import { dataOf, longRequest } from "./client";
 import { AgentChatResponse, AgentConnectionConfig, ChatAttachmentUpload, ChatMessage } from "./types";
 
 export interface AgentChatDeductions {
@@ -24,15 +25,16 @@ export async function agentChat(
     ...(connection?.model.trim() ? { model: connection.model.trim() } : {}),
     ...(connection?.apiKey.trim() ? { apiKey: connection.apiKey.trim() } : {}),
   };
-  return apiJson<AgentChatResponse>("/api/agent/chat", {
-    method: "POST",
-    timeoutMs: LONG_TIMEOUT_MS,
-    body: {
-      messages: messages.map((m) => ({ role: m.role, content: m.content })),
-      transactions,
-      ...(deductions ? { deductions } : {}),
-      ...(attachments && attachments.length > 0 ? { attachments } : {}),
-      ...(Object.keys(agentConfig).length > 0 ? { agentConfig } : {}),
-    },
-  });
+  return dataOf(
+    sdk.runAgentChat({
+      ...longRequest,
+      body: {
+        messages: messages.map((m) => ({ role: m.role, content: m.content })),
+        transactions,
+        ...(deductions ? { deductions } : {}),
+        ...(attachments && attachments.length > 0 ? { attachments } : {}),
+        ...(Object.keys(agentConfig).length > 0 ? { agentConfig } : {}),
+      },
+    }),
+  );
 }

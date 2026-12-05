@@ -173,7 +173,7 @@ export function ImportScreen() {
       {result ? (
         <>
           <MappingSummaryCard
-            result={{ ...result, transactions: txs }}
+            result={result}
             using={using}
             disabled={used && !result.persisted}
             onUse={() => void handleUse()}
