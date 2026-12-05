@@ -2,7 +2,7 @@
  * resolveReceiptImage.ts — 解析対象の領収書画像の解決（services/receipts）。
  *
  * 画像の受け取りは2経路:
- *   1. fileId: ストレージへ保存済みのもの（upload_receipt / presign 経由）。
+ *   1. fileId: ストレージへ保存済みのもの（upload_file / presign 経由）。
  *   2. imageBase64 + mimeType: 直接渡す経路。
  * AI 解析・OCR 候補抽出・メタデータ登録で共用する。
  */

@@ -173,27 +173,49 @@ const newTools = [
   "delete_invoice",
   "issue_invoice",
   "create_invoice_correction",
-  "get_invoice_pdf",
-  "list_filing_submissions",
+  "export_invoice_pdf",
+  "get_filing_submissions",
   "save_filing_submission",
   "delete_filing_submission",
   "get_filing_submission_history",
   "attach_filing_receipt",
   "get_filing_receipt_content",
   "export_return_pdf",
+  "export_ledger_return_pdf",
   "get_business_start_inputs",
   "save_business_start_inputs",
   "export_opening_notice_pdf",
   "export_blue_return_pdf",
-  "export_domicile_change_pdf",
+  "export_domicile_pdf",
   "list_transaction_history",
   "export_ledger_pdf",
   "get_trial_balance",
   "get_billing_plan",
-  "upload_receipt",
+  "upload_file",
   "analyze_receipt",
   "get_fixed_asset_image_content",
 ];
+
+/** プロフィールは全項目必須のスキーマのため、画面と同じ完全な形で渡す。 */
+const fullTaxpayer = {
+  name: "テスト太郎",
+  name_kana: "テストタロウ",
+  zip_code: "100-0001",
+  address: "東京都千代田区千代田1-1",
+  address_line2: "",
+  birth_date: "1990-01-01",
+  phone: "090-0000-0000",
+  tax_office_name: "麹町",
+  tax_office_code: "",
+  my_number: "",
+  user_id: "",
+  occupation: "ソフトウェア開発",
+  shop_name: "",
+  jan1_address: "",
+  invoice_number: "",
+  previous_zip_code: "",
+  previous_address: "",
+};
 
 const invoiceBody = {
   issue_date: "2026-04-01",
@@ -230,10 +252,7 @@ describe("MCP の請求書・提出記録・開業・試算表ツール", () => 
     // 発行者プロフィール（適格請求書の検証に必要）
     const profile = await callTool(
       "save_taxpayer_profile",
-      {
-        year: 2026,
-        taxpayer: { name: "テスト太郎", invoice_number: "T1234567890123" },
-      },
+      { year: 2026, ...fullTaxpayer, invoice_number: "T1234567890123" },
       keyA!,
     );
     expect(profile.body.result?.isError).toBeUndefined();
@@ -250,29 +269,25 @@ describe("MCP の請求書・提出記録・開業・試算表ツール", () => 
     expect(invoice.totals.total).toBe(110000);
 
     // 下書きからの修正用下書き作成はエラー（状態制約）
-    const earlyCorrection = await callTool(
-      "create_invoice_correction",
-      { invoice_id: invoice.id },
-      keyA!,
-    );
+    const earlyCorrection = await callTool("create_invoice_correction", { id: invoice.id }, keyA!);
     expect(earlyCorrection.body.result?.isError).toBe(true);
 
     // 更新（下書きは可能）
     const updated = await callTool(
       "update_invoice",
-      { invoice_id: invoice.id, ...invoiceBody, memo: "更新メモ" },
+      { id: invoice.id, ...invoiceBody, memo: "更新メモ" },
       keyA!,
     );
     expect(updated.body.result?.isError).toBeUndefined();
 
     // テナント分離: B からは見えない
-    const seenByB = await callTool("get_invoice", { invoice_id: invoice.id }, keyB!);
+    const seenByB = await callTool("get_invoice", { id: invoice.id }, keyB!);
     expect(seenByB.body.result?.isError).toBe(true);
     const listB = toolJson(await callTool("list_invoices", {}, keyB!));
     expect(listB["invoices"]).toEqual([]);
 
     // 発行
-    const issued = await callTool("issue_invoice", { invoice_id: invoice.id }, keyA!);
+    const issued = await callTool("issue_invoice", { id: invoice.id }, keyA!);
     expect(issued.body.result?.isError).toBeUndefined();
     const issuedInvoice = toolJson(issued)["invoice"] as {
       status: string;
@@ -284,29 +299,25 @@ describe("MCP の請求書・提出記録・開業・試算表ツール", () => 
     // 発行済みの更新・削除・再発行はすべてエラー（不変の担保）
     const updateIssued = await callTool(
       "update_invoice",
-      { invoice_id: invoice.id, ...invoiceBody },
+      { id: invoice.id, ...invoiceBody },
       keyA!,
     );
     expect(updateIssued.body.result?.isError).toBe(true);
-    const deleteIssued = await callTool("delete_invoice", { invoice_id: invoice.id }, keyA!);
+    const deleteIssued = await callTool("delete_invoice", { id: invoice.id }, keyA!);
     expect(deleteIssued.body.result?.isError).toBe(true);
-    const reissue = await callTool("issue_invoice", { invoice_id: invoice.id }, keyA!);
+    const reissue = await callTool("issue_invoice", { id: invoice.id }, keyA!);
     expect(reissue.body.result?.isError).toBe(true);
 
     // PDF 取得（発行済みのみ）
-    const pdf = await callTool("get_invoice_pdf", { invoice_id: invoice.id }, keyA!);
+    const pdf = await callTool("export_invoice_pdf", { id: invoice.id }, keyA!);
     expect(pdf.body.result?.isError).toBeUndefined();
     const pdfJson = toolJson(pdf);
     expect(pdfJson["filename"]).toBe("invoice-2026-0001.pdf");
-    const pdfBytes = Buffer.from(pdfJson["pdf_base64"] as string, "base64");
+    const pdfBytes = Buffer.from(pdfJson["content_base64"] as string, "base64");
     expect(pdfBytes.subarray(0, 4).toString("latin1")).toBe("%PDF");
 
     // 修正用下書き（発行済みからは作れる）
-    const correction = await callTool(
-      "create_invoice_correction",
-      { invoice_id: invoice.id },
-      keyA!,
-    );
+    const correction = await callTool("create_invoice_correction", { id: invoice.id }, keyA!);
     expect(correction.body.result?.isError).toBeUndefined();
     const correctionInvoice = toolJson(correction)["invoice"] as {
       id: number;
@@ -317,9 +328,9 @@ describe("MCP の請求書・提出記録・開業・試算表ツール", () => 
     expect(correctionInvoice.corrects_document_number).toBe("2026-0001");
 
     // 下書きの削除は可能で、消した後は取得できない
-    const deleted = await callTool("delete_invoice", { invoice_id: correctionInvoice.id }, keyA!);
+    const deleted = await callTool("delete_invoice", { id: correctionInvoice.id }, keyA!);
     expect(deleted.body.result?.isError).toBeUndefined();
-    const gone = await callTool("get_invoice", { invoice_id: correctionInvoice.id }, keyA!);
+    const gone = await callTool("get_invoice", { id: correctionInvoice.id }, keyA!);
     expect(gone.body.result?.isError).toBe(true);
   });
 
@@ -342,16 +353,16 @@ describe("MCP の請求書・提出記録・開業・試算表ツール", () => 
     expect(saved.body.result?.isError).toBeUndefined();
 
     // 受付番号の記録で申告ステータスが「提出済み」に連動する
-    const status = toolJson(await callTool("get_filing_status", {}, keyA!));
+    const status = toolJson(await callTool("list_filing_statuses", {}, keyA!));
     const statuses = status["statuses"] as { year: number; submitted: boolean }[];
     expect(statuses.find((s) => s.year === 2025)?.submitted).toBe(true);
 
-    const listed = toolJson(await callTool("list_filing_submissions", { year: 2025 }, keyA!));
+    const listed = toolJson(await callTool("get_filing_submissions", { year: 2025 }, keyA!));
     const submissions = listed["submissions"] as { kind: string }[];
     expect(submissions.map((s) => s.kind)).toContain("income");
 
     // テナント分離: B の一覧には出ない
-    const listedB = toolJson(await callTool("list_filing_submissions", { year: 2025 }, keyB!));
+    const listedB = toolJson(await callTool("get_filing_submissions", { year: 2025 }, keyB!));
     expect(listedB["submissions"]).toEqual([]);
 
     // 変更履歴に作成が残る
@@ -365,9 +376,15 @@ describe("MCP の請求書・提出記録・開業・試算表ツール", () => 
     const pdfBase64 = Buffer.from(
       "%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n",
     ).toString("base64");
+    const uploaded = await callTool(
+      "upload_file",
+      { content_base64: pdfBase64, content_type: "application/pdf", purpose: "filing_receipt" },
+      keyA!,
+    );
+    expect(uploaded.body.result?.isError).toBeUndefined();
     const attached = await callTool(
       "attach_filing_receipt",
-      { year: 2025, kind: "income", content_base64: pdfBase64 },
+      { year: 2025, kind: "income", file_id: toolJson(uploaded)["file_id"] },
       keyA!,
     );
     expect(attached.body.result?.isError).toBeUndefined();
@@ -384,11 +401,11 @@ describe("MCP の請求書・提出記録・開業・試算表ツール", () => 
     expect(contentB.body.result?.isError).toBe(true);
     // PDF 以外は添付できない
     const notPdf = await callTool(
-      "attach_filing_receipt",
+      "upload_file",
       {
-        year: 2025,
-        kind: "consumption",
         content_base64: Buffer.from("not a pdf").toString("base64"),
+        content_type: "application/pdf",
+        purpose: "filing_receipt",
       },
       keyA!,
     );
@@ -401,7 +418,7 @@ describe("MCP の請求書・提出記録・開業・試算表ツール", () => 
       keyA!,
     );
     expect(deleted.body.result?.isError).toBeUndefined();
-    const afterDelete = toolJson(await callTool("list_filing_submissions", { year: 2025 }, keyA!));
+    const afterDelete = toolJson(await callTool("get_filing_submissions", { year: 2025 }, keyA!));
     expect(afterDelete["submissions"]).toEqual([]);
   });
 
@@ -447,30 +464,11 @@ describe("MCP の請求書・提出記録・開業・試算表ツール", () => 
     const got = roundtrip["state"] as { start_date: string };
     expect(got.start_date).toBe("2026-04-01");
 
-    // 様式 PDF（保存済みの入力＋明示のプロフィールで生成できる。
-    // プロフィールは全項目必須のスキーマのため、画面と同じ完全な形で渡す）
-    const taxpayer = {
-      name: "テスト太郎",
-      name_kana: "テストタロウ",
-      zip_code: "100-0001",
-      address: "東京都千代田区千代田1-1",
-      address_line2: "",
-      birth_date: "1990-01-01",
-      phone: "090-0000-0000",
-      tax_office_name: "麹町",
-      tax_office_code: "",
-      my_number: "",
-      user_id: "",
-      occupation: "ソフトウェア開発",
-      shop_name: "",
-      jan1_address: "",
-      invoice_number: "",
-      previous_zip_code: "",
-      previous_address: "",
-    };
+    // 様式 PDF（REST と同じく、入力とプロフィールを明示して生成する）
+    const taxpayer = fullTaxpayer;
     const openingPdf = await callTool(
       "export_opening_notice_pdf",
-      { taxpayer, submission_date: "2026-04-01" },
+      { taxpayer, inputs: state, submission_date: "2026-04-01" },
       key!,
     );
     expect(openingPdf.body.result?.isError).toBeUndefined();
@@ -484,7 +482,7 @@ describe("MCP の請求書・提出記録・開業・試算表ツール", () => 
 
     const bluePdf = await callTool(
       "export_blue_return_pdf",
-      { taxpayer, submission_date: "2026-04-01" },
+      { taxpayer, inputs: state, submission_date: "2026-04-01" },
       key!,
     );
     expect(bluePdf.body.result?.isError).toBeUndefined();
@@ -511,7 +509,7 @@ describe("MCP の接続テスト・エージェントと OpenAPI", () => {
     const [key] = await makeUsers("mcp-full-coverage@example.com");
     const list = await mcp("tools/list", {}, key);
     const names = (list.body.result?.tools ?? []).map((t) => t.name);
-    for (const name of ["test_systemone_connection", "test_agent_connection", "agent_chat"]) {
+    for (const name of ["test_system_one_settings", "test_agent_settings", "run_agent_chat"]) {
       expect(names).toContain(name);
     }
 
@@ -536,7 +534,7 @@ describe("MCP の接続テスト・エージェントと OpenAPI", () => {
     const [key] = await makeUsers("mcp-conn-test@example.com");
 
     // SystemOne は既定のローカル宛先へ届かず ok=false（例外にはならない）
-    const systemOne = await callTool("test_systemone_connection", {}, key!);
+    const systemOne = await callTool("test_system_one_settings", {}, key!);
     expect(systemOne.body.result?.isError).toBeUndefined();
     const systemOneJson = toolJson(systemOne);
     expect(systemOneJson["ok"]).toBe(false);
@@ -544,17 +542,17 @@ describe("MCP の接続テスト・エージェントと OpenAPI", () => {
     expect(typeof systemOneJson["error"]).toBe("string");
 
     // 外部接続（AI）は APIキー未設定のため ok=false
-    const agent = await callTool("test_agent_connection", {}, key!);
+    const agent = await callTool("test_agent_settings", {}, key!);
     expect(agent.body.result?.isError).toBeUndefined();
     const agentJson = toolJson(agent);
     expect(agentJson["ok"]).toBe(false);
     expect(String(agentJson["error"])).toContain("APIキー");
   });
 
-  test("agent_chat は AGENT_API_KEY 未設定なら REST と同じ理由でエラーになる", async () => {
+  test("run_agent_chat は AGENT_API_KEY 未設定なら REST と同じ理由でエラーになる", async () => {
     const [key] = await makeUsers("mcp-agent-chat@example.com");
     const res = await callTool(
-      "agent_chat",
+      "run_agent_chat",
       { messages: [{ role: "user", content: "こんにちは" }] },
       key!,
     );

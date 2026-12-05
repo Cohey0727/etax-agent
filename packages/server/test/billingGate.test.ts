@@ -9,6 +9,7 @@ import { runWithTenant } from "../src/lib/tenantContext";
 import { createUser } from "../src/repositories/userRepository";
 import { hasActivePlan, upsertSubscriptionRow } from "../src/repositories/subscriptionRepository";
 import { dispatchMcpTool } from "../src/services/mcp/mcpTools";
+import "../src/app";
 
 const TEST_DB_URL =
   process.env.TEST_DATABASE_URL ?? "postgres://etax:etax@127.0.0.1:5432/etaxagent_test";
@@ -55,7 +56,7 @@ describe("MCP のプランゲート", () => {
     const user = await createUser(db, "mcp-gate@example.com", "password-123");
 
     const blocked = await runWithTenant(user.id, () =>
-      dispatchMcpTool("export_xtx", { year: 2026 }),
+      dispatchMcpTool("export_ledger_xtx", { year: 2026 }),
     );
     expect(blocked.isError).toBe(true);
     expect(blocked.content[0]?.text).toContain("有料プラン");
@@ -71,7 +72,7 @@ describe("MCP のプランゲート", () => {
       currentPeriodEnd: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
     });
     const allowed = await runWithTenant(user.id, () =>
-      dispatchMcpTool("export_xtx", { year: 2026 }),
+      dispatchMcpTool("export_ledger_xtx", { year: 2026 }),
     );
     expect(allowed.content[0]?.text).not.toContain("有料プラン");
   });

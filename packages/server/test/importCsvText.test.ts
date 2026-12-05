@@ -11,6 +11,7 @@ import { runWithTenant } from "../src/lib/tenantContext";
 import { createUser } from "../src/repositories/userRepository";
 import { CsvImportError, importCsvText } from "../src/services/csvImport/importCsvText";
 import { dispatchMcpTool } from "../src/services/mcp/mcpTools";
+import "../src/app";
 
 const testDatabaseUrl =
   process.env.TEST_DATABASE_URL ?? "postgres://etax:etax@127.0.0.1:5432/etaxagent_test";
@@ -108,7 +109,7 @@ describe("importCsvText", () => {
   test("MCP の import_csv も同じ形の結果を返す", async () => {
     const result = await asUser(() =>
       dispatchMcpTool("import_csv", {
-        content_base64: Buffer.from(csv).toString("base64"),
+        contentBase64: Buffer.from(csv).toString("base64"),
         filename: "bank.csv",
       }),
     );

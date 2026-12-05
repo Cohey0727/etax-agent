@@ -3,7 +3,7 @@
  * 計算・組み立て・公式 XSD 検証は services/etax/generateIncomeTaxXtx が行い、
  * 入力の不備とスキーマ違反は 400 で返す（検証できない場合は xsd_warning として
  * 理由を返す）。DB は必須でなく、fixed_assets を省いたときだけ、DB があれば
- * 固定資産台帳から減価償却明細を載せる（MCP の export_xtx と同じ）。
+ * 固定資産台帳から減価償却明細を載せる（MCP の export_ledger_xtx と同じ）。
  */
 import { createRoute, RouteHandler } from "@hono/zod-openapi";
 import { generateIncomeTaxXtx } from "../services/etax/generateIncomeTaxXtx";

@@ -25,6 +25,7 @@ import { RegisterRequestSchema } from "../src/schemas/auth";
 import { dispatchMcpTool } from "../src/services/mcp/mcpTools";
 import { requiresSessionCredential } from "../src/services/auth/authSession";
 import { isAllowedCheckoutRedirectUrl } from "../src/usecases/createBillingCheckout";
+import "../src/app";
 
 const restoreEnv = captureEnv([
   "DATABASE_URL",
@@ -117,7 +118,7 @@ describe("ストレージ署名・上書き禁止・キー検証・マジック�
     );
     expect(spoofed.status).toBe(400);
 
-    const mcpSpoofed = await dispatchMcpTool("upload_receipt", {
+    const mcpSpoofed = await dispatchMcpTool("upload_file", {
       content_base64: Buffer.from("<script>alert(1)</script>").toString("base64"),
       content_type: "image/png",
     });

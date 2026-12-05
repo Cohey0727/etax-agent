@@ -85,11 +85,15 @@ describe("MCP エンドポイント", () => {
     const res = await mcp("tools/list", {}, key);
     expect(res.status).toBe(200);
     const names = (res.body.result?.tools ?? []).map((t) => t.name);
-    // コア
+    // 帳簿DBの取引を読む MCP 専用ツール
     expect(names).toContain("aggregate_year");
-    expect(names).toContain("export_xtx");
+    expect(names).toContain("export_ledger_xtx");
+    expect(names).toContain("list_account_master");
+    expect(names).toContain("monthly_breakdown");
+    expect(names).toContain("upload_file");
+    // OpenAPI から生成したツール
     expect(names).toContain("list_transactions");
-    // ドメイン別モジュール
+    expect(names).toContain("export_xtx");
     expect(names).toContain("get_taxpayer_profile");
     expect(names).toContain("save_filing_inputs");
     expect(names).toContain("create_filing_snapshot");
@@ -98,11 +102,9 @@ describe("MCP エンドポイント", () => {
     expect(names).toContain("replace_year_transactions");
     expect(names).toContain("update_fixed_asset");
     expect(names).toContain("attach_fixed_asset_image");
-    expect(names).toContain("health");
-    expect(names).toContain("list_account_master");
-    expect(names).toContain("monthly_breakdown");
-    expect(names).toContain("update_systemone_settings");
-    expect(names.length).toBeGreaterThanOrEqual(45);
+    expect(names).toContain("get_health");
+    expect(names).toContain("update_system_one_settings");
+    expect(names.length).toBeGreaterThanOrEqual(90);
   });
 
   test("APIキーで tools/call が実行でき、テナント分離される", async () => {
@@ -115,7 +117,7 @@ describe("MCP エンドポイント", () => {
     const added = await mcp(
       "tools/call",
       {
-        name: "add_transaction",
+        name: "create_transaction",
         arguments: {
           date: "2026-02-01",
           description: "開発費用",
@@ -156,7 +158,7 @@ describe("MCP エンドポイント", () => {
     const added = await mcp(
       "tools/call",
       {
-        name: "add_transaction",
+        name: "create_transaction",
         arguments: {
           date: "2026-03-01",
           description: "家賃",

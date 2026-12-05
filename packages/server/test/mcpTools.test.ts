@@ -15,6 +15,7 @@ import { createUser } from "../src/repositories/userRepository";
 import { listTransactionRows } from "../src/repositories/transactionRepository";
 import { McpToolResult } from "../src/services/mcp/mcpToolKit";
 import { dispatchMcpTool } from "../src/services/mcp/mcpTools";
+import "../src/app";
 
 const restoreEnv = captureEnv(["DATABASE_URL", "ETAX_DATA_DIR"]);
 const testDatabaseUrl =
@@ -60,14 +61,14 @@ afterAll(() => {
   restoreEnv();
 });
 
-describe("add_transaction / update_transaction の学習の記録", () => {
+describe("create_transaction / update_transaction の学習の記録", () => {
   test("学習履歴に記録できなくても、取引の保存は成功として返す", async () => {
     // データフォルダの位置にファイルを置き、学習履歴の書き込みを失敗させる
     const blocked = join(process.env.ETAX_DATA_DIR!, "not-a-directory");
     await writeFile(blocked, "");
     process.env.ETAX_DATA_DIR = blocked;
 
-    const added = await call("add_transaction", {
+    const added = await call("create_transaction", {
       date: "2025-01-10",
       description: "NTT 通信料",
       amount: -5000,
@@ -75,11 +76,9 @@ describe("add_transaction / update_transaction の学習の記録", () => {
     });
     expect(added.isError).toBeUndefined();
     const transaction = json(added)["transaction"] as { id: number };
-    expect(json(added)["warning"]).toContain("学習履歴");
 
     const updated = await call("update_transaction", { id: transaction.id, category: "雑費" });
     expect(updated.isError).toBeUndefined();
-    expect(json(updated)["warning"]).toContain("学習履歴");
 
     const rows = await runWithTenant(userId, () => listTransactionRows(db));
     expect(rows).toHaveLength(1);
@@ -87,7 +86,7 @@ describe("add_transaction / update_transaction の学習の記録", () => {
   });
 });
 
-describe("register_fixed_asset の入力検証", () => {
+describe("create_fixed_asset の入力検証", () => {
   const base = {
     name: "PC",
     acquisition_date: "2024-01-10",
@@ -102,7 +101,7 @@ describe("register_fixed_asset の入力検証", () => {
       { service_start_date: "abc" },
       { income_type: "other" },
     ]) {
-      const result = await call("register_fixed_asset", { ...base, ...extra });
+      const result = await call("create_fixed_asset", { ...base, ...extra });
       expect(result.isError).toBe(true);
       expect(text(result)).toContain("固定資産の入力が不正です");
     }
@@ -111,9 +110,9 @@ describe("register_fixed_asset の入力検証", () => {
   });
 
   test("正しい入力は登録でき、減価償却も計算できる", async () => {
-    const result = await call("register_fixed_asset", { ...base, business_ratio_percent: 60 });
+    const result = await call("create_fixed_asset", { ...base, business_ratio_percent: 60 });
     expect(result.isError).toBeUndefined();
-    const depreciation = await call("get_depreciation", { year: 2025 });
+    const depreciation = await call("get_depreciation_schedule", { year: 2025 });
     expect(depreciation.isError).toBeUndefined();
   });
 });
@@ -132,21 +131,39 @@ describe("XTX・PDF 出力の taxpayer", () => {
   };
 
   test("任意の項目を省いても出力できる", async () => {
-    const income = await call("export_xtx", { year: 2025, taxpayer });
+    const income = await call("export_ledger_xtx", { year: 2025, taxpayer });
     expect(income.isError).toBeUndefined();
+    // REST の消費税 XTX 出力は、納税者情報の全項目を受ける
     const consumption = await call("export_consumption_xtx", {
-      taxpayer,
+      taxpayer: {
+        ...taxpayer,
+        address_line2: "",
+        my_number: "",
+        occupation: "",
+        shop_name: "",
+        jan1_address: "",
+      },
+      submission_date: "2026-03-01",
+      filing_kind: 1,
       period_from: "2025-01-01",
       period_to: "2025-12-31",
       base_period_sales_thousands: 5000,
       sales_incl_10: 1_100_000,
+      sales_incl_8: 0,
+      nontaxable_sales: 0,
+      exempt_sales: 0,
       purchases_incl_10: 550_000,
+      purchases_incl_8: 0,
+      interim_national: 0,
+      interim_local: 0,
+      original_national: null,
+      original_local: null,
     });
     expect(consumption.isError).toBeUndefined();
   });
 
   test("必須の項目が欠けていれば、不足している項目を案内する", async () => {
-    const result = await call("export_xtx", {
+    const result = await call("export_ledger_xtx", {
       year: 2025,
       taxpayer: { name: "テスト太郎", name_kana: "テストタロウ" },
     });
@@ -156,7 +173,10 @@ describe("XTX・PDF 出力の taxpayer", () => {
   });
 
   test("文字列でない項目はエラーにする", async () => {
-    const result = await call("export_xtx", { year: 2025, taxpayer: { ...taxpayer, name: 123 } });
+    const result = await call("export_ledger_xtx", {
+      year: 2025,
+      taxpayer: { ...taxpayer, name: 123 },
+    });
     expect(result.isError).toBe(true);
     expect(text(result)).toContain("taxpayer");
   });
@@ -164,7 +184,7 @@ describe("XTX・PDF 出力の taxpayer", () => {
 
 describe("get_trial_balance の申告の種類", () => {
   test("不正な filing_type は既定（青色65万円）として扱い、控除と所得を数値で返す", async () => {
-    await call("add_transaction", {
+    await call("create_transaction", {
       date: "2025-02-01",
       description: "売上 A社",
       amount: 2_000_000,
@@ -178,7 +198,7 @@ describe("get_trial_balance の申告の種類", () => {
   });
 
   test("保存済みの申告入力の農業所得を使い、青色申告特別控除を XTX（決算書）と同じに配分する", async () => {
-    await call("add_transaction", {
+    await call("create_transaction", {
       date: "2025-04-01",
       description: "家賃",
       amount: 1_200_000,
@@ -198,34 +218,41 @@ describe("get_trial_balance の申告の種類", () => {
 });
 
 describe("中核ツールの引数検証", () => {
-  test("add_transaction は amount・description が無ければ登録しない", async () => {
-    const noAmount = await call("add_transaction", { date: "2025-02-01", description: "摘要" });
+  test("create_transaction は amount が無ければ登録しない（摘要は空でも登録できる）", async () => {
+    const noAmount = await call("create_transaction", { date: "2025-02-01", description: "摘要" });
     expect(noAmount.isError).toBe(true);
     expect(text(noAmount)).toContain("amount");
-    const noDescription = await call("add_transaction", { date: "2025-02-01", amount: -1000 });
-    expect(noDescription.isError).toBe(true);
-    expect(text(noDescription)).toContain("description");
     const rows = await runWithTenant(userId, () => listTransactionRows(db));
     expect(rows).toEqual([]);
+    const noDescription = await call("create_transaction", { date: "2025-02-01", amount: -1000 });
+    expect(noDescription.isError).toBeUndefined();
   });
 
   test("year が無い・不正なら、SQL を投げずに引数のエラーを返す", async () => {
-    for (const name of [
-      "aggregate_year",
-      "consumption_tax",
-      "income_tax",
-      "get_depreciation",
-      "set_filing_status",
-    ]) {
+    for (const name of ["aggregate_year", "consumption_tax", "income_tax"]) {
       const result = await call(name, {});
       expect(result.isError).toBe(true);
       expect(text(result)).toContain("year が不正です");
     }
+    // 生成ツールは REST と同じ検証で、入力の不備を理由つきで返す
+    for (const name of ["get_depreciation_schedule", "update_filing_status"]) {
+      const result = await call(name, {});
+      expect(result.isError).toBe(true);
+      expect(text(result)).toContain("year");
+    }
   });
 
   test("list_transactions は文字列の year でも絞り込む", async () => {
-    await call("add_transaction", { date: "2024-05-01", description: "2024年分", amount: -1000 });
-    await call("add_transaction", { date: "2025-05-01", description: "2025年分", amount: -1000 });
+    await call("create_transaction", {
+      date: "2024-05-01",
+      description: "2024年分",
+      amount: -1000,
+    });
+    await call("create_transaction", {
+      date: "2025-05-01",
+      description: "2025年分",
+      amount: -1000,
+    });
     const listed = json(await call("list_transactions", { year: "2024" }));
     expect(listed["count"]).toBe(1);
   });
@@ -234,11 +261,11 @@ describe("中核ツールの引数検証", () => {
     for (const [name, args] of [
       ["update_transaction", { id: 1.5, category: "雑費" }],
       ["delete_transaction", { id: "abc" }],
-      ["link_receipt", { file_id: "11111111-1111-1111-1111-111111111111", transaction_id: 1.5 }],
+      ["link_receipt", { fileId: "11111111-1111-1111-1111-111111111111", transaction_id: 1.5 }],
     ] as const) {
       const result = await call(name, args);
       expect(result.isError).toBe(true);
-      expect(text(result)).toContain("正の整数");
+      expect(text(result)).toMatch(/id が不正です|transaction_id が不正です/);
     }
   });
 
@@ -264,30 +291,29 @@ describe("中核ツールの引数検証", () => {
 });
 
 describe("REST と同じ入力上限", () => {
-  test("classify_batch は200件まで", async () => {
+  test("classify_accounts_batch は200件まで", async () => {
     const items = Array.from({ length: 201 }, (_, i) => ({ description: `摘要 ${i}` }));
-    const result = await call("classify_batch", { items });
+    const result = await call("classify_accounts_batch", { items });
     expect(result.isError).toBe(true);
     expect(text(result)).toContain("200件");
   });
 
-  test("update_classify_settings はプロンプトの長さとルールを検証してから保存する", async () => {
-    const tooLong = await call("update_classify_settings", { jev_prompt: "あ".repeat(8001) });
+  test("update_jev_prompt / update_regex_rules は長さとルールを検証してから保存する", async () => {
+    const tooLong = await call("update_jev_prompt", { prompt: "あ".repeat(8001) });
     expect(tooLong.isError).toBe(true);
     expect(text(tooLong)).toContain("8000");
 
-    const invalidRules = await call("update_classify_settings", {
-      jev_prompt: "新しいプロンプト",
-      regex_rules: [{ pattern: "(a+)+", category: "雑費" }],
+    const invalidRules = await call("update_regex_rules", {
+      rules: [{ pattern: "(a+)+", category: "雑費" }],
     });
     expect(invalidRules.isError).toBe(true);
-    const settings = json(await call("get_classify_settings", {}));
-    expect((settings["jev_prompt"] as { customPrompt: string }).customPrompt).toBe("");
+    const settings = json(await call("get_jev_prompt", {}));
+    expect(settings["customPrompt"]).toBe("");
   });
 
   test("正規表現ルールは500件まで", async () => {
     const rules = Array.from({ length: 501 }, (_, i) => ({ pattern: `店${i}`, category: "雑費" }));
-    const result = await call("update_classify_settings", { regex_rules: rules });
+    const result = await call("update_regex_rules", { rules });
     expect(result.isError).toBe(true);
     expect(text(result)).toContain("500件");
   });

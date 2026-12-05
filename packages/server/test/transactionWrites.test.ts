@@ -22,6 +22,7 @@ import {
   createTransaction,
   updateTransaction,
 } from "../src/services/transactions/transactionWrites";
+import "../src/app";
 
 const restoreEnv = captureEnv(["DATABASE_URL", "ETAX_DATA_DIR"]);
 const testDatabaseUrl =
@@ -212,7 +213,7 @@ describe("updateTransaction", () => {
 describe("MCP とエージェントも同じ本体を使う", () => {
   test("MCP の add_transaction は収入区分を推定し、金額 0 を拒否する", async () => {
     const added = await asUser(() =>
-      dispatchMcpTool("add_transaction", {
+      dispatchMcpTool("create_transaction", {
         date: "2025-02-01",
         description: "家賃 1月分",
         amount: 80_000,
@@ -222,7 +223,7 @@ describe("MCP とエージェントも同じ本体を使う", () => {
       "real_estate",
     );
     const zero = await asUser(() =>
-      dispatchMcpTool("add_transaction", { date: "2025-02-01", description: "x", amount: 0 }),
+      dispatchMcpTool("create_transaction", { date: "2025-02-01", description: "x", amount: 0 }),
     );
     expect(zero.isError).toBe(true);
   });

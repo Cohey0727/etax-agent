@@ -154,7 +154,7 @@ describe("MCP（拡張所得）", () => {
     const res = await mcp(
       "tools/call",
       {
-        name: "export_xtx",
+        name: "export_ledger_xtx",
         arguments: { year: 2025, taxpayer: sampleTaxpayer, expanded_income: expandedCamel },
       },
       key,

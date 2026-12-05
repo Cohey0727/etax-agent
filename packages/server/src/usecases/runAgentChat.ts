@@ -1,7 +1,7 @@
 /**
  * runAgentChat.ts — 対話エージェントユースケース（要 AGENT_API_KEY）。
  *
- * 処理の本体は services/agent/executeAgentChat（MCP の agent_chat ツールと
+ * 処理の本体は services/agent/executeAgentChat（MCP の run_agent_chat ツールと
  * 共用）。本体の失敗（AgentChatError）は app.onError が HTTP ステータスへ変換する。
  */
 import { createRoute, RouteHandler } from "@hono/zod-openapi";

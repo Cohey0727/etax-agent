@@ -296,7 +296,7 @@ describe("資金繰りレポート", () => {
     const viaMcp = toolJson(
       await callTool(
         "get_cash_flow_report",
-        { from_month: prevMonth, months: 4, opening_balance: 1000 },
+        { from: prevMonth, months: 4, opening_balance: 1000 },
         keyA,
       ),
     );
@@ -345,7 +345,7 @@ describe("資金繰りレポート", () => {
 
     const badMonths = await callTool("get_cash_flow_report", { months: 25 }, key);
     expect(badMonths.body.result?.isError).toBe(true);
-    const badFrom = await callTool("get_cash_flow_report", { from_month: "2026/11" }, key);
+    const badFrom = await callTool("get_cash_flow_report", { from: "2026/11" }, key);
     expect(badFrom.body.result?.isError).toBe(true);
   });
 });

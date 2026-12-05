@@ -20,6 +20,7 @@ import { resolveAgentConfig } from "../src/services/agent/resolveAgentConfig";
 import { resolveCapabilities } from "../src/lib/accessProfile";
 import { runWithTenant } from "../src/lib/tenantContext";
 import { dispatchMcpTool } from "../src/services/mcp/mcpTools";
+import "../src/app";
 
 const testDatabaseUrl =
   process.env.TEST_DATABASE_URL ?? "postgres://etax:etax@127.0.0.1:5432/etaxagent_test";
@@ -190,7 +191,7 @@ describe("匿名利用", () => {
 
     const chat = await runWithTenant(
       anon.id,
-      () => dispatchMcpTool("agent_chat", { message: "hi" }),
+      () => dispatchMcpTool("run_agent_chat", { message: "hi" }),
       {
         anonymous: true,
       },
@@ -201,7 +202,7 @@ describe("匿名利用", () => {
     const uploaded = await runWithTenant(
       anon.id,
       () =>
-        dispatchMcpTool("upload_receipt", {
+        dispatchMcpTool("upload_file", {
           content_base64: PNG_BASE64,
           content_type: "image/png",
         }),
@@ -213,7 +214,7 @@ describe("匿名利用", () => {
     const asset = await runWithTenant(
       anon.id,
       () =>
-        dispatchMcpTool("register_fixed_asset", {
+        dispatchMcpTool("create_fixed_asset", {
           name: "テスト資産",
           acquisition_date: "2025-04-01",
           cost: 100_000,
@@ -228,13 +229,23 @@ describe("匿名利用", () => {
     };
     const assetId = assetParsed.id ?? assetParsed.asset?.id;
     expect(assetId).toBeGreaterThan(0);
+    const assetImage = await runWithTenant(
+      anon.id,
+      () =>
+        dispatchMcpTool("upload_file", {
+          content_base64: PNG_BASE64,
+          content_type: "image/png",
+          purpose: "fixed_asset",
+        }),
+      { anonymous: true },
+    );
+    expect(assetImage.isError ?? false).toBe(false);
     const attached = await runWithTenant(
       anon.id,
       () =>
         dispatchMcpTool("attach_fixed_asset_image", {
-          asset_id: assetId,
-          content_base64: PNG_BASE64,
-          content_type: "image/png",
+          id: assetId,
+          file_id: (JSON.parse(assetImage.content[0]?.text ?? "{}") as { file_id: string }).file_id,
         }),
       { anonymous: true },
     );
@@ -245,8 +256,8 @@ describe("匿名利用", () => {
       anon.id,
       () =>
         dispatchMcpTool("analyze_receipt", {
-          image_base64: PNG_BASE64,
-          mime_type: "image/png",
+          imageBase64: PNG_BASE64,
+          mimeType: "image/png",
         }),
       { anonymous: true },
     );
@@ -256,7 +267,7 @@ describe("匿名利用", () => {
     const added = await runWithTenant(
       anon.id,
       () =>
-        dispatchMcpTool("add_transaction", {
+        dispatchMcpTool("create_transaction", {
           date: "2025-03-01",
           description: "売上",
           amount: 1_000_000,
@@ -269,7 +280,7 @@ describe("匿名利用", () => {
 
     const xtx = await runWithTenant(
       anon.id,
-      () => dispatchMcpTool("export_xtx", { year: 2025, taxpayer: sampleTaxpayer }),
+      () => dispatchMcpTool("export_ledger_xtx", { year: 2025, taxpayer: sampleTaxpayer }),
       { anonymous: true },
     );
     expect(xtx.isError ?? false).toBe(false);
@@ -331,7 +342,7 @@ describe("BYOK（トークン持ち込み）", () => {
     expect(capabilities.agentChat).toBe(true);
 
     const uploaded = await runWithTenant(user.id, () =>
-      dispatchMcpTool("upload_receipt", {
+      dispatchMcpTool("upload_file", {
         content_base64: PNG_BASE64,
         content_type: "image/png",
       }),
@@ -358,7 +369,7 @@ describe("セルフホスト", () => {
     expect(capabilities.agentChat).toBe(true);
 
     const added = await runWithTenant(user.id, () =>
-      dispatchMcpTool("add_transaction", {
+      dispatchMcpTool("create_transaction", {
         date: "2025-03-01",
         description: "売上",
         amount: 1_000_000,
@@ -369,7 +380,7 @@ describe("セルフホスト", () => {
     expect(added.isError ?? false).toBe(false);
 
     const xtx = await runWithTenant(user.id, () =>
-      dispatchMcpTool("export_xtx", { year: 2025, taxpayer: sampleTaxpayer }),
+      dispatchMcpTool("export_ledger_xtx", { year: 2025, taxpayer: sampleTaxpayer }),
     );
     expect(xtx.isError ?? false).toBe(false);
     expect(xtx.content[0]?.text).toContain("xtx");

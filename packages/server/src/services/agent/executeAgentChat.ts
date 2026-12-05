@@ -1,7 +1,7 @@
 /**
  * executeAgentChat.ts — 対話エージェント実行の本体（services/agent）。
  *
- * REST（usecases/runAgentChat）と MCP（agent_chat ツール）が共用する。
+ * REST（usecases/runAgentChat）と MCP（run_agent_chat ツール）が共用する。
  * 設定の合成（resolveAgentConfig: リクエスト上書き → 保存済み BYOK 設定 →
  * 環境変数）→ キー確認 → 入力検証 → runAgentTurn の順で処理する
  * （入力検証より先に設定・キーのゲートを通し、未設定は 503 を返す）。

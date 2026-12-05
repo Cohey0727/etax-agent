@@ -93,7 +93,7 @@ describe("請求書・入金消込の MCP ツール", () => {
       "list_invoices",
       "get_invoice",
       "list_invoice_payments",
-      "suggest_invoice_payments",
+      "list_payment_suggestions",
       "create_invoice_payment",
       "delete_invoice_payment",
     ]) {
@@ -102,7 +102,7 @@ describe("請求書・入金消込の MCP ツール", () => {
 
     // A の入金取引を MCP で登録
     const added = await callTool(
-      "add_transaction",
+      "create_transaction",
       {
         date: "2026-03-15",
         description: "振込 カ）テストシヨウジ",
@@ -156,12 +156,12 @@ describe("請求書・入金消込の MCP ツール", () => {
     // B からは請求書が見えない
     const listB = toolJson(await callTool("list_invoices", {}, keyB));
     expect(listB["invoices"]).toEqual([]);
-    const getB = await callTool("get_invoice", { invoice_id: invoice.id }, keyB);
+    const getB = await callTool("get_invoice", { id: invoice.id }, keyB);
     expect(getB.body.result?.isError).toBe(true);
 
     // 候補推測は提示だけで、消込はまだ確定していない
     const suggested = toolJson(
-      await callTool("suggest_invoice_payments", { invoice_id: invoice.id }, keyA),
+      await callTool("list_payment_suggestions", { id: invoice.id }, keyA),
     );
     const candidates = suggested["candidates"] as {
       transaction: { id: number };
@@ -170,15 +170,13 @@ describe("請求書・入金消込の MCP ツール", () => {
     expect(candidates).toHaveLength(1);
     expect(candidates[0]?.transaction.id).toBe(transactionId);
     expect(candidates[0]?.suggested_amount).toBe(110000);
-    const before = toolJson(
-      await callTool("list_invoice_payments", { invoice_id: invoice.id }, keyA),
-    );
+    const before = toolJson(await callTool("list_invoice_payments", { id: invoice.id }, keyA));
     expect((before["settlement"] as { status: string }).status).toBe("unpaid");
 
     // B は A の請求書へ消込できない
     const createB = await callTool(
       "create_invoice_payment",
-      { invoice_id: invoice.id, transaction_id: transactionId },
+      { id: invoice.id, transaction_id: transactionId },
       keyB,
     );
     expect(createB.body.result?.isError).toBe(true);
@@ -187,7 +185,7 @@ describe("請求書・入金消込の MCP ツール", () => {
     const created = toolJson(
       await callTool(
         "create_invoice_payment",
-        { invoice_id: invoice.id, transaction_id: transactionId },
+        { id: invoice.id, transaction_id: transactionId },
         keyA,
       ),
     );
@@ -198,7 +196,7 @@ describe("請求書・入金消込の MCP ツール", () => {
     // 二重消込はエラー
     const duplicate = await callTool(
       "create_invoice_payment",
-      { invoice_id: invoice.id, transaction_id: transactionId },
+      { id: invoice.id, transaction_id: transactionId },
       keyA,
     );
     expect(duplicate.body.result?.isError).toBe(true);
@@ -210,11 +208,7 @@ describe("請求書・入金消込の MCP ツール", () => {
 
     // 解除すると未消込に戻る
     const released = toolJson(
-      await callTool(
-        "delete_invoice_payment",
-        { invoice_id: invoice.id, payment_id: paymentId },
-        keyA,
-      ),
+      await callTool("delete_invoice_payment", { id: invoice.id, paymentId }, keyA),
     );
     expect((released["settlement"] as { status: string }).status).toBe("unpaid");
   });

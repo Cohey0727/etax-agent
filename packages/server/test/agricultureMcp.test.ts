@@ -143,7 +143,7 @@ describe("MCP（農業所得）", () => {
     const res = await mcp(
       "tools/call",
       {
-        name: "export_xtx",
+        name: "export_ledger_xtx",
         arguments: { year: 2025, taxpayer: sampleTaxpayer, agriculture: agricultureCamel },
       },
       key,
@@ -164,7 +164,7 @@ describe("MCP（農業所得）", () => {
     const res = await mcp(
       "tools/call",
       {
-        name: "export_xtx",
+        name: "export_ledger_xtx",
         arguments: {
           year: 2025,
           taxpayer: sampleTaxpayer,
@@ -189,7 +189,7 @@ describe("MCP（農業所得）", () => {
     const register = await mcp(
       "tools/call",
       {
-        name: "register_fixed_asset",
+        name: "create_fixed_asset",
         arguments: {
           name: "トラクター",
           quantity: "1台",
@@ -212,7 +212,7 @@ describe("MCP（農業所得）", () => {
 
     const depreciation = await mcp(
       "tools/call",
-      { name: "get_depreciation", arguments: { year: 2025 } },
+      { name: "get_depreciation_schedule", arguments: { year: 2025 } },
       key,
     );
     const depResult = toolJson(depreciation) as {
@@ -223,7 +223,7 @@ describe("MCP（農業所得）", () => {
     const res = await mcp(
       "tools/call",
       {
-        name: "export_xtx",
+        name: "export_ledger_xtx",
         arguments: { year: 2025, taxpayer: sampleTaxpayer, agriculture: agricultureCamel },
       },
       key,

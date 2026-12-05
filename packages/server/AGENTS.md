@@ -23,11 +23,13 @@
 
 - 新しい API は `createRoute` で定義し、OpenAPI に載せる。
   素のルート登録はしない（既存の除外は `docs/gaps.md` の G3）。
-- すべての API は MCP でも提供する。MCP ツールは OpenAPI から
-  自動生成するのが設計の正だが、現行は手書き定義が残っている
-  （`docs/gaps.md` の G1）。自動生成が入るまでは、API の追加・
-  変更と同じ変更で `services/mcp/` の定義も揃え、契約テストで
-  対応を確認する（手順は `.agents/skills/add-api-endpoint/`）。
+- すべての API は MCP でも提供する。MCP ツールは OpenAPI から自動生成する
+  （`services/mcp/openApiTools.ts`）ので、API を足せばツールも増える。
+  手書きしてよいのは OpenAPI に対応するオペレーションが無い MCP 専用ツール
+  （帳簿DBを読む集計・計算・出力と補助、`upload_file`）だけで、
+  契約テスト（`test/mcpContract.test.ts`）の専用リストに固定する。
+  MCP に出さないオペレーションは除外リストに理由つきで足し、
+  `docs/gaps.md` の G13 に記録する（手順は `.agents/skills/add-api-endpoint/`）。
 - MCP の接続は API と同じ認証・テナント分離を継承する。
   他テナントのデータが見える経路を作らない。
 

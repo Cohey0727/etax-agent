@@ -12,8 +12,8 @@ import { eq } from "drizzle-orm";
 import { createTestDb } from "./testDb";
 import { createApiKey, createSession, createUser } from "../src/repositories/userRepository";
 import { apiKeysTable } from "../src/repositories/schema";
-import { mcpReadTools, mcpWriteTools } from "../src/services/mcp/mcpAccess";
-import { mcpToolDefs } from "../src/services/mcp/mcpTools";
+import { mcpToolAccess } from "../src/services/mcp/mcpAccess";
+import { listMcpTools } from "../src/services/mcp/mcpTools";
 
 const testDatabaseUrl =
   process.env.TEST_DATABASE_URL ?? "postgres://etax:etax@127.0.0.1:5432/etaxagent_test";
@@ -77,12 +77,26 @@ const transactionArgs = {
 };
 
 describe("MCP の権限境界（API キーのスコープ）", () => {
-  test("ツール分類が全ツールを漏れなく覆い、重ならない", () => {
-    const names = mcpToolDefs.map((tool) => tool.name);
-    for (const name of names) {
-      expect(mcpReadTools.has(name) !== mcpWriteTools.has(name), name).toBe(true);
-    }
-    expect(mcpReadTools.size + mcpWriteTools.size).toBe(names.length);
+  test("ツール分類は REST の API キー判定と同じ規則で、GET と読み取り系 POST だけが読み取り", () => {
+    const access = (name: string) => mcpToolAccess(name);
+    // 生成ツール: 呼び出す REST のメソッドとパスで分ける
+    expect(access("list_transactions")).toBe("read");
+    expect(access("get_invoice")).toBe("read");
+    expect(access("export_invoice_pdf")).toBe("read");
+    expect(access("calculate_income_tax")).toBe("read");
+    expect(access("export_xtx")).toBe("read");
+    expect(access("classify_account")).toBe("read");
+    expect(access("test_agent_settings")).toBe("read");
+    expect(access("create_transaction")).toBe("write");
+    expect(access("delete_invoice")).toBe("write");
+    expect(access("update_filing_status")).toBe("write");
+    expect(access("run_agent_chat")).toBe("write");
+    // 手書きの MCP 専用ツール
+    expect(access("aggregate_year")).toBe("read");
+    expect(access("export_ledger_xtx")).toBe("read");
+    expect(access("upload_file")).toBe("write");
+    // 未知の名前は安全側（書き込み）
+    expect(access("no_such_tool")).toBe("write");
   });
 
   test("read キーは読み取りだけでき、書き込みは拒否されデータも変わらない", async () => {
@@ -93,15 +107,17 @@ describe("MCP の権限境界（API キーのスコープ）", () => {
     const list = await mcp("tools/list", {}, key);
     const names = (list.body.result?.tools ?? []).map((t) => t.name);
     expect(names).toContain("list_transactions");
-    expect(names).not.toContain("add_transaction");
-    expect(names.length).toBe(mcpReadTools.size);
+    expect(names).not.toContain("create_transaction");
+    expect(names.length).toBe(
+      listMcpTools().filter((t) => mcpToolAccess(t.name) === "read").length,
+    );
 
     const read = await mcp("tools/call", { name: "list_transactions", arguments: {} }, key);
     expect(read.body.result?.isError).toBeUndefined();
 
     const write = await mcp(
       "tools/call",
-      { name: "add_transaction", arguments: transactionArgs },
+      { name: "create_transaction", arguments: transactionArgs },
       key,
     );
     expect(write.body.result?.isError).toBe(true);
@@ -121,11 +137,11 @@ describe("MCP の権限境界（API キーのスコープ）", () => {
     const { key } = await createApiKey(db, user.id, "full", null, "write");
 
     const list = await mcp("tools/list", {}, key);
-    expect(list.body.result?.tools?.length).toBe(mcpToolDefs.length);
+    expect(list.body.result?.tools?.length).toBe(listMcpTools().length);
 
     const write = await mcp(
       "tools/call",
-      { name: "add_transaction", arguments: transactionArgs },
+      { name: "create_transaction", arguments: transactionArgs },
       key,
     );
     expect(write.body.result?.isError).toBeUndefined();

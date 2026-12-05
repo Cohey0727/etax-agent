@@ -268,21 +268,20 @@ bun run cli -- amend --year 2024 --original examples/original_2024.json --correc
 ### MCP（外部エージェント連携）
 
 `/mcp` は MCP（Model Context Protocol）の Streamable HTTP エンドポイント（ステートレス）。
-Muse・Codex 等の MCP クライアントから、REST API のほぼ全機能をツールとして使える。
-主なツール: 集計（aggregate_year / monthly_breakdown）・消費税3方式比較（consumption_tax）・
-所得税計算（income_tax）・修正申告の差分（amendment_delta）・
-取引CRUDと履歴・年度置換（list/get/add/update/delete_transaction、get_transaction_history、
-replace_year_transactions）・CSV取込（import_csv / list_imports）・
-勘定科目マスタと判定・学習（list_account_master、classify_account / classify_batch /
-classify_feedback）・XTX出力（export_xtx / export_consumption_xtx）・
-納税者プロフィールと申告入力（get/save_taxpayer_profile、get/save_filing_inputs）・
-申告ステータス（get/set_filing_status）・確定スナップショット（create/list_filing_snapshots）・
-固定資産CRUD・償却・画像（register/list/update/delete_fixed_asset、get_depreciation、
-attach/list/detach_fixed_asset_image）・証憑（list/get/list_transaction_receipts、
-link/unlink_receipt、get_receipt_content）・設定（get/update_systemone_settings、
-get/update_classify_settings）・freee試算表（get_freee_trial_balance）・
-ヘルスチェック（health）・税務知識ベース検索（search_tax_knowledge）。
-数字の計算は REST API と同じ決定的な関数のみで行う。e-Tax への提出は行わない。
+Muse・Codex 等の MCP クライアントから、REST API の全機能をツールとして使える。
+
+- **OpenAPI から自動生成するツール**: 除外リスト（後述）以外の全オペレーションが対象で、
+  ツール名は `operationId` の snake_case（例: `createInvoice` → `create_invoice`）、
+  入力はパス・クエリ・ボディのプロパティを 1 つにまとめたもの、実行は同じプロセスの
+  REST ルートへの内部リクエスト（検証・プランの制限・エラー文言は REST と同じ）。
+  PDF などのファイルの応答は `content_base64` で返す。手書きの定義は持たない。
+- **MCP 専用ツール（手書き、`services/mcp/`）**: 帳簿DBの取引を読んで集計・税額計算・
+  申告書類を出す `aggregate_year` / `consumption_tax` / `income_tax` / `amendment_delta` /
+  `get_trial_balance` / `export_ledger_xtx` / `export_ledger_return_pdf`、読み取りの補助
+  `get_transaction` / `list_account_master` / `monthly_breakdown` / `search_tax_knowledge`、
+  ファイル実体を Base64 で渡す `upload_file`（返った `file_id` を `analyze_receipt` /
+  `attach_fixed_asset_image` / `attach_filing_receipt` などに渡す）。
+  数字の計算は REST API と同じ決定的な関数のみで行う。e-Tax への提出は行わない。
 
 認証はユーザーごとの API トークン（Bearer）。トークンはログイン後の設定画面
 「外部エージェント連携（MCP）」で発行し、DB にはハッシュのみを保存する
@@ -293,10 +292,10 @@ API キーは操作範囲（`scope`: `read` = 読み取り専用 / `write` = 読
 操作不可、テナント分離は発行ユーザーの文脈で実行される）。
 サインアップ/ログイン等の認証フロー自体は MCP の対象外で、トークンがそれを代替する。
 API キーの発行・取消と 2 要素認証の設定もトークンからは行えず、設定画面でのみ行う。
-MCP 対象外（全 22 オペレーション、詳細は `docs/gaps.md` G13）: 認証の入口系（14 件）、
-API キー管理（5 件）、課金のチェックアウト／Webhook（2 件）、`getMcpInfo`（1 件）。
-`agent_chat`・`analyze_receipt`・各種様式 PDF 出力（申告書・開業届・青色申請書・
-異動申出書・帳簿・請求書）を含む他の全 API は MCP ツールとして提供している。
+MCP 対象外（全 25 オペレーション、詳細は `docs/gaps.md` G13）: 認証の入口系（16 件）、
+API キー管理（5 件）、課金のチェックアウト／Webhook（2 件）、`getMcpInfo`（1 件）、
+署名付き URL の発行 `presignUploadFile`（1 件。代わりに `upload_file` を使う）。
+他の全 API は MCP ツールとして提供している。
 環境変数 MCP_TOKEN は単一テナントのローカル運用向けのマスタートークンとして利用できる。
 
 ## 税務知識ベース

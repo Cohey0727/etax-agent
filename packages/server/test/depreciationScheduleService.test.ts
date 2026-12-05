@@ -11,6 +11,7 @@ import { createUser } from "../src/repositories/userRepository";
 import { setFilingStatusForAgent } from "../src/services/agent/agentSettingsTools";
 import { buildDepreciationSchedule } from "../src/services/fixedAssets/buildDepreciationSchedule";
 import { dispatchMcpTool } from "../src/services/mcp/mcpTools";
+import "../src/app";
 
 const testDatabaseUrl =
   process.env.TEST_DATABASE_URL ?? "postgres://etax:etax@127.0.0.1:5432/etaxagent_test";
@@ -43,7 +44,7 @@ describe("減価償却スケジュール", () => {
     );
     const expected = buildDepreciationSchedule(await asUser(() => listFixedAssetRows(db)), 2025);
     expect(expected.rows).toHaveLength(1);
-    const result = await asUser(() => dispatchMcpTool("get_depreciation", { year: 2025 }));
+    const result = await asUser(() => dispatchMcpTool("get_depreciation_schedule", { year: 2025 }));
     expect(JSON.parse(result.content[0]?.text ?? "")).toEqual(expected);
   });
 });

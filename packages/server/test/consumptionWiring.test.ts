@@ -18,6 +18,7 @@ import { createUser } from "../src/repositories/userRepository";
 import { dispatchTool } from "../src/services/agent/agentTools";
 import { McpToolResult } from "../src/services/mcp/mcpToolKit";
 import { dispatchMcpTool } from "../src/services/mcp/mcpTools";
+import "../src/app";
 
 process.env.DATABASE_URL =
   process.env.TEST_DATABASE_URL ?? "postgres://etax:etax@127.0.0.1:5432/etaxagent_test";
@@ -106,7 +107,7 @@ describe("POST /api/calc/consumption", () => {
 
 describe("MCP の consumption_tax", () => {
   test("年分の特例の率と business_kind を使い、国税分・地方分を返す", async () => {
-    const added = await mcp("add_transaction", {
+    const added = await mcp("create_transaction", {
       date: "2027-03-01",
       description: "売上",
       amount: 15_000_000,

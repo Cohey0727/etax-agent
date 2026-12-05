@@ -19,6 +19,7 @@ import { Db } from "../src/lib/db";
 import { runWithTenant } from "../src/lib/tenantContext";
 import { createApiKey, createUser } from "../src/repositories/userRepository";
 import { dispatchMcpTool } from "../src/services/mcp/mcpTools";
+import "../src/app";
 
 const testDatabaseUrl =
   process.env.TEST_DATABASE_URL ?? "postgres://etax:etax@127.0.0.1:5432/etaxagent_test";
@@ -189,7 +190,7 @@ describe("証憑の読み取り結果の登録（MCP）と OCR 候補", () => {
 
   test("upload_receipt → register_receipt で台帳に登録できる", async () => {
     const uploaded = await asUser(() =>
-      dispatchMcpTool("upload_receipt", {
+      dispatchMcpTool("upload_file", {
         content_base64: fixtureBase64,
         content_type: "image/png",
       }),
@@ -198,7 +199,7 @@ describe("証憑の読み取り結果の登録（MCP）と OCR 候補", () => {
     const fileId = (JSON.parse(uploaded.content[0]?.text ?? "{}") as { file_id: string }).file_id;
     const registered = await asUser(() =>
       dispatchMcpTool("register_receipt", {
-        file_id: fileId,
+        fileId,
         date: "2026-12-01",
         amount: 3480,
         payee: "テスト商店",
@@ -216,7 +217,7 @@ describe("証憑の読み取り結果の登録（MCP）と OCR 候補", () => {
 
   test("無料利用の analyze_receipt は OCR 候補を返す（実 OCR・同梱データ）", async () => {
     const result = await asUser(() =>
-      dispatchMcpTool("analyze_receipt", { image_base64: fixtureBase64, mime_type: "image/png" }),
+      dispatchMcpTool("analyze_receipt", { imageBase64: fixtureBase64, mimeType: "image/png" }),
     );
     expect(result.isError ?? false).toBe(false);
     const body = JSON.parse(result.content[0]?.text ?? "{}") as {
@@ -246,7 +247,7 @@ describe("証憑の読み取り結果の登録（MCP）と OCR 候補", () => {
       ...new Array(64).fill(0),
     ]).toString("base64");
     const result = await asUser(() =>
-      dispatchMcpTool("analyze_receipt", { image_base64: corruptBase64, mime_type: "image/png" }),
+      dispatchMcpTool("analyze_receipt", { imageBase64: corruptBase64, mimeType: "image/png" }),
     );
     expect(result.isError ?? false).toBe(false);
     const body = JSON.parse(result.content[0]?.text ?? "{}") as {
@@ -272,7 +273,7 @@ describe("証憑の読み取り結果の登録（MCP）と OCR 候補", () => {
         .toBuffer()
     ).toString("base64");
     const result = await asUser(() =>
-      dispatchMcpTool("analyze_receipt", { image_base64: blankBase64, mime_type: "image/png" }),
+      dispatchMcpTool("analyze_receipt", { imageBase64: blankBase64, mimeType: "image/png" }),
     );
     expect(result.isError ?? false).toBe(false);
     const body = JSON.parse(result.content[0]?.text ?? "{}") as {

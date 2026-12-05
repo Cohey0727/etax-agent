@@ -35,6 +35,7 @@ import {
 } from "./services/auth/authSession";
 import {
   OPENAPI_DOCUMENT_PATH,
+  buildOpenApiDocument,
   createGetOpenApiDocumentHandler,
 } from "./usecases/getOpenApiDocument";
 import agentRoutes from "./routes/agent";
@@ -56,6 +57,8 @@ import healthRoutes from "./routes/health";
 import importsRoutes from "./routes/imports";
 import invoicesRoutes from "./routes/invoices";
 import mcpRoutes from "./routes/mcp";
+import { registerMcpApp } from "./services/mcp/mcpApp";
+import { isInternalRequest } from "./lib/internalRequest";
 import receiptsRoutes from "./routes/receipts";
 import settingsRoutes from "./routes/settings";
 import taxpayerRoutes from "./routes/taxpayer";
@@ -196,6 +199,9 @@ app.use("/mcp", waitTablesReady);
  * 認証オフ（既定）のローカル運用では文脈だけ載せて素通しする。
  */
 async function authMiddleware(c: Context, next: Next): Promise<Response | void> {
+  // MCP ツールからの内部リクエストは、呼び出し元の MCP 接続で認証・スコープの
+  // 判定を済ませ、テナント文脈も引き継いでいる。
+  if (isInternalRequest()) return next();
   const path = c.req.path;
   const isPublic =
     path.startsWith("/api/auth/") || path === "/api/health" || path === "/api/billing/webhook";
@@ -293,6 +299,12 @@ app.route("/", mcpRoutes);
 // （ドキュメントは集約済みレジストリから生成する）。/api/* の認証
 // ミドルウェアの対象外パスに置き、スペック自体は公開情報として返す。
 app.get(OPENAPI_DOCUMENT_PATH, createGetOpenApiDocumentHandler(app));
+
+// MCP ツールは OpenAPI 定義から生成し、REST ルートを内部リクエストで呼ぶ。
+registerMcpApp({
+  fetch: (request) => app.fetch(request),
+  openApiDocument: () => buildOpenApiDocument(app),
+});
 
 // 画面（React のビルド成果物）を API と同一ポートで配信する。
 // API ルートより後に登録するので、/api/* は上のルートが先に処理する。

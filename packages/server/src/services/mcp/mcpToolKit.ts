@@ -24,12 +24,10 @@ import {
   StockTransferCategoryInput,
   TaxCreditInputs,
   Transaction,
-  validIncomeTypes,
   normalizeAgricultureInput,
   normalizeExpandedIncomeInput,
 } from "@etax/shared";
 import { Db, getDb } from "../../lib/db";
-import { agentChatDenialReason, imageAnalysisDenialReason } from "../../lib/accessProfile";
 import { databaseUnavailableMessage } from "../../lib/errors";
 import { TransactionRow } from "../../repositories/schema";
 import { emptyTaxpayerProfile } from "../../repositories/taxpayerRepository";
@@ -93,18 +91,6 @@ export function requireDb(): Db {
   return db;
 }
 
-/** AI チャットツールの可否を検査する。匿名利用では提供しない。 */
-export function assertAgentChatAllowed(): void {
-  const reason = agentChatDenialReason();
-  if (reason) throw new Error(reason);
-}
-
-/** 画像の自動判定（AI 読み取り・科目判定）が使えるかを検証する。 */
-export function assertImageAnalysisAllowed(): void {
-  const reason = imageAnalysisDenialReason();
-  if (reason) throw new Error(reason);
-}
-
 /** DB行を shared の取引形式へ変換する（year は割り当て年度）。 */
 export function rowToTransaction(row: TransactionRow): Transaction {
   return {
@@ -153,13 +139,6 @@ export function mergeDeductionInputs(input: unknown): DeductionInputs {
 export function mergeTaxCreditInputs(input: unknown): TaxCreditInputs {
   if (typeof input !== "object" || input === null) return emptyTaxCreditInputs;
   return { ...emptyTaxCreditInputs, ...(input as Partial<TaxCreditInputs>) };
-}
-
-/** 収入区分の検証。未指定は undefined（既定は呼び出し先が決める）、不正な値はエラーにする。 */
-export function parseIncomeType(value: unknown): IncomeType | undefined {
-  if (value === undefined || value === null) return undefined;
-  if (typeof value === "string" && validIncomeTypes.has(value)) return value as IncomeType;
-  throw new Error(`income_type が不正です: ${String(value)}`);
 }
 
 /** 数値引数。未指定なら fallback、不正な型はエラーにする。 */

@@ -281,7 +281,7 @@ describe("APIキー REST API（HTTP）", () => {
     expect(info.endpoint_path).toBe("/mcp");
     expect(info.tool_count).toBe(info.tools.length);
     expect(info.tool_count).toBeGreaterThan(0);
-    expect(info.tools.some((tool) => tool.name === "health")).toBe(true);
+    expect(info.tools.some((tool) => tool.name === "get_health")).toBe(true);
   });
 });
 

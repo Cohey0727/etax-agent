@@ -19,7 +19,13 @@ import {
   computeIncomeTaxFiling,
 } from "@etax/shared";
 import { Db } from "../../lib/db";
+import {
+  findTaxpayerCarryRow,
+  getTaxpayerProfileRow,
+  taxpayerProfileToApi,
+} from "../../repositories/taxpayerRepository";
 import { BalanceSheetInputSchema } from "../../schemas/etax";
+import { TaxpayerProfile } from "../../schemas/taxpayer";
 import {
   IncomeTaxXtxRequest,
   balanceSheetFromWire,
@@ -27,7 +33,6 @@ import {
   unknownBalanceSheetKeys,
 } from "../etax/xtxInputs";
 import { searchTaxKnowledge } from "../knowledge/searchTaxKnowledge";
-import { savedTaxpayerProfile } from "./mcpBusinessStartTools";
 import {
   McpToolModule,
   agricultureArg,
@@ -74,6 +79,17 @@ export function incomeTaxFilingFromArgs(
     deductions: mergeDeductionInputs(args["deductions"]),
     taxCredits: mergeTaxCreditInputs(args["tax_credits"]),
   };
+}
+
+/** 保存済みの納税者プロフィールを引く（対象年の行が無ければ引き継ぎ元）。 */
+export async function savedTaxpayerProfile(db: Db, year: number): Promise<TaxpayerProfile> {
+  const row = (await getTaxpayerProfileRow(db, year)) ?? (await findTaxpayerCarryRow(db, year));
+  if (!row) {
+    throw new Error(
+      "納税者プロフィールが保存されていません（taxpayer 引数で渡すか、先に save_taxpayer_profile で保存してください）",
+    );
+  }
+  return taxpayerProfileToApi(row);
 }
 
 /** taxpayer 引数の納税者情報。省略時は対象年の保存済みプロフィールを使う。 */

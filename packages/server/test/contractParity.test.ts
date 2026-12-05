@@ -3,9 +3,10 @@
  */
 import { beforeAll, describe, expect, test } from "bun:test";
 import { XtxFixedAssetSchema } from "../src/schemas/etax";
-import { mcpToolDefs, dispatchMcpTool } from "../src/services/mcp/mcpTools";
+import { dispatchMcpTool, listMcpTools } from "../src/services/mcp/mcpTools";
 import { agricultureArg, expandedIncomeArg, idArg } from "../src/services/mcp/mcpToolKit";
 import { apiKeyRestDenialReason } from "../src/services/auth/authSession";
+import "../src/app";
 
 process.env.DATABASE_URL =
   process.env.TEST_DATABASE_URL ?? "postgres://etax:etax@127.0.0.1:5432/etaxagent_test";
@@ -26,7 +27,7 @@ describe("REST と MCP のリクエスト制限・権限境界の一貫性", () 
       jsonrpc: "2.0",
       id: 1,
       method: "tools/call",
-      params: { name: "health", arguments: { pad: "a".repeat(26 * 1024 * 1024) } },
+      params: { name: "get_health", arguments: { pad: "a".repeat(26 * 1024 * 1024) } },
     });
     const res = await appFetch(
       new Request("http://localhost/mcp", {
@@ -73,8 +74,9 @@ describe("REST と MCP のリクエスト制限・権限境界の一貫性", () 
 });
 
 describe("MCP ツールの契約・入力検証の整合性", () => {
-  test("export_domicile_change_pdf は year 省略時でも入力検証を通過する", async () => {
-    const result = await dispatchMcpTool("export_domicile_change_pdf", {
+  test("export_domicile_pdf は REST と同じ入力で生成できる", async () => {
+    const result = await dispatchMcpTool("export_domicile_pdf", {
+      year: 2025,
       submission_date: "2025-03-01",
       taxpayer: {
         name: "山田太郎",
@@ -97,8 +99,8 @@ describe("MCP ツールの契約・入力検証の整合性", () => {
       },
     });
     const text = result.content[0]?.text ?? "";
-    expect(text).not.toContain("申出書の入力が不正です");
-    expect(text).not.toContain("データベース");
+    expect(result.isError).toBeUndefined();
+    expect(text).toContain("pdf_base64");
   });
 
   test("expandedIncomeArg / agricultureArg は REST と同じ snake_case と camelCase の両方を解釈する", () => {
@@ -169,37 +171,34 @@ describe("MCP ツールの契約・入力検証の整合性", () => {
     expect(() => idArg({ id: 2_147_483_648 }, "id")).toThrow();
   });
 
-  test("analyze_receipt は非 UUID の file_id と画像以外の mime_type を拒否する", async () => {
-    const badId = await dispatchMcpTool("analyze_receipt", { file_id: "not-a-uuid" });
+  test("analyze_receipt は非 UUID の fileId と画像以外の mimeType を拒否する", async () => {
+    const badId = await dispatchMcpTool("analyze_receipt", { fileId: "not-a-uuid" });
     expect(badId.isError).toBe(true);
-    expect(badId.content[0]?.text ?? "").toContain("file_id");
+    expect(badId.content[0]?.text ?? "").toContain("fileId");
 
     const badMime = await dispatchMcpTool("analyze_receipt", {
-      image_base64: Buffer.from("hello").toString("base64"),
-      mime_type: "application/pdf",
+      imageBase64: Buffer.from("hello").toString("base64"),
+      mimeType: "application/pdf",
     });
     expect(badMime.isError).toBe(true);
-    expect(badMime.content[0]?.text ?? "").toContain("mime_type");
+    expect(badMime.content[0]?.text ?? "").toContain("mimeType");
   });
 
-  test("upload_receipt は空データと上限超過データを拒否する", async () => {
-    const empty = await dispatchMcpTool("upload_receipt", {
+  test("upload_file は空データを拒否する", async () => {
+    const empty = await dispatchMcpTool("upload_file", {
       content_base64: "!!!",
       content_type: "image/png",
     });
     expect(empty.isError).toBe(true);
   });
 
-  test("update_classify_settings と register_fixed_asset の入力スキーマ記述が実装と一致する", () => {
-    const classify = mcpToolDefs.find((t) => t.name === "update_classify_settings");
-    const regexDesc =
-      (classify?.inputSchema.properties["regex_rules"] as { description?: string } | undefined)
-        ?.description ?? "";
-    expect(regexDesc).toContain("category");
-    expect(regexDesc).not.toContain("account");
+  test("生成ツールの入力スキーマは REST のスキーマの記述を引き継ぐ", () => {
+    const regexRules = listMcpTools().find((t) => t.name === "update_regex_rules");
+    expect(regexRules?.inputSchema.properties["rules"]).toBeDefined();
+    expect(regexRules?.inputSchema.required).toContain("rules");
 
-    const registerAsset = mcpToolDefs.find((t) => t.name === "register_fixed_asset");
-    expect(registerAsset?.inputSchema.properties["disposed_date"]).toBeDefined();
+    const createAsset = listMcpTools().find((t) => t.name === "create_fixed_asset");
+    expect(createAsset?.inputSchema.properties["disposed_date"]).toBeDefined();
   });
 });
 

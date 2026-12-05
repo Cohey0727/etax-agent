@@ -14,6 +14,7 @@ import {
   updateSystemOneSettings,
 } from "../src/services/classification/updateSystemOneSettings";
 import { dispatchMcpTool } from "../src/services/mcp/mcpTools";
+import "../src/app";
 
 const privateUrl = "http://169.254.169.254/latest";
 
@@ -95,24 +96,33 @@ describe("エージェントの update_systemone_settings", () => {
   });
 });
 
-describe("MCP の update_systemone_settings", () => {
-  test("渡さなかった base_url / model は保存値のまま残る", async () => {
-    await dispatchMcpTool("update_systemone_settings", {
-      base_url: "https://example.com/so",
+describe("MCP の update_system_one_settings（REST と同じ入力）", () => {
+  test("apiKey を省くと保存済みのキーは維持される", async () => {
+    await dispatchMcpTool("update_system_one_settings", {
+      baseUrl: "https://example.com/so",
       model: "m1",
+      apiKey: "k-old",
     });
-    const result = await dispatchMcpTool("update_systemone_settings", { api_key: "k-new" });
+    const result = await dispatchMcpTool("update_system_one_settings", {
+      baseUrl: "https://example.com/so",
+      model: "m2",
+    });
     expect(result.isError).toBeUndefined();
     expect(getSystemOneOverrides()).toEqual({
       baseUrl: "https://example.com/so",
-      model: "m1",
-      apiKey: "k-new",
+      model: "m2",
+      apiKey: "k-old",
     });
   });
 
-  test("空文字の base_url で保存値を消せる", async () => {
-    await dispatchMcpTool("update_systemone_settings", { base_url: "https://example.com/so" });
-    await dispatchMcpTool("update_systemone_settings", { base_url: "" });
+  test("空文字の baseUrl で保存値を消せ、baseUrl・model が無ければ保存しない", async () => {
+    await dispatchMcpTool("update_system_one_settings", {
+      baseUrl: "https://example.com/so",
+      model: "m1",
+    });
+    await dispatchMcpTool("update_system_one_settings", { baseUrl: "", model: "m1" });
     expect(getSystemOneOverrides().baseUrl).toBeUndefined();
+    const missing = await dispatchMcpTool("update_system_one_settings", { apiKey: "k-new" });
+    expect(missing.isError).toBe(true);
   });
 });
