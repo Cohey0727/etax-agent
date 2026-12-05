@@ -5,8 +5,8 @@ import { formatYen } from "@utils/format";
 import { FilterChip } from "./FilterChip";
 import { FilterChipInput } from "./FilterChipInput";
 import {
-  FILTER_FIELD_LABELS,
-  FILTER_FIELDS,
+  filterFieldLabels,
+  filterFields,
   LedgerFilter,
   LedgerFilterField,
 } from "./ledgerFilters";
@@ -250,7 +250,7 @@ export const LedgerToolbar = ({
             <>
               <div className={styles.menuBackdrop} aria-hidden="true" onClick={() => setFilterMenuOpen(false)} />
               <div className={`${styles.addMenu} ${styles.addMenuLeft}`} role="menu">
-                {FILTER_FIELDS.filter((field) => !filters.some((f) => f.field === field)).map(
+                {filterFields.filter((field) => !filters.some((f) => f.field === field)).map(
                   (field) => (
                     <button
                       key={field}
@@ -262,11 +262,11 @@ export const LedgerToolbar = ({
                         onAddFilter(field);
                       }}
                     >
-                      {FILTER_FIELD_LABELS[field]}
+                      {filterFieldLabels[field]}
                     </button>
                   ),
                 )}
-                {filters.length === FILTER_FIELDS.length ? (
+                {filters.length === filterFields.length ? (
                   <Text variant="muted" className={styles.menuNote}>
                     すべての項目を追加済みです
                   </Text>

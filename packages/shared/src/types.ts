@@ -41,7 +41,7 @@ export interface Transaction {
 }
 
 /** 税区分の選択肢（"" は未設定）。帳簿の編集や取込マッピングで使う。 */
-export const TAX_CATEGORIES: readonly string[] = [
+export const taxCategories: readonly string[] = [
   "課税売上10%",
   "課税売上8%",
   "非課売上",
@@ -51,7 +51,7 @@ export const TAX_CATEGORIES: readonly string[] = [
   "対象外",
 ];
 
-export const VALID_INCOME_TYPES: ReadonlySet<string> = new Set([
+export const validIncomeTypes: ReadonlySet<string> = new Set([
   "business",
   "real_estate",
   "other",

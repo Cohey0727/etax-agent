@@ -97,7 +97,7 @@ export interface YearTaxParameters {
 const INF = Number.POSITIVE_INFINITY;
 
 /** 給与所得控除の段階表（令和2〜6年分。最低保障額55万円）。 */
-const SALARY_TIERS_2023_2024: readonly SalaryDeductionTier[] = [
+const salaryTiers2023To2024: readonly SalaryDeductionTier[] = [
   { upTo: 1_625_000, amount: 550_000 },
   { upTo: 1_800_000, rate: 0.4, adjust: -100_000 },
   { upTo: 3_600_000, rate: 0.3, adjust: 80_000 },
@@ -107,7 +107,7 @@ const SALARY_TIERS_2023_2024: readonly SalaryDeductionTier[] = [
 ];
 
 /** 給与所得控除の段階表（令和7年分。最低保障額65万円）。 */
-const SALARY_TIERS_2025: readonly SalaryDeductionTier[] = [
+const salaryTiers2025: readonly SalaryDeductionTier[] = [
   { upTo: 1_900_000, amount: 650_000 },
   { upTo: 3_600_000, rate: 0.3, adjust: 80_000 },
   { upTo: 6_600_000, rate: 0.2, adjust: 440_000 },
@@ -116,7 +116,7 @@ const SALARY_TIERS_2025: readonly SalaryDeductionTier[] = [
 ];
 
 /** 給与所得控除の段階表（令和8・9年分。最低保障額74万円）。 */
-const SALARY_TIERS_2026_2027: readonly SalaryDeductionTier[] = [
+const salaryTiers2026To2027: readonly SalaryDeductionTier[] = [
   { upTo: 2_200_000, amount: 740_000 },
   { upTo: 3_600_000, rate: 0.3, adjust: 80_000 },
   { upTo: 6_600_000, rate: 0.2, adjust: 440_000 },
@@ -125,7 +125,7 @@ const SALARY_TIERS_2026_2027: readonly SalaryDeductionTier[] = [
 ];
 
 /** 別表第五（令和2〜6年分）の 1,619,000円以上1,625,000円未満の段。 */
-const SALARY_FIXED_BANDS_2023_2024: readonly SalaryIncomeFixedBand[] = [
+const salaryFixedBands2023To2024: readonly SalaryIncomeFixedBand[] = [
   { from: 1_619_000, upTo: 1_620_000, income: 1_069_000 },
   { from: 1_620_000, upTo: 1_622_000, income: 1_070_000 },
   { from: 1_622_000, upTo: 1_624_000, income: 1_072_000 },
@@ -133,14 +133,14 @@ const SALARY_FIXED_BANDS_2023_2024: readonly SalaryIncomeFixedBand[] = [
 ];
 
 /** 令和8・9年分の 2,191,000円以上2,200,000円未満の段（No.1410 注2）。 */
-const SALARY_FIXED_BANDS_2026_2027: readonly SalaryIncomeFixedBand[] = [
+const salaryFixedBands2026To2027: readonly SalaryIncomeFixedBand[] = [
   { from: 2_191_000, upTo: 2_193_000, income: 1_451_000 },
   { from: 2_193_000, upTo: 2_196_000, income: 1_453_000 },
   { from: 2_196_000, upTo: 2_200_000, income: 1_456_000 },
 ];
 
 /** 令和5・6年分の基礎控除（48万円、本則）。 */
-const BASIC_TIERS_2023_2024: readonly IncomeTier[] = [
+const basicTiers2023To2024: readonly IncomeTier[] = [
   { upTo: 24_000_000, amount: 480_000 },
   { upTo: 24_500_000, amount: 320_000 },
   { upTo: 25_000_000, amount: 160_000 },
@@ -148,7 +148,7 @@ const BASIC_TIERS_2023_2024: readonly IncomeTier[] = [
 ];
 
 /** 特定親族特別控除の段階表（令和7年分、No.1177）。 */
-const SPECIAL_RELATIVE_TIERS_2025: readonly IncomeTier[] = [
+const specialRelativeTiers2025: readonly IncomeTier[] = [
   { upTo: 850_000, amount: 630_000 },
   { upTo: 900_000, amount: 610_000 },
   { upTo: 950_000, amount: 510_000 },
@@ -166,7 +166,7 @@ const SPECIAL_RELATIVE_TIERS_2025: readonly IncomeTier[] = [
  * 655万円以下は 67万円、2,350万円以下は 62万円、2,400万円以下は
  * 48万円、2,450万円以下は 32万円、2,500万円以下は 16万円。
  */
-const BASIC_TIERS_2026_2027: readonly IncomeTier[] = [
+const basicTiers2026To2027: readonly IncomeTier[] = [
   { upTo: 4_890_000, amount: 1_040_000 },
   { upTo: 6_550_000, amount: 670_000 },
   { upTo: 23_500_000, amount: 620_000 },
@@ -181,12 +181,12 @@ const BASIC_TIERS_2026_2027: readonly IncomeTier[] = [
  * 控除額の段階は令和7年分と同額で、適用下限のみ 62万円に移行する
  * （下限は specialRelativeLowerBound 側で持つ）。
  */
-const SPECIAL_RELATIVE_TIERS_2026_2027: readonly IncomeTier[] = SPECIAL_RELATIVE_TIERS_2025;
+const specialRelativeTiers2026To2027: readonly IncomeTier[] = specialRelativeTiers2025;
 
 /** 年度ごとの税務パラメータ。新しい年分は行を追加して対応する。 */
-export const TAX_PARAMETERS: Readonly<Record<number, YearTaxParameters>> = {
+export const taxParametersByYear: Readonly<Record<number, YearTaxParameters>> = {
   2023: {
-    basicDeductionTiers: BASIC_TIERS_2023_2024,
+    basicDeductionTiers: basicTiers2023To2024,
     spouseIncomeLimit: 480_000,
     specialRelativeTiers: null,
     specialRelativeLowerBound: 480_000,
@@ -195,16 +195,16 @@ export const TAX_PARAMETERS: Readonly<Record<number, YearTaxParameters>> = {
     widowDeduction: 270_000,
     singleParentWidowIncomeLimit: 5_000_000,
     lifeInsuranceGeneralYoungDependentCap: null,
-    salaryDeductionTiers: SALARY_TIERS_2023_2024,
+    salaryDeductionTiers: salaryTiers2023To2024,
     salaryIncomeZeroBelow: 551_000,
-    salaryIncomeFixedBands: SALARY_FIXED_BANDS_2023_2024,
+    salaryIncomeFixedBands: salaryFixedBands2023To2024,
     stockSeparateTaxRate: 0.15,
     listedDividendSeparateTaxRate: 0.15,
     flatReductionApplies: false,
     smallBusinessSpecialRate: 0.2,
   },
   2024: {
-    basicDeductionTiers: BASIC_TIERS_2023_2024,
+    basicDeductionTiers: basicTiers2023To2024,
     spouseIncomeLimit: 480_000,
     specialRelativeTiers: null,
     specialRelativeLowerBound: 480_000,
@@ -213,9 +213,9 @@ export const TAX_PARAMETERS: Readonly<Record<number, YearTaxParameters>> = {
     widowDeduction: 270_000,
     singleParentWidowIncomeLimit: 5_000_000,
     lifeInsuranceGeneralYoungDependentCap: null,
-    salaryDeductionTiers: SALARY_TIERS_2023_2024,
+    salaryDeductionTiers: salaryTiers2023To2024,
     salaryIncomeZeroBelow: 551_000,
-    salaryIncomeFixedBands: SALARY_FIXED_BANDS_2023_2024,
+    salaryIncomeFixedBands: salaryFixedBands2023To2024,
     stockSeparateTaxRate: 0.15,
     listedDividendSeparateTaxRate: 0.15,
     flatReductionApplies: true,
@@ -235,14 +235,14 @@ export const TAX_PARAMETERS: Readonly<Record<number, YearTaxParameters>> = {
       { upTo: INF, amount: 0 },
     ],
     spouseIncomeLimit: 580_000,
-    specialRelativeTiers: SPECIAL_RELATIVE_TIERS_2025,
+    specialRelativeTiers: specialRelativeTiers2025,
     specialRelativeLowerBound: 580_000,
     workingStudentLimit: 850_000,
     singleParentDeduction: 350_000,
     widowDeduction: 270_000,
     singleParentWidowIncomeLimit: 5_000_000,
     lifeInsuranceGeneralYoungDependentCap: null,
-    salaryDeductionTiers: SALARY_TIERS_2025,
+    salaryDeductionTiers: salaryTiers2025,
     salaryIncomeZeroBelow: 651_000,
     salaryIncomeFixedBands: [],
     stockSeparateTaxRate: 0.15,
@@ -252,19 +252,19 @@ export const TAX_PARAMETERS: Readonly<Record<number, YearTaxParameters>> = {
   },
   2026: {
     // 令和8年度税制改正後の本則（No.1199）。令和9年分と同額
-    basicDeductionTiers: BASIC_TIERS_2026_2027,
+    basicDeductionTiers: basicTiers2026To2027,
     // 配偶者控除の所得要件は令和8年分から 62万円以下
     spouseIncomeLimit: 620_000,
-    specialRelativeTiers: SPECIAL_RELATIVE_TIERS_2026_2027,
+    specialRelativeTiers: specialRelativeTiers2026To2027,
     specialRelativeLowerBound: 620_000,
     workingStudentLimit: 890_000,
     singleParentDeduction: 350_000,
     widowDeduction: 270_000,
     singleParentWidowIncomeLimit: 5_000_000,
     lifeInsuranceGeneralYoungDependentCap: 60_000,
-    salaryDeductionTiers: SALARY_TIERS_2026_2027,
+    salaryDeductionTiers: salaryTiers2026To2027,
     salaryIncomeZeroBelow: 741_000,
-    salaryIncomeFixedBands: SALARY_FIXED_BANDS_2026_2027,
+    salaryIncomeFixedBands: salaryFixedBands2026To2027,
     stockSeparateTaxRate: 0.15,
     listedDividendSeparateTaxRate: 0.15,
     flatReductionApplies: false,
@@ -272,18 +272,18 @@ export const TAX_PARAMETERS: Readonly<Record<number, YearTaxParameters>> = {
   },
   2027: {
     // 令和9年分も令和8年分と同額（No.1199）
-    basicDeductionTiers: BASIC_TIERS_2026_2027,
+    basicDeductionTiers: basicTiers2026To2027,
     spouseIncomeLimit: 620_000,
-    specialRelativeTiers: SPECIAL_RELATIVE_TIERS_2026_2027,
+    specialRelativeTiers: specialRelativeTiers2026To2027,
     specialRelativeLowerBound: 620_000,
     workingStudentLimit: 890_000,
     singleParentDeduction: 380_000,
     widowDeduction: 270_000,
     singleParentWidowIncomeLimit: 5_000_000,
     lifeInsuranceGeneralYoungDependentCap: 60_000,
-    salaryDeductionTiers: SALARY_TIERS_2026_2027,
+    salaryDeductionTiers: salaryTiers2026To2027,
     salaryIncomeZeroBelow: 741_000,
-    salaryIncomeFixedBands: SALARY_FIXED_BANDS_2026_2027,
+    salaryIncomeFixedBands: salaryFixedBands2026To2027,
     stockSeparateTaxRate: 0.15,
     listedDividendSeparateTaxRate: 0.15,
     flatReductionApplies: false,
@@ -296,10 +296,10 @@ export const TAX_PARAMETERS: Readonly<Record<number, YearTaxParameters>> = {
  * テーブルに無い年分は推測で補わず例外にする。
  */
 export function taxParametersFor(year: number): YearTaxParameters {
-  const params = TAX_PARAMETERS[year];
+  const params = taxParametersByYear[year];
   if (!params) {
     throw new Error(
-      `${year}年分の税務パラメータは未定義です（対応年分: ${Object.keys(TAX_PARAMETERS).join(", ")}）`,
+      `${year}年分の税務パラメータは未定義です（対応年分: ${Object.keys(taxParametersByYear).join(", ")}）`,
     );
   }
   return params;

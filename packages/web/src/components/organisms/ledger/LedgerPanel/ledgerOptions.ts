@@ -1,31 +1,31 @@
-import { ACCOUNT_NAMES, IncomeType, LEDGER_INCOME_TYPE_LABELS, TAX_CATEGORIES } from "@etax/shared";
+import { accountNames, IncomeType, ledgerIncomeTypeLabels, taxCategories } from "@etax/shared";
 import { LedgerTransaction, LedgerTransactionInput } from "@types";
 
 /**
  * ledgerOptions.ts — 帳簿画面の選択肢と行変換ヘルパー。
  */
 
-export const INCOME_TYPE_OPTIONS: readonly { value: IncomeType; label: string }[] = (
-  Object.keys(LEDGER_INCOME_TYPE_LABELS) as IncomeType[]
-).map((value) => ({ value, label: LEDGER_INCOME_TYPE_LABELS[value] }));
+export const incomeTypeOptions: readonly { value: IncomeType; label: string }[] = (
+  Object.keys(ledgerIncomeTypeLabels) as IncomeType[]
+).map((value) => ({ value, label: ledgerIncomeTypeLabels[value] }));
 
-export const CATEGORY_OPTIONS: readonly string[] = ["未分類", ...ACCOUNT_NAMES];
+export const categoryOptions: readonly string[] = ["未分類", ...accountNames];
 
 /**
  * 勘定科目の選択肢に、一覧に無い科目（科目推定・CSV の明示列・分類ルールが
  * 付けたもの）を足す。足りないと選択欄が先頭の「未分類」を表示してしまう。
  */
 export function categoryOptionsWith(categories: Iterable<string>): string[] {
-  const options = [...CATEGORY_OPTIONS];
+  const options = [...categoryOptions];
   for (const category of categories) {
     if (category && !options.includes(category)) options.push(category);
   }
   return options;
 }
 
-export const TAX_CATEGORY_OPTIONS: readonly { value: string; label: string }[] = [
+export const taxCategoryOptions: readonly { value: string; label: string }[] = [
   { value: "", label: "未設定" },
-  ...TAX_CATEGORIES.map((name) => ({ value: name, label: name })),
+  ...taxCategories.map((name) => ({ value: name, label: name })),
 ];
 
 // 1行にセレクトや入力が並ぶため、全件を一度に描画すると画面が重くなる。
@@ -94,7 +94,7 @@ export function ledgerDraftToInput(
  * これらの科目では割合入力の近くに軽いガイドを出す。割合の妥当性は
  * 判定しない（税理士法フェンシング: 案内のみに留める）。
  */
-export const BUSINESS_RATIO_GUIDE_CATEGORIES: ReadonlySet<string> = new Set([
+export const businessRatioGuideCategories: ReadonlySet<string> = new Set([
   "地代家賃",
   "水道光熱費",
   "通信費",

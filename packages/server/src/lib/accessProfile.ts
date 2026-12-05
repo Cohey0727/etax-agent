@@ -18,7 +18,7 @@
  *     AI が付けた読み取り結果の登録。
  *
  * セルフホスト・課金未設定では XTX・申告書 PDF の生成と出力に制限はなく、
- * SaaS 課金有効時は有料プランゲート（planGateMiddleware / PLAN_GATED_TOOLS）で制御する。
+ * SaaS 課金有効時は有料プランゲート（planGateMiddleware / planGatedTools）で制御する。
  */
 import { billingEnabled } from "../gateways/stripeGateway";
 import { hasSavedAgentApiKey } from "../repositories/agentSettingsRepository";

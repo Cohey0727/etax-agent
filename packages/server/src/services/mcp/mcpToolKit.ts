@@ -7,14 +7,14 @@
  */
 import {
   AgricultureInput,
-  BUSINESS_KINDS,
+  businessKinds,
   BlueDeductionOptions,
   BusinessKind,
   DeductionInputs,
-  EMPTY_DEDUCTION_INPUTS,
-  EMPTY_MISC_INCOME,
-  EMPTY_SALARY_INCOME,
-  EMPTY_TAX_CREDIT_INPUTS,
+  emptyDeductionInputs,
+  emptyMiscIncome,
+  emptySalaryIncome,
+  emptyTaxCreditInputs,
   ExpandedIncomeInput,
   FilingType,
   IncomeType,
@@ -24,7 +24,7 @@ import {
   StockTransferCategoryInput,
   TaxCreditInputs,
   Transaction,
-  VALID_INCOME_TYPES,
+  validIncomeTypes,
   normalizeAgricultureInput,
   normalizeExpandedIncomeInput,
 } from "@etax/shared";
@@ -78,7 +78,7 @@ export const realEstateScaleProperty = {
 
 export const businessKindProperty = {
   type: "string",
-  enum: [...BUSINESS_KINDS],
+  enum: [...businessKinds],
   description:
     "簡易課税の事業区分（任意。既定は services）: wholesale 第1種・卸売業 90% / retail 第2種・小売業 80% / manufacturing 第3種・製造業等 70% / other 第4種・その他 60% / services 第5種・サービス業等 50% / real_estate 第6種・不動産業 40%",
 };
@@ -86,7 +86,7 @@ export const businessKindProperty = {
 /** 簡易課税の事業区分の引数。未指定・不正なら undefined（既定の第5種）。 */
 export function businessKindArg(args: Record<string, unknown>): BusinessKind | undefined {
   const kind = args["business_kind"];
-  return BUSINESS_KINDS.find((k) => k === kind);
+  return businessKinds.find((k) => k === kind);
 }
 
 /** DB を必須とするツール用。接続できなければエラーを投げる。 */
@@ -137,31 +137,31 @@ export async function ledgerTransactions(db: Db, year: number): Promise<Transact
 
 /** 所得控除の入力を、未指定項目ゼロで補完する（ネストも1段だけ補完）。 */
 export function mergeDeductionInputs(input: unknown): DeductionInputs {
-  if (typeof input !== "object" || input === null) return EMPTY_DEDUCTION_INPUTS;
+  if (typeof input !== "object" || input === null) return emptyDeductionInputs;
   const partial = input as Partial<DeductionInputs>;
   return {
-    ...EMPTY_DEDUCTION_INPUTS,
+    ...emptyDeductionInputs,
     ...partial,
-    lifeInsurance: { ...EMPTY_DEDUCTION_INPUTS.lifeInsurance, ...(partial.lifeInsurance ?? {}) },
+    lifeInsurance: { ...emptyDeductionInputs.lifeInsurance, ...(partial.lifeInsurance ?? {}) },
     earthquakeInsurance: {
-      ...EMPTY_DEDUCTION_INPUTS.earthquakeInsurance,
+      ...emptyDeductionInputs.earthquakeInsurance,
       ...(partial.earthquakeInsurance ?? {}),
     },
-    dependents: { ...EMPTY_DEDUCTION_INPUTS.dependents, ...(partial.dependents ?? {}) },
-    disability: { ...EMPTY_DEDUCTION_INPUTS.disability, ...(partial.disability ?? {}) },
+    dependents: { ...emptyDeductionInputs.dependents, ...(partial.dependents ?? {}) },
+    disability: { ...emptyDeductionInputs.disability, ...(partial.disability ?? {}) },
   };
 }
 
 /** 税額控除の入力を、未指定項目ゼロで補完する。 */
 export function mergeTaxCreditInputs(input: unknown): TaxCreditInputs {
-  if (typeof input !== "object" || input === null) return EMPTY_TAX_CREDIT_INPUTS;
-  return { ...EMPTY_TAX_CREDIT_INPUTS, ...(input as Partial<TaxCreditInputs>) };
+  if (typeof input !== "object" || input === null) return emptyTaxCreditInputs;
+  return { ...emptyTaxCreditInputs, ...(input as Partial<TaxCreditInputs>) };
 }
 
 /** 収入区分の検証。未指定は undefined（既定は呼び出し先が決める）、不正な値はエラーにする。 */
 export function parseIncomeType(value: unknown): IncomeType | undefined {
   if (value === undefined || value === null) return undefined;
-  if (typeof value === "string" && VALID_INCOME_TYPES.has(value)) return value as IncomeType;
+  if (typeof value === "string" && validIncomeTypes.has(value)) return value as IncomeType;
   throw new Error(`income_type が不正です: ${String(value)}`);
 }
 
@@ -185,13 +185,13 @@ export function nullableNumArg(args: Record<string, unknown>, key: string): numb
   return Math.trunc(value);
 }
 
-const FILING_TYPES: readonly string[] = ["blue65", "blue55", "blue10", "white"];
+const filingTypes: readonly string[] = ["blue65", "blue55", "blue10", "white"];
 
 /** 申告設定の引数（filing_type / real_estate_business_scale）を計算用オプションに変換する。 */
 export function filingOptionsArg(args: Record<string, unknown>): BlueDeductionOptions {
   const filingType = args["filing_type"];
   return {
-    filingType: typeof filingType === "string" && FILING_TYPES.includes(filingType)
+    filingType: typeof filingType === "string" && filingTypes.includes(filingType)
       ? (filingType as FilingType)
       : undefined,
     realEstateBusinessScale: args["real_estate_business_scale"] === true,
@@ -201,7 +201,7 @@ export function filingOptionsArg(args: Record<string, unknown>): BlueDeductionOp
 /** 雑所得の引数を入力形式に変換する。未指定・不正なら空。 */
 export function miscIncomeArg(args: Record<string, unknown>): MiscIncomeInput {
   const raw = args["misc_income"];
-  if (typeof raw !== "object" || raw === null) return EMPTY_MISC_INCOME;
+  if (typeof raw !== "object" || raw === null) return emptyMiscIncome;
   const rec = raw as Record<string, unknown>;
   const num = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) ? Math.trunc(v) : 0);
   return {
@@ -219,7 +219,7 @@ export function miscIncomeArg(args: Record<string, unknown>): MiscIncomeInput {
 /** 給与所得の引数を入力形式に変換する。未指定・不正なら空。 */
 export function salaryIncomeArg(args: Record<string, unknown>): SalaryIncomeInput {
   const raw = args["salary_income"];
-  if (typeof raw !== "object" || raw === null) return EMPTY_SALARY_INCOME;
+  if (typeof raw !== "object" || raw === null) return emptySalaryIncome;
   const rec = raw as Record<string, unknown>;
   return {
     revenue: typeof rec["revenue"] === "number" && Number.isFinite(rec["revenue"])

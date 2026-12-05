@@ -11,7 +11,7 @@
 import { describe, expect, test } from "bun:test";
 import { applyDeductionPatch, freshDeductionState, parseDeductionState } from "@etax/shared";
 
-const AGRICULTURE = {
+const sampleAgriculture = {
   farmName: "テスト農園",
   salesAmount: 3_000_000,
   householdConsumption: 120_000,
@@ -31,7 +31,7 @@ const AGRICULTURE = {
 
 describe("deductionStorage（農業所得）", () => {
   test("保存値の agriculture がそのまま復元される", () => {
-    const state = parseDeductionState({ agriculture: AGRICULTURE });
+    const state = parseDeductionState({ agriculture: sampleAgriculture });
     expect(state.agriculture.farmName).toBe("テスト農園");
     expect(state.agriculture.salesAmount).toBe(3_000_000);
     expect(state.agriculture.expenseTotals).toEqual({ 肥料費: 400_000, 雑費: 20_000 });
@@ -40,7 +40,7 @@ describe("deductionStorage（農業所得）", () => {
   test("壊れた値でも落ちず、数値でない科目は落ちる", () => {
     const broken = {
       agriculture: {
-        ...AGRICULTURE,
+        ...sampleAgriculture,
         salesAmount: "abc",
         expenseTotals: { 肥料費: "400000", 種苗費: 50_000 },
       },

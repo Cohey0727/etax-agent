@@ -5,7 +5,7 @@ import { fetchFilingStatuses, updateFilingStatus } from "@utils/api";
 /** 手動で「確定」を付けられる申告ステータスの項目。 */
 export type FilingStatusKey = "confirmed" | "calculated" | "submitted";
 
-const EMPTY_STATUS: FilingStatus = {
+const emptyStatus: FilingStatus = {
   year: 0,
   confirmed: false,
   confirmed_at: null,
@@ -38,7 +38,7 @@ export interface UseFilingStatusResult {
  * 年度ごとに作り直す（key={year}）前提で、year は変わらない。
  */
 export const useFilingStatus = (year: number): UseFilingStatusResult => {
-  const [status, setStatus] = useState<FilingStatus>(EMPTY_STATUS);
+  const [status, setStatus] = useState<FilingStatus>(emptyStatus);
   const [loaded, setLoaded] = useState(false);
   const [available, setAvailable] = useState(false);
   const [savingKey, setSavingKey] = useState<FilingStatusKey | null>(null);
@@ -49,7 +49,7 @@ export const useFilingStatus = (year: number): UseFilingStatusResult => {
       if (cancelled) return;
       setLoaded(true);
       if (result === null) return;
-      setStatus(result.find((s) => s.year === year) ?? EMPTY_STATUS);
+      setStatus(result.find((s) => s.year === year) ?? emptyStatus);
       setAvailable(true);
     });
     return () => {

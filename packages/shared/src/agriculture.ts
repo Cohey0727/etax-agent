@@ -56,7 +56,7 @@ export interface AgricultureInput {
   beefCattleExemptionAmount: number;
 }
 
-export const EMPTY_AGRICULTURE_INPUT: AgricultureInput = {
+export const emptyAgricultureInput: AgricultureInput = {
   farmName: "",
   salesAmount: 0,
   householdConsumption: 0,
@@ -78,7 +78,7 @@ export const EMPTY_AGRICULTURE_INPUT: AgricultureInput = {
  * 青色申告決算書（農業所得用）の固定経費科目（様式の並び順）。
  * 「雑費」は追加科目の後に置かれるため固定行には含めない。
  */
-export const AGRICULTURE_BLUE_EXPENSE_CATEGORIES: readonly string[] = [
+export const agricultureBlueExpenseCategories: readonly string[] = [
   "租税公課",
   "種苗費",
   "素畜費",
@@ -103,7 +103,7 @@ export const AGRICULTURE_BLUE_EXPENSE_CATEGORIES: readonly string[] = [
  * 収支内訳書（農業所得用）で経費の先頭に独立行として置かれる科目。
  * 「地代賃借料」は白色様式では「小作料・賃借料」の行に出力する。
  */
-export const AGRICULTURE_WHITE_TOP_EXPENSE_CATEGORIES: readonly string[] = [
+export const agricultureWhiteTopExpenseCategories: readonly string[] = [
   "雇人費",
   "地代賃借料",
   "減価償却費",
@@ -112,7 +112,7 @@ export const AGRICULTURE_WHITE_TOP_EXPENSE_CATEGORIES: readonly string[] = [
 ];
 
 /** 収支内訳書（農業所得用）の「その他の経費」の固定科目（様式の並び順）。 */
-export const AGRICULTURE_WHITE_OTHER_EXPENSE_CATEGORIES: readonly string[] = [
+export const agricultureWhiteOtherExpenseCategories: readonly string[] = [
   "租税公課",
   "種苗費",
   "素畜費",
@@ -130,8 +130,8 @@ export const AGRICULTURE_WHITE_OTHER_EXPENSE_CATEGORIES: readonly string[] = [
 ];
 
 /** 入力UIで提示する農業の経費科目（固定科目＋白色専用の貸倒金＋雑費）。 */
-export const AGRICULTURE_EXPENSE_CATEGORIES: readonly string[] = [
-  ...AGRICULTURE_BLUE_EXPENSE_CATEGORIES,
+export const agricultureExpenseCategories: readonly string[] = [
+  ...agricultureBlueExpenseCategories,
   "貸倒金",
   "雑費",
 ];
@@ -303,17 +303,17 @@ export function computeAgricultureStatement(
   const revenueTotal =
     revenueSubtotal + n.produceOpeningInventory - n.produceClosingInventory;
 
-  const blueFixed = new Set<string>(AGRICULTURE_BLUE_EXPENSE_CATEGORIES);
+  const blueFixed = new Set<string>(agricultureBlueExpenseCategories);
   const blue = splitExtras(totals, blueFixed);
   const whiteFixed = new Set<string>([
-    ...AGRICULTURE_WHITE_TOP_EXPENSE_CATEGORIES,
-    ...AGRICULTURE_WHITE_OTHER_EXPENSE_CATEGORIES,
+    ...agricultureWhiteTopExpenseCategories,
+    ...agricultureWhiteOtherExpenseCategories,
   ]);
   const white = splitExtras(totals, whiteFixed);
 
   const expensesSubtotal = Object.values(totals).reduce((sum, v) => sum + v, 0);
   const whiteOtherExpensesSubtotal =
-    fixedRows(totals, AGRICULTURE_WHITE_OTHER_EXPENSE_CATEGORIES).reduce(
+    fixedRows(totals, agricultureWhiteOtherExpenseCategories).reduce(
       (sum, row) => sum + row.amount,
       0,
     ) +
@@ -338,14 +338,14 @@ export function computeAgricultureStatement(
     produceClosingInventory: n.produceClosingInventory,
     revenueTotal,
     expenseTotals: totals,
-    blueExpenseRows: fixedRows(totals, AGRICULTURE_BLUE_EXPENSE_CATEGORIES),
+    blueExpenseRows: fixedRows(totals, agricultureBlueExpenseCategories),
     blueExtraExpenses: blue.extras,
     blueMiscExpense: blue.miscExpense,
     expensesSubtotal,
-    whiteTopExpenseRows: fixedRows(totals, AGRICULTURE_WHITE_TOP_EXPENSE_CATEGORIES),
+    whiteTopExpenseRows: fixedRows(totals, agricultureWhiteTopExpenseCategories),
     whiteOtherExpenseRows: fixedRows(
       totals,
-      AGRICULTURE_WHITE_OTHER_EXPENSE_CATEGORIES,
+      agricultureWhiteOtherExpenseCategories,
     ),
     whiteExtraExpenses: white.extras,
     whiteMiscExpense: white.miscExpense,

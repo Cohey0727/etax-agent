@@ -5,7 +5,7 @@
 import { IncomeType } from "./types";
 
 /** 帳簿画面の収入区分の表示名（その他区分は申告の対象外なので「対象外」）。並びは選択肢の順。 */
-export const LEDGER_INCOME_TYPE_LABELS = {
+export const ledgerIncomeTypeLabels = {
   business: "事業",
   real_estate: "不動産",
   other: "対象外",
@@ -13,8 +13,8 @@ export const LEDGER_INCOME_TYPE_LABELS = {
 
 /** 収入区分の表示名。帳簿に未知の値が入っていればその値をそのまま返す。 */
 export function ledgerIncomeTypeLabel(value: string): string {
-  return Object.prototype.hasOwnProperty.call(LEDGER_INCOME_TYPE_LABELS, value)
-    ? LEDGER_INCOME_TYPE_LABELS[value as IncomeType]
+  return Object.prototype.hasOwnProperty.call(ledgerIncomeTypeLabels, value)
+    ? ledgerIncomeTypeLabels[value as IncomeType]
     : value;
 }
 
@@ -31,7 +31,7 @@ export interface LedgerCsvRow {
   account: string;
 }
 
-const CSV_HEADER: readonly string[] = [
+const csvHeader: readonly string[] = [
   "日付",
   "年度",
   "摘要",
@@ -73,5 +73,5 @@ export function buildLedgerCsv(rows: readonly LedgerCsvRow[]): string {
       .map(csvCell)
       .join(","),
   );
-  return "\uFEFF" + [CSV_HEADER.join(","), ...lines].join("\r\n");
+  return "\uFEFF" + [csvHeader.join(","), ...lines].join("\r\n");
 }

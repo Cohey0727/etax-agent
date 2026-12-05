@@ -7,9 +7,9 @@
  */
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import {
-  EMPTY_DEDUCTION_INPUTS,
-  EMPTY_EXPANDED_INCOME,
-  EMPTY_TAX_CREDIT_INPUTS,
+  emptyDeductionInputs,
+  emptyExpandedIncome,
+  emptyTaxCreditInputs,
 } from "@etax/shared";
 import { createTestDb } from "./testDb";
 import { runWithTenant } from "../src/lib/tenantContext";
@@ -55,7 +55,7 @@ function json(result: McpToolResult): Record<string, unknown> {
   return JSON.parse(result.content[0]?.text ?? "") as Record<string, unknown>;
 }
 
-const TAXPAYER = {
+const sampleTaxpayer = {
   name: "テスト太郎",
   name_kana: "テストタロウ",
   zip_code: "7220062",
@@ -73,14 +73,14 @@ const TAXPAYER = {
 };
 
 /** 事業所得 −1,000,000（売上 500,000・外注費 1,500,000） */
-const LOSS_TRANSACTIONS = [
+const lossTransactions = [
   { date: "2025-03-01", description: "売上", amount: 500_000, category: "売上高" },
   { date: "2025-04-01", description: "外注", amount: -1_500_000, category: "外注費" },
 ];
 
 /** 一時所得の金額 1,500,000（収入 2,000,000 − 特別控除 500,000） */
-const TEMP_CAMEL = { ...EMPTY_EXPANDED_INCOME, temp: { revenue: 2_000_000, expenses: 0 } };
-const TEMP_WIRE = {
+const tempCamel = { ...emptyExpandedIncome, temp: { revenue: 2_000_000, expenses: 0 } };
+const tempWire = {
   temp: { revenue: 2_000_000, expenses: 0 },
   dividend: {
     listed_revenue: 0,
@@ -105,9 +105,9 @@ describe("合計所得金額は事業の損失と一時所得を通算してか�
     const r = await requestJson("/api/calc/income-tax", {
       year: 2025,
       totalIncome: -1_000_000,
-      deductions: EMPTY_DEDUCTION_INPUTS,
-      taxCredits: EMPTY_TAX_CREDIT_INPUTS,
-      expandedIncome: TEMP_CAMEL,
+      deductions: emptyDeductionInputs,
+      taxCredits: emptyTaxCreditInputs,
+      expandedIncome: tempCamel,
     });
     expect(r.status).toBe(200);
     expect(r.body.total_income).toBe(250_000);
@@ -118,17 +118,17 @@ describe("合計所得金額は事業の損失と一時所得を通算してか�
       year: 2025,
       amendment: false,
       submission_date: "2026-03-10",
-      taxpayer: TAXPAYER,
-      transactions: LOSS_TRANSACTIONS.map((t) => ({
+      taxpayer: sampleTaxpayer,
+      transactions: lossTransactions.map((t) => ({
         ...t,
         year: 2025,
         account: "普通預金",
         income_type: "business",
         tax_category: "",
       })),
-      deductions: EMPTY_DEDUCTION_INPUTS,
-      tax_credits: EMPTY_TAX_CREDIT_INPUTS,
-      expanded_income: TEMP_WIRE,
+      deductions: emptyDeductionInputs,
+      tax_credits: emptyTaxCreditInputs,
+      expanded_income: tempWire,
       filing_type: "blue65",
       withholding_tax: 0,
       prepaid_tax: 0,
@@ -142,15 +142,15 @@ describe("合計所得金額は事業の損失と一時所得を通算してか�
   }, 30_000);
 
   test("MCP の income_tax と export_xtx", async () => {
-    for (const t of LOSS_TRANSACTIONS) {
+    for (const t of lossTransactions) {
       const added = await call("add_transaction", { ...t, income_type: "business" });
       expect(added.isError).toBeUndefined();
     }
-    const tax = await call("income_tax", { year: 2025, expanded_income: TEMP_CAMEL });
+    const tax = await call("income_tax", { year: 2025, expanded_income: tempCamel });
     expect(tax.isError).toBeUndefined();
     expect(json(tax).totalIncome).toBe(250_000);
 
-    const xtx = await call("export_xtx", { year: 2025, taxpayer: TAXPAYER, expanded_income: TEMP_CAMEL });
+    const xtx = await call("export_xtx", { year: 2025, taxpayer: sampleTaxpayer, expanded_income: tempCamel });
     expect(xtx.isError).toBeUndefined();
     expect(String(json(xtx).xtx)).toContain("<ABB00410>250000</ABB00410>");
   }, 30_000);
@@ -158,7 +158,7 @@ describe("合計所得金額は事業の損失と一時所得を通算してか�
 
 describe("MCP の XTX 出力は REST と同じ生成・XSD 検証を使う", () => {
   test("export_xtx は taxpayer を省くと保存済みプロフィールを使い、xsd_warning を返す", async () => {
-    const saved = await call("save_taxpayer_profile", { year: 2025, taxpayer: TAXPAYER });
+    const saved = await call("save_taxpayer_profile", { year: 2025, taxpayer: sampleTaxpayer });
     expect(saved.isError).toBeUndefined();
     await call("add_transaction", { date: "2025-03-01", description: "売上", amount: 1_000_000, category: "売上高", income_type: "business" });
     const result = await call("export_xtx", { year: 2025 });
@@ -171,7 +171,7 @@ describe("MCP の XTX 出力は REST と同じ生成・XSD 検証を使う", () 
 
   test("export_consumption_xtx は事業区分ごとの売上を受け、REST と同じ合計税額とファイル名を返す", async () => {
     const args = {
-      taxpayer: TAXPAYER,
+      taxpayer: sampleTaxpayer,
       period_from: "2025-01-01",
       period_to: "2025-12-31",
       submission_date: "2026-03-10",
@@ -207,7 +207,7 @@ describe("MCP の XTX 出力は REST と同じ生成・XSD 検証を使う", () 
   }, 30_000);
 
   test("export_consumption_xtx は taxpayer を省くと課税期間の年の保存済みプロフィールを使う", async () => {
-    await call("save_taxpayer_profile", { year: 2025, taxpayer: TAXPAYER });
+    await call("save_taxpayer_profile", { year: 2025, taxpayer: sampleTaxpayer });
     const result = await call("export_consumption_xtx", {
       period_from: "2025-01-01",
       period_to: "2025-12-31",
@@ -220,7 +220,7 @@ describe("MCP の XTX 出力は REST と同じ生成・XSD 検証を使う", () 
   }, 30_000);
 
   test("export_consumption_xtx は課税期間が無ければ、保存済みプロフィールを探さずに period_from の不備を返す", async () => {
-    await call("save_taxpayer_profile", { year: 2025, taxpayer: TAXPAYER });
+    await call("save_taxpayer_profile", { year: 2025, taxpayer: sampleTaxpayer });
     const result = await call("export_consumption_xtx", { period_to: "2025-12-31", base_period_sales_thousands: 5_000 });
     expect(result.isError).toBe(true);
     expect(result.content[0]?.text).toContain("period_from");
@@ -232,7 +232,7 @@ describe("REST の XTX 出力の減価償却明細", () => {
     year: 2025,
     amendment: false,
     submission_date: "2026-03-10",
-    taxpayer: TAXPAYER,
+    taxpayer: sampleTaxpayer,
     transactions: [
       {
         date: "2025-03-01",
@@ -245,8 +245,8 @@ describe("REST の XTX 出力の減価償却明細", () => {
         tax_category: "",
       },
     ],
-    deductions: EMPTY_DEDUCTION_INPUTS,
-    tax_credits: EMPTY_TAX_CREDIT_INPUTS,
+    deductions: emptyDeductionInputs,
+    tax_credits: emptyTaxCreditInputs,
     filing_type: "blue65",
     withholding_tax: 0,
     prepaid_tax: 0,
@@ -268,7 +268,7 @@ describe("REST の XTX 出力の減価償却明細", () => {
     const r = await requestJson("/api/etax/export-xtx", body({}));
     expect(r.status).toBe(200);
     expect(String(r.body.xtx)).toContain("台帳のノートPC");
-    const mcp = await call("export_xtx", { year: 2025, taxpayer: TAXPAYER });
+    const mcp = await call("export_xtx", { year: 2025, taxpayer: sampleTaxpayer });
     expect(String(json(mcp).xtx)).toContain("台帳のノートPC");
   }, 30_000);
 

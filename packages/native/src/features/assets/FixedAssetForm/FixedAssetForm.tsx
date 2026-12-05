@@ -1,4 +1,4 @@
-import { USEFUL_LIFE_PRESETS } from "@etax/shared";
+import { usefulLifePresets } from "@etax/shared";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { FixedAssetInput } from "@/api";
@@ -31,14 +31,14 @@ export function FixedAssetForm({
   // 耐用年数は既定では候補セレクト。「選択肢にない」をオンにすると数値入力に切り替わる。
   // 初期値が候補にない年数（編集時）なら、最初から数値入力で開く。
   const [lifeCustom, setLifeCustom] = useState(
-    () => !USEFUL_LIFE_PRESETS.includes(value.useful_life_years),
+    () => !usefulLifePresets.includes(value.useful_life_years),
   );
   const [lastPreset, setLastPreset] = useState(() =>
-    USEFUL_LIFE_PRESETS.includes(value.useful_life_years) ? value.useful_life_years : 5,
+    usefulLifePresets.includes(value.useful_life_years) ? value.useful_life_years : 5,
   );
   const toggleLifeCustom = (checked: boolean) => {
     setLifeCustom(checked);
-    if (!checked && !USEFUL_LIFE_PRESETS.includes(value.useful_life_years)) {
+    if (!checked && !usefulLifePresets.includes(value.useful_life_years)) {
       patch({ useful_life_years: lastPreset });
     }
   };
@@ -96,12 +96,12 @@ export function FixedAssetForm({
             setLastPreset(years);
             patch({ useful_life_years: years });
           }}
-          options={USEFUL_LIFE_PRESETS.map((years) => ({
+          options={usefulLifePresets.map((years) => ({
             value: String(years),
             label: `${years}年`,
           }))}
           value={String(
-            USEFUL_LIFE_PRESETS.includes(value.useful_life_years)
+            usefulLifePresets.includes(value.useful_life_years)
               ? value.useful_life_years
               : lastPreset,
           )}

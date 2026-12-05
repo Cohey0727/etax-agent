@@ -31,7 +31,7 @@ export interface FixedAssetLedgerInput extends FixedAssetLedgerEntry {
 }
 
 /** 償却方法の表示名。short は一覧の札、option は選択肢の説明つきの名前。並びは選択肢の順。 */
-export const DEPRECIATION_METHOD_LABELS = {
+export const depreciationMethodLabels = {
   straight_line: { short: "定額法", option: "定額法" },
   declining_balance: { short: "定率法", option: "定率法（200%）" },
   lump_sum: { short: "一括償却", option: "一括償却（3年均等）" },
@@ -42,7 +42,7 @@ export const DEPRECIATION_METHOD_LABELS = {
 export type FixedAssetIncomeType = "business" | "real_estate" | "agriculture";
 
 /** 固定資産の所得区分の表示名。並びは選択肢の順。 */
-export const FIXED_ASSET_INCOME_TYPE_LABELS = {
+export const fixedAssetIncomeTypeLabels = {
   business: "事業",
   real_estate: "不動産",
   agriculture: "農業",
@@ -50,13 +50,13 @@ export const FIXED_ASSET_INCOME_TYPE_LABELS = {
 
 /** 所得区分の表示名。台帳に未知の値が入っていればその値をそのまま返す。 */
 export function fixedAssetIncomeTypeLabel(value: string): string {
-  return Object.prototype.hasOwnProperty.call(FIXED_ASSET_INCOME_TYPE_LABELS, value)
-    ? FIXED_ASSET_INCOME_TYPE_LABELS[value as FixedAssetIncomeType]
+  return Object.prototype.hasOwnProperty.call(fixedAssetIncomeTypeLabels, value)
+    ? fixedAssetIncomeTypeLabels[value as FixedAssetIncomeType]
     : value;
 }
 
 /** 耐用年数の候補に出す、よく使う年数。候補に無い年数は数値で直接指定する。 */
-export const USEFUL_LIFE_PRESETS: readonly number[] = [2, 3, 4, 5, 6, 8, 10, 15, 20, 30, 47];
+export const usefulLifePresets: readonly number[] = [2, 3, 4, 5, 6, 8, 10, 15, 20, 30, 47];
 
 function toEngineInput(asset: FixedAssetLedgerEntry): FixedAssetInput {
   return {

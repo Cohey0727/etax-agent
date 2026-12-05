@@ -1,4 +1,4 @@
-import { AGRICULTURE_EXPENSE_CATEGORIES } from "@etax/shared";
+import { agricultureExpenseCategories } from "@etax/shared";
 
 /**
  * 経費の科目別合計に金額を入れる。様式の固定科目は一覧に常に出るので、0 なら
@@ -10,7 +10,7 @@ export function setAgricultureExpense(
   category: string,
   amount: number,
 ): Record<string, number> {
-  if (amount === 0 && AGRICULTURE_EXPENSE_CATEGORIES.includes(category)) {
+  if (amount === 0 && agricultureExpenseCategories.includes(category)) {
     return removeAgricultureExpense(expenseTotals, category);
   }
   return { ...expenseTotals, [category]: amount };

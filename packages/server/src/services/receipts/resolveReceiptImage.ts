@@ -17,7 +17,7 @@ import { Db } from "../../lib/db";
 import { BusinessError } from "../../lib/errors";
 import { compressImageForStorage } from "../../lib/imageCompression";
 import {
-  ALLOWED_UPLOAD_CONTENT_TYPES,
+  allowedUploadContentTypes,
   matchesMagicBytes,
   MAX_UPLOAD_BYTES,
   normalizeContentType,
@@ -35,21 +35,21 @@ export interface ReceiptImageInput {
   mimeType?: string;
 }
 
-const STRICT_BASE64_RE = /^[A-Za-z0-9+/]+={0,2}$/;
+const strictBase64Re = /^[A-Za-z0-9+/]+={0,2}$/;
 
 async function verifyAndNormalizeImage(
   dataBase64: string,
   rawMimeType: string,
 ): Promise<ReceiptImage> {
   const mimeType = normalizeContentType(rawMimeType);
-  if (!(ALLOWED_UPLOAD_CONTENT_TYPES as readonly string[]).includes(mimeType)) {
+  if (!(allowedUploadContentTypes as readonly string[]).includes(mimeType)) {
     throw new ReceiptAnalysisError(400, `対応していない画像形式です: ${rawMimeType}`);
   }
   const normalized = dataBase64.replace(/\s+/g, "");
   if (
     normalized.length === 0 ||
     normalized.length % 4 !== 0 ||
-    !STRICT_BASE64_RE.test(normalized)
+    !strictBase64Re.test(normalized)
   ) {
     throw new ReceiptAnalysisError(400, "画像データの Base64 形式が不正です");
   }

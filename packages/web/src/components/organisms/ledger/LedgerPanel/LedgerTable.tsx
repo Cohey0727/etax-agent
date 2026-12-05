@@ -2,7 +2,7 @@ import { Row, Table, TableHeaderCell, Text } from "@components/atoms";
 import { LedgerTransaction } from "@types";
 import { LedgerPagination } from "./LedgerPagination";
 import {
-  BUSINESS_RATIO_GUIDE_CATEGORIES,
+  businessRatioGuideCategories,
   BUSINESS_RATIO_GUIDE_TEXT,
   LedgerRowDraft,
   toDraft,
@@ -53,7 +53,7 @@ export const LedgerTable = ({
   const showRatioGuide = displayedRows.some((row) => {
     const edit = edits[row.id] ?? toDraft(row);
     return (
-      BUSINESS_RATIO_GUIDE_CATEGORIES.has(edit.category) &&
+      businessRatioGuideCategories.has(edit.category) &&
       (edit.business_ratio_percent ?? 100) >= 100
     );
   });

@@ -7,7 +7,7 @@
  *     description : 摘要（自由文）
  *     amount      : 符号つき整数。収入は正、支出は負（税込金額）
  *     account     : 口座・カード名など（自由文、集計には使わない）
- *     category    : 勘定科目。空欄なら CATEGORY_RULES で推定を試みる
+ *     category    : 勘定科目。空欄なら categoryRules で推定を試みる
  *     income_type : business / real_estate / other。空欄なら other
  *
  * 金額は税込経理（消費税込みの金額をそのまま収入・経費に計上する方式）を前提とする。
@@ -19,7 +19,7 @@
 import { parseIsoDate } from "./inputValues";
 import { normalizeSearchText } from "./text";
 import { categoryIncomeLines, normalizeBusinessRatio, transactionBusinessAmount } from "./taxcalc";
-import { VALID_INCOME_TYPES, IncomeType, Transaction } from "./types";
+import { validIncomeTypes, IncomeType, Transaction } from "./types";
 
 // ---------------------------------------------------------------------------
 // 勘定科目の推定ルール
@@ -31,7 +31,7 @@ export interface CategoryRule {
 }
 
 /** 摘要キーワード → 勘定科目 の分類ルール。先にマッチしたルールを優先する。 */
-export const CATEGORY_RULES: CategoryRule[] = [
+export const categoryRules: CategoryRule[] = [
   { category: "通信費", keywords: ["AWS", "さくら", "サーバー", "ドメイン", "回線", "Wi-Fi", "wifi"] },
   { category: "消耗品費", keywords: ["Mac mini", "MacBook", "PC", "マウス", "キーボード", "モニタ"] },
   { category: "旅費交通費", keywords: ["電車", "バス", "タクシー", "ガソリン", "駐車場"] },
@@ -47,7 +47,7 @@ export const CATEGORY_RULES: CategoryRule[] = [
 /** 摘要にキーワードが含まれれば勘定科目を推定する。見つからなければ null。 */
 export function suggestCategory(
   description: string,
-  rules: CategoryRule[] = CATEGORY_RULES,
+  rules: CategoryRule[] = categoryRules,
 ): string | null {
   // 照合は正規化して行う（小文字 aws・全角英数・半角カナでも当たるように。
   // 生の includes では表記ゆれでルールにヒットしない）。
@@ -75,7 +75,7 @@ export interface AccountCriterion {
  * 判定は「どの帳簿（勘定科目）に付けるか」をこの一覧から選ぶ形で統一する。
  * 「その他」は受け皿: 並びの末尾ではなく中ほどに置く（判定モデルの位置バイアス対策）。
  */
-export const ACCOUNT_CRITERIA: AccountCriterion[] = [
+export const accountCriteria: AccountCriterion[] = [
   { account: "売上高", criteria: "事業の売上・業務報酬・開発費用などの請求による収入" },
   { account: "家賃収入", criteria: "賃貸物件の家賃・賃料による収入" },
   { account: "仕入高", criteria: "販売する商品・材料の仕入れ" },
@@ -107,8 +107,8 @@ export const ACCOUNT_CRITERIA: AccountCriterion[] = [
 /** 勘定科目を推定できなかった取引に付ける勘定科目の値。 */
 export const UNCLASSIFIED_CATEGORY = "未分類";
 
-/** 科目判定の選択肢名の一覧（ACCOUNT_CRITERIA と同じ順序）。 */
-export const ACCOUNT_NAMES: string[] = ACCOUNT_CRITERIA.map((c) => c.account);
+/** 科目判定の選択肢名の一覧（accountCriteria と同じ順序）。 */
+export const accountNames: string[] = accountCriteria.map((c) => c.account);
 
 /**
  * 摘要・科目から収入区分を推定する（家賃まわりは不動産所得、それ以外は科目が付けば
@@ -154,7 +154,7 @@ export interface RowClassification {
  */
 export function classifyTransactionRow(
   input: RowClassificationInput,
-  rules: CategoryRule[] = CATEGORY_RULES,
+  rules: CategoryRule[] = categoryRules,
 ): RowClassification {
   const explicitCategory = (input.category ?? "").trim();
   const category = explicitCategory || (suggestCategory(input.description, rules) ?? "未分類");
@@ -166,7 +166,7 @@ export function classifyTransactionRow(
     const v = input.incomeType.trim();
     if (!v) {
       income_type = "other";
-    } else if (VALID_INCOME_TYPES.has(v)) {
+    } else if (validIncomeTypes.has(v)) {
       income_type = v as IncomeType;
     } else {
       throw new Error(
@@ -260,14 +260,14 @@ export function parseCsv(text: string): string[][] {
 // 内部形式CSVの取込
 // ---------------------------------------------------------------------------
 
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const dateRe = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * 内部形式CSVテキストを読み、取引リストを返す。
  * category が空欄の行はルールで推定し、推定できなければ「未分類」とする。
  * income_type が不正な行は Error（黙って読み飛ばすと集計が狂うため）。
  */
-export function importCsvText(text: string, rules: CategoryRule[] = CATEGORY_RULES): Transaction[] {
+export function importCsvText(text: string, rules: CategoryRule[] = categoryRules): Transaction[] {
   const rows = parseCsv(text);
   if (rows.length === 0) throw new Error("CSVが空です");
   const header = (rows[0] as string[]).map((h) => h.trim());
@@ -292,7 +292,7 @@ export function importCsvText(text: string, rules: CategoryRule[] = CATEGORY_RUL
     const lineNo = r + 1; // 1行目はヘッダー
     const dateRaw = col(row, "date").trim();
     if (!dateRaw) continue;
-    if (!DATE_RE.test(dateRaw)) {
+    if (!dateRe.test(dateRaw)) {
       throw new Error(`${lineNo}行目 date が YYYY-MM-DD 形式ではありません: ${dateRaw}`);
     }
     if (parseIsoDate(dateRaw) === null) {
@@ -405,7 +405,7 @@ export function normalizeTransaction(raw: Record<string, unknown>): Transaction 
     amount,
     account: typeof raw["account"] === "string" ? (raw["account"] as string) : "",
     category: typeof raw["category"] === "string" && raw["category"] ? (raw["category"] as string) : "未分類",
-    income_type: VALID_INCOME_TYPES.has(itypeRaw) ? (itypeRaw as IncomeType) : "other",
+    income_type: validIncomeTypes.has(itypeRaw) ? (itypeRaw as IncomeType) : "other",
     tax_category: typeof raw["tax_category"] === "string" ? (raw["tax_category"] as string) : "",
     // 事業割合は数値で来た場合だけ引き継ぐ（不正値は未指定＝100として扱う）。
     business_ratio_percent:

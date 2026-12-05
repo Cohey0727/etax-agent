@@ -3,7 +3,7 @@
  * REST の所得税計算が受け取ることの検証。
  */
 import { beforeAll, describe, expect, test } from "bun:test";
-import { EMPTY_DEDUCTION_INPUTS, EMPTY_TAX_CREDIT_INPUTS } from "@etax/shared";
+import { emptyDeductionInputs, emptyTaxCreditInputs } from "@etax/shared";
 
 process.env.DATABASE_URL =
   process.env.TEST_DATABASE_URL ?? "postgres://etax:etax@127.0.0.1:5432/etaxagent_test";
@@ -26,11 +26,11 @@ async function lifeInsuranceDeduction(hasDependentUnder23: boolean): Promise<num
         year: 2026,
         totalIncome: 5_000_000,
         deductions: {
-          ...EMPTY_DEDUCTION_INPUTS,
-          lifeInsurance: { ...EMPTY_DEDUCTION_INPUTS.lifeInsurance, newGeneral: 200_000 },
+          ...emptyDeductionInputs,
+          lifeInsurance: { ...emptyDeductionInputs.lifeInsurance, newGeneral: 200_000 },
           hasDependentUnder23,
         },
-        taxCredits: EMPTY_TAX_CREDIT_INPUTS,
+        taxCredits: emptyTaxCreditInputs,
       }),
     }),
   );

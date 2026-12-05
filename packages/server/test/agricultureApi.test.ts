@@ -13,8 +13,8 @@
  */
 import { beforeAll, describe, expect, test } from "bun:test";
 import {
-  EMPTY_DEDUCTION_INPUTS,
-  EMPTY_TAX_CREDIT_INPUTS,
+  emptyDeductionInputs,
+  emptyTaxCreditInputs,
 } from "@etax/shared";
 
 process.env.DATABASE_URL ??=
@@ -46,7 +46,7 @@ async function requestJson(
   return { status: res.status, body };
 }
 
-const TAXPAYER = {
+const sampleTaxpayer = {
   name: "テスト太郎",
   name_kana: "テストタロウ",
   zip_code: "1000001",
@@ -64,7 +64,7 @@ const TAXPAYER = {
 };
 
 /** ワイヤ形式（snake_case）の農業所得。shared の検証サンプルと同一の数値。 */
-const AGRICULTURE_WIRE = {
+const agricultureWire = {
   farm_name: "テスト農園",
   sales_amount: 3_000_000,
   household_consumption: 120_000,
@@ -90,7 +90,7 @@ const AGRICULTURE_WIRE = {
 };
 
 /** camelCase 形式の農業所得（計算API用）。 */
-const AGRICULTURE_CAMEL = {
+const agricultureCamel = {
   farmName: "テスト農園",
   salesAmount: 3_000_000,
   householdConsumption: 120_000,
@@ -120,10 +120,10 @@ function exportBody(extra: Record<string, unknown>): Record<string, unknown> {
     year: 2025,
     amendment: false,
     submission_date: "2026-03-10",
-    taxpayer: TAXPAYER,
+    taxpayer: sampleTaxpayer,
     transactions: [],
-    deductions: EMPTY_DEDUCTION_INPUTS,
-    tax_credits: EMPTY_TAX_CREDIT_INPUTS,
+    deductions: emptyDeductionInputs,
+    tax_credits: emptyTaxCreditInputs,
     withholding_tax: 0,
     prepaid_tax: 0,
     original_third_period_tax: null,
@@ -136,7 +136,7 @@ describe("POST /api/etax/export-xtx（農業所得）", () => {
     const r = await requestJson(
       "POST",
       "/api/etax/export-xtx",
-      exportBody({ agriculture: AGRICULTURE_WIRE, filing_type: "blue65" }),
+      exportBody({ agriculture: agricultureWire, filing_type: "blue65" }),
     );
     expect(r.status).toBe(200);
     expect(r.body.xsd_warning).toBeNull();
@@ -153,7 +153,7 @@ describe("POST /api/etax/export-xtx（農業所得）", () => {
     const r = await requestJson(
       "POST",
       "/api/etax/export-xtx",
-      exportBody({ agriculture: AGRICULTURE_WIRE, filing_type: "white" }),
+      exportBody({ agriculture: agricultureWire, filing_type: "white" }),
     );
     expect(r.status).toBe(200);
     expect(r.body.xsd_warning).toBeNull();
@@ -170,7 +170,7 @@ describe("POST /api/etax/export-xtx（農業所得）", () => {
       "POST",
       "/api/etax/export-xtx",
       exportBody({
-        agriculture: AGRICULTURE_WIRE,
+        agriculture: agricultureWire,
         filing_type: "blue65",
         fixed_assets: [
           {
@@ -211,9 +211,9 @@ describe("POST /api/calc/income-tax（農業所得）", () => {
     const r = await requestJson("POST", "/api/calc/income-tax", {
       year: 2025,
       totalIncome: 570_000,
-      deductions: EMPTY_DEDUCTION_INPUTS,
-      taxCredits: EMPTY_TAX_CREDIT_INPUTS,
-      agriculture: AGRICULTURE_CAMEL,
+      deductions: emptyDeductionInputs,
+      taxCredits: emptyTaxCreditInputs,
+      agriculture: agricultureCamel,
     });
     expect(r.status).toBe(200);
     const agriculture = r.body.agriculture as {
@@ -230,8 +230,8 @@ describe("POST /api/calc/income-tax（農業所得）", () => {
     const r = await requestJson("POST", "/api/calc/income-tax", {
       year: 2025,
       totalIncome: 1_000_000,
-      deductions: EMPTY_DEDUCTION_INPUTS,
-      taxCredits: EMPTY_TAX_CREDIT_INPUTS,
+      deductions: emptyDeductionInputs,
+      taxCredits: emptyTaxCreditInputs,
     });
     expect(r.status).toBe(200);
     expect(r.body.agriculture).toBeNull();

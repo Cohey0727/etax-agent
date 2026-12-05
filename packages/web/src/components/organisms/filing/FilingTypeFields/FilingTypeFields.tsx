@@ -9,20 +9,20 @@ export interface FilingTypeFieldsProps {
   onChange: (filingType: FilingType, realEstateBusinessScale: boolean) => void;
 }
 
-const FILING_TYPE_LABELS: Record<FilingType, string> = {
+const filingTypeLabels: Record<FilingType, string> = {
   blue65: "青色申告（65万円控除）",
   blue55: "青色申告（55万円控除）",
   blue10: "青色申告（10万円控除）",
   white: "白色申告（控除なし）",
 };
 
-const FILING_TYPE_NOTES: Partial<Record<FilingType, string>> = {
+const filingTypeNotes: Partial<Record<FilingType, string>> = {
   blue10: "事業・不動産を合わせた所得の範囲内で、10万円まで控除します。",
   white: "白色申告では青色申告特別控除はありません。",
 };
 
 /** 不動産貸付けの規模の選択肢の値 → 事業的規模か。 */
-const SCALE_BY_OPTION: Readonly<Record<string, boolean>> = {
+const scaleByOption: Readonly<Record<string, boolean>> = {
   "non-scale": false,
   scale: true,
 };
@@ -37,7 +37,7 @@ export const FilingTypeFields = ({
   onChange,
 }: FilingTypeFieldsProps) => {
   const showScale = filingType === "blue65" || filingType === "blue55";
-  const note = FILING_TYPE_NOTES[filingType];
+  const note = filingTypeNotes[filingType];
   return (
     <Col gap="sm">
       <Row gap="sm" align="center" wrap>
@@ -48,9 +48,9 @@ export const FilingTypeFields = ({
           onChange={(e) => onChange(e.target.value as FilingType, realEstateBusinessScale)}
           aria-label="申告の種類"
         >
-          {(Object.keys(FILING_TYPE_LABELS) as FilingType[]).map((type) => (
+          {(Object.keys(filingTypeLabels) as FilingType[]).map((type) => (
             <option key={type} value={type}>
-              {FILING_TYPE_LABELS[type]}
+              {filingTypeLabels[type]}
             </option>
           ))}
         </Select>
@@ -61,7 +61,7 @@ export const FilingTypeFields = ({
           <Select
             className={styles.select}
             value={realEstateBusinessScale ? "scale" : "non-scale"}
-            onChange={(e) => onChange(filingType, SCALE_BY_OPTION[e.target.value] ?? false)}
+            onChange={(e) => onChange(filingType, scaleByOption[e.target.value] ?? false)}
             aria-label="不動産貸付けの規模"
           >
             <option value="non-scale">事業的規模でない（事業所得が無ければ10万円まで）</option>

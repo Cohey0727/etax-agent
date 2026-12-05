@@ -6,7 +6,7 @@
  * ToolCallLog に積んで呼び出し側（画面操作の導出用）へ渡す。
  */
 import {
-  BUSINESS_KINDS,
+  businessKinds,
   DeductionPatch,
   DeductionState,
   applyDeductionPatch,
@@ -156,7 +156,7 @@ export function createAgentTools(ctx: AgentContext, log: ToolCallLog[]) {
         year: YearSchema,
         method: z.enum(["standard", "simplified", "special20"]),
         business_kind: z
-          .enum(BUSINESS_KINDS)
+          .enum(businessKinds)
           .optional()
           .describe(
             "簡易課税の事業区分（省略時は services）: wholesale 第1種 90% / retail 第2種 80% / manufacturing 第3種 70% / other 第4種 60% / services 第5種 50% / real_estate 第6種 40%",

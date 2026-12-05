@@ -1,4 +1,4 @@
-import { DeductionState, TAX_PARAMETERS } from "@etax/shared";
+import { DeductionState, taxParametersByYear } from "@etax/shared";
 import { useRouter } from "expo-router";
 import { ComponentType, useState } from "react";
 import { StyleSheet, View } from "react-native";
@@ -47,11 +47,11 @@ export function FilingWorkspace({ initialTab = "overview" }: { initialTab?: Fili
   const { year } = useAppState();
   const { entry, update, reload } = useYearInput(filingInputsStore, year);
   // 所得税の計算は年分ごとの税務パラメータが無いと行えない（無い年分で計算すると例外になる）
-  if (!(year in TAX_PARAMETERS)) {
+  if (!(year in taxParametersByYear)) {
     return (
       <Card>
         <AppText size="sm" tone="muted">
-          {year}年分は所得税の計算に未対応です（対応: {Object.keys(TAX_PARAMETERS).join("・")}
+          {year}年分は所得税の計算に未対応です（対応: {Object.keys(taxParametersByYear).join("・")}
           年分）。年度を切り替えてください。
         </AppText>
       </Card>

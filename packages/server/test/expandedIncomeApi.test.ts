@@ -11,8 +11,8 @@
  */
 import { beforeAll, describe, expect, test } from "bun:test";
 import {
-  EMPTY_DEDUCTION_INPUTS,
-  EMPTY_TAX_CREDIT_INPUTS,
+  emptyDeductionInputs,
+  emptyTaxCreditInputs,
 } from "@etax/shared";
 
 process.env.DATABASE_URL =
@@ -44,7 +44,7 @@ async function requestJson(
   return { status: res.status, body };
 }
 
-const TAXPAYER = {
+const sampleTaxpayer = {
   name: "テスト太郎",
   name_kana: "テストタロウ",
   zip_code: "7220062",
@@ -62,7 +62,7 @@ const TAXPAYER = {
 };
 
 /** camelCase 形式の拡張所得（計算API用）。数値は shared の検証サンプルと同一。 */
-const EXPANDED_CAMEL = {
+const expandedCamel = {
   temp: { revenue: 1_500_000, expenses: 300_000 },
   dividend: {
     listedRevenue: 800_000,
@@ -85,7 +85,7 @@ const EXPANDED_CAMEL = {
 };
 
 /** snake_case ワイヤ形式の拡張所得（XTX出力API用）。 */
-const EXPANDED_WIRE = {
+const expandedWire = {
   temp: { revenue: 1_500_000, expenses: 300_000 },
   dividend: {
     listed_revenue: 800_000,
@@ -112,9 +112,9 @@ describe("POST /api/calc/income-tax（拡張所得）", () => {
     const r = await requestJson("POST", "/api/calc/income-tax", {
       year: 2025,
       totalIncome: 1_000_000,
-      deductions: EMPTY_DEDUCTION_INPUTS,
-      taxCredits: EMPTY_TAX_CREDIT_INPUTS,
-      expandedIncome: EXPANDED_CAMEL,
+      deductions: emptyDeductionInputs,
+      taxCredits: emptyTaxCreditInputs,
+      expandedIncome: expandedCamel,
     });
     expect(r.status).toBe(200);
     // 総合課税分 = 1,000,000 + 配当の総合分180,000 + 一時の1/2算入350,000
@@ -140,8 +140,8 @@ describe("POST /api/calc/income-tax（拡張所得）", () => {
     const r = await requestJson("POST", "/api/calc/income-tax", {
       year: 2025,
       totalIncome: 1_000_000,
-      deductions: EMPTY_DEDUCTION_INPUTS,
-      taxCredits: EMPTY_TAX_CREDIT_INPUTS,
+      deductions: emptyDeductionInputs,
+      taxCredits: emptyTaxCreditInputs,
     });
     expect(r.status).toBe(200);
     expect(r.body.taxable_separate_stocks).toBe(0);
@@ -157,7 +157,7 @@ describe("POST /api/etax/export-xtx（拡張所得）", () => {
       year: 2025,
       amendment: false,
       submission_date: "2026-03-10",
-      taxpayer: TAXPAYER,
+      taxpayer: sampleTaxpayer,
       transactions: [
         {
           date: "2025-03-01",
@@ -170,9 +170,9 @@ describe("POST /api/etax/export-xtx（拡張所得）", () => {
           tax_category: "",
         },
       ],
-      deductions: EMPTY_DEDUCTION_INPUTS,
-      tax_credits: EMPTY_TAX_CREDIT_INPUTS,
-      expanded_income: EXPANDED_WIRE,
+      deductions: emptyDeductionInputs,
+      tax_credits: emptyTaxCreditInputs,
+      expanded_income: expandedWire,
       filing_type: "blue65",
       withholding_tax: 0,
       prepaid_tax: 0,

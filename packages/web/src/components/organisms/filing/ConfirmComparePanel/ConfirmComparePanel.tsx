@@ -3,7 +3,7 @@ import { FilingSnapshot, FilingSnapshotFigures } from "@types";
 import { formatDate, formatYen } from "@utils";
 import styles from "./ConfirmComparePanel.css";
 
-const COMPARE_ROWS: readonly { key: keyof FilingSnapshotFigures; label: string }[] = [
+const compareRows: readonly { key: keyof FilingSnapshotFigures; label: string }[] = [
   { key: "business_income", label: "事業所得" },
   { key: "real_estate_income", label: "不動産所得" },
   { key: "misc_income", label: "雑所得" },
@@ -58,14 +58,14 @@ export const ConfirmComparePanel = ({
     return null;
   }
 
-  const hasChange = COMPARE_ROWS.some((row) => target[row.key] !== base[row.key]);
+  const hasChange = compareRows.some((row) => target[row.key] !== base[row.key]);
 
   return (
     <Card>
       <Col gap="sm">
         <Text className={styles.title}>{title}</Text>
         {hasChange ? (
-          COMPARE_ROWS.map((row) => {
+          compareRows.map((row) => {
             const delta = target[row.key] - base[row.key];
             return (
               <Row key={row.key} align="center" justify="spaceBetween" gap="md">

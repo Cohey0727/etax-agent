@@ -19,7 +19,7 @@ export interface StoredAgentSettings {
   apiKey: string;
 }
 
-const EMPTY_SETTINGS: StoredAgentSettings = { baseUrl: "", model: "", apiKey: "" };
+const emptySettings: StoredAgentSettings = { baseUrl: "", model: "", apiKey: "" };
 
 /** 所有者の接続設定の行を引く。無ければ undefined。 */
 export async function getAgentSettingsRow(
@@ -42,7 +42,7 @@ export async function readStoredAgentSettings(
   options?: { forUpdate?: boolean },
 ): Promise<StoredAgentSettings> {
   const row = await getAgentSettingsRow(db, ownerUserId, options);
-  if (!row) return { ...EMPTY_SETTINGS };
+  if (!row) return { ...emptySettings };
   return {
     baseUrl: row.baseUrl,
     model: row.model,

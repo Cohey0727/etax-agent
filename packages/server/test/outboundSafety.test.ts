@@ -7,7 +7,7 @@
  *   内部アドレス拒否。
  */
 import { afterEach, describe, expect, test } from "bun:test";
-import { ACCOUNT_CRITERIA } from "@etax/shared";
+import { accountCriteria } from "@etax/shared";
 import { generateText } from "ai";
 import { createAgentModel } from "../src/gateways/agentModelGateway";
 import { createSystemOneClient } from "../src/gateways/systemOneGateway";
@@ -187,7 +187,7 @@ describe("接続先のリダイレクト", () => {
     const pair = startRedirectPair();
     try {
       const client = createSystemOneClient({ baseUrl: pair.baseUrl, apiKey: null, model: null });
-      await expect(client.judgeAccount("コーヒー", ACCOUNT_CRITERIA)).rejects.toThrow();
+      await expect(client.judgeAccount("コーヒー", accountCriteria)).rejects.toThrow();
       expect(pair.targetHits()).toBe(0);
     } finally {
       pair.stop();

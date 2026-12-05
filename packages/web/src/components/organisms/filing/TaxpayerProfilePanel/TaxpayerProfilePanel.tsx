@@ -7,7 +7,7 @@ import { LoadedTaxpayer, emptyTaxpayer, loadTaxpayer } from "./taxpayerStorage";
 import styles from "./TaxpayerProfilePanel.css";
 
 /** テキスト入力の項目定義（ラベル列つきで並べる）。 */
-const TEXT_FIELDS: readonly {
+const textFields: readonly {
   key: keyof XtxTaxpayerInput;
   label: string;
   placeholder?: string;
@@ -29,7 +29,7 @@ const TEXT_FIELDS: readonly {
 ];
 
 /** 異動・変更前の納税地（納税地の異動申出書の出力に使う）。 */
-const PREVIOUS_FIELDS: readonly {
+const previousFields: readonly {
   key: keyof XtxTaxpayerInput;
   label: string;
   placeholder?: string;
@@ -42,7 +42,7 @@ const PREVIOUS_FIELDS: readonly {
 const SAVE_DELAY_MS = 600;
 
 /** 読み込み中にフォームの代わりへ出すスケルトンの行数。 */
-const SKELETON_ROWS: readonly number[] = [1, 2, 3, 4, 5, 6];
+const skeletonRows: readonly number[] = [1, 2, 3, 4, 5, 6];
 
 export interface TaxpayerProfilePanelProps {
   year: number;
@@ -119,7 +119,7 @@ export const TaxpayerProfilePanel = ({ year }: TaxpayerProfilePanelProps) => {
               }}
             />
           ) : (
-            SKELETON_ROWS.map((row) => (
+            skeletonRows.map((row) => (
               <Row key={row} gap="sm">
                 <SkeletonBar width="120px" height={14} />
                 <SkeletonBar height={36} />
@@ -147,7 +147,7 @@ export const TaxpayerProfilePanel = ({ year }: TaxpayerProfilePanelProps) => {
           ) : null}
         </Col>
 
-        {TEXT_FIELDS.map((field) => (
+        {textFields.map((field) => (
           <TextField
             key={field.key}
             label={field.label}
@@ -173,7 +173,7 @@ export const TaxpayerProfilePanel = ({ year }: TaxpayerProfilePanelProps) => {
           異動・変更前の納税地は、納税地の異動申出書（印刷用PDF）の出力に使います。
           転居前の住所を入れておくと、提出パネルから記入済みの申出書を出力できます。
         </Text>
-        {PREVIOUS_FIELDS.map((field) => (
+        {previousFields.map((field) => (
           <TextField
             key={field.key}
             label={field.label}

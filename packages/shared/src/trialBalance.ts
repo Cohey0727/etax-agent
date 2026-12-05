@@ -25,10 +25,10 @@ import {
 } from "./taxcalc";
 import { IncomeType, Transaction } from "./types";
 import {
-  BS_ASSET_ACCOUNTS,
-  BS_LIABILITY_ACCOUNTS,
-  KOA210_EXPENSE_LINES,
-  KOA220_EXPENSE_LINES,
+  bsAssetAccounts,
+  bsLiabilityAccounts,
+  koa210ExpenseLines,
+  koa220ExpenseLines,
   BalanceSheetAccount,
   XtxBalanceSheetInput,
 } from "./xtx";
@@ -206,7 +206,7 @@ function businessPl(yearTx: Transaction[], figures: CorrectedFigures): TrialBala
     purchases,
     expense_lines: statementExpenseLines(
       totals,
-      KOA210_EXPENSE_LINES.map(([name]) => name),
+      koa210ExpenseLines.map(([name]) => name),
       6,
       new Set(["仕入高", "売上高"]),
       outsourcing > 0 ? { "外注費": ["外注費", "外注工賃"] } : undefined,
@@ -242,7 +242,7 @@ function realEstatePl(yearTx: Transaction[], figures: CorrectedFigures): TrialBa
     purchases: 0,
     expense_lines: statementExpenseLines(
       totals,
-      KOA220_EXPENSE_LINES.map(([name]) => name),
+      koa220ExpenseLines.map(([name]) => name),
       5,
       new Set(["家賃収入"]),
     ),
@@ -283,7 +283,7 @@ function monthlyRows(yearTx: Transaction[]): TrialBalanceMonth[] {
 // ---------------------------------------------------------------------------
 
 /** 貸借対照表の勘定キーの表示名（KOA210 4面の科目名）。 */
-export const BALANCE_SHEET_ACCOUNT_LABELS: Record<BalanceSheetAccount, string> = {
+export const balanceSheetAccountLabels: Record<BalanceSheetAccount, string> = {
   cash: "現金",
   checking_deposit: "当座預金",
   time_deposit: "定期預金",
@@ -320,9 +320,9 @@ export function buildTrialBalanceSheet(
   input: XtxBalanceSheetInput,
   businessIncomeBeforeBlue: number,
 ): TrialBalanceBs {
-  const assetRows: TrialBalanceBsRow[] = BS_ASSET_ACCOUNTS.map(([key]) => ({
+  const assetRows: TrialBalanceBsRow[] = bsAssetAccounts.map(([key]) => ({
     key,
-    label: BALANCE_SHEET_ACCOUNT_LABELS[key],
+    label: balanceSheetAccountLabels[key],
     opening: input.opening[key] ?? 0,
     closing: input.closing[key] ?? 0,
   }));
@@ -334,15 +334,15 @@ export function buildTrialBalanceSheet(
       closing: input.extraAsset.closing,
     });
   }
-  const liabilityRows: TrialBalanceBsRow[] = BS_LIABILITY_ACCOUNTS.map(([key]) => ({
+  const liabilityRows: TrialBalanceBsRow[] = bsLiabilityAccounts.map(([key]) => ({
     key,
-    label: BALANCE_SHEET_ACCOUNT_LABELS[key],
+    label: balanceSheetAccountLabels[key],
     opening: input.opening[key] ?? 0,
     closing: input.closing[key] ?? 0,
   }));
   liabilityRows.push({
     key: "allowance_for_doubtful_accounts",
-    label: BALANCE_SHEET_ACCOUNT_LABELS.allowance_for_doubtful_accounts,
+    label: balanceSheetAccountLabels.allowance_for_doubtful_accounts,
     opening: input.opening.allowance_for_doubtful_accounts ?? 0,
     closing: input.closing.allowance_for_doubtful_accounts ?? 0,
   });

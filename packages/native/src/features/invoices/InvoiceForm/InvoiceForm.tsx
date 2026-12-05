@@ -1,6 +1,6 @@
 import {
   emptyInvoiceLine,
-  INVOICE_TAX_ROUNDING_OPTIONS,
+  invoiceTaxRoundingOptions,
   invoiceInputTotals,
   invoiceLineAmount,
 } from "@etax/shared";
@@ -76,7 +76,7 @@ export function InvoiceForm({ submitLabel, value, busy, onChange, onSubmit, onCa
       <SelectField
         label="消費税額の端数処理"
         onChange={(next) => patch({ tax_rounding: next })}
-        options={INVOICE_TAX_ROUNDING_OPTIONS}
+        options={invoiceTaxRoundingOptions}
         value={value.tax_rounding}
       />
       <SwitchRow

@@ -1,7 +1,7 @@
 import {
   emptyInvoiceLine,
-  INVOICE_TAX_RATE_OPTIONS,
-  INVOICE_TAX_ROUNDING_OPTIONS,
+  invoiceTaxRateOptions,
+  invoiceTaxRoundingOptions,
   invoiceInputTotals,
   invoiceLineAmount,
 } from "@etax/shared";
@@ -93,7 +93,7 @@ export const InvoiceForm = ({
             value={value.tax_rounding}
             onChange={(e) => patch({ tax_rounding: e.target.value as InvoiceInput["tax_rounding"] })}
           >
-            {INVOICE_TAX_ROUNDING_OPTIONS.map((option) => (
+            {invoiceTaxRoundingOptions.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
               </option>
@@ -172,7 +172,7 @@ export const InvoiceForm = ({
                 value={line.tax_rate_percent}
                 onChange={(e) => patchLine(index, { tax_rate_percent: Number(e.target.value) })}
               >
-                {INVOICE_TAX_RATE_OPTIONS.map((option) => (
+                {invoiceTaxRateOptions.map((option) => (
                   <option key={option.value} value={option.value}>
                     {option.label}
                   </option>

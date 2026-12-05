@@ -17,7 +17,7 @@ export const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
 /** アップロードの上限を超えたときの文言。 */
 export const UPLOAD_TOO_LARGE_MESSAGE = "ファイルが大きすぎます（25MBまで）";
 
-export const ALLOWED_UPLOAD_CONTENT_TYPES = [
+export const allowedUploadContentTypes = [
   "image/jpeg",
   "image/png",
   "image/webp",
@@ -32,7 +32,7 @@ export function normalizeContentType(header: string | undefined | null): string 
 
 /** ホワイトリストにある Content-Type か。 */
 export function isAllowedUploadContentType(contentType: string): boolean {
-  return (ALLOWED_UPLOAD_CONTENT_TYPES as readonly string[]).includes(
+  return (allowedUploadContentTypes as readonly string[]).includes(
     normalizeContentType(contentType),
   );
 }
@@ -54,11 +54,11 @@ export function servedContentType(storedContentType: string): string {
  * 添付時の検証）でのみ許可する。配信時は nosniff + CSP sandbox を
  * 併用し、PDF 内スクリプトを自オリジンで解釈させない。
  */
-export const ALLOWED_DOCUMENT_CONTENT_TYPES = ["application/pdf"] as const;
+export const allowedDocumentContentTypes = ["application/pdf"] as const;
 
 /** 文書ホワイトリストにある Content-Type か。 */
 export function isAllowedDocumentContentType(contentType: string): boolean {
-  return (ALLOWED_DOCUMENT_CONTENT_TYPES as readonly string[]).includes(
+  return (allowedDocumentContentTypes as readonly string[]).includes(
     normalizeContentType(contentType),
   );
 }

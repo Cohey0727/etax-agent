@@ -6,23 +6,23 @@
  *   （無いと選択欄が先頭の「未分類」を表示してしまう）
  */
 import { describe, expect, test } from "bun:test";
-import { CATEGORY_RULES, sampleTransactions } from "@etax/shared";
+import { categoryRules, sampleTransactions } from "@etax/shared";
 import {
-  CATEGORY_OPTIONS,
+  categoryOptions,
   categoryOptionsWith,
 } from "../src/components/organisms/ledger/LedgerPanel/ledgerOptions";
 
 describe("categoryOptionsWith", () => {
   test("一覧に無い科目を末尾に足し、重複はさせない", () => {
     expect(categoryOptionsWith(["外注工賃", "通信費", "外注工賃"])).toEqual([
-      ...CATEGORY_OPTIONS,
+      ...categoryOptions,
       "外注工賃",
     ]);
   });
 
   test("科目推定とサンプルの取引が付ける科目はすべて選択肢に出る", () => {
     const used = [
-      ...CATEGORY_RULES.map((rule) => rule.category),
+      ...categoryRules.map((rule) => rule.category),
       ...sampleTransactions().map((t) => t.category),
     ];
     const options = categoryOptionsWith(used);
@@ -30,6 +30,6 @@ describe("categoryOptionsWith", () => {
   });
 
   test("空文字は選択肢にしない", () => {
-    expect(categoryOptionsWith([""])).toEqual([...CATEGORY_OPTIONS]);
+    expect(categoryOptionsWith([""])).toEqual([...categoryOptions]);
   });
 });

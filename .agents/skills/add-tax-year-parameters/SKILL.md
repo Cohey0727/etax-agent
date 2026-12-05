@@ -7,7 +7,7 @@
 ## 手順
 
 1. **パラメータを定数として追加する**
-   - `packages/shared/src/taxParameters.ts` の `TAX_PARAMETERS` に新しい対象年の
+   - `packages/shared/src/taxParameters.ts` の `taxParametersByYear` に新しい対象年の
      エントリを追加し、`taxParametersFor(year)` で引ける形にする。
    - 年度による if / switch 分岐は書かない。未定義の年は例外になる形を保つ。
    - 値の根拠（法令・様式の定義）を確認してから入れる。
@@ -17,7 +17,7 @@
      年専用の分岐が必要に見えたら、まずパラメータの形で
      表現できないかを検討する。
    - e-Tax 様式（VR・XSD）が公開された年分は、`packages/shared/src/xtx.ts` の
-     `YEAR_VERSIONS` と `packages/shared/assets/etax-xsd/` への同梱もあわせて更新する。
+     `yearVersions` と `packages/shared/assets/etax-xsd/` への同梱もあわせて更新する。
 3. **テストを追加する**
    - 新対象年の代表ケース（境界値を含む）を `packages/shared/test/` に足す。
    - 敵対的入力の sweep（`packages/shared/test/adversarialSweep.test.ts`）に

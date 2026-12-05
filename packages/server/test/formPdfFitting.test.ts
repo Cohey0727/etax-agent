@@ -7,7 +7,7 @@
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { PDFDocument, PDFFont, PDFPage } from "pdf-lib";
-import { EMPTY_XTX_TAXPAYER } from "@etax/shared";
+import { emptyXtxTaxpayer } from "@etax/shared";
 import { buildBlueReturnPdf } from "../src/services/pdf/buildBlueReturnPdf";
 import { buildDomicilePdf } from "../src/services/pdf/buildDomicilePdf";
 import { buildInvoicePdf } from "../src/services/pdf/buildInvoicePdf";
@@ -75,7 +75,7 @@ describe("1行の欄は枠の幅に収める", () => {
       amendment: false,
       submissionDate: "2026-03-01",
       taxpayer: {
-        ...EMPTY_XTX_TAXPAYER,
+        ...emptyXtxTaxpayer,
         name: LONG_NAME,
         nameKana: LONG_KANA,
         address: LONG_ADDRESS,

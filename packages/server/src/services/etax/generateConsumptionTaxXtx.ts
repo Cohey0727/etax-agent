@@ -120,7 +120,7 @@ function buildSpecial20(body: ExportConsumptionXtxRequest): BuiltConsumptionXtx 
 }
 
 /** 方式ごとのビルダーと、ファイル名に付ける方式の印。 */
-const METHOD_BUILDERS: Record<
+const methodBuilders: Record<
   ConsumptionMethod,
   { build: (body: ExportConsumptionXtxRequest) => BuiltConsumptionXtx; fileSuffix: string }
 > = {
@@ -136,7 +136,7 @@ const METHOD_BUILDERS: Record<
 export async function generateConsumptionTaxXtx(
   body: ExportConsumptionXtxRequest,
 ): Promise<GeneratedConsumptionXtx> {
-  const method = METHOD_BUILDERS[body.method ?? "standard"];
+  const method = methodBuilders[body.method ?? "standard"];
   let built: BuiltConsumptionXtx;
   try {
     built = method.build(body);

@@ -22,7 +22,7 @@ export interface ExpandedIncomePanelProps {
 }
 
 /** 上場配当等の課税方式の選択肢（値は shared の ListedDividendMode）。 */
-const LISTED_MODE_OPTIONS: { value: ListedDividendMode; label: string }[] = [
+const listedModeOptions: { value: ListedDividendMode; label: string }[] = [
   { value: "comprehensive", label: "総合課税（配当控除あり）" },
   { value: "separate", label: "申告分離課税（上場の譲渡損失と損益通算可）" },
   { value: "none", label: "申告不要（源泉徴収のみで完結）" },
@@ -84,7 +84,7 @@ export const ExpandedIncomePanel = ({ expandedIncome, breakdown, taxResult, onCh
               onChange={(e) => setDividend({ listedMode: e.target.value as ListedDividendMode })}
               aria-label="上場株式等の配当等の課税方式"
             >
-              {LISTED_MODE_OPTIONS.map((o) => (
+              {listedModeOptions.map((o) => (
                 <option key={o.value} value={o.value}>
                   {o.label}
                 </option>

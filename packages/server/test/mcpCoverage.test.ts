@@ -44,7 +44,7 @@ type AppFetch = (req: Request) => Promise<Response>;
 let appFetch: AppFetch;
 let cleanupTempDir: (() => void) | null = null;
 
-const CHECKBOX_NAMES = [
+const checkboxNames = [
   "Check Box63",
   "Check Box64",
   "Check Box65",
@@ -70,7 +70,7 @@ beforeAll(async () => {
   const opening = await PDFDocument.create();
   const page = opening.addPage([2481, 3508]);
   const form = opening.getForm();
-  CHECKBOX_NAMES.forEach((name, i) => {
+  checkboxNames.forEach((name, i) => {
     const box = form.createCheckBox(name);
     box.addToPage(page, {
       x: 100 + (i % 5) * 100,
@@ -167,7 +167,7 @@ async function makeUsers(...emails: string[]): Promise<string[]> {
   return keys;
 }
 
-const NEW_TOOLS = [
+const newTools = [
   "create_invoice",
   "update_invoice",
   "delete_invoice",
@@ -195,7 +195,7 @@ const NEW_TOOLS = [
   "get_fixed_asset_image_content",
 ];
 
-const INVOICE_BODY = {
+const invoiceBody = {
   issue_date: "2026-04-01",
   due_date: "2026-04-30",
   counterparty_name: "テスト商事株式会社",
@@ -216,7 +216,7 @@ describe("MCP の請求書・提出記録・開業・試算表ツール", () => 
     const [key] = await makeUsers("mcp-coverage-list@example.com");
     const list = await mcp("tools/list", {}, key);
     const names = (list.body.result?.tools ?? []).map((t) => t.name);
-    for (const name of NEW_TOOLS) {
+    for (const name of newTools) {
       expect(names).toContain(name);
     }
   });
@@ -239,7 +239,7 @@ describe("MCP の請求書・提出記録・開業・試算表ツール", () => 
     expect(profile.body.result?.isError).toBeUndefined();
 
     // 作成
-    const created = await callTool("create_invoice", INVOICE_BODY, keyA);
+    const created = await callTool("create_invoice", invoiceBody, keyA);
     expect(created.body.result?.isError).toBeUndefined();
     const invoice = toolJson(created)["invoice"] as {
       id: number;
@@ -260,7 +260,7 @@ describe("MCP の請求書・提出記録・開業・試算表ツール", () => 
     // 更新（下書きは可能）
     const updated = await callTool(
       "update_invoice",
-      { invoice_id: invoice.id, ...INVOICE_BODY, memo: "更新メモ" },
+      { invoice_id: invoice.id, ...invoiceBody, memo: "更新メモ" },
       keyA,
     );
     expect(updated.body.result?.isError).toBeUndefined();
@@ -284,7 +284,7 @@ describe("MCP の請求書・提出記録・開業・試算表ツール", () => 
     // 発行済みの更新・削除・再発行はすべてエラー（不変の担保）
     const updateIssued = await callTool(
       "update_invoice",
-      { invoice_id: invoice.id, ...INVOICE_BODY },
+      { invoice_id: invoice.id, ...invoiceBody },
       keyA,
     );
     expect(updateIssued.body.result?.isError).toBe(true);

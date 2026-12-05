@@ -1,5 +1,5 @@
 import {
-  DEPRECIATION_METHOD_LABELS,
+  depreciationMethodLabels,
   disposedYearOf,
   fixedAssetIncomeTypeLabel,
   fixedAssetYearFigures,
@@ -50,7 +50,7 @@ export function FixedAssetList({ assets, year, images, onSelect }: FixedAssetLis
                   </AppText>
                   <View style={styles.chips}>
                     <Chip label={fixedAssetIncomeTypeLabel(asset.income_type)} />
-                    <Chip label={DEPRECIATION_METHOD_LABELS[asset.method].short} tone="accent" />
+                    <Chip label={depreciationMethodLabels[asset.method].short} tone="accent" />
                     {disposedYear !== null ? (
                       <Chip label={`除却済み（${formatDate(asset.disposed_date)}）`} tone="warn" />
                     ) : null}

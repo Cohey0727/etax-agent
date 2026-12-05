@@ -14,7 +14,7 @@ import { McpScope } from "../../lib/tenantContext";
 export type McpToolAccess = "read" | "write";
 
 /** 書き込みツール（帳簿・設定・ファイル等の状態を変えるもの）。 */
-export const MCP_WRITE_TOOLS: ReadonlySet<string> = new Set([
+export const mcpWriteTools: ReadonlySet<string> = new Set([
   "add_transaction",
   "agent_chat",
   "analyze_receipt",
@@ -53,7 +53,7 @@ export const MCP_WRITE_TOOLS: ReadonlySet<string> = new Set([
 ]);
 
 /** 読み取りツール（計算・取得・生成のみで状態を変えないもの）。 */
-export const MCP_READ_TOOLS: ReadonlySet<string> = new Set([
+export const mcpReadTools: ReadonlySet<string> = new Set([
   "aggregate_year",
   "amendment_delta",
   "classify_account",
@@ -110,7 +110,7 @@ export const MCP_READ_TOOLS: ReadonlySet<string> = new Set([
 
 /** ツールの分類。未分類は安全側（書き込み扱い）。 */
 export function mcpToolAccess(name: string): McpToolAccess {
-  if (MCP_READ_TOOLS.has(name)) return "read";
+  if (mcpReadTools.has(name)) return "read";
   return "write";
 }
 

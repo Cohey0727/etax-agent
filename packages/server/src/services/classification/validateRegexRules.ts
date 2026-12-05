@@ -5,7 +5,7 @@
  * 正規表現として成立することと、科目が勘定科目マスタにあることを確かめ、
  * 正規化したルール配列か、エラーメッセージのどちらかを返す。
  */
-import { ACCOUNT_NAMES } from "@etax/shared";
+import { accountNames } from "@etax/shared";
 import { RegexRule } from "./generateRules";
 
 export type ValidateRegexRulesResult =
@@ -220,7 +220,7 @@ export function validateRegexRules(input: readonly RegexRule[]): ValidateRegexRu
         };
       }
     }
-    if (!(ACCOUNT_NAMES as readonly string[]).includes(category)) {
+    if (!(accountNames as readonly string[]).includes(category)) {
       return { ok: false, message: `${index + 1}行目: 科目「${category}」は勘定科目にありません` };
     }
     rules.push({ pattern, category });

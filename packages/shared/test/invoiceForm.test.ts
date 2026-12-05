@@ -6,7 +6,7 @@ import {
   emptyInvoiceInput,
   formatInvoiceQuantity,
   formatTokyoDate,
-  INVOICE_TAX_ROUNDING_OPTIONS,
+  invoiceTaxRoundingOptions,
   invoiceInputTotals,
   invoiceRecordToInput,
   latestInvoiceRecord,
@@ -76,7 +76,7 @@ describe("formatInvoiceQuantity / validateInvoiceInput / 選択肢", () => {
   });
 
   test("端数処理の選択肢は切り捨て・四捨五入・切り上げの順", () => {
-    expect(INVOICE_TAX_ROUNDING_OPTIONS.map((o) => o.label)).toEqual([
+    expect(invoiceTaxRoundingOptions.map((o) => o.label)).toEqual([
       "切り捨て",
       "四捨五入",
       "切り上げ",

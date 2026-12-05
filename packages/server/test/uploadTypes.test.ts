@@ -4,7 +4,7 @@
  */
 import { describe, expect, test } from "bun:test";
 import {
-  ALLOWED_UPLOAD_CONTENT_TYPES,
+  allowedUploadContentTypes,
   isAllowedUploadContentType,
   normalizeContentType,
   servedContentType,
@@ -14,7 +14,7 @@ import { UploadableImageMimeTypeSchema } from "../src/schemas/file";
 describe("アップロード Content-Type", () => {
   test("presign スキーマと lib のホワイトリストが一致する", () => {
     expect([...UploadableImageMimeTypeSchema.options].sort()).toEqual(
-      [...ALLOWED_UPLOAD_CONTENT_TYPES].sort(),
+      [...allowedUploadContentTypes].sort(),
     );
   });
 

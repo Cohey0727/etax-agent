@@ -88,7 +88,7 @@ export function requiresSessionCredential(path: string): boolean {
   );
 }
 
-/** 読み取り専用（read）の API キーでも許可する読み取り系 POST エンドポイント（MCP_READ_TOOLS と対応）。 */
+/** 読み取り専用（read）の API キーでも許可する読み取り系 POST エンドポイント（mcpReadTools と対応）。 */
 const apiKeyReadPostPaths: ReadonlySet<string> = new Set([
   "/api/calc/aggregate",
   "/api/calc/consumption",

@@ -70,7 +70,7 @@ export const BusinessStartInputsSchema = z
     /** 青色申告承認申請書 6(1): 簿記方式。未選択は null。 */
     bookkeeping: BookkeepingMethodSchema.nullable(),
     bookkeeping_other: z.string(),
-    /** 青色申告承認申請書 6(2): 備付帳簿名（BLUE_BOOK_OPTIONS のキー）。 */
+    /** 青色申告承認申請書 6(2): 備付帳簿名（blueBookOptions のキー）。 */
     books: z.array(z.string()),
     /** 青色申告承認申請書 6(3): その他。 */
     blue_other_notes: z.string(),

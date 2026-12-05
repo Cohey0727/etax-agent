@@ -16,7 +16,7 @@ import {
   specialRelativeInputApplies,
   youngDependentInputApplies,
 } from "../src/filingInputs";
-import { EMPTY_DEDUCTION_INPUTS, EMPTY_TAX_CREDIT_INPUTS } from "../src/deductions";
+import { emptyDeductionInputs, emptyTaxCreditInputs } from "../src/deductions";
 import { Transaction } from "../src/types";
 
 const tx = (date: string, amount: number, category: string, extra: Partial<Transaction> = {}): Transaction => ({
@@ -108,7 +108,7 @@ describe("parseDeductionState", () => {
 
   test("既存の項目の検証（配偶者の区分・申告の種類・内訳）はそのまま", () => {
     const state = parseDeductionState({
-      deductions: { ...EMPTY_DEDUCTION_INPUTS, spouseCategory: "unknown" as never },
+      deductions: { ...emptyDeductionInputs, spouseCategory: "unknown" as never },
       filingType: "blue99" as never,
       donationEntries: [{ id: "", recipient: 1, amount: 1000.5 }, null] as never,
     });
@@ -138,7 +138,7 @@ describe("applyBreakdownEntries / applyDeductionPatch", () => {
     });
     expect(next.deductions.dependents.general).toBe(2);
     expect(next.taxCredits.housingLoanBalance).toBe(30_000_000);
-    expect(next.taxCredits.housingLoanRate).toBe(EMPTY_TAX_CREDIT_INPUTS.housingLoanRate);
+    expect(next.taxCredits.housingLoanRate).toBe(emptyTaxCreditInputs.housingLoanRate);
     expect(next.filingType).toBe("white");
     expect(next.deductions.donationsTotal).toBe(50_000);
     expect(next.incomeTaxPayments).toEqual(base.incomeTaxPayments);

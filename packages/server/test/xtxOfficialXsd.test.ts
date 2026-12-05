@@ -15,9 +15,9 @@ import { describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import {
-  EMPTY_DEDUCTION_INPUTS,
-  EMPTY_MISC_INCOME,
-  EMPTY_TAX_CREDIT_INPUTS,
+  emptyDeductionInputs,
+  emptyMiscIncome,
+  emptyTaxCreditInputs,
   ExpandedIncomeInput,
   Transaction,
   XtxTaxpayer,
@@ -42,7 +42,7 @@ delete process.env.ETAX_XSD_DIR;
 
 const XSD_DIR = join(import.meta.dir, "../../shared/assets/etax-xsd");
 
-const TAXPAYER: XtxTaxpayer = {
+const sampleTaxpayer: XtxTaxpayer = {
   name: "テスト太郎",
   nameKana: "テストタロウ",
   zipCode: "7220062",
@@ -86,17 +86,17 @@ function incomeSample(year: number): string {
   const tax = computeIncomeTax({
     year,
     totalIncome: figures._detail.business_income + figures._detail.real_estate_income,
-    deductions: EMPTY_DEDUCTION_INPUTS,
-    taxCredits: { ...EMPTY_TAX_CREDIT_INPUTS },
+    deductions: emptyDeductionInputs,
+    taxCredits: { ...emptyTaxCreditInputs },
   });
   return buildXtxFiling({
     year,
     amendment: true,
     submissionDate: "2026-11-20",
-    taxpayer: TAXPAYER,
+    taxpayer: sampleTaxpayer,
     figures,
-    deductionInputs: EMPTY_DEDUCTION_INPUTS,
-    miscIncome: EMPTY_MISC_INCOME,
+    deductionInputs: emptyDeductionInputs,
+    miscIncome: emptyMiscIncome,
     tax,
     categoryTotals: { business: {}, realEstate: { 家賃収入: 1_764_000 } },
     withholdingTax: 0,
@@ -124,17 +124,17 @@ function flatReductionSample(): string {
   const tax = computeIncomeTax({
     year,
     totalIncome: figures._detail.business_income + figures._detail.real_estate_income,
-    deductions: EMPTY_DEDUCTION_INPUTS,
-    taxCredits: { ...EMPTY_TAX_CREDIT_INPUTS, flatReduction: 30_000 },
+    deductions: emptyDeductionInputs,
+    taxCredits: { ...emptyTaxCreditInputs, flatReduction: 30_000 },
   });
   return buildXtxFiling({
     year,
     amendment: false,
     submissionDate: "2025-03-10",
-    taxpayer: TAXPAYER,
+    taxpayer: sampleTaxpayer,
     figures,
-    deductionInputs: EMPTY_DEDUCTION_INPUTS,
-    miscIncome: EMPTY_MISC_INCOME,
+    deductionInputs: emptyDeductionInputs,
+    miscIncome: emptyMiscIncome,
     tax,
     categoryTotals: { business: {}, realEstate: {} },
     withholdingTax: 0,
@@ -160,23 +160,23 @@ function specialRelativeSample(): string {
   ];
   const figures = computeCorrectedFigures(transactions, year);
   const deductionInputs = {
-    ...EMPTY_DEDUCTION_INPUTS,
+    ...emptyDeductionInputs,
     specialRelativeTotalIncome: 1_000_000,
   };
   const tax = computeIncomeTax({
     year,
     totalIncome: figures._detail.business_income + figures._detail.real_estate_income,
     deductions: deductionInputs,
-    taxCredits: { ...EMPTY_TAX_CREDIT_INPUTS },
+    taxCredits: { ...emptyTaxCreditInputs },
   });
   return buildXtxFiling({
     year,
     amendment: false,
     submissionDate: "2026-03-10",
-    taxpayer: TAXPAYER,
+    taxpayer: sampleTaxpayer,
     figures,
     deductionInputs,
-    miscIncome: EMPTY_MISC_INCOME,
+    miscIncome: emptyMiscIncome,
     tax,
     categoryTotals: { business: {}, realEstate: {} },
     withholdingTax: 0,
@@ -206,17 +206,17 @@ function salarySample(year: number): string {
       figures._detail.business_income +
       figures._detail.real_estate_income +
       salaryIncomeAmount(year, salaryRevenue),
-    deductions: EMPTY_DEDUCTION_INPUTS,
-    taxCredits: { ...EMPTY_TAX_CREDIT_INPUTS },
+    deductions: emptyDeductionInputs,
+    taxCredits: { ...emptyTaxCreditInputs },
   });
   return buildXtxFiling({
     year,
     amendment: false,
     submissionDate: "2026-03-10",
-    taxpayer: TAXPAYER,
+    taxpayer: sampleTaxpayer,
     figures,
-    deductionInputs: EMPTY_DEDUCTION_INPUTS,
-    miscIncome: EMPTY_MISC_INCOME,
+    deductionInputs: emptyDeductionInputs,
+    miscIncome: emptyMiscIncome,
     salaryIncome: { revenue: salaryRevenue },
     tax,
     categoryTotals: { business: {}, realEstate: {} },
@@ -323,18 +323,18 @@ function whiteSample(year: number): string {
   const tax = computeIncomeTax({
     year,
     totalIncome: figures._detail.business_income + figures._detail.real_estate_income,
-    deductions: EMPTY_DEDUCTION_INPUTS,
-    taxCredits: { ...EMPTY_TAX_CREDIT_INPUTS },
+    deductions: emptyDeductionInputs,
+    taxCredits: { ...emptyTaxCreditInputs },
   });
   return buildXtxFiling({
     year,
     amendment: false,
     submissionDate: "2026-03-10",
-    taxpayer: TAXPAYER,
+    taxpayer: sampleTaxpayer,
     figures,
     filingType: "white",
-    deductionInputs: EMPTY_DEDUCTION_INPUTS,
-    miscIncome: EMPTY_MISC_INCOME,
+    deductionInputs: emptyDeductionInputs,
+    miscIncome: emptyMiscIncome,
     tax,
     categoryTotals: {
       business: {
@@ -379,8 +379,8 @@ function depBsSample(year: number): string {
   const tax = computeIncomeTax({
     year,
     totalIncome: figures._detail.business_income + figures._detail.real_estate_income,
-    deductions: EMPTY_DEDUCTION_INPUTS,
-    taxCredits: { ...EMPTY_TAX_CREDIT_INPUTS },
+    deductions: emptyDeductionInputs,
+    taxCredits: { ...emptyTaxCreditInputs },
   });
   const depRow = depreciationDetailRow(
     "パソコン",
@@ -400,10 +400,10 @@ function depBsSample(year: number): string {
     amendment: false,
     submissionDate: "2026-03-10",
     // 半角カナは e-Tax の文字列型で使えないため、生成時に全角へ寄せる
-    taxpayer: { ...TAXPAYER, address: `${TAXPAYER.address} ｺｰﾎﾟ尾道101`, shopName: "ﾃｽﾄ商店" },
+    taxpayer: { ...sampleTaxpayer, address: `${sampleTaxpayer.address} ｺｰﾎﾟ尾道101`, shopName: "ﾃｽﾄ商店" },
     figures,
-    deductionInputs: EMPTY_DEDUCTION_INPUTS,
-    miscIncome: EMPTY_MISC_INCOME,
+    deductionInputs: emptyDeductionInputs,
+    miscIncome: emptyMiscIncome,
     tax,
     categoryTotals: { business: {}, realEstate: { 家賃収入: 1_764_000 } },
     withholdingTax: 0,
@@ -432,7 +432,7 @@ function shohiSample(): string {
     interimLocal: 0,
   };
   return buildConsumptionXtx({
-    taxpayer: TAXPAYER,
+    taxpayer: sampleTaxpayer,
     periodFrom: "2025-01-01",
     periodTo: "2025-12-31",
     submissionDate: "2026-11-15",
@@ -458,7 +458,7 @@ function shohi8Sample(): string {
     interimLocal: 0,
   };
   return buildConsumptionXtx({
-    taxpayer: TAXPAYER,
+    taxpayer: sampleTaxpayer,
     periodFrom: "2025-01-01",
     periodTo: "2025-12-31",
     submissionDate: "2026-11-15",
@@ -484,7 +484,7 @@ function shohiRefundAmendSample(): string {
     interimLocal: 0,
   };
   return buildConsumptionXtx({
-    taxpayer: TAXPAYER,
+    taxpayer: sampleTaxpayer,
     periodFrom: "2025-01-01",
     periodTo: "2025-12-31",
     submissionDate: "2026-06-10",
@@ -512,7 +512,7 @@ function kanniSample(): string {
     interimLocal: 0,
   };
   return buildSimplifiedConsumptionXtx({
-    taxpayer: TAXPAYER,
+    taxpayer: sampleTaxpayer,
     periodFrom: "2027-01-01",
     periodTo: "2027-12-31",
     submissionDate: "2028-02-15",
@@ -542,7 +542,7 @@ function special20Sample(): string {
     interimLocal: 0,
   };
   return buildSpecial20ConsumptionXtx({
-    taxpayer: TAXPAYER,
+    taxpayer: sampleTaxpayer,
     periodFrom: "2025-01-01",
     periodTo: "2025-12-31",
     submissionDate: "2026-11-15",
@@ -617,8 +617,8 @@ function expandedSample(year: number): string {
       figures._detail.business_income +
       figures._detail.real_estate_income +
       expanded.comprehensiveAddition,
-    deductions: EMPTY_DEDUCTION_INPUTS,
-    taxCredits: resolveTaxCreditInputs({ ...EMPTY_TAX_CREDIT_INPUTS }, expanded),
+    deductions: emptyDeductionInputs,
+    taxCredits: resolveTaxCreditInputs({ ...emptyTaxCreditInputs }, expanded),
     separateTaxation: {
       stockIncome: expanded.separateStockIncome,
       dividendIncome: expanded.separateDividendIncome,
@@ -628,10 +628,10 @@ function expandedSample(year: number): string {
     year,
     amendment: false,
     submissionDate: "2026-03-10",
-    taxpayer: TAXPAYER,
+    taxpayer: sampleTaxpayer,
     figures,
-    deductionInputs: EMPTY_DEDUCTION_INPUTS,
-    miscIncome: EMPTY_MISC_INCOME,
+    deductionInputs: emptyDeductionInputs,
+    miscIncome: emptyMiscIncome,
     expandedIncome,
     tax,
     categoryTotals: { business: {}, realEstate: {} },

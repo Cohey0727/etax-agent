@@ -5,7 +5,7 @@
  * 設定スニペット、利用できるツールの一覧を出す。クライアントごとの
  * スニペットと案内は utils/mcpClientGuide が正本（ダッシュボードの
  * 接続ガイドと共通）。ツール一覧はサーバーの /api/auth/mcp-info が
- * 正本（MCP_TOOLS の写し）。
+ * 正本（mcpToolDefs の写し）。
  */
 import { useCallback, useEffect, useState } from "react";
 import {

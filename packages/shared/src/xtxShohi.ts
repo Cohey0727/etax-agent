@@ -33,7 +33,7 @@ import { assertFiniteAmount, transactionBusinessAmount } from "./taxcalc";
 import { Transaction } from "./types";
 
 /** 手続 RSH0010（消費税及び地方消費税申告（一般・個人））。本則と2割特例で使う。 */
-const RSH0010 = { cd: "RSH0010", vr: "26.0.0" };
+const rsh0010 = { cd: "RSH0010", vr: "26.0.0" };
 
 /** 消費税申告（本則）の入力数値。金額はすべて円単位の実額。 */
 export interface ConsumptionReturnInput {
@@ -136,7 +136,7 @@ type ConsumptionBucket =
   | "purchasesIncl8";
 
 /** 税区分 → 集計バケツ。対象外は申告金額に含めないのでバケツ無し（null）。 */
-const TAX_CATEGORY_BUCKETS: Record<string, ConsumptionBucket | null> = {
+const taxCategoryBuckets: Record<string, ConsumptionBucket | null> = {
   "課税売上10%": "salesIncl10",
   "課税売上8%": "salesIncl8",
   非課売上: "nontaxableSales",
@@ -152,7 +152,7 @@ const TAX_CATEGORY_BUCKETS: Record<string, ConsumptionBucket | null> = {
  * 付け間違いがないかを確かめるのに使う。税区分が未設定・対象外の取引は該当しない。
  */
 export function taxCategorySignMismatch(t: Pick<Transaction, "tax_category" | "amount">): boolean {
-  const bucket = TAX_CATEGORY_BUCKETS[t.tax_category];
+  const bucket = taxCategoryBuckets[t.tax_category];
   if (bucket === undefined || bucket === null) return false;
   const amount = Math.trunc(t.amount || 0);
   if (bucket === "purchasesIncl10" || bucket === "purchasesIncl8") return amount >= 0;
@@ -183,7 +183,7 @@ export function summarizeConsumptionTax(
   for (const t of transactions) {
     if (t.year !== year) continue;
     const amount = Math.trunc(t.amount || 0);
-    const bucket = TAX_CATEGORY_BUCKETS[t.tax_category];
+    const bucket = taxCategoryBuckets[t.tax_category];
     if (bucket === undefined) {
       summary.unsetCount += 1;
       summary.unsetAmount += amount;
@@ -817,7 +817,7 @@ const forms: { id: string; xml: string }[] = [
 { id: "SHB017", xml: buildShb017(normalized) },
 { id: "SHB033", xml: buildShb033(normalized) },
 ];
-return xtxDocumentXml(SHOHI_NS, RSH0010, buildShohiIt(normalized, RSH0010.cd), forms);
+return xtxDocumentXml(SHOHI_NS, rsh0010, buildShohiIt(normalized, rsh0010.cd), forms);
 }
 
 // ---------------------------------------------------------------------------
@@ -1068,5 +1068,5 @@ const forms: { id: string; xml: string }[] = [
 { id: "SHA010", xml: sha010 },
 { id: "SHB070", xml: buildShb070(normalized) },
 ];
-return xtxDocumentXml(SHOHI_NS, RSH0010, buildShohiIt(normalized, RSH0010.cd), forms);
+return xtxDocumentXml(SHOHI_NS, rsh0010, buildShohiIt(normalized, rsh0010.cd), forms);
 }

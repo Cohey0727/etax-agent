@@ -3,17 +3,17 @@
  * 選択欄などから受け取った文字列を収入区分・所得区分として受け取る判定。
  */
 import { LedgerTransaction, LedgerTransactionInput } from "./apiWire";
-import { FIXED_ASSET_INCOME_TYPE_LABELS, FixedAssetIncomeType } from "./fixedAssetLedger";
-import { IncomeType, Transaction, VALID_INCOME_TYPES } from "./types";
+import { fixedAssetIncomeTypeLabels, FixedAssetIncomeType } from "./fixedAssetLedger";
+import { IncomeType, Transaction, validIncomeTypes } from "./types";
 
 /** 選択欄などから受け取った文字列が、取引の収入区分の値か。 */
 export function isIncomeType(value: string): value is IncomeType {
-  return VALID_INCOME_TYPES.has(value);
+  return validIncomeTypes.has(value);
 }
 
 /** 選択欄などから受け取った文字列が、固定資産の所得区分の値か。 */
 export function isFixedAssetIncomeType(value: string): value is FixedAssetIncomeType {
-  return Object.prototype.hasOwnProperty.call(FIXED_ASSET_INCOME_TYPE_LABELS, value);
+  return Object.prototype.hasOwnProperty.call(fixedAssetIncomeTypeLabels, value);
 }
 
 /** 帳簿の行を画面共通の Transaction へ変換する。 */
@@ -26,7 +26,7 @@ export function ledgerRowToTransaction(row: LedgerTransaction): Transaction {
     account: row.account,
     category: row.category,
     // DB の列は text なので、収入区分の値でないものは other として扱う
-    income_type: VALID_INCOME_TYPES.has(row.income_type) ? row.income_type : "other",
+    income_type: validIncomeTypes.has(row.income_type) ? row.income_type : "other",
     tax_category: row.tax_category,
     business_ratio_percent: row.business_ratio_percent,
     business_ratio_basis: row.business_ratio_basis,

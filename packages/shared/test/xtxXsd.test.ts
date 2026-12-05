@@ -10,9 +10,9 @@
  */
 import { describe, expect, test } from "bun:test";
 import {
-  EMPTY_DEDUCTION_INPUTS,
-  EMPTY_MISC_INCOME,
-  EMPTY_TAX_CREDIT_INPUTS,
+  emptyDeductionInputs,
+  emptyMiscIncome,
+  emptyTaxCreditInputs,
   ExpandedIncomeInput,
   Transaction,
   XtxTaxpayer,
@@ -24,7 +24,7 @@ import {
   resolveTaxCreditInputs,
 } from "../src";
 
-const TAXPAYER: XtxTaxpayer = {
+const sampleTaxpayer: XtxTaxpayer = {
   name: "テスト太郎",
   nameKana: "テストタロウ",
   zipCode: "7220062",
@@ -68,17 +68,17 @@ function incomeSample(year: number): string {
   const tax = computeIncomeTax({
     year,
     totalIncome: figures._detail.business_income + figures._detail.real_estate_income,
-    deductions: EMPTY_DEDUCTION_INPUTS,
-    taxCredits: { ...EMPTY_TAX_CREDIT_INPUTS },
+    deductions: emptyDeductionInputs,
+    taxCredits: { ...emptyTaxCreditInputs },
   });
   return buildXtxFiling({
     year,
     amendment: true,
     submissionDate: "2026-11-20",
-    taxpayer: TAXPAYER,
+    taxpayer: sampleTaxpayer,
     figures,
-    deductionInputs: EMPTY_DEDUCTION_INPUTS,
-    miscIncome: EMPTY_MISC_INCOME,
+    deductionInputs: emptyDeductionInputs,
+    miscIncome: emptyMiscIncome,
     tax,
     categoryTotals: { business: {}, realEstate: { 家賃収入: 1_764_000 } },
     withholdingTax: 0,
@@ -119,8 +119,8 @@ function expandedSample(year: number): string {
     year,
     totalIncome:
       figures._detail.business_income + figures._detail.real_estate_income + expanded.comprehensiveAddition,
-    deductions: EMPTY_DEDUCTION_INPUTS,
-    taxCredits: resolveTaxCreditInputs({ ...EMPTY_TAX_CREDIT_INPUTS }, expanded),
+    deductions: emptyDeductionInputs,
+    taxCredits: resolveTaxCreditInputs({ ...emptyTaxCreditInputs }, expanded),
     separateTaxation: {
       stockIncome: expanded.separateStockIncome,
       dividendIncome: expanded.separateDividendIncome,
@@ -130,10 +130,10 @@ function expandedSample(year: number): string {
     year,
     amendment: false,
     submissionDate: "2026-03-10",
-    taxpayer: TAXPAYER,
+    taxpayer: sampleTaxpayer,
     figures,
-    deductionInputs: EMPTY_DEDUCTION_INPUTS,
-    miscIncome: EMPTY_MISC_INCOME,
+    deductionInputs: emptyDeductionInputs,
+    miscIncome: emptyMiscIncome,
     expandedIncome,
     tax,
     categoryTotals: { business: {}, realEstate: {} },

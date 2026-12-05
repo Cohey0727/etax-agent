@@ -142,7 +142,7 @@ const BREAKDOWN_MAX_SLICES = 6;
  * 主要科目の固定色（パレットの番号）。収入・支出の両方で同じ科目は同じ色にする。
  * 「その他」は灰色なのでここには含めない。
  */
-const CATEGORY_COLOR_INDEX: Readonly<Record<string, number>> = {
+const categoryColorIndex: Readonly<Record<string, number>> = {
   売上高: 0,
   家賃収入: 1,
   雑費: 2,
@@ -223,7 +223,7 @@ function assignColorIndexes(slices: readonly CategoryAmount[]): (number | null)[
   const used = new Set<number>();
   const assigned = slices.map((slice): number | null | undefined => {
     if (slice.category === REST_CATEGORY) return null;
-    const fixed = CATEGORY_COLOR_INDEX[slice.category];
+    const fixed = categoryColorIndex[slice.category];
     if (fixed !== undefined && !used.has(fixed)) {
       used.add(fixed);
       return fixed;

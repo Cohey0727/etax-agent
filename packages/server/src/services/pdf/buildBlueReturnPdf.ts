@@ -22,7 +22,7 @@ import {
 } from "./pdfDraw";
 
 /** 備付帳簿名の○の位置（様式の印字順。中心 x と半径 x は比率、y は行の中心）。 */
-export const BOOK_CIRCLES: readonly { key: string; cx: number; rx: number; row: 0 | 1 }[] = [
+export const bookCircles: readonly { key: string; cx: number; rx: number; row: 0 | 1 }[] = [
   { key: "cash_book", cx: 0.117, rx: 0.036, row: 0 },
   { key: "receivables_book", cx: 0.207, rx: 0.021, row: 0 },
   { key: "payables_book", cx: 0.262, rx: 0.021, row: 0 },
@@ -40,7 +40,7 @@ export const BOOK_CIRCLES: readonly { key: string; cx: number; rx: number; row: 
   { key: "other", cx: 0.695, rx: 0.021, row: 1 },
 ];
 
-const BOOK_ROW_CENTERS: readonly number[] = [0.7665, 0.7915];
+const bookRowCenters: readonly number[] = [0.7665, 0.7915];
 
 function drawForm(ctx: DrawContext, values: BlueReturnFormValues): void {
   // 提出日（年は元号名＋元号年で記入する）
@@ -142,9 +142,9 @@ function drawForm(ctx: DrawContext, values: BlueReturnFormValues): void {
   if (values.bookkeeping === "other") drawCircle(ctx, 0.263, 0.7135, 0.024, 0.0115);
   drawTextFitted(ctx, values.bookkeepingOther, 0.336, 0.7168, 10, 0.29);
   // 6(2) 備付帳簿名（○で囲む）
-  for (const book of BOOK_CIRCLES) {
+  for (const book of bookCircles) {
     if (values.books.includes(book.key)) {
-      drawCircle(ctx, book.cx, BOOK_ROW_CENTERS[book.row], book.rx, 0.0105);
+      drawCircle(ctx, book.cx, bookRowCenters[book.row], book.rx, 0.0105);
     }
   }
   // 6(3) その他

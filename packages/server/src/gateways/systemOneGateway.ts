@@ -62,13 +62,13 @@ const JUDGE_GUIDANCE = [
  * 科目一覧そのもの（画面の選択肢）は削らない。
  */
 const MAX_CHOICE_CANDIDATES = 24;
-const JOURNAL_ONLY_ACCOUNTS: readonly string[] = ["減価償却費", "貸倒金"];
+const journalOnlyAccounts: readonly string[] = ["減価償却費", "貸倒金"];
 
 function capCandidates(
   accounts: readonly AccountCriterion[],
 ): readonly AccountCriterion[] {
   if (accounts.length <= MAX_CHOICE_CANDIDATES) return accounts;
-  const trimmed = accounts.filter((a) => !JOURNAL_ONLY_ACCOUNTS.includes(a.account));
+  const trimmed = accounts.filter((a) => !journalOnlyAccounts.includes(a.account));
   return trimmed.slice(0, MAX_CHOICE_CANDIDATES);
 }
 

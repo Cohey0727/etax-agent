@@ -4,7 +4,7 @@
  * ErrorSchema: エラーレスポンスは `{ error }` 形式（web / native / 外部利用者が
  * error を文言として読む）。
  */
-import { TAX_PARAMETERS } from "@etax/shared";
+import { taxParametersByYear } from "@etax/shared";
 import { z } from "@hono/zod-openapi";
 
 export const ErrorSchema = z
@@ -24,7 +24,7 @@ export const MessageResponseSchema = z
 export const TaxYearSchema = z
   .number()
   .int()
-  .refine((year) => Object.hasOwn(TAX_PARAMETERS, year))
+  .refine((year) => Object.hasOwn(taxParametersByYear, year))
   .openapi("TaxYear");
 
 /** 暦として存在する日付（YYYY-MM-DD。13月・2月30日・平年の2月29日は通さない）。 */

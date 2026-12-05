@@ -37,7 +37,7 @@ import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 import { HTTPException } from "hono/http-exception";
 import { join } from "node:path";
-import { ACCOUNT_CRITERIA } from "@etax/shared";
+import { accountCriteria } from "@etax/shared";
 import {
   areTablesReady,
   closeDb,
@@ -510,7 +510,7 @@ void (async () => {
         }
       : loadSystemOneConfig();
     const systemOne = createSystemOneClient(warmupConfig);
-    await systemOne.judgeAccount("コーヒー 打ち合わせ", ACCOUNT_CRITERIA);
+    await systemOne.judgeAccount("コーヒー 打ち合わせ", accountCriteria);
     console.log("SystemOne の判定モデルをウォームアップしました");
   } catch (e) {
     console.warn(

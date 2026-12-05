@@ -20,7 +20,7 @@ import {
 import { ReturnAmountKey, ReturnFormValues } from "./returnFormValues";
 
 /** 第一表の金額行の中心位置（ページ高さに対する比率、上から）。38 行共通グリッド。 */
-const ROW_CENTERS: readonly number[] = [
+const rowCenters: readonly number[] = [
   0.2392, 0.2578, 0.2763, 0.2949, 0.3135, 0.332, 0.3506, 0.3692, 0.3877, 0.4063, 0.4249,
   0.4434, 0.462, 0.4806, 0.4991, 0.5177, 0.5363, 0.5548, 0.5734, 0.592, 0.6105, 0.6291,
   0.6477, 0.6662, 0.6848, 0.7034, 0.7219, 0.7405, 0.7591, 0.7776, 0.7962, 0.8148, 0.8333,
@@ -36,7 +36,7 @@ interface AmountCell {
   always?: boolean;
 }
 
-const AMOUNT_CELLS: Record<ReturnAmountKey, AmountCell> = {
+const amountCells: Record<ReturnAmountKey, AmountCell> = {
   revBusiness: { row: 1, side: "left" },
   revAgriculture: { row: 2, side: "left" },
   revRealEstate: { row: 3, side: "left" },
@@ -107,7 +107,7 @@ function drawAmount(
   const scaled = zeros > 0 ? Math.floor(Math.abs(value) / 10 ** zeros) : Math.abs(value);
   const digits = String(scaled);
   const edge = (cell.side === "left" ? LEFT_EDGE : RIGHT_EDGE) - zeros * ZERO_WIDTH - 0.002;
-  const center = ROW_CENTERS[cell.row - 1];
+  const center = rowCenters[cell.row - 1];
   drawTextRight(ctx, digits, edge, center, 11);
   if (value < 0) {
     // 還付側の修正前税額・赤字の申告納税額は頭に △ を付ける（様式の注記どおり）。
@@ -258,7 +258,7 @@ export async function buildReturnPdf(
   const { width, height } = first.getSize();
   const ctx1: DrawContext = { page: first, font, width, height, scale: height / 841.89 };
   drawHeader(ctx1, values);
-  for (const [key, cell] of Object.entries(AMOUNT_CELLS) as [
+  for (const [key, cell] of Object.entries(amountCells) as [
     ReturnAmountKey,
     AmountCell,
   ][]) {
@@ -268,7 +268,7 @@ export async function buildReturnPdf(
     drawAmount(ctx1, value, cell);
   }
   if (values.otherCreditName && (values.amounts.creditOther ?? 0) > 0) {
-    drawText(ctx1, values.otherCreditName, 0.545, ROW_CENTERS[3], 8);
+    drawText(ctx1, values.otherCreditName, 0.545, rowCenters[3], 8);
   }
   if (pages.length > 1) {
     const second = pages[1];

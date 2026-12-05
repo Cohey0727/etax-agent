@@ -1,5 +1,5 @@
 import {
-  ACCOUNT_NAMES, applyCsvClassificationEdits, guessIncomeType, IncomeType, ledgerRowToTransaction,
+  accountNames, applyCsvClassificationEdits, guessIncomeType, IncomeType, ledgerRowToTransaction,
   sampleTransactions, Transaction, transactionToLedgerInput,
 } from "@etax/shared";
 import * as DocumentPicker from "expo-document-picker";
@@ -196,7 +196,7 @@ export function ImportScreen() {
                       <SelectField
                         label="勘定科目"
                         value={s.account}
-                        options={[...ACCOUNT_NAMES, "未分類"].map((n) => ({ value: n, label: n }))}
+                        options={[...accountNames, "未分類"].map((n) => ({ value: n, label: n }))}
                         onChange={(account) => setSuggestions((prev) => prev ? prev.map((p) => p.index === s.index ? { ...p, account } : p) : prev)}
                       />
                     </View>

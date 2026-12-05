@@ -61,7 +61,7 @@ function amount(x: number): number {
 
 /**
  * 基礎控除。合計所得金額と年分で決まる。年度ごとの段階表は
- * taxParameters（TAX_PARAMETERS）が持ち、ここでは引いて適用するだけ（No.1199）。
+ * taxParameters（taxParametersByYear）が持ち、ここでは引いて適用するだけ（No.1199）。
  * - 令和5・6年分: 48万円（2,400万円超で逓減、2,500万円超は0）
  * - 令和7年分: 本則58万円＋上乗せ特例（132万円以下は95万円）
  * - 令和8・9年分: 本則62万円＋上乗せ特例（489万円以下は104万円）
@@ -101,7 +101,7 @@ export function spouseDeduction(category: SpouseCategory, totalIncome: number): 
 }
 
 /** 配偶者特別控除の段階表: [配偶者の合計所得の上限, [本人900万円以下, 950万円以下, 1,000万円以下] の控除額] */
-const SPOUSE_SPECIAL_TIERS: { upTo: number; amounts: [number, number, number] }[] = [
+const spouseSpecialTiers: { upTo: number; amounts: [number, number, number] }[] = [
   { upTo: 950_000, amounts: [380_000, 260_000, 130_000] },
   { upTo: 1_000_000, amounts: [360_000, 240_000, 120_000] },
   { upTo: 1_050_000, amounts: [310_000, 210_000, 110_000] },
@@ -131,7 +131,7 @@ export function spouseSpecialDeduction(
   const t = amount(totalIncome);
   if (t > 10_000_000) return 0;
   const tierIndex: 0 | 1 | 2 = t <= 9_000_000 ? 0 : t <= 9_500_000 ? 1 : 2;
-  for (const tier of SPOUSE_SPECIAL_TIERS) {
+  for (const tier of spouseSpecialTiers) {
     if (s <= tier.upTo) return tier.amounts[tierIndex] as number;
   }
   return 0;
@@ -401,7 +401,7 @@ export interface DeductionInputs {
   hasDependentUnder23?: boolean;
 }
 
-export const EMPTY_DEDUCTION_INPUTS: DeductionInputs = {
+export const emptyDeductionInputs: DeductionInputs = {
   socialInsurancePaid: 0,
   smallBusinessMutualAidPaid: 0,
   lifeInsurance: { newGeneral: 0, newCareMedical: 0, newPension: 0, oldGeneral: 0, oldPension: 0 },
@@ -548,7 +548,7 @@ export interface TaxCreditInputs {
   flatReduction: number;
 }
 
-export const EMPTY_TAX_CREDIT_INPUTS: TaxCreditInputs = {
+export const emptyTaxCreditInputs: TaxCreditInputs = {
   housingLoanBalance: 0,
   housingLoanLimit: 0,
   housingLoanRate: 0.007,
@@ -804,7 +804,7 @@ export function computeTaxCredits(
 // ---------------------------------------------------------------------------
 
 /** 所得税の速算表: [課税所得の上限, 税率, 控除額] */
-export const INCOME_TAX_BRACKETS: { upTo: number; rate: number; deduction: number }[] = [
+export const incomeTaxBrackets: { upTo: number; rate: number; deduction: number }[] = [
   { upTo: 1_949_000, rate: 0.05, deduction: 0 },
   { upTo: 3_299_000, rate: 0.1, deduction: 97_500 },
   { upTo: 6_949_000, rate: 0.2, deduction: 427_500 },
@@ -818,7 +818,7 @@ export const INCOME_TAX_BRACKETS: { upTo: number; rate: number; deduction: numbe
 export function incomeTaxOnTaxableIncome(taxableIncome: number): number {
   const t = amount(taxableIncome);
   if (t <= 0) return 0;
-  for (const bracket of INCOME_TAX_BRACKETS) {
+  for (const bracket of incomeTaxBrackets) {
     if (t <= bracket.upTo) {
       return Math.max(floorYen(t * bracket.rate - bracket.deduction), 0);
     }
@@ -854,7 +854,7 @@ export interface MiscIncomeInput {
   businessKubun: number;
 }
 
-export const EMPTY_MISC_INCOME: MiscIncomeInput = {
+export const emptyMiscIncome: MiscIncomeInput = {
   revenue: 0,
   income: 0,
   kubun: 0,
@@ -867,7 +867,7 @@ export const EMPTY_MISC_INCOME: MiscIncomeInput = {
 
 /** 部分的な雑所得入力（API の任意項目など）を完全な入力へ寄せる。 */
 export function normalizeMiscIncomeInput(partial: Partial<MiscIncomeInput> | undefined): MiscIncomeInput {
-  if (!partial) return { ...EMPTY_MISC_INCOME };
+  if (!partial) return { ...emptyMiscIncome };
   const num = (v: number | undefined): number => (typeof v === "number" && Number.isFinite(v) ? Math.trunc(v) : 0);
   return {
     revenue: num(partial.revenue),
@@ -883,7 +883,7 @@ export function normalizeMiscIncomeInput(partial: Partial<MiscIncomeInput> | und
 
 /** 部分的な給与所得入力（API の任意項目など）を完全な入力へ寄せる。 */
 export function normalizeSalaryIncomeInput(partial: Partial<SalaryIncomeInput> | undefined): SalaryIncomeInput {
-  if (!partial) return { ...EMPTY_SALARY_INCOME };
+  if (!partial) return { ...emptySalaryIncome };
   return {
     revenue:
       typeof partial.revenue === "number" && Number.isFinite(partial.revenue)
@@ -910,7 +910,7 @@ export interface SalaryIncomeInput {
   adjustmentEligible?: boolean;
 }
 
-export const EMPTY_SALARY_INCOME: SalaryIncomeInput = { revenue: 0 };
+export const emptySalaryIncome: SalaryIncomeInput = { revenue: 0 };
 
 /**
  * 給与所得の金額（No.1410 / No.1400）。段階表は年度パラメータ

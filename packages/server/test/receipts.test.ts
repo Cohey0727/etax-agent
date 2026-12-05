@@ -34,7 +34,7 @@ async function createTransactionId(db: Db): Promise<number> {
   return row!.id;
 }
 
-const EXTRACTED = {
+const sampleExtracted = {
   date: "2026-11-01",
   amount: 5500,
   payee: "コンビニ",
@@ -47,10 +47,10 @@ describe("証憑リポジトリ", () => {
     const db = await createTestDb();
     const transactionId = await createTransactionId(db);
     const fileId = "123e4567-e89b-12d3-a456-426614174000";
-    await upsertReceiptExtraction(db, fileId, "image/jpeg", EXTRACTED);
+    await upsertReceiptExtraction(db, fileId, "image/jpeg", sampleExtracted);
     await linkReceiptRow(db, fileId, transactionId);
     const updated = await upsertReceiptExtraction(db, fileId, "image/jpeg", {
-      ...EXTRACTED,
+      ...sampleExtracted,
       amount: 6600,
     });
     expect(updated?.transactionId).toBe(transactionId);
@@ -75,8 +75,8 @@ describe("証憑リポジトリ", () => {
     const db = await createTestDb();
     const transactionId = await createTransactionId(db);
     const fileId = "123e4567-e89b-12d3-a456-426614174002";
-    const created = await upsertReceiptExtraction(db, fileId, "image/jpeg", EXTRACTED);
-    await upsertReceiptExtraction(db, fileId, "image/jpeg", { ...EXTRACTED, amount: 6600 });
+    const created = await upsertReceiptExtraction(db, fileId, "image/jpeg", sampleExtracted);
+    await upsertReceiptExtraction(db, fileId, "image/jpeg", { ...sampleExtracted, amount: 6600 });
     await linkReceiptRow(db, fileId, transactionId);
     await unlinkReceiptRow(db, fileId);
 
@@ -103,13 +103,13 @@ describe("証憑リポジトリ", () => {
   test("解析結果の日付・金額・取引先で検索できる（範囲と組合せ）", async () => {
     const db = await createTestDb();
     await upsertReceiptExtraction(db, "123e4567-e89b-12d3-a456-426614174010", "image/jpeg", {
-      ...EXTRACTED,
+      ...sampleExtracted,
       date: "2026-11-05",
       amount: 5500,
       payee: "コンビニA",
     });
     await upsertReceiptExtraction(db, "123e4567-e89b-12d3-a456-426614174011", "image/jpeg", {
-      ...EXTRACTED,
+      ...sampleExtracted,
       date: "2026-11-20",
       amount: 22000,
       payee: "スーパーB",

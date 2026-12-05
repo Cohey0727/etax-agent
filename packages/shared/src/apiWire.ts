@@ -730,7 +730,7 @@ export interface BusinessStartInputs {
   predecessor_name: string;
   bookkeeping: BookkeepingMethod | null;
   bookkeeping_other: string;
-  /** 備付帳簿名（BLUE_BOOK_OPTIONS のキー）。 */
+  /** 備付帳簿名（blueBookOptions のキー）。 */
   books: string[];
   blue_other_notes: string;
   salary_family: SalarySituationRow;

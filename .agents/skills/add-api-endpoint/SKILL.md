@@ -24,7 +24,7 @@
      に対応ツールを同じ変更で追加し、名前・引数・結果が REST と
      一致することを確認する。
    - `packages/server/src/services/mcp/mcpAccess.ts` に新しいツールの
-     読み取り／書き込み分類（`MCP_READ_TOOLS` / `MCP_WRITE_TOOLS`）を
+     読み取り／書き込み分類（`mcpReadTools` / `mcpWriteTools`）を
      追加する。読み取り専用の `POST` エンドポイントを追加した場合は、
      `packages/server/src/usecases/authSession.ts` の
      `apiKeyReadPostPaths` も合わせて更新する。

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import {
-  AGRICULTURE_EXPENSE_CATEGORIES,
+  agricultureExpenseCategories,
   AgricultureInput,
   FilingType,
   agricultureIncomeBeforeBlueDeduction,
@@ -21,7 +21,7 @@ export interface AgriculturePanelProps {
 }
 
 /** 白色申告（収支内訳書）で科目名の表記が変わる科目。 */
-const WHITE_EXPENSE_LABELS: Readonly<Record<string, string>> = {
+const whiteExpenseLabels: Readonly<Record<string, string>> = {
   地代賃借料: "小作料・賃借料",
 };
 
@@ -44,7 +44,7 @@ export const AgriculturePanel = ({ agriculture, filingType, onChange }: Agricult
   const removeExpense = (category: string) =>
     set({ expenseTotals: removeAgricultureExpense(agriculture.expenseTotals, category) });
   const extraCategories = Object.keys(agriculture.expenseTotals).filter(
-    (category) => !AGRICULTURE_EXPENSE_CATEGORIES.includes(category),
+    (category) => !agricultureExpenseCategories.includes(category),
   );
   const addExtra = () => {
     const name = extraName.trim();
@@ -105,10 +105,10 @@ export const AgriculturePanel = ({ agriculture, filingType, onChange }: Agricult
         <ResultRow label="収入金額の計" amount={statement.revenueTotal} />
 
         <Text variant="sectionTitle">経費</Text>
-        {AGRICULTURE_EXPENSE_CATEGORIES.map((category) => (
+        {agricultureExpenseCategories.map((category) => (
           <LabeledAmountField
             key={category}
-            label={white ? (WHITE_EXPENSE_LABELS[category] ?? category) : category}
+            label={white ? (whiteExpenseLabels[category] ?? category) : category}
             value={agriculture.expenseTotals[category] ?? 0}
             onChange={(v) => setExpense(category, v)}
           />

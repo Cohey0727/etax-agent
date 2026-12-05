@@ -1,12 +1,12 @@
-import { isIncomeType, TAX_CATEGORIES } from "@etax/shared";
+import { isIncomeType, taxCategories } from "@etax/shared";
 import { Badge, Button, Col, Icon, Input, Row, Select, TableCell, Text } from "@components/atoms";
 import { LedgerTransaction } from "@types";
 import {
   categoryOptionsWith,
-  INCOME_TYPE_OPTIONS,
+  incomeTypeOptions,
   inputNumberOrNull,
   LedgerRowDraft,
-  TAX_CATEGORY_OPTIONS,
+  taxCategoryOptions,
 } from "./ledgerOptions";
 import styles from "./LedgerPanel.css";
 
@@ -124,7 +124,7 @@ export const LedgerTableRow = ({
         }}
         aria-label="区分"
       >
-        {INCOME_TYPE_OPTIONS.map((option) => (
+        {incomeTypeOptions.map((option) => (
           <option key={option.value} value={option.value}>
             {option.label}
           </option>
@@ -138,12 +138,12 @@ export const LedgerTableRow = ({
         onChange={(e) => onEdit(row, { tax_category: e.target.value })}
         aria-label="税区分"
       >
-        {TAX_CATEGORY_OPTIONS.map((option) => (
+        {taxCategoryOptions.map((option) => (
           <option key={option.value} value={option.value}>
             {option.label}
           </option>
         ))}
-        {edit.tax_category && !TAX_CATEGORIES.includes(edit.tax_category) ? (
+        {edit.tax_category && !taxCategories.includes(edit.tax_category) ? (
           <option value={edit.tax_category}>{edit.tax_category}</option>
         ) : null}
       </Select>

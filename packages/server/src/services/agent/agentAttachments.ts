@@ -24,7 +24,7 @@ export interface AgentChatAttachment {
 type AttachmentKind = "image" | "pdf" | "csv";
 
 /** MIME タイプ → 添付の種別。ここに無い形式は受け付けない。 */
-const ATTACHMENT_KIND_BY_MIME: Record<string, AttachmentKind> = {
+const attachmentKindByMime: Record<string, AttachmentKind> = {
   "image/jpeg": "image",
   "image/png": "image",
   "image/webp": "image",
@@ -38,7 +38,7 @@ export const MAX_CHAT_ATTACHMENTS = 5;
 const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024; // 10MB
 const MAX_DATA_BASE64_LENGTH = 14_000_000; // バイナリで約10MB
 const MAX_TEXT_LENGTH = 1_000_000;
-const STRICT_BASE64_RE = /^[A-Za-z0-9+/]+={0,2}$/;
+const strictBase64Re = /^[A-Za-z0-9+/]+={0,2}$/;
 const verifiedAttachmentBytes = new WeakMap<AgentChatAttachment, Uint8Array>();
 
 /**
@@ -60,7 +60,7 @@ function decodeAndVerifyAttachment(attachment: AgentChatAttachment): Uint8Array 
   if (
     normalized.length === 0 ||
     normalized.length % 4 !== 0 ||
-    !STRICT_BASE64_RE.test(normalized)
+    !strictBase64Re.test(normalized)
   ) {
     throw new Error(`ファイルの Base64 形式が不正です: ${attachment.name}`);
   }
@@ -85,7 +85,7 @@ export function validateChatAttachments(attachments: AgentChatAttachment[]): voi
     throw new Error(`添付ファイルは${MAX_CHAT_ATTACHMENTS}件までです`);
   }
   for (const attachment of attachments) {
-    const kind = ATTACHMENT_KIND_BY_MIME[attachment.mimeType];
+    const kind = attachmentKindByMime[attachment.mimeType];
     if (!kind) {
       throw new Error(
         `対応していないファイル形式です: ${attachment.name}（${attachment.mimeType}）。画像（JPEG/PNG/WebP/GIF）・PDF・CSV が添付できます`,
@@ -109,7 +109,7 @@ export function validateChatAttachments(attachments: AgentChatAttachment[]): voi
  * 複数あるときはメッセージ同梱のみとし、ツール経路には載せない。
  */
 export function singleCsvText(attachments: AgentChatAttachment[]): string | undefined {
-  const csvs = attachments.filter((a) => ATTACHMENT_KIND_BY_MIME[a.mimeType] === "csv");
+  const csvs = attachments.filter((a) => attachmentKindByMime[a.mimeType] === "csv");
   return csvs.length === 1 ? csvs[0]?.text : undefined;
 }
 
@@ -122,13 +122,13 @@ export function buildUserContent(
 ): string | UserContentPart[] {
   if (attachments.length === 0) return text;
   const binaryNames = attachments
-    .filter((a) => ATTACHMENT_KIND_BY_MIME[a.mimeType] !== "csv")
+    .filter((a) => attachmentKindByMime[a.mimeType] !== "csv")
     .map((a) => a.name);
   const head =
     binaryNames.length > 0 ? `${text}\n（添付ファイル: ${binaryNames.join("、")}）` : text;
   const parts: UserContentPart[] = [{ type: "text", text: head }];
   for (const attachment of attachments) {
-    const kind = ATTACHMENT_KIND_BY_MIME[attachment.mimeType];
+    const kind = attachmentKindByMime[attachment.mimeType];
     if (kind === "csv") {
       const safeName = attachment.name.replace(/[\r\n<>"]/g, "_");
       parts.push({

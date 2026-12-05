@@ -21,7 +21,7 @@ type FormState = { kind: "create" } | { kind: "edit"; invoice: InvoiceRecord } |
 /** 状態の絞り込み。空文字は「すべて」。 */
 type StatusFilter = "" | InvoiceRecord["status"];
 
-const STATUS_FILTER_OPTIONS: readonly { value: StatusFilter; label: string }[] = [
+const statusFilterOptions: readonly { value: StatusFilter; label: string }[] = [
   { value: "", label: "すべて" },
   { value: "issued", label: "発行済み" },
   { value: "draft", label: "下書き" },
@@ -164,11 +164,11 @@ export const InvoicePanel = () => {
             value={searchStatus}
             onChange={(e) =>
               setSearchStatus(
-                STATUS_FILTER_OPTIONS.find((option) => option.value === e.target.value)?.value ?? "",
+                statusFilterOptions.find((option) => option.value === e.target.value)?.value ?? "",
               )
             }
           >
-            {STATUS_FILTER_OPTIONS.map((option) => (
+            {statusFilterOptions.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
               </option>

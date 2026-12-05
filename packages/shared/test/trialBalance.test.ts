@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import {
-  EMPTY_AGRICULTURE_INPUT,
-  EMPTY_DEDUCTION_INPUTS,
-  EMPTY_MISC_INCOME,
-  EMPTY_TAX_CREDIT_INPUTS,
+  emptyAgricultureInput,
+  emptyDeductionInputs,
+  emptyMiscIncome,
+  emptyTaxCreditInputs,
   Transaction,
   buildTrialBalance,
   buildXtxFiling,
@@ -26,7 +26,7 @@ function tx(partial: Partial<Transaction>): Transaction {
   };
 }
 
-const TRANSACTIONS: Transaction[] = [
+const sampleTransactions: Transaction[] = [
   tx({ date: "2023-01-15", description: "事業売上1", amount: 5_000_000, category: "売上高" }),
   tx({ date: "2023-06-15", description: "事業売上2", amount: 7_000_000, category: "売上高" }),
   tx({ description: "仕入", amount: -2_000_000, category: "仕入高" }),
@@ -60,12 +60,12 @@ function tagValue(xtx: string, tag: string): number {
 }
 
 function buildSampleXtx(balanceSheet?: Parameters<typeof buildXtxFiling>[0]["balanceSheet"]): string {
-  const figures = computeCorrectedFigures(TRANSACTIONS, 2023);
+  const figures = computeCorrectedFigures(sampleTransactions, 2023);
   const tax = computeIncomeTax({
     year: 2023,
     totalIncome: figures._detail.business_income + figures._detail.real_estate_income,
-    deductions: { ...EMPTY_DEDUCTION_INPUTS },
-    taxCredits: { ...EMPTY_TAX_CREDIT_INPUTS },
+    deductions: { ...emptyDeductionInputs },
+    taxCredits: { ...emptyTaxCreditInputs },
   });
   return buildXtxFiling({
     year: 2023,
@@ -88,12 +88,12 @@ function buildSampleXtx(balanceSheet?: Parameters<typeof buildXtxFiling>[0]["bal
       jan1Address: "",
     },
     figures,
-    miscIncome: EMPTY_MISC_INCOME,
-    deductionInputs: { ...EMPTY_DEDUCTION_INPUTS },
+    miscIncome: emptyMiscIncome,
+    deductionInputs: { ...emptyDeductionInputs },
     tax,
     categoryTotals: {
-      business: statementCategoryTotals(TRANSACTIONS, "business"),
-      realEstate: statementCategoryTotals(TRANSACTIONS, "real_estate"),
+      business: statementCategoryTotals(sampleTransactions, "business"),
+      realEstate: statementCategoryTotals(sampleTransactions, "real_estate"),
     },
     withholdingTax: 0,
     prepaidTax: 0,
@@ -103,7 +103,7 @@ function buildSampleXtx(balanceSheet?: Parameters<typeof buildXtxFiling>[0]["bal
 }
 
 describe("buildTrialBalance の損益計算書（XTX決算書との一致）", () => {
-  const tb = buildTrialBalance(TRANSACTIONS, 2023);
+  const tb = buildTrialBalance(sampleTransactions, 2023);
   const xtx = buildSampleXtx();
 
   test("事業：売上・仕入・経費計・差引・青色控除・所得が KOA210 と一致する", () => {
@@ -176,7 +176,7 @@ describe("buildTrialBalance: 農業所得がある場合の青色申告特別控
     const rentOnly: Transaction[] = [
       tx({ description: "家賃", amount: 1_200_000, category: "家賃収入", income_type: "real_estate" }),
     ];
-    const agriculture = { ...EMPTY_AGRICULTURE_INPUT, salesAmount: 2_000_000, expenseTotals: { 肥料費: 500_000 } };
+    const agriculture = { ...emptyAgricultureInput, salesAmount: 2_000_000, expenseTotals: { 肥料費: 500_000 } };
     const tb = buildTrialBalance(rentOnly, 2023, { agriculture });
     const figures = computeCorrectedFigures(rentOnly, 2023, { agriculture });
     expect(tb.real_estate.blue_deduction).toBe(figures._detail.blue_deduction_real_estate);
@@ -207,7 +207,7 @@ describe("buildTrialBalance: 経費の返金・売上の返品", () => {
 });
 
 describe("buildTrialBalance の月次推移", () => {
-  const tb = buildTrialBalance(TRANSACTIONS, 2023);
+  const tb = buildTrialBalance(sampleTransactions, 2023);
 
   test("12か月分が並び、月ごとの収支と累計が正しい", () => {
     expect(tb.monthly).toHaveLength(12);
@@ -240,7 +240,7 @@ describe("buildTrialBalance の月次推移", () => {
 
   test("対象年以外の取引は含まれない", () => {
     const withOtherYear = [
-      ...TRANSACTIONS,
+      ...sampleTransactions,
       tx({ date: "2022-05-01", year: 2022, amount: 999_999, category: "売上高" }),
     ];
     const tb2023 = buildTrialBalance(withOtherYear, 2023);
@@ -252,7 +252,7 @@ describe("buildTrialBalance の月次推移", () => {
 });
 
 describe("buildTrialBalance の貸借対照表", () => {
-  const figures = computeCorrectedFigures(TRANSACTIONS, 2023);
+  const figures = computeCorrectedFigures(sampleTransactions, 2023);
   const incomeBeforeBlue = figures._detail.business_income_before_deduction;
   const balancedInput = {
     opening: { capital: 1_000_000, cash: 1_000_000 },
@@ -262,7 +262,7 @@ describe("buildTrialBalance の貸借対照表", () => {
   };
 
   test("貸借一致する入力では合計が KOA210-4 と一致し balanced になる", () => {
-    const tb = buildTrialBalance(TRANSACTIONS, 2023, { balanceSheet: balancedInput });
+    const tb = buildTrialBalance(sampleTransactions, 2023, { balanceSheet: balancedInput });
     const bs = tb.balance_sheet;
     expect(bs).not.toBeNull();
     expect(bs?.opening_balanced).toBe(true);
@@ -278,7 +278,7 @@ describe("buildTrialBalance の貸借対照表", () => {
   });
 
   test("貸借一致しない入力では例外にせずフラグで返る（XTX側は例外）", () => {
-    const tb = buildTrialBalance(TRANSACTIONS, 2023, {
+    const tb = buildTrialBalance(sampleTransactions, 2023, {
       balanceSheet: { ...balancedInput, closing: { cash: 1 } },
     });
     expect(tb.balance_sheet?.closing_balanced).toBe(false);
@@ -287,6 +287,6 @@ describe("buildTrialBalance の貸借対照表", () => {
   });
 
   test("入力が無ければ balance_sheet は null", () => {
-    expect(buildTrialBalance(TRANSACTIONS, 2023).balance_sheet).toBeNull();
+    expect(buildTrialBalance(sampleTransactions, 2023).balance_sheet).toBeNull();
   });
 });

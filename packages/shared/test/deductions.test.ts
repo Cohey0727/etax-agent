@@ -30,8 +30,8 @@ import {
   specialRelativeDeduction,
   spouseDeduction,
   spouseSpecialDeduction,
-  EMPTY_DEDUCTION_INPUTS,
-  EMPTY_TAX_CREDIT_INPUTS,
+  emptyDeductionInputs,
+  emptyTaxCreditInputs,
   incomeTaxSettlementOf,
   amendmentTaxIncreaseOf,
 } from "../src/index";
@@ -102,7 +102,7 @@ describe("配偶者控除・配偶者特別控除", () => {
     expect(spouseSpecialDeduction(2024, null, 8_000_000)).toBe(0);
   });
   test("合算: 配偶者の所得が要件を超えるなら、区分を選んでいても配偶者控除は付かず特別控除だけ", () => {
-    const inputs = { ...EMPTY_DEDUCTION_INPUTS, spouseCategory: "general" as const };
+    const inputs = { ...emptyDeductionInputs, spouseCategory: "general" as const };
     const special = computeIncomeDeductions(2025, 5_000_000, { ...inputs, spouseTotalIncome: 1_000_000 });
     expect(special.spouse).toBe(0);
     expect(special.spouseSpecial).toBe(360_000);
@@ -111,7 +111,7 @@ describe("配偶者控除・配偶者特別控除", () => {
     expect(over.spouseSpecial).toBe(0);
   });
   test("合算: 配偶者の所得が要件以下なら配偶者控除だけ（未入力は区分どおり）", () => {
-    const inputs = { ...EMPTY_DEDUCTION_INPUTS, spouseCategory: "general" as const };
+    const inputs = { ...emptyDeductionInputs, spouseCategory: "general" as const };
     const within = computeIncomeDeductions(2025, 5_000_000, { ...inputs, spouseTotalIncome: 580_000 });
     expect(within.spouse).toBe(380_000);
     expect(within.spouseSpecial).toBe(0);
@@ -166,7 +166,7 @@ describe("生命保険料控除", () => {
   });
   test("令和8・9年分: 23歳未満の扶養親族がいれば一般（新契約）の上限は6万円", () => {
     const inputs = (newGeneral: number, oldGeneral = 0) => ({
-      ...EMPTY_DEDUCTION_INPUTS,
+      ...emptyDeductionInputs,
       lifeInsurance: { ...empty, newGeneral, oldGeneral },
       hasDependentUnder23: true,
     });
@@ -181,13 +181,13 @@ describe("生命保険料控除", () => {
     const life = { ...empty, newGeneral: 120_000 };
     expect(
       computeIncomeDeductions(2025, 5_000_000, {
-        ...EMPTY_DEDUCTION_INPUTS,
+        ...emptyDeductionInputs,
         lifeInsurance: life,
         hasDependentUnder23: true,
       }).lifeInsurance,
     ).toBe(40_000);
     expect(
-      computeIncomeDeductions(2026, 5_000_000, { ...EMPTY_DEDUCTION_INPUTS, lifeInsurance: life })
+      computeIncomeDeductions(2026, 5_000_000, { ...emptyDeductionInputs, lifeInsurance: life })
         .lifeInsurance,
     ).toBe(40_000);
   });
@@ -278,8 +278,8 @@ describe("税額控除", () => {
     const result = computeIncomeTax({
       year: 2024,
       totalIncome: 5_446_922,
-      deductions: EMPTY_DEDUCTION_INPUTS,
-      taxCredits: { ...EMPTY_TAX_CREDIT_INPUTS, flatReduction: 30_000 },
+      deductions: emptyDeductionInputs,
+      taxCredits: { ...emptyTaxCreditInputs, flatReduction: 30_000 },
     });
     expect(result.taxCredits.flatReduction).toBe(30_000);
     expect(result.taxCreditsTotal).toBe(30_000);
@@ -288,13 +288,13 @@ describe("税額控除", () => {
     const options = {
       year: 2025,
       totalIncome: 5_446_922,
-      deductions: EMPTY_DEDUCTION_INPUTS,
-      taxCredits: EMPTY_TAX_CREDIT_INPUTS,
+      deductions: emptyDeductionInputs,
+      taxCredits: emptyTaxCreditInputs,
     };
     const without = computeIncomeTax(options);
     const withInput = computeIncomeTax({
       ...options,
-      taxCredits: { ...EMPTY_TAX_CREDIT_INPUTS, flatReduction: 30_000 },
+      taxCredits: { ...emptyTaxCreditInputs, flatReduction: 30_000 },
     });
     expect(withInput.taxCredits.flatReduction).toBe(0);
     expect(withInput.finalTax).toBe(without.finalTax);
@@ -321,7 +321,7 @@ describe("税額控除", () => {
   });
   test("所得税額の25%の上限は、政党等と認定NPO等でそれぞれ別にかかる", () => {
     const credits = computeTaxCredits(
-      { ...EMPTY_TAX_CREDIT_INPUTS, politicalDonations: 1_002_000, certifiedNpoDonations: 1_002_000 },
+      { ...emptyTaxCreditInputs, politicalDonations: 1_002_000, certifiedNpoDonations: 1_002_000 },
       1_000_000,
       0,
       10_000_000,
@@ -331,7 +331,7 @@ describe("税額控除", () => {
   });
   test("政党等・認定NPO等の両方: 2,000円の足切りは1回だけ（No.1260）", () => {
     const credits = computeTaxCredits(
-      { ...EMPTY_TAX_CREDIT_INPUTS, politicalDonations: 1_000_000, certifiedNpoDonations: 1_000_000 },
+      { ...emptyTaxCreditInputs, politicalDonations: 1_000_000, certifiedNpoDonations: 1_000_000 },
       2_000_000,
       0,
       10_000_000,
@@ -344,8 +344,8 @@ describe("税額控除", () => {
     const result = computeIncomeTax({
       year: 2025,
       totalIncome: 10_000_000,
-      deductions: { ...EMPTY_DEDUCTION_INPUTS, donationsTotal: 3_900_000 },
-      taxCredits: { ...EMPTY_TAX_CREDIT_INPUTS, politicalDonations: 1_000_000 },
+      deductions: { ...emptyDeductionInputs, donationsTotal: 3_900_000 },
+      taxCredits: { ...emptyTaxCreditInputs, politicalDonations: 1_000_000 },
     });
     // 40%上限 400万円のうち寄附金控除で 390万円 → 政党等の対象は 10万円、足切りは残りなし
     expect(result.deductions.donations).toBe(3_898_000);
@@ -390,13 +390,13 @@ describe("所得税額の計算", () => {
       year: 2023,
       totalIncome: 10_444_000,
       deductions: {
-        ...EMPTY_DEDUCTION_INPUTS,
+        ...emptyDeductionInputs,
         socialInsurancePaid: 1_200_000,
         smallBusinessMutualAidPaid: 840_000,
         lifeInsurance: { newGeneral: 120_000, newCareMedical: 0, newPension: 0, oldGeneral: 0, oldPension: 0 },
         earthquakeInsurance: { earthquake: 30_000, oldLongTerm: 0 },
       },
-      taxCredits: EMPTY_TAX_CREDIT_INPUTS,
+      taxCredits: emptyTaxCreditInputs,
     });
     // 所得控除: 120万 + 84万 + 4万 + 3万 + 基礎48万 = 259万円
     expect(result.deductionsTotal).toBe(2_590_000);
@@ -413,8 +413,8 @@ describe("所得税額の計算", () => {
     const result = computeIncomeTax({
       year: 2025,
       totalIncome: 1_000_000,
-      deductions: EMPTY_DEDUCTION_INPUTS,
-      taxCredits: EMPTY_TAX_CREDIT_INPUTS,
+      deductions: emptyDeductionInputs,
+      taxCredits: emptyTaxCreditInputs,
     });
     expect(result.deductionsTotal).toBe(950_000);
     expect(result.taxableIncome).toBe(50_000);
@@ -426,8 +426,8 @@ describe("所得税額の計算", () => {
     const result = computeIncomeTax({
       year: 2023,
       totalIncome: 10_444_000,
-      deductions: EMPTY_DEDUCTION_INPUTS,
-      taxCredits: { ...EMPTY_TAX_CREDIT_INPUTS, housingLoanBalance: 30_000_000, housingLoanLimit: 210_000 },
+      deductions: emptyDeductionInputs,
+      taxCredits: { ...emptyTaxCreditInputs, housingLoanBalance: 30_000_000, housingLoanLimit: 210_000 },
     });
     // 基礎控除のみ: 課税所得 996.4万円 → 税額 996.4万 × 33% − 1,536,000 = 1,752,120円
     expect(result.taxableIncome).toBe(9_964_000);
@@ -440,7 +440,7 @@ describe("所得税額の計算", () => {
   });
 
   test("所得控除の合算に基礎控除が自動で入る", () => {
-    const breakdown = computeIncomeDeductions(2023, 10_444_000, EMPTY_DEDUCTION_INPUTS);
+    const breakdown = computeIncomeDeductions(2023, 10_444_000, emptyDeductionInputs);
     expect(breakdown.basic).toBe(480_000);
     expect(breakdown.total).toBe(480_000);
   });
@@ -449,8 +449,8 @@ describe("所得税額の計算", () => {
     const result = computeIncomeTax({
       year: 2023,
       totalIncome: 10_000_000,
-      deductions: EMPTY_DEDUCTION_INPUTS,
-      taxCredits: { ...EMPTY_TAX_CREDIT_INPUTS, foreignTaxPaid: 500_000, foreignIncome: 2_000_000 },
+      deductions: emptyDeductionInputs,
+      taxCredits: { ...emptyTaxCreditInputs, foreignTaxPaid: 500_000, foreignIncome: 2_000_000 },
     });
     // 課税所得 952万円 → 所得税額 952万 × 33% − 1,536,000 = 1,605,600
     expect(result.incomeTaxBase).toBe(1_605_600);
@@ -475,9 +475,9 @@ describe("所得税額の計算", () => {
     const result = computeIncomeTax({
       year: 2024,
       totalIncome: 3_280_000,
-      deductions: { ...EMPTY_DEDUCTION_INPUTS, socialInsurancePaid: 900_000 },
+      deductions: { ...emptyDeductionInputs, socialInsurancePaid: 900_000 },
       taxCredits: {
-        ...EMPTY_TAX_CREDIT_INPUTS,
+        ...emptyTaxCreditInputs,
         foreignTaxPaid: 28_000,
         foreignIncome: 280_000,
         flatReduction: 90_000,
@@ -505,24 +505,24 @@ describe("所得税額の計算", () => {
 describe("寡婦・ひとり親・勤労学生の所得要件と排他", () => {
   test("合計所得500万円以下なら ひとり親 35万円・寡婦 27万円", () => {
     const single = computeIncomeDeductions(2025, 5_000_000, {
-      ...EMPTY_DEDUCTION_INPUTS,
+      ...emptyDeductionInputs,
       isSingleParent: true,
     });
     expect(single.singleParent).toBe(350_000);
     const widow = computeIncomeDeductions(2025, 5_000_000, {
-      ...EMPTY_DEDUCTION_INPUTS,
+      ...emptyDeductionInputs,
       isWidow: true,
     });
     expect(widow.widow).toBe(270_000);
   });
   test("令和9年分以後のひとり親控除は38万円", () => {
-    const input = { ...EMPTY_DEDUCTION_INPUTS, isSingleParent: true };
+    const input = { ...emptyDeductionInputs, isSingleParent: true };
     expect(computeIncomeDeductions(2027, 3_000_000, input).singleParent).toBe(380_000);
     expect(computeIncomeDeductions(2026, 3_000_000, input).singleParent).toBe(350_000);
   });
   test("合計所得500万円超は ひとり親・寡婦とも 0", () => {
     const b = computeIncomeDeductions(2025, 5_000_001, {
-      ...EMPTY_DEDUCTION_INPUTS,
+      ...emptyDeductionInputs,
       isSingleParent: true,
       isWidow: true,
     });
@@ -531,7 +531,7 @@ describe("寡婦・ひとり親・勤労学生の所得要件と排他", () => {
   });
   test("両方該当する場合はひとり親が優先し寡婦は付かない（排他）", () => {
     const b = computeIncomeDeductions(2025, 3_000_000, {
-      ...EMPTY_DEDUCTION_INPUTS,
+      ...emptyDeductionInputs,
       isSingleParent: true,
       isWidow: true,
     });
@@ -540,12 +540,12 @@ describe("寡婦・ひとり親・勤労学生の所得要件と排他", () => {
   });
   test("勤労学生は年度パラメータの所得上限以下だけ付く（令和7年分 85万円）", () => {
     const ok = computeIncomeDeductions(2025, 850_000, {
-      ...EMPTY_DEDUCTION_INPUTS,
+      ...emptyDeductionInputs,
       isWorkingStudent: true,
     });
     expect(ok.workingStudent).toBe(270_000);
     const over = computeIncomeDeductions(2025, 850_001, {
-      ...EMPTY_DEDUCTION_INPUTS,
+      ...emptyDeductionInputs,
       isWorkingStudent: true,
     });
     expect(over.workingStudent).toBe(0);
@@ -557,8 +557,8 @@ describe("incomeTaxSettlementOf", () => {
     computeIncomeTax({
       year: 2025,
       totalIncome: 5_000_000,
-      deductions: EMPTY_DEDUCTION_INPUTS,
-      taxCredits: EMPTY_TAX_CREDIT_INPUTS,
+      deductions: emptyDeductionInputs,
+      taxCredits: emptyTaxCreditInputs,
     });
 
   test("納付: 申告納税額は100円未満切捨て、第3期分は予定納税額を引く", () => {

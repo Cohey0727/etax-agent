@@ -41,10 +41,10 @@ afterAll(() => {
   tempDir.cleanup();
 });
 
-const PDF_BYTES = new Uint8Array(
+const pdfBytes = new Uint8Array(
   Buffer.from("%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n"),
 );
-const PNG_BYTES = new Uint8Array(
+const pngBytes = new Uint8Array(
   Buffer.from(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
     "base64",
@@ -202,7 +202,7 @@ describe("HTTP: 提出の記録（受付番号）", () => {
 describe("HTTP: 受信通知PDFの保管", () => {
   test("presign → アップロード → 添付 → 配信 → 差し替え → 削除", async () => {
     await createTestDb();
-    const fileId = await uploadReceiptPdf(PDF_BYTES, "application/pdf");
+    const fileId = await uploadReceiptPdf(pdfBytes, "application/pdf");
     const attached = await req("/api/filing-submissions/2025/income/receipt", {
       method: "POST",
       json: { file_id: fileId },
@@ -219,10 +219,10 @@ describe("HTTP: 受信通知PDFの保管", () => {
     );
     expect(contentRes.status).toBe(200);
     expect(contentRes.headers.get("content-type")).toContain("application/pdf");
-    expect((await contentRes.arrayBuffer()).byteLength).toBe(PDF_BYTES.length);
+    expect((await contentRes.arrayBuffer()).byteLength).toBe(pdfBytes.length);
 
     // 差し替え: 新しいPDFを添付すると receipt が付け替わる。
-    const fileId2 = await uploadReceiptPdf(PDF_BYTES, "application/pdf");
+    const fileId2 = await uploadReceiptPdf(pdfBytes, "application/pdf");
     const replaced = await req("/api/filing-submissions/2025/income/receipt", {
       method: "POST",
       json: { file_id: fileId2 },
@@ -259,7 +259,7 @@ describe("HTTP: 受信通知PDFの保管", () => {
     const uploadUrl = presign.body.uploadUrl as string;
     const put = await req(uploadUrl, {
       method: "PUT",
-      body: PNG_BYTES,
+      body: pngBytes,
       contentType: "image/png",
     });
     expect(put.status).toBe(200);
@@ -313,7 +313,7 @@ describe("HTTP: 受信通知PDFの保管", () => {
     const uploadUrl = presign.body.uploadUrl as string;
     const putPdf = await req(uploadUrl, {
       method: "PUT",
-      body: PDF_BYTES,
+      body: pdfBytes,
       contentType: "application/pdf",
     });
     expect(putPdf.status).toBe(400);

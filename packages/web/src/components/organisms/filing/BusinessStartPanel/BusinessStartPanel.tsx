@@ -1,4 +1,4 @@
-import { BLUE_BOOK_OPTIONS, businessStartDeadlines } from "@etax/shared";
+import { blueBookOptions, businessStartDeadlines } from "@etax/shared";
 import { useEffect, useState } from "react";
 import { Button, Card, Col, Row, SkeletonBar, Text, Textarea } from "@components/atoms";
 import { RetryNotice } from "@components/molecules/RetryNotice";
@@ -30,21 +30,21 @@ export interface BusinessStartPanelProps {
 
 type SalaryRowKey = "salary_family" | "salary_employee" | "salary_other";
 
-const SKELETON_ROWS: readonly number[] = [1, 2, 3];
+const skeletonRows: readonly number[] = [1, 2, 3];
 
-const INCOME_TYPE_OPTIONS: readonly { key: BusinessStartIncomeType; label: string }[] = [
+const incomeTypeOptions: readonly { key: BusinessStartIncomeType; label: string }[] = [
   { key: "business", label: "事業（農業）所得" },
   { key: "real_estate", label: "不動産所得" },
   { key: "forest", label: "山林所得" },
 ];
 
-const SALARY_ROWS: readonly { key: SalaryRowKey; label: string }[] = [
+const salaryRows: readonly { key: SalaryRowKey; label: string }[] = [
   { key: "salary_family", label: "専従者" },
   { key: "salary_employee", label: "使用人" },
   { key: "salary_other", label: "その他" },
 ];
 
-const BOOKKEEPING_OPTIONS: readonly { value: string; label: string }[] = [
+const bookkeepingOptions: readonly { value: string; label: string }[] = [
   { value: "", label: "未選択" },
   { value: "double", label: "複式簿記" },
   { value: "simple", label: "簡易簿記" },
@@ -126,7 +126,7 @@ export const BusinessStartPanel = ({ year }: BusinessStartPanelProps) => {
               onRetry={retry}
             />
           ) : (
-            SKELETON_ROWS.map((row) => (
+            skeletonRows.map((row) => (
               <Row key={row} gap="sm">
                 <SkeletonBar width="120px" height={14} />
                 <SkeletonBar height={36} />
@@ -162,7 +162,7 @@ export const BusinessStartPanel = ({ year }: BusinessStartPanelProps) => {
         </Row>
         <Row gap="sm" align="center" wrap>
           <div className={styles.fieldLabel}><Text variant="muted">所得の種類</Text></div>
-          {INCOME_TYPE_OPTIONS.map((option) => (
+          {incomeTypeOptions.map((option) => (
             <CheckRow key={option.key} label={option.label}
               checked={inputs.income_types.includes(option.key)}
               onChange={(checked) => toggleIncomeType(option.key, checked)} />
@@ -188,7 +188,7 @@ export const BusinessStartPanel = ({ year }: BusinessStartPanelProps) => {
         <TextField label="納税地以外の郵便番号" placeholder="1000001" value={inputs.other_zip_code} onChange={(v) => update({ other_zip_code: v })} />
         <TextField label="納税地以外の住所地・事業所等" placeholder="東京都千代田区千代田1-1" value={inputs.other_address} onChange={(v) => update({ other_address: v })} />
         <TextField label="納税地以外の電話番号" placeholder="03-1234-5678" value={inputs.other_phone} onChange={(v) => update({ other_phone: v })} />
-        {SALARY_ROWS.map((row) => (
+        {salaryRows.map((row) => (
           <SalaryRowFields key={row.key}
             label={row.key === "salary_other" && inputs.salary_other_label ? inputs.salary_other_label : row.label}
             row={inputs[row.key]}
@@ -215,13 +215,13 @@ export const BusinessStartPanel = ({ year }: BusinessStartPanelProps) => {
         <NullableBoolField label="相続による事業承継がある" value={inputs.inheritance_has} onChange={(v) => update({ inheritance_has: v })} />
         <TextField label="相続開始年月日" type="date" value={inputs.inheritance_date} onChange={(v) => update({ inheritance_date: v })} />
         <TextField label="被相続人の氏名" value={inputs.predecessor_name} onChange={(v) => update({ predecessor_name: v })} />
-        <SelectField label="簿記方式" value={inputs.bookkeeping ?? ""} options={BOOKKEEPING_OPTIONS} onChange={(v) => update({ bookkeeping: v === "" ? null : (v as BusinessStartInputs["bookkeeping"]) })} />
+        <SelectField label="簿記方式" value={inputs.bookkeeping ?? ""} options={bookkeepingOptions} onChange={(v) => update({ bookkeeping: v === "" ? null : (v as BusinessStartInputs["bookkeeping"]) })} />
         {inputs.bookkeeping === "other" ? (
           <TextField label="簿記方式（その他）" value={inputs.bookkeeping_other} onChange={(v) => update({ bookkeeping_other: v })} />
         ) : null}
         <Row gap="sm" wrap>
           <div className={styles.fieldLabel}><Text variant="muted">備付帳簿名</Text></div>
-          {BLUE_BOOK_OPTIONS.map((option) => (
+          {blueBookOptions.map((option) => (
             <CheckRow key={option.key} label={option.label}
               checked={inputs.books.includes(option.key)}
               onChange={(checked) => toggleBook(option.key, checked)} />

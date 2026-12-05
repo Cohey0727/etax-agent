@@ -33,7 +33,7 @@ import {
   isAgricultureEmpty,
 } from "./agriculture";
 import { AgricultureInput } from "./agriculture";
-import { TAX_PARAMETERS } from "./taxParameters";
+import { taxParametersByYear } from "./taxParameters";
 
 /** 不動産所得のみで事業的規模でない場合の青色申告特別控除の上限 */
 export const BLUE_MAX_REAL_ESTATE = 100_000;
@@ -56,7 +56,7 @@ export interface BlueDeductionOptions {
 }
 
 /** 申告の種類ごとの控除上限（本体分）。 */
-const BLUE_MAIN_CAPS: Record<FilingType, number> = {
+const blueMainCaps: Record<FilingType, number> = {
   blue65: 650_000,
   blue55: 550_000,
   blue10: 100_000,
@@ -64,7 +64,7 @@ const BLUE_MAIN_CAPS: Record<FilingType, number> = {
 };
 
 /** 簡易課税のみなし仕入率（事業区分ごと） */
-export const SIMPLIFIED_RATES = {
+export const simplifiedRates = {
 wholesale: 0.9, // 第1種 卸売業
 retail: 0.8, // 第2種 小売業
 manufacturing: 0.7, // 第3種 製造業等
@@ -73,10 +73,10 @@ services: 0.5, // 第5種 サービス業等 ← 既定
 real_estate: 0.4, // 第6種 不動産業
 } as const;
 
-export type BusinessKind = keyof typeof SIMPLIFIED_RATES;
+export type BusinessKind = keyof typeof simplifiedRates;
 
 /** 簡易課税の事業区分（第1種〜第6種の順） */
-export const BUSINESS_KINDS = [
+export const businessKinds = [
   "wholesale",
   "retail",
   "manufacturing",
@@ -174,7 +174,7 @@ realEstateIncome: number;
 }
 
 /** 符号によらず収入側で集計する勘定科目（返品・返金は収入の減額になる）。 */
-export const REVENUE_CATEGORIES: ReadonlySet<string> = new Set(["売上高", "家賃収入"]);
+export const revenueCategories: ReadonlySet<string> = new Set(["売上高", "家賃収入"]);
 
 /** 収入区分ごとの勘定科目別の収入・経費（事業分の金額。経費は正の金額）。 */
 export interface CategoryIncomeLines {
@@ -184,7 +184,7 @@ export interface CategoryIncomeLines {
 
 /**
  * 収入区分の取引を勘定科目ごとに事業分の純額で集計し、収入と経費に分ける。
- * 収入科目（REVENUE_CATEGORIES）は純額を収入に、それ以外の科目は純額が負なら
+ * 収入科目（revenueCategories）は純額を収入に、それ以外の科目は純額が負なら
  * 経費、正なら収入にする。経費の返金・売上の返品は同じ科目の中で相殺される。
  */
 export function categoryIncomeLines(
@@ -198,7 +198,7 @@ export function categoryIncomeLines(
   }
   const lines: CategoryIncomeLines = { revenue: {}, expenses: {} };
   for (const [category, amount] of net) {
-    if (REVENUE_CATEGORIES.has(category) || amount > 0) lines.revenue[category] = amount;
+    if (revenueCategories.has(category) || amount > 0) lines.revenue[category] = amount;
     else if (amount < 0) lines.expenses[category] = -amount;
   }
   return lines;
@@ -263,7 +263,7 @@ total: number;
 * - 不動産所得のみで事業的規模でない場合は 10万円が限度。
 * - 10万円控除も合算した所得に対して 10万円が限度。
 * 申告の種類（青色55万円・10万円・白色）や不動産の事業的規模は
-* BlueDeductionOptions で切り替える（上限は BLUE_MAIN_CAPS）。
+* BlueDeductionOptions で切り替える（上限は blueMainCaps）。
 * 所得がマイナスの区分からは控除しない（控除で赤字は作らない）。
 */
 export function blueDeduction(
@@ -276,7 +276,7 @@ assertFiniteAmount(realEstateIncome, "realEstateIncome");
 assertFiniteAmount(businessIncome, "businessIncome");
 assertFiniteAmount(agricultureIncome, "agricultureIncome");
 const filingType = options.filingType ?? "blue65";
-const mainCap = BLUE_MAIN_CAPS[filingType] as number | undefined;
+const mainCap = blueMainCaps[filingType] as number | undefined;
 if (mainCap === undefined) {
 throw new Error(`未知の申告の種類です: ${JSON.stringify(filingType)} (blue65 / blue55 / blue10 / white)`);
 }
@@ -388,10 +388,10 @@ usedInput = fullDeduction
   : Number((BigInt(rawInput) * BigInt(ratioBasisPoints)) / 10000n);
 detail = { formula: "output_tax - input_tax", taxable_sales_ratio_percent: ratio };
 } else if (method === "simplified") {
-const rate = SIMPLIFIED_RATES[businessKind] as number | undefined;
+const rate = simplifiedRates[businessKind] as number | undefined;
 if (rate === undefined) {
 throw new Error(
-`未知の事業区分です: ${JSON.stringify(businessKind)} (${BUSINESS_KINDS.join(" / ")})`,
+`未知の事業区分です: ${JSON.stringify(businessKind)} (${businessKinds.join(" / ")})`,
 );
 }
 // みなし仕入率は10%刻みなので整数演算で切り捨てる
@@ -436,7 +436,7 @@ detail,
 }
 
 /** 非課税売上の勘定科目（住宅家賃）。事業用賃貸（事務所家賃等）は課税なので含めない。 */
-export const RESIDENTIAL_RENT_CATEGORIES: ReadonlySet<string> = new Set(["家賃収入"]);
+export const residentialRentCategories: ReadonlySet<string> = new Set(["家賃収入"]);
 
 /**
  * 住宅家賃（消費税非課税）の収入合計。不動産所得の住宅家賃の科目を、事業分の
@@ -445,7 +445,7 @@ export const RESIDENTIAL_RENT_CATEGORIES: ReadonlySet<string> = new Set(["家賃
 export function residentialRentTotal(transactions: Transaction[]): number {
   const revenue = categoryIncomeLines(transactions, "real_estate").revenue;
   let rent = 0;
-  for (const category of RESIDENTIAL_RENT_CATEGORIES) {
+  for (const category of residentialRentCategories) {
     rent += Math.max(revenue[category] ?? 0, 0);
   }
   return rent;
@@ -474,8 +474,8 @@ return [taxable, rent];
 * 青色申告特別控除は経費ではなく所得控除だが、取引の category に
 * 紛れ込んだ場合に課税仕入として数えないよう除外対象に含めている。
 */
-export const NON_TAXABLE_EXPENSE_CATEGORIES: ReadonlySet<string> = new Set([
-  // 科目名は台帳の勘定科目（ledger.ts の ACCOUNT_CRITERIA）と一致させる。
+export const nonTaxableExpenseCategories: ReadonlySet<string> = new Set([
+  // 科目名は台帳の勘定科目（ledger.ts の accountCriteria）と一致させる。
   // ずれると課税仕入として数えてしまう。
   "租税公課",
   "損害保険料",
@@ -498,7 +498,7 @@ export function estimateInputTax(transactions: Transaction[]): number {
 let total = 0;
 for (const incomeType of ["business", "real_estate"] as const) {
 for (const [category, amount] of Object.entries(categoryIncomeLines(transactions, incomeType).expenses)) {
-if (NON_TAXABLE_EXPENSE_CATEGORIES.has(category)) continue;
+if (nonTaxableExpenseCategories.has(category)) continue;
 total += amount;
 }
 }
@@ -592,7 +592,7 @@ export function compareConsumptionMethods(
     residentialRentTotal(transactions),
   );
   const inputTax = estimateInputTax(transactions);
-  const specialRate = TAX_PARAMETERS[year]?.smallBusinessSpecialRate ?? null;
+  const specialRate = taxParametersByYear[year]?.smallBusinessSpecialRate ?? null;
   const consumption = (method: ConsumptionMethod, rate?: number) =>
     consumptionTax({
       taxableSalesIncl: taxable,
@@ -716,7 +716,7 @@ taxDelta: number | null;
 }
 
 /** 税額とみなすフィールド名（差分を「税額の増減」として拾う） */
-const TAX_FIELDS = ["income_tax_payable", "income_tax", "tax_payable", "tax"] as const;
+const taxFields = ["income_tax_payable", "income_tax", "tax_payable", "tax"] as const;
 
 function isNum(v: unknown): v is number {
 return typeof v === "number" && Number.isFinite(v);
@@ -753,7 +753,7 @@ diffs[k] = { original: ov?? null, corrected: cv?? null, diff: null};
 }
 
 let taxDelta: number | null = null;
-for (const f of TAX_FIELDS) {
+for (const f of taxFields) {
 const d = diffs[f];
 if (d && d.diff!== null) {
 taxDelta = d.diff;

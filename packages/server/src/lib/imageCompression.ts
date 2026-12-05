@@ -20,7 +20,7 @@ export const IMAGE_COMPRESSION_MAX_INPUT_PIXELS = 40_000_000;
 export const IMAGE_COMPRESSION_JPEG_QUALITY = 80;
 
 /** 圧縮対象の Content-Type。GIF（アニメーション）と SVG は対象外。 */
-const COMPRESSIBLE_CONTENT_TYPES: ReadonlySet<string> = new Set([
+const compressibleContentTypes: ReadonlySet<string> = new Set([
   "image/jpeg",
   "image/png",
   "image/webp",
@@ -43,7 +43,7 @@ export async function compressImageForStorage(
 ): Promise<CompressedImage> {
   const normalized = normalizeContentType(contentType);
   const original: CompressedImage = { data, contentType: normalized || contentType };
-  if (!COMPRESSIBLE_CONTENT_TYPES.has(normalized) || data.length === 0) {
+  if (!compressibleContentTypes.has(normalized) || data.length === 0) {
     return original;
   }
   try {

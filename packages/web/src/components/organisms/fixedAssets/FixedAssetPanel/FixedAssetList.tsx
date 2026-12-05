@@ -1,5 +1,5 @@
 import {
-  DEPRECIATION_METHOD_LABELS,
+  depreciationMethodLabels,
   disposedYearOf,
   fixedAssetIncomeTypeLabel,
   fixedAssetYearFigures,
@@ -66,7 +66,7 @@ export const FixedAssetList = ({ assets, year, selectedId, images, onSelect }: F
                   <Text variant="sectionTitle">{asset.name}</Text>
                   <Row gap="sm" wrap>
                     <Badge>{fixedAssetIncomeTypeLabel(asset.income_type)}</Badge>
-                    <Badge>{DEPRECIATION_METHOD_LABELS[asset.method].short}</Badge>
+                    <Badge>{depreciationMethodLabels[asset.method].short}</Badge>
                     {disposedYear !== null ? <Badge>除却済み（{asset.disposed_date}）</Badge> : null}
                   </Row>
                 </Col>

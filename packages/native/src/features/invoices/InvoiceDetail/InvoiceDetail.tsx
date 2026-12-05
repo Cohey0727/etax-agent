@@ -1,8 +1,8 @@
 import {
   formatInvoiceQuantity,
-  INVOICE_PAYMENT_STATUS_LABELS,
-  INVOICE_STATUS_LABELS,
-  INVOICE_TAX_ROUNDING_LABELS,
+  invoicePaymentStatusLabels,
+  invoiceStatusLabels,
+  invoiceTaxRoundingLabels,
 } from "@etax/shared";
 import { StyleSheet, View } from "react-native";
 import { InvoiceRecord } from "@/api";
@@ -42,7 +42,7 @@ export function InvoiceDetail({
   return (
     <View style={styles.wrap}>
       <View style={styles.chips}>
-        <Chip label={INVOICE_STATUS_LABELS[invoice.status]} tone={isIssued ? "accent" : "muted"} />
+        <Chip label={invoiceStatusLabels[invoice.status]} tone={isIssued ? "accent" : "muted"} />
         {invoice.document_number ? <Chip label={invoice.document_number} /> : null}
         {invoice.is_qualified ? <Chip label="適格請求書" /> : null}
         {invoice.corrects_document_number ? (
@@ -50,7 +50,7 @@ export function InvoiceDetail({
         ) : null}
         {invoice.payment_status ? (
           <Chip
-            label={INVOICE_PAYMENT_STATUS_LABELS[invoice.payment_status]}
+            label={invoicePaymentStatusLabels[invoice.payment_status]}
             tone={PAYMENT_STATUS_TONES[invoice.payment_status]}
           />
         ) : null}
@@ -67,7 +67,7 @@ export function InvoiceDetail({
         {invoice.due_date ? (
           <LabeledValue label="支払期限" value={formatDate(invoice.due_date)} />
         ) : null}
-        <LabeledValue label="消費税額の端数処理" value={INVOICE_TAX_ROUNDING_LABELS[invoice.tax_rounding]} />
+        <LabeledValue label="消費税額の端数処理" value={invoiceTaxRoundingLabels[invoice.tax_rounding]} />
         {invoice.issuer ? (
           <LabeledValue
             label="発行者"

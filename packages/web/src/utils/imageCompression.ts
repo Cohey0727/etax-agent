@@ -13,7 +13,7 @@ const MAX_EDGE_PX = 2560;
 const JPEG_QUALITY = 0.8;
 
 /** 圧縮対象の Content-Type。GIF（アニメーション）と PDF は対象外。 */
-const COMPRESSIBLE_TYPES: ReadonlySet<string> = new Set([
+const compressibleTypes: ReadonlySet<string> = new Set([
   "image/jpeg",
   "image/png",
   "image/webp",
@@ -25,7 +25,7 @@ const COMPRESSIBLE_TYPES: ReadonlySet<string> = new Set([
  * 返る Blob の type は実際に送る形式（JPEG 化した場合は image/jpeg）。
  */
 export async function compressImageForUpload(file: File): Promise<Blob> {
-  if (!COMPRESSIBLE_TYPES.has(file.type)) return file;
+  if (!compressibleTypes.has(file.type)) return file;
   try {
     const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
     try {

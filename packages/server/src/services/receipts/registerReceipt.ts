@@ -16,7 +16,7 @@ import {
 import { loadStorageConfig } from "../../lib/config";
 import { Db } from "../../lib/db";
 import {
-  ALLOWED_UPLOAD_CONTENT_TYPES,
+  allowedUploadContentTypes,
   MAX_UPLOAD_BYTES,
   normalizeContentType,
   UPLOAD_TOO_LARGE_MESSAGE,
@@ -38,11 +38,11 @@ export interface RegisterReceiptInput {
   category?: string;
 }
 
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const dateRe = /^\d{4}-\d{2}-\d{2}$/;
 
 /** YYYY-MM-DD で実在する日付か。 */
 function isRealDate(value: string): boolean {
-  if (!DATE_RE.test(value)) return false;
+  if (!dateRe.test(value)) return false;
   const [year, month, day] = value.split("-").map(Number) as [number, number, number];
   const d = new Date(Date.UTC(year, month - 1, day));
   return d.getUTCFullYear() === year && d.getUTCMonth() === month - 1 && d.getUTCDate() === day;
@@ -82,7 +82,7 @@ export async function registerReceipt(
       throw new ReceiptAnalysisError(400, UPLOAD_TOO_LARGE_MESSAGE);
     }
     mimeType = normalizeContentType(head.contentType);
-    if (!(ALLOWED_UPLOAD_CONTENT_TYPES as readonly string[]).includes(mimeType)) {
+    if (!(allowedUploadContentTypes as readonly string[]).includes(mimeType)) {
       throw new ReceiptAnalysisError(400, `対応していない画像形式です: ${head.contentType}`);
     }
   } catch (e) {

@@ -12,7 +12,7 @@ import {
   computeSimplifiedConsumptionReturn,
 } from "../src";
 
-const TAXPAYER: XtxTaxpayer = {
+const sampleTaxpayer: XtxTaxpayer = {
   name: "テスト太郎",
   nameKana: "テストタロウ",
   zipCode: "7220062",
@@ -29,7 +29,7 @@ const TAXPAYER: XtxTaxpayer = {
   jan1Address: "",
 };
 
-const EMPTY_INPUT: SimplifiedConsumptionInput = {
+const emptyInput: SimplifiedConsumptionInput = {
   salesByCategory: {},
   nontaxableSales: 0,
   exemptSales: 0,
@@ -46,7 +46,7 @@ const EMPTY_INPUT: SimplifiedConsumptionInput = {
 describe("computeSimplifiedConsumptionReturn", () => {
   test("単一事業（第5種・サービス業）は専業者計算: 基礎税額 × 50%", () => {
     const r = computeSimplifiedConsumptionReturn({
-      ...EMPTY_INPUT,
+      ...emptyInput,
       salesByCategory: { 5: { incl10: 11_000_000, incl8: 0 } },
     });
     expect(r.singleCategory).toBe(5);
@@ -65,7 +65,7 @@ describe("computeSimplifiedConsumptionReturn", () => {
 
   test("複数事業は原則計算: 区分別税額×みなし仕入率を基礎税額の比率で按分", () => {
     const r = computeSimplifiedConsumptionReturn({
-      ...EMPTY_INPUT,
+      ...emptyInput,
       salesByCategory: {
         2: { incl10: 1_100_000, incl8: 0 },
         5: { incl10: 550_000, incl8: 0 },
@@ -85,7 +85,7 @@ describe("computeSimplifiedConsumptionReturn", () => {
 
   test("軽減税率と返還等: 返還税額は基礎税額と小計の両方に効く", () => {
     const r = computeSimplifiedConsumptionReturn({
-      ...EMPTY_INPUT,
+      ...emptyInput,
       salesByCategory: { 5: { incl10: 1_100_000, incl8: 1_080_000 } },
       returnsIncl8: 108_000,
     });
@@ -102,7 +102,7 @@ describe("computeSimplifiedConsumptionReturn", () => {
 
   test("中間納付がある場合は納付税額から差し引く", () => {
     const r = computeSimplifiedConsumptionReturn({
-      ...EMPTY_INPUT,
+      ...emptyInput,
       salesByCategory: { 5: { incl10: 11_000_000, incl8: 0 } },
       interimNational: 100_000,
       interimLocal: 28_200,
@@ -114,7 +114,7 @@ describe("computeSimplifiedConsumptionReturn", () => {
 
   test("75%特例1号: 1事業が75%以上なら、その事業の率を全体に適用する（消令57条3項1号）", () => {
     const r = computeSimplifiedConsumptionReturn({
-      ...EMPTY_INPUT,
+      ...emptyInput,
       salesByCategory: {
         2: { incl10: 8_250_000, incl8: 0 },
         4: { incl10: 1_100_000, incl8: 0 },
@@ -132,7 +132,7 @@ describe("computeSimplifiedConsumptionReturn", () => {
 
   test("75%特例2号: 2事業の合計が75%以上なら、残り全部に低い方の率を適用する（消令57条3項2号）", () => {
     const r = computeSimplifiedConsumptionReturn({
-      ...EMPTY_INPUT,
+      ...emptyInput,
       salesByCategory: {
         1: { incl10: 5_500_000, incl8: 0 },
         3: { incl10: 3_300_000, incl8: 0 },
@@ -151,7 +151,7 @@ describe("computeSimplifiedConsumptionReturn", () => {
 
   test("75%特例が使えても原則が有利なら原則を選ぶ", () => {
     const r = computeSimplifiedConsumptionReturn({
-      ...EMPTY_INPUT,
+      ...emptyInput,
       salesByCategory: {
         6: { incl10: 8_360_000, incl8: 0 },
         1: { incl10: 1_320_000, incl8: 0 },
@@ -171,11 +171,11 @@ describe("computeSimplifiedConsumptionReturn", () => {
 describe("buildSimplifiedConsumptionXtx", () => {
   function buildSingle() {
     const input: SimplifiedConsumptionInput = {
-      ...EMPTY_INPUT,
+      ...emptyInput,
       salesByCategory: { 5: { incl10: 11_000_000, incl8: 0 } },
     };
     return buildSimplifiedConsumptionXtx({
-      taxpayer: TAXPAYER,
+      taxpayer: sampleTaxpayer,
       periodFrom: "2027-01-01",
       periodTo: "2027-12-31",
       submissionDate: "2028-02-15",
@@ -220,14 +220,14 @@ describe("buildSimplifiedConsumptionXtx", () => {
 
   test("複数事業では明細（DVD）と原則計算（DVE）が出て専業者欄は出ない", () => {
     const input: SimplifiedConsumptionInput = {
-      ...EMPTY_INPUT,
+      ...emptyInput,
       salesByCategory: {
         2: { incl10: 1_100_000, incl8: 0 },
         5: { incl10: 550_000, incl8: 0 },
       },
     };
     const xtx = buildSimplifiedConsumptionXtx({
-      taxpayer: TAXPAYER,
+      taxpayer: sampleTaxpayer,
       periodFrom: "2027-01-01",
       periodTo: "2027-12-31",
       submissionDate: "2028-02-15",
@@ -247,14 +247,14 @@ describe("buildSimplifiedConsumptionXtx", () => {
 
   test("75%特例1号が選ばれると、申告書の特例フラグと付表5-3の特例欄が出る", () => {
     const input: SimplifiedConsumptionInput = {
-      ...EMPTY_INPUT,
+      ...emptyInput,
       salesByCategory: {
         2: { incl10: 8_250_000, incl8: 0 },
         4: { incl10: 1_100_000, incl8: 0 },
       },
     };
     const xtx = buildSimplifiedConsumptionXtx({
-      taxpayer: TAXPAYER,
+      taxpayer: sampleTaxpayer,
       periodFrom: "2027-01-01",
       periodTo: "2027-12-31",
       submissionDate: "2028-02-15",
@@ -277,7 +277,7 @@ describe("buildSimplifiedConsumptionXtx", () => {
 
   test("75%特例2号が選ばれると、付表5-3にペアの特例欄が出る", () => {
     const input: SimplifiedConsumptionInput = {
-      ...EMPTY_INPUT,
+      ...emptyInput,
       salesByCategory: {
         1: { incl10: 5_500_000, incl8: 0 },
         3: { incl10: 3_300_000, incl8: 0 },
@@ -285,7 +285,7 @@ describe("buildSimplifiedConsumptionXtx", () => {
       },
     };
     const xtx = buildSimplifiedConsumptionXtx({
-      taxpayer: TAXPAYER,
+      taxpayer: sampleTaxpayer,
       periodFrom: "2027-01-01",
       periodTo: "2027-12-31",
       submissionDate: "2028-02-15",
@@ -305,11 +305,11 @@ describe("buildSimplifiedConsumptionXtx", () => {
 
   test("修正申告では既確定税額との差額欄が出る", () => {
     const input: SimplifiedConsumptionInput = {
-      ...EMPTY_INPUT,
+      ...emptyInput,
       salesByCategory: { 5: { incl10: 11_000_000, incl8: 0 } },
     };
     const xtx = buildSimplifiedConsumptionXtx({
-      taxpayer: TAXPAYER,
+      taxpayer: sampleTaxpayer,
       periodFrom: "2027-01-01",
       periodTo: "2027-12-31",
       submissionDate: "2028-05-15",
@@ -328,12 +328,12 @@ describe("buildSimplifiedConsumptionXtx", () => {
 
   test("この課税期間の課税売上高（ABI00170）には免税売上を含める", () => {
     const input: SimplifiedConsumptionInput = {
-      ...EMPTY_INPUT,
+      ...emptyInput,
       salesByCategory: { 5: { incl10: 11_000_000, incl8: 0 } },
       exemptSales: 1_000_000,
     };
     const xtx = buildSimplifiedConsumptionXtx({
-      taxpayer: TAXPAYER,
+      taxpayer: sampleTaxpayer,
       periodFrom: "2027-01-01",
       periodTo: "2027-12-31",
       submissionDate: "2028-02-15",
@@ -349,7 +349,7 @@ describe("buildSimplifiedConsumptionXtx", () => {
 
   test("修正前・修正後とも還付なら、差引納付税額は還付の減少額になる", () => {
     const input: SimplifiedConsumptionInput = {
-      ...EMPTY_INPUT,
+      ...emptyInput,
       salesByCategory: { 5: { incl10: 1_100_000, incl8: 0 } },
       badDebtTax10: 200_000,
     };
@@ -357,7 +357,7 @@ describe("buildSimplifiedConsumptionXtx", () => {
     expect(result.refundNational).toBe(161_000);
     expect(result.refundLocal).toBe(45_410);
     const xtx = buildSimplifiedConsumptionXtx({
-      taxpayer: TAXPAYER,
+      taxpayer: sampleTaxpayer,
       periodFrom: "2027-01-01",
       periodTo: "2027-12-31",
       submissionDate: "2028-05-15",

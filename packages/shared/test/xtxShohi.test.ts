@@ -7,7 +7,7 @@ import {
   computeConsumptionReturn,
 } from "../src";
 
-const TAXPAYER = {
+const sampleTaxpayer = {
   name: "テスト太郎",
   nameKana: "テストタロウ",
   zipCode: "7220062",
@@ -103,7 +103,7 @@ describe("buildConsumptionXtx", () => {
   test("RSH0010にSHA010・SHB017・SHB033と主要金額が入る", () => {
     const values = input({ salesIncl10: 15_352_564, purchasesIncl10: 4_496_249 });
     const xtx = buildConsumptionXtx({
-      taxpayer: TAXPAYER,
+      taxpayer: sampleTaxpayer,
       periodFrom: "2025-01-01",
       periodTo: "2025-12-31",
       submissionDate: "2026-11-15",
@@ -133,7 +133,7 @@ describe("buildConsumptionXtx", () => {
       purchasesIncl10: 110_000,
     });
     const xtx = buildConsumptionXtx({
-      taxpayer: TAXPAYER,
+      taxpayer: sampleTaxpayer,
       periodFrom: "2025-01-01",
       periodTo: "2025-12-31",
       submissionDate: "2026-11-15",
@@ -151,7 +151,7 @@ describe("buildConsumptionXtx", () => {
 
   function buildFor(values: ConsumptionReturnInput, filingKind: 1 | 3, original: [number, number] | null) {
     return buildConsumptionXtx({
-      taxpayer: TAXPAYER,
+      taxpayer: sampleTaxpayer,
       periodFrom: "2025-01-01",
       periodTo: "2025-12-31",
       submissionDate: "2026-06-10",
@@ -193,7 +193,7 @@ describe("buildConsumptionXtx", () => {
   test("仕様適合: 名前空間・IT部の並び順と必須要素・FORM_SEC", () => {
     const values = input({ salesIncl10: 15_352_564, purchasesIncl10: 4_496_249 });
     const xtx = buildConsumptionXtx({
-      taxpayer: TAXPAYER,
+      taxpayer: sampleTaxpayer,
       periodFrom: "2025-01-01",
       periodTo: "2025-12-31",
       submissionDate: "2026-11-15",

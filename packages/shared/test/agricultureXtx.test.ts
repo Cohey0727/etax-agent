@@ -12,9 +12,9 @@
  */
 import { describe, expect, test } from "bun:test";
 import {
-  EMPTY_DEDUCTION_INPUTS,
-  EMPTY_MISC_INCOME,
-  EMPTY_TAX_CREDIT_INPUTS,
+  emptyDeductionInputs,
+  emptyMiscIncome,
+  emptyTaxCreditInputs,
   buildXtxFiling,
   computeAgricultureStatement,
   computeCorrectedFigures,
@@ -22,7 +22,7 @@ import {
 } from "../src";
 import { AgricultureInput, Transaction, XtxFilingData } from "../src";
 
-const AGRICULTURE: AgricultureInput = {
+const sampleAgriculture: AgricultureInput = {
   farmName: "テスト農園",
   salesAmount: 3_000_000,
   householdConsumption: 120_000,
@@ -47,7 +47,7 @@ const AGRICULTURE: AgricultureInput = {
   beefCattleExemptionAmount: 0,
 };
 
-const BUSINESS_TX: Transaction[] = [
+const businessTx: Transaction[] = [
   {
     date: "2025-06-15",
     year: 2025,
@@ -68,10 +68,10 @@ function buildFiling(options: {
 }): string {
   const filingType = options.filingType ?? "blue65";
   const withAgriculture = options.withAgriculture ?? true;
-  const transactions = options.withBusiness === false ? [] : BUSINESS_TX;
+  const transactions = options.withBusiness === false ? [] : businessTx;
   const figures = computeCorrectedFigures(transactions, 2025, {
     filingType,
-    agriculture: withAgriculture ? AGRICULTURE : undefined,
+    agriculture: withAgriculture ? sampleAgriculture : undefined,
   });
   const tax = computeIncomeTax({
     year: 2025,
@@ -79,10 +79,10 @@ function buildFiling(options: {
       figures._detail.business_income +
       figures._detail.real_estate_income +
       figures._detail.agriculture_income,
-    deductions: { ...EMPTY_DEDUCTION_INPUTS },
-    taxCredits: { ...EMPTY_TAX_CREDIT_INPUTS },
+    deductions: { ...emptyDeductionInputs },
+    taxCredits: { ...emptyTaxCreditInputs },
   });
-  const statement = computeAgricultureStatement(AGRICULTURE);
+  const statement = computeAgricultureStatement(sampleAgriculture);
   const data: XtxFilingData = {
     year: 2025,
     amendment: false,
@@ -105,8 +105,8 @@ function buildFiling(options: {
     },
     figures,
     filingType,
-    miscIncome: EMPTY_MISC_INCOME,
-    deductionInputs: { ...EMPTY_DEDUCTION_INPUTS },
+    miscIncome: emptyMiscIncome,
+    deductionInputs: { ...emptyDeductionInputs },
     tax,
     categoryTotals: {
       business: { 売上高: 1_000_000 },

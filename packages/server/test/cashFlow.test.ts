@@ -47,7 +47,7 @@ const currentMonth = today.slice(0, 7);
 const prevMonth = addMonthsToMonth(currentMonth, -1);
 const nextMonth = addMonthsToMonth(currentMonth, 1);
 
-const ISSUER = {
+const issuer = {
   name: "山田太郎",
   zip_code: "100-0001",
   address: "東京都千代田区千代田1-1",
@@ -84,7 +84,7 @@ async function seedInvoice(
       null,
     );
     if (!created) return null;
-    return markInvoiceIssued(db, created.id, input.number, ISSUER);
+    return markInvoiceIssued(db, created.id, input.number, issuer);
   });
 }
 

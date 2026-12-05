@@ -17,8 +17,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { captureEnv, createTempDir } from "./testEnv";
 import {
-  EMPTY_DEDUCTION_INPUTS,
-  EMPTY_TAX_CREDIT_INPUTS,
+  emptyDeductionInputs,
+  emptyTaxCreditInputs,
 } from "@etax/shared";
 import {
   etaxSchemaRelativePath,
@@ -66,7 +66,7 @@ async function requestJson(
   return { status: res.status, body };
 }
 
-const TAXPAYER = {
+const sampleTaxpayer = {
   name: "テスト太郎",
   name_kana: "テストタロウ",
   zip_code: "7220062",
@@ -88,7 +88,7 @@ function exportIncomeRequest(year: number): Record<string, unknown> {
     year,
     amendment: false,
     submission_date: `${year + 1}-02-10`,
-    taxpayer: TAXPAYER,
+    taxpayer: sampleTaxpayer,
     transactions: [
       {
         date: `${year}-03-01`,
@@ -101,8 +101,8 @@ function exportIncomeRequest(year: number): Record<string, unknown> {
         tax_category: "",
       },
     ],
-    deductions: EMPTY_DEDUCTION_INPUTS,
-    tax_credits: EMPTY_TAX_CREDIT_INPUTS,
+    deductions: emptyDeductionInputs,
+    tax_credits: emptyTaxCreditInputs,
     filing_type: "blue65",
     withholding_tax: 0,
     prepaid_tax: 0,
@@ -214,7 +214,7 @@ describe("HTTP: XTX出力時の常時検証", () => {
 
   test("消費税（本則）2025年分は検証が通り xsd_warning が null", async () => {
     const r = await requestJson("POST", "/api/etax/export-consumption-xtx", {
-      taxpayer: TAXPAYER,
+      taxpayer: sampleTaxpayer,
       period_from: "2025-01-01",
       period_to: "2025-12-31",
       submission_date: "2026-02-10",
@@ -237,7 +237,7 @@ describe("HTTP: XTX出力時の常時検証", () => {
 
   test("消費税は方式ごとのファイル名と合計税額を返す（簡易課税・2割特例の修正申告）", async () => {
     const base = {
-      taxpayer: TAXPAYER,
+      taxpayer: sampleTaxpayer,
       period_from: "2025-01-01",
       period_to: "2025-12-31",
       submission_date: "2026-02-10",

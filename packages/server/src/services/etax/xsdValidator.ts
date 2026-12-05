@@ -48,7 +48,7 @@ export async function xsdWarningOrThrow(xtx: string): Promise<string | null> {
 }
 
 /** 手続ルート要素のプレフィックス → XSD フォルダ名。 */
-const PROCEDURE_FOLDERS: Record<string, string> = {
+const procedureFolders: Record<string, string> = {
   RKO: "shotoku",
   RSH: "shohi",
 };
@@ -63,7 +63,7 @@ export function etaxSchemaRelativePath(xtx: string): string | null {
   const match = /<((?:RKO|RSH)\d{4})\s+VR="(\d+)\.(\d+)\./.exec(xtx);
   if (!match) return null;
   const procedure = match[1]!;
-  const folder = PROCEDURE_FOLDERS[procedure.slice(0, 3)];
+  const folder = procedureFolders[procedure.slice(0, 3)];
   if (!folder) return null;
   return `${folder}/${procedure}-${match[2]}${match[3]}.xsd`;
 }

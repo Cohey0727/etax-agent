@@ -8,7 +8,7 @@
  * /api/agent/chat・/api/classify 系・/api/freee/trial-balance と同じ部品を使う。
  */
 import {
-  ACCOUNT_CRITERIA,
+  accountCriteria,
   AgricultureInput,
   DeductionState,
   aggregateIncome,
@@ -282,7 +282,7 @@ export const mcpMetaTools: McpToolModule = {
     },
     list_account_master: async () => {
       return textResult({
-        accounts: ACCOUNT_CRITERIA.map((c) => ({ account: c.account, criteria: c.criteria })),
+        accounts: accountCriteria.map((c) => ({ account: c.account, criteria: c.criteria })),
       });
     },
     monthly_breakdown: async (args) => {

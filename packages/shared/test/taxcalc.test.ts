@@ -29,7 +29,7 @@ import {
   suggestCategory,
   taxableSalesFromBreakdown,
   SAMPLE_CSV,
-  SAMPLE_ORIGINAL_2024,
+  sampleOriginal2024,
 } from "../src/index";
 
 describe("消費税の素計算（申告書と同じ端数処理）", () => {
@@ -520,12 +520,12 @@ describe("修正パイプライン（computeCorrectedFigures）", () => {
   });
 
   test("パイプライン差分: 事業収入 -1,764,000", () => {
-    const d = amendmentDelta(SAMPLE_ORIGINAL_2024, figs);
+    const d = amendmentDelta(sampleOriginal2024, figs);
     expect(d.fieldDiffs["business_revenue"]?.diff).toBe(-1_764_000);
   });
 
   test("パイプライン差分: 青色控除は差分なし（修正後も合算限度65万円）", () => {
-    const d = amendmentDelta(SAMPLE_ORIGINAL_2024, figs);
+    const d = amendmentDelta(sampleOriginal2024, figs);
     expect(d.fieldDiffs["blue_deduction"]).toBeUndefined();
   });
 

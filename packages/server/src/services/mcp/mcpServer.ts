@@ -13,7 +13,7 @@ import {
 } from "@modelcontextprotocol/sdk/types.js";
 import { currentMcpScope } from "../../lib/tenantContext";
 import { mcpScopeAllows, mcpScopeDenialMessage } from "./mcpAccess";
-import { MCP_TOOLS, dispatchMcpTool } from "./mcpTools";
+import { mcpToolDefs, dispatchMcpTool } from "./mcpTools";
 
 /** eTaxAgent の MCP サーバー（ツール公開のみ）を返す。 */
 export function createMcpServer(): Server {
@@ -34,7 +34,7 @@ export function createMcpServer(): Server {
   // 範囲未指定のキーではツールを見せず、操作も許可しない。
   server.setRequestHandler(ListToolsRequestSchema, async () => {
     const scope = currentMcpScope();
-    return { tools: MCP_TOOLS.filter((tool) => mcpScopeAllows(scope, tool.name)) };
+    return { tools: mcpToolDefs.filter((tool) => mcpScopeAllows(scope, tool.name)) };
   });
   server.setRequestHandler(CallToolRequestSchema, async (request) => {
     const scope = currentMcpScope();

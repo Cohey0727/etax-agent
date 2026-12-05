@@ -18,12 +18,12 @@ const ROW_HEIGHT = 14.5;
 const FONT_SIZE = 9;
 const FOOTER_ZONE = 56;
 
-const TEXT_COLOR = rgb(0.13, 0.13, 0.18);
-const MUTED_COLOR = rgb(0.45, 0.45, 0.52);
-const LINE_COLOR = rgb(0.82, 0.82, 0.88);
-const ZEBRA_COLOR = rgb(0.965, 0.965, 0.985);
+const textColor = rgb(0.13, 0.13, 0.18);
+const mutedColor = rgb(0.45, 0.45, 0.52);
+const lineColor = rgb(0.82, 0.82, 0.88);
+const zebraColor = rgb(0.965, 0.965, 0.985);
 
-const INCOME_TYPE_LABELS: Record<string, string> = {
+const incomeTypeLabels: Record<string, string> = {
   business: "事業",
   real_estate: "不動産",
   other: "対象外",
@@ -36,7 +36,7 @@ interface Column {
   align: "left" | "right";
 }
 
-const COLUMNS: readonly Column[] = [
+const columns: readonly Column[] = [
   { label: "日付", x: MARGIN, width: 64, align: "left" },
   { label: "摘要", x: MARGIN + 64, width: 186, align: "left" },
   { label: "金額（税込）", x: MARGIN + 250, width: 78, align: "right" },
@@ -51,20 +51,20 @@ function drawCell(page: PDFPage, font: PDFFont, column: Column, baseline: number
     column.align === "right"
       ? column.x + column.width - 2 - font.widthOfTextAtSize(fitted, FONT_SIZE)
       : column.x + 2;
-  page.drawText(fitted, { x, y: baseline, size: FONT_SIZE, font, color: TEXT_COLOR });
+  page.drawText(fitted, { x, y: baseline, size: FONT_SIZE, font, color: textColor });
 }
 
 /** 列見出しとその下罫を描く。戻り値は最初の行の上端 Y。 */
 function drawHeader(page: PDFPage, font: PDFFont, top: number): number {
   const baseline = top - 11;
-  for (const column of COLUMNS) {
+  for (const column of columns) {
     drawCell(page, font, column, baseline, column.label);
   }
   page.drawLine({
     start: { x: MARGIN, y: top - ROW_HEIGHT },
     end: { x: MARGIN + CONTENT_WIDTH, y: top - ROW_HEIGHT },
     thickness: 0.8,
-    color: LINE_COLOR,
+    color: lineColor,
   });
   return top - ROW_HEIGHT;
 }
@@ -106,14 +106,14 @@ export async function buildLedgerPdf(
     y: PAGE_HEIGHT - 58,
     size: 15,
     font,
-    color: TEXT_COLOR,
+    color: textColor,
   });
   page.drawText(`作成: ${formatDateTime(generatedAt)} ・ 全 ${rows.length} 件`, {
     x: MARGIN,
     y: PAGE_HEIGHT - 76,
     size: FONT_SIZE,
     font,
-    color: MUTED_COLOR,
+    color: mutedColor,
   });
   let rowTop = drawHeader(page, font, PAGE_HEIGHT - 88);
 
@@ -123,7 +123,7 @@ export async function buildLedgerPdf(
       y: rowTop - 12,
       size: FONT_SIZE,
       font,
-      color: MUTED_COLOR,
+      color: mutedColor,
     });
     rowTop -= ROW_HEIGHT * 1.6;
   }
@@ -139,7 +139,7 @@ export async function buildLedgerPdf(
         y: rowTop - ROW_HEIGHT,
         width: CONTENT_WIDTH,
         height: ROW_HEIGHT,
-        color: ZEBRA_COLOR,
+        color: zebraColor,
       });
     }
     const baseline = rowTop - 10.5;
@@ -148,15 +148,15 @@ export async function buildLedgerPdf(
       row.description,
       formatAmount(row.amount),
       row.category,
-      INCOME_TYPE_LABELS[row.income_type] ?? row.income_type,
+      incomeTypeLabels[row.income_type] ?? row.income_type,
       row.account,
     ];
-    COLUMNS.forEach((column, i) => drawCell(page, font, column, baseline, values[i]));
+    columns.forEach((column, i) => drawCell(page, font, column, baseline, values[i]));
     page.drawLine({
       start: { x: MARGIN, y: rowTop - ROW_HEIGHT },
       end: { x: MARGIN + CONTENT_WIDTH, y: rowTop - ROW_HEIGHT },
       thickness: 0.4,
-      color: LINE_COLOR,
+      color: lineColor,
     });
     rowTop -= ROW_HEIGHT;
   });
@@ -173,9 +173,9 @@ export async function buildLedgerPdf(
     start: { x: MARGIN, y: rowTop },
     end: { x: MARGIN + CONTENT_WIDTH, y: rowTop },
     thickness: 0.8,
-    color: LINE_COLOR,
+    color: lineColor,
   });
-  const amountColumn = COLUMNS[2];
+  const amountColumn = columns[2];
   const totals: Array<[string, number]> = [
     ["収入合計", incomeTotal],
     ["支出合計", expenseTotal],
@@ -189,7 +189,7 @@ export async function buildLedgerPdf(
       y: baseline,
       size: FONT_SIZE,
       font,
-      color: TEXT_COLOR,
+      color: textColor,
     });
     const text = formatAmount(value);
     page.drawText(text, {
@@ -197,7 +197,7 @@ export async function buildLedgerPdf(
       y: baseline,
       size: FONT_SIZE,
       font,
-      color: TEXT_COLOR,
+      color: textColor,
     });
   }
 
@@ -210,9 +210,9 @@ export async function buildLedgerPdf(
       y: 28,
       size: 8,
       font,
-      color: MUTED_COLOR,
+      color: mutedColor,
     });
-    p.drawText("eTaxAgent 帳簿", { x: MARGIN, y: 28, size: 8, font, color: MUTED_COLOR });
+    p.drawText("eTaxAgent 帳簿", { x: MARGIN, y: 28, size: 8, font, color: mutedColor });
   });
 
   return doc.save();

@@ -7,7 +7,7 @@
  */
 import {
   computeInvoiceTotals,
-  INVOICE_TAX_ROUNDINGS,
+  invoiceTaxRoundings,
   InvoiceTaxRounding,
   InvoiceTotals,
 } from "./invoice";
@@ -38,40 +38,40 @@ export interface InvoiceFormInput {
 /** 請求書の状態（下書き・発行済み）。 */
 export type InvoiceDocumentStatus = "draft" | "issued";
 
-export const INVOICE_TAX_RATE_OPTIONS: readonly { value: number; label: string }[] = [
+export const invoiceTaxRateOptions: readonly { value: number; label: string }[] = [
   { value: 10, label: "10%" },
   { value: 8, label: "8%（軽減）" },
   { value: 0, label: "対象外" },
 ];
 
-export const INVOICE_TAX_ROUNDING_LABELS: Record<InvoiceTaxRounding, string> = {
+export const invoiceTaxRoundingLabels: Record<InvoiceTaxRounding, string> = {
   floor: "切り捨て",
   round: "四捨五入",
   ceil: "切り上げ",
 };
 
-export const INVOICE_TAX_ROUNDING_OPTIONS: readonly { value: InvoiceTaxRounding; label: string }[] =
-  INVOICE_TAX_ROUNDINGS.map((value) => ({ value, label: INVOICE_TAX_ROUNDING_LABELS[value] }));
+export const invoiceTaxRoundingOptions: readonly { value: InvoiceTaxRounding; label: string }[] =
+  invoiceTaxRoundings.map((value) => ({ value, label: invoiceTaxRoundingLabels[value] }));
 
-export const INVOICE_STATUS_LABELS: Record<InvoiceDocumentStatus, string> = {
+export const invoiceStatusLabels: Record<InvoiceDocumentStatus, string> = {
   draft: "下書き",
   issued: "発行済み",
 };
 
-export const INVOICE_PAYMENT_STATUS_LABELS: Record<InvoicePaymentStatus, string> = {
+export const invoicePaymentStatusLabels: Record<InvoicePaymentStatus, string> = {
   unpaid: "未消込",
   partial: "一部消込",
   paid: "消込済み",
 };
 
-export const INVOICE_PAYMENT_KIND_LABELS: Record<InvoicePaymentKind, string> = {
+export const invoicePaymentKindLabels: Record<InvoicePaymentKind, string> = {
   payment: "入金充当",
   fee: "振込手数料",
   discount: "売上値引",
   overpayment: "預り金（過入金）",
 };
 
-export const RECONCILIATION_REASON_LABELS: Record<ReconciliationReason, string> = {
+export const reconciliationReasonLabels: Record<ReconciliationReason, string> = {
   amount_exact: "金額一致",
   amount_partial: "金額近似",
   name_match: "取引先名の一致",

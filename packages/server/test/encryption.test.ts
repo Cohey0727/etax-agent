@@ -7,11 +7,11 @@ import { randomBytes } from "node:crypto";
 import { decryptField, encryptField, encryptionEnabled } from "../src/lib/encryption";
 
 const KEY = randomBytes(32).toString("base64");
-const ORIGINAL_ENV = process.env.ETAX_ENCRYPTION_KEY;
+const originalEnv = process.env.ETAX_ENCRYPTION_KEY;
 
 afterEach(() => {
-  if (ORIGINAL_ENV === undefined) delete process.env.ETAX_ENCRYPTION_KEY;
-  else process.env.ETAX_ENCRYPTION_KEY = ORIGINAL_ENV;
+  if (originalEnv === undefined) delete process.env.ETAX_ENCRYPTION_KEY;
+  else process.env.ETAX_ENCRYPTION_KEY = originalEnv;
 });
 
 describe("encryptField / decryptField", () => {

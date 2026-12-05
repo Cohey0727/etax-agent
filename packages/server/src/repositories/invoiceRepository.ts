@@ -12,7 +12,7 @@ import {
   computeInvoiceTotals,
   invoiceLineAmount,
   InvoiceLineInput,
-  INVOICE_TAX_ROUNDINGS,
+  invoiceTaxRoundings,
   InvoiceSettlement,
   InvoiceTaxRounding,
 } from "@etax/shared";
@@ -100,7 +100,7 @@ function lineToApi(row: DocumentLineRow): InvoiceLineResponse {
  * 検証済みの値だけだが、想定外の値は列の既定値（切捨て）として扱う。
  */
 export function invoiceTaxRoundingOf(value: string): InvoiceTaxRounding {
-  return INVOICE_TAX_ROUNDINGS.find((rounding) => rounding === value) ?? "floor";
+  return invoiceTaxRoundings.find((rounding) => rounding === value) ?? "floor";
 }
 
 /** DB行＋明細を API レスポンス形式へ変換する。settlement は消込サマリ（発行済みのみ）。 */

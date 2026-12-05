@@ -69,7 +69,7 @@ function toolJson(res: McpResponse): Record<string, unknown> {
   return JSON.parse(text) as Record<string, unknown>;
 }
 
-const TAXPAYER = {
+const sampleTaxpayer = {
   name: "テスト太郎",
   name_kana: "テストタロウ",
   zip_code: "1000001",
@@ -86,7 +86,7 @@ const TAXPAYER = {
   jan1_address: "",
 };
 
-const AGRICULTURE_CAMEL = {
+const agricultureCamel = {
   farmName: "テスト農園",
   salesAmount: 3_000_000,
   householdConsumption: 120_000,
@@ -119,7 +119,7 @@ describe("MCP（農業所得）", () => {
 
     const res = await mcp(
       "tools/call",
-      { name: "income_tax", arguments: { year: 2025, agriculture: AGRICULTURE_CAMEL } },
+      { name: "income_tax", arguments: { year: 2025, agriculture: agricultureCamel } },
       key,
     );
     expect(res.status).toBe(200);
@@ -147,7 +147,7 @@ describe("MCP（農業所得）", () => {
       "tools/call",
       {
         name: "export_xtx",
-        arguments: { year: 2025, taxpayer: TAXPAYER, agriculture: AGRICULTURE_CAMEL },
+        arguments: { year: 2025, taxpayer: sampleTaxpayer, agriculture: agricultureCamel },
       },
       key,
     );
@@ -170,8 +170,8 @@ describe("MCP（農業所得）", () => {
         name: "export_xtx",
         arguments: {
           year: 2025,
-          taxpayer: TAXPAYER,
-          agriculture: AGRICULTURE_CAMEL,
+          taxpayer: sampleTaxpayer,
+          agriculture: agricultureCamel,
           filing_type: "white",
         },
       },
@@ -227,7 +227,7 @@ describe("MCP（農業所得）", () => {
       "tools/call",
       {
         name: "export_xtx",
-        arguments: { year: 2025, taxpayer: TAXPAYER, agriculture: AGRICULTURE_CAMEL },
+        arguments: { year: 2025, taxpayer: sampleTaxpayer, agriculture: agricultureCamel },
       },
       key,
     );

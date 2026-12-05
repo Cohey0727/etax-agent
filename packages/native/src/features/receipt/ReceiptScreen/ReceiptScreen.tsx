@@ -1,4 +1,4 @@
-import { ACCOUNT_NAMES, guessIncomeType, transactionToLedgerInput } from "@etax/shared";
+import { accountNames, guessIncomeType, transactionToLedgerInput } from "@etax/shared";
 import * as ImagePicker from "expo-image-picker";
 import { useCallback, useEffect, useState } from "react";
 import { Image, View } from "react-native";
@@ -176,7 +176,7 @@ export function ReceiptScreen() {
           <SelectField
             label="勘定科目"
             value={draft.account}
-            options={[...ACCOUNT_NAMES, "未分類"].map((n) => ({ value: n, label: n }))}
+            options={[...accountNames, "未分類"].map((n) => ({ value: n, label: n }))}
             onChange={(account) => setDraft({ ...draft, account })}
           />
           <AppText size="sm" tone="muted">

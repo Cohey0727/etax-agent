@@ -7,7 +7,7 @@ import { SalarySituationRow } from "@types";
 import styles from "./BusinessStartPanel.css";
 
 /** 有・無・未選択の選択肢の値 → 様式の「有無」欄の値。 */
-const NULLABLE_BOOL_BY_OPTION: Readonly<Record<string, boolean | null>> = {
+const nullableBoolByOption: Readonly<Record<string, boolean | null>> = {
   "": null,
   yes: true,
   no: false,
@@ -102,7 +102,7 @@ export const NullableBoolField = ({ label, value, onChange }: NullableBoolFieldP
       { value: "yes", label: "有" },
       { value: "no", label: "無" },
     ]}
-    onChange={(v) => onChange(NULLABLE_BOOL_BY_OPTION[v] ?? null)}
+    onChange={(v) => onChange(nullableBoolByOption[v] ?? null)}
   />
 );
 
@@ -168,7 +168,7 @@ export const SalaryRowFields = ({ label, row, onChange }: SalaryRowFieldsProps) 
     <Select
       value={optionOfNullableBool(row.has_tax)}
       onChange={(e) =>
-        onChange({ ...row, has_tax: NULLABLE_BOOL_BY_OPTION[e.target.value] ?? null })
+        onChange({ ...row, has_tax: nullableBoolByOption[e.target.value] ?? null })
       }
       aria-label={`${label}の税額の有無`}
     >

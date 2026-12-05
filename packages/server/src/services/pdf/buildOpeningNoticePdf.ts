@@ -33,7 +33,7 @@ import {
 } from "./pdfDraw";
 
 /** チェックボックスのフィールド名（様式 r06 の注釈名）。 */
-const CHECK_FIELDS = {
+const checkFields = {
   incomeRealEstate: "Check Box75",
   incomeForest: "Check Box76",
   incomeBusiness: "Check Box77",
@@ -178,9 +178,9 @@ function drawForm(
   // 届出の区分: 開業に「1」
   drawText(ctx, "1", 0.373, 0.3386, 12);
   // 所得の種類（□へチェック）
-  if (values.incomeTypes.includes("real_estate")) markCheckBox(CHECK_FIELDS.incomeRealEstate);
-  if (values.incomeTypes.includes("forest")) markCheckBox(CHECK_FIELDS.incomeForest);
-  if (values.incomeTypes.includes("business")) markCheckBox(CHECK_FIELDS.incomeBusiness);
+  if (values.incomeTypes.includes("real_estate")) markCheckBox(checkFields.incomeRealEstate);
+  if (values.incomeTypes.includes("forest")) markCheckBox(checkFields.incomeForest);
+  if (values.incomeTypes.includes("business")) markCheckBox(checkFields.incomeBusiness);
   // 開業・廃業等日（元号・年・月・日）
   if (values.startDate) {
     drawTextFitted(ctx, values.startDate.eraName, 0.582, 0.4778, 9.5, 0.05);
@@ -190,12 +190,12 @@ function drawForm(
   }
   // 開業・廃業に伴う届出書の提出の有無（□へチェック）
   markCheckBox(
-    values.submitsBlueApplication ? CHECK_FIELDS.submitsBlueYes : CHECK_FIELDS.submitsBlueNo,
+    values.submitsBlueApplication ? checkFields.submitsBlueYes : checkFields.submitsBlueNo,
   );
   markCheckBox(
     values.submitsConsumptionElection
-      ? CHECK_FIELDS.submitsConsumptionYes
-      : CHECK_FIELDS.submitsConsumptionNo,
+      ? checkFields.submitsConsumptionYes
+      : checkFields.submitsConsumptionNo,
   );
   // 事業の概要
   drawMultilineText(ctx, values.businessOverview, 0.216, 0.66, 10.5, 0.0205, 0.725, 4);
@@ -205,29 +205,29 @@ function drawForm(
     ctx,
     values.salaryFamily,
     0.7665,
-    { yes: CHECK_FIELDS.salaryFamilyTaxYes, no: CHECK_FIELDS.salaryFamilyTaxNo },
+    { yes: checkFields.salaryFamilyTaxYes, no: checkFields.salaryFamilyTaxNo },
     markCheckBox,
   );
   drawSalaryRow(
     ctx,
     values.salaryEmployee,
     0.7928,
-    { yes: CHECK_FIELDS.salaryEmployeeTaxYes, no: CHECK_FIELDS.salaryEmployeeTaxNo },
+    { yes: checkFields.salaryEmployeeTaxYes, no: checkFields.salaryEmployeeTaxNo },
     markCheckBox,
   );
   drawSalaryRow(
     ctx,
     values.salaryOther,
     0.8189,
-    { yes: CHECK_FIELDS.salaryOtherTaxYes, no: CHECK_FIELDS.salaryOtherTaxNo },
+    { yes: checkFields.salaryOtherTaxYes, no: checkFields.salaryOtherTaxNo },
     markCheckBox,
   );
   if (values.salaryTotalCount !== null) {
     drawTextRight(ctx, String(values.salaryTotalCount), 0.212, 0.8441, 10);
   }
   // 源泉所得税の納期の特例の承認に関する申請書の提出の有無
-  if (values.withholdingSpecial === true) markCheckBox(CHECK_FIELDS.withholdingSpecialYes);
-  if (values.withholdingSpecial === false) markCheckBox(CHECK_FIELDS.withholdingSpecialNo);
+  if (values.withholdingSpecial === true) markCheckBox(checkFields.withholdingSpecialYes);
+  if (values.withholdingSpecial === false) markCheckBox(checkFields.withholdingSpecialNo);
   // 給与支払を開始する年月日（元号年で記入）
   if (values.salaryStartDate) {
     drawTextRight(ctx, String(values.salaryStartDate.eraYear), 0.82, 0.8705, 10);

@@ -11,14 +11,14 @@
  *      （generateRules の jevPrompt）を判定プロンプトに組み込む。
  *      設定画面で手編集されたプロンプト（jevPromptOverride）があれば、
  *      自動生成よりそちらを優先する。接続できない/未設定なら静かに次へ落ちる。
- *   3. キーワードルール: shared の CATEGORY_RULES による決定的な推定。
+ *   3. キーワードルール: shared の categoryRules による決定的な推定。
  *   4. どれにも当たらなければ「未分類」。
  *
  * 学習履歴は生成ルールとプロンプトの材料としてだけ使い、直接照合はしない。
  * 依存（履歴・SystemOneクライアント）は引数で受け取る（規約: services は
  * 依存を引数で受ける純粋な業務関数として書く）。
  */
-import { ACCOUNT_CRITERIA, normalizeSearchText, suggestCategory } from "@etax/shared";
+import { accountCriteria, normalizeSearchText, suggestCategory } from "@etax/shared";
 import { SystemOneClient } from "../../gateways/systemOneGateway";
 import { ClassificationHistoryRecord } from "../../repositories/classificationHistoryRepository";
 import { RegexRule, generateRules, matchGeneratedRule } from "./generateRules";
@@ -61,7 +61,7 @@ export interface ClassifyAccountDeps {
  * 判定モデルは店舗名を地代家賃に寄せる偏りがあり、プロンプトの注意書き
  * だけでは止めきれないため、決定的な歯止めとして使う。
  */
-const STORE_LIKE_KEYS: readonly string[] = [
+const storeLikeKeys: readonly string[] = [
   "セブン-イレブン",
   "セブンイレブン",
   "ローソン",
@@ -109,7 +109,7 @@ const STORE_LIKE_KEYS: readonly string[] = [
 ];
 
 /** 照合用に正規化した店舗キーワード（半角カタカナ等を吸収する）。 */
-const STORE_LIKE_KEYS_NORMALIZED: readonly string[] = STORE_LIKE_KEYS.map((k) =>
+const storeLikeKeysNormalized: readonly string[] = storeLikeKeys.map((k) =>
   normalizeSearchText(k),
 );
 
@@ -117,7 +117,7 @@ export function isStoreLikeDescription(description: string): boolean {
   // 銀行明細の半角カタカナ（例: ｾﾌﾞﾝ-ｲﾚﾌﾞﾝ）を正規化してから照合する。
   // 生文字列の includes では半角表記が素通りしてしまう。
   const normalized = normalizeSearchText(description);
-  return STORE_LIKE_KEYS_NORMALIZED.some((k) => normalized.includes(k));
+  return storeLikeKeysNormalized.some((k) => normalized.includes(k));
 }
 
 /**
@@ -136,8 +136,8 @@ const MAX_STATE_DESCRIPTION_LENGTH = 500;
 /** 一括判定で SystemOne を打ち切る連続失敗回数（サーキットブレーカー）。 */
 const MAX_CONSECUTIVE_SYSTEMONE_FAILURES = 2;
 
-const ALLOWED_ACCOUNT_NAMES: ReadonlySet<string> = new Set(
-  ACCOUNT_CRITERIA.map((item) => item.account),
+const allowedAccountNames: ReadonlySet<string> = new Set(
+  accountCriteria.map((item) => item.account),
 );
 
 /** 1件の摘要について勘定科目を判定する。 */
@@ -169,14 +169,14 @@ export async function classifyAccount(
       const jevPrompt = deps.jevPromptOverride?.trim() ? deps.jevPromptOverride : generated.jevPrompt;
       const judgement = await deps.systemOne.judgeAccount(
         state,
-        ACCOUNT_CRITERIA,
+        accountCriteria,
         jevPrompt || undefined,
         options?.signal,
       );
       options?.onSystemOneSuccess?.();
       const candidates = Object.entries(judgement.probabilities)
         .filter(([account, probability]) =>
-          ALLOWED_ACCOUNT_NAMES.has(account) &&
+          allowedAccountNames.has(account) &&
           Number.isFinite(probability) &&
           probability >= 0 &&
           probability <= 1,
@@ -187,7 +187,7 @@ export async function classifyAccount(
       const top = candidates[0];
       if (top) {
         const chosen =
-          judgement.top && ALLOWED_ACCOUNT_NAMES.has(judgement.top)
+          judgement.top && allowedAccountNames.has(judgement.top)
             ? judgement.top
             : top.account;
         const confidence =

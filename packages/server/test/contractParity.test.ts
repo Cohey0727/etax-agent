@@ -3,7 +3,7 @@
  */
 import { beforeAll, describe, expect, test } from "bun:test";
 import { XtxFixedAssetSchema } from "../src/schemas/etax";
-import { MCP_TOOLS, dispatchMcpTool } from "../src/services/mcp/mcpTools";
+import { mcpToolDefs, dispatchMcpTool } from "../src/services/mcp/mcpTools";
 import { agricultureArg, expandedIncomeArg, idArg } from "../src/services/mcp/mcpToolKit";
 import { apiKeyRestDenialReason } from "../src/services/auth/authSession";
 
@@ -187,14 +187,14 @@ describe("MCP ツールの契約・入力検証の整合性", () => {
   });
 
   test("update_classify_settings と register_fixed_asset の入力スキーマ記述が実装と一致する", () => {
-    const classify = MCP_TOOLS.find((t) => t.name === "update_classify_settings");
+    const classify = mcpToolDefs.find((t) => t.name === "update_classify_settings");
     const regexDesc = (
       classify?.inputSchema.properties["regex_rules"] as { description?: string } | undefined
     )?.description ?? "";
     expect(regexDesc).toContain("category");
     expect(regexDesc).not.toContain("account");
 
-    const registerAsset = MCP_TOOLS.find((t) => t.name === "register_fixed_asset");
+    const registerAsset = mcpToolDefs.find((t) => t.name === "register_fixed_asset");
     expect(registerAsset?.inputSchema.properties["disposed_date"]).toBeDefined();
   });
 });

@@ -37,10 +37,10 @@ process.env.ETAX_ENCRYPTION_KEY = Buffer.alloc(32, 7).toString("base64");
 process.env.ETAX_DATA_DIR = tempDir.dir;
 delete process.env.ETAX_AUTH_MODE;
 
-const PNG_BYTES = new Uint8Array([
+const pngBytes = new Uint8Array([
   0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d,
 ]);
-const PDF_BYTES = new Uint8Array(Buffer.from("%PDF-1.4\n%%EOF\n"));
+const pdfBytes = new Uint8Array(Buffer.from("%PDF-1.4\n%%EOF\n"));
 
 type AppFetch = (req: Request) => Promise<Response>;
 let appFetch: AppFetch;
@@ -63,7 +63,7 @@ describe("ストレージ署名・上書き禁止・キー検証・マジック�
       new Request(`http://localhost/api/files/content/receipts/${fileId}`, {
         method: "PUT",
         headers: { "Content-Type": "image/png" },
-        body: PNG_BYTES,
+        body: pngBytes,
       }),
     );
     expect(res.status).toBe(403);
@@ -84,7 +84,7 @@ describe("ストレージ署名・上書き禁止・キー検証・マジック�
       new Request(`http://localhost${uploadUrl}`, {
         method: "PUT",
         headers: { "Content-Type": "image/png" },
-        body: PNG_BYTES,
+        body: pngBytes,
       }),
     );
     expect(first.status).toBe(200);
@@ -93,7 +93,7 @@ describe("ストレージ署名・上書き禁止・キー検証・マジック�
       new Request(`http://localhost${uploadUrl}`, {
         method: "PUT",
         headers: { "Content-Type": "image/png" },
-        body: PNG_BYTES,
+        body: pngBytes,
       }),
     );
     expect(overwrite.status).toBe(409);
@@ -125,13 +125,13 @@ describe("ストレージ署名・上書き禁止・キー検証・マジック�
   });
 
   test("matchesMagicBytes は JPEG/PNG/GIF/WebP/PDF の正当なヘッダのみ許可する", () => {
-    expect(matchesMagicBytes(PNG_BYTES, "image/png")).toBe(true);
-    expect(matchesMagicBytes(PDF_BYTES, "application/pdf")).toBe(true);
+    expect(matchesMagicBytes(pngBytes, "image/png")).toBe(true);
+    expect(matchesMagicBytes(pdfBytes, "application/pdf")).toBe(true);
     expect(matchesMagicBytes(new Uint8Array([0xff, 0xd8, 0xff, 0xe0]), "image/jpeg")).toBe(true);
     expect(matchesMagicBytes(new Uint8Array(Buffer.from("GIF89a")), "image/gif")).toBe(true);
     expect(matchesMagicBytes(new Uint8Array(Buffer.from("RIFF1234WEBP")), "image/webp")).toBe(true);
     expect(matchesMagicBytes(new Uint8Array(Buffer.from("<html>")), "image/png")).toBe(false);
-    expect(matchesMagicBytes(PNG_BYTES, "application/pdf")).toBe(false);
+    expect(matchesMagicBytes(pngBytes, "application/pdf")).toBe(false);
   });
 
   test("assertValidStorageKey と S3 ドライバがパストラバーサルを拒否する", async () => {

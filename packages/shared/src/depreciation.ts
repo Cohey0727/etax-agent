@@ -93,7 +93,7 @@ export interface DecliningBalanceRates {
  * 保証率は単調ではなく節目で上がる箇所がある（例：73年 0.01063）が、
  * 原文どおりの値である。
  */
-const DECLINING_BALANCE_TABLE: Record<number, [number, number | null, number | null]> = {
+const decliningBalanceTable: Record<number, [number, number | null, number | null]> = {
   2: [1.0, null, null],
   3: [0.667, 1.0, 0.11089],
   4: [0.5, 1.0, 0.12499],
@@ -197,7 +197,7 @@ const DECLINING_BALANCE_TABLE: Record<number, [number, number | null, number | n
 
 /** 定率法（200%）の率を返す。率表に無い年数は例外。 */
 export function decliningBalanceRates(usefulLifeYears: number): DecliningBalanceRates {
-  const row = DECLINING_BALANCE_TABLE[usefulLifeYears];
+  const row = decliningBalanceTable[usefulLifeYears];
   if (!row) {
     throw new Error(
       `耐用年数 ${usefulLifeYears} 年の定率法償却率表（別表第十）は未収録です。定額法を使うか、年数を見直してください`,
@@ -429,7 +429,7 @@ export interface DepreciationDetailRow {
   closingBookValue: number;
 }
 
-const METHOD_LABELS: Record<DepreciationMethod, string> = {
+const methodLabels: Record<DepreciationMethod, string> = {
   straight_line: "定額法",
   declining_balance: "定率法",
   lump_sum: "一括償却",
@@ -455,7 +455,7 @@ export function depreciationDetailRow(
     guaranteeAmount: result.guaranteeAmount,
     basisAmount: result.basisAmount,
     method: asset.method,
-    methodLabel: METHOD_LABELS[asset.method],
+    methodLabel: methodLabels[asset.method],
     usefulLifeYears: asset.usefulLifeYears,
     rate: result.rate,
     months: result.months,

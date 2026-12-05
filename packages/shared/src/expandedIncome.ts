@@ -53,7 +53,7 @@ export interface TempIncomeInput {
   expenses: number;
 }
 
-export const EMPTY_TEMP_INCOME: TempIncomeInput = { revenue: 0, expenses: 0 };
+export const emptyTempIncome: TempIncomeInput = { revenue: 0, expenses: 0 };
 
 export interface TempIncomeBreakdown {
   revenue: number;
@@ -134,7 +134,7 @@ export interface DividendIncomeInput {
   generalWithholding: number;
 }
 
-export const EMPTY_DIVIDEND_INCOME: DividendIncomeInput = {
+export const emptyDividendIncome: DividendIncomeInput = {
   listedRevenue: 0,
   listedTrustRevenue: 0,
   generalRevenue: 0,
@@ -240,7 +240,7 @@ export interface StockTransferCategoryInput {
   otherExpenses: number;
 }
 
-export const EMPTY_STOCK_CATEGORY: StockTransferCategoryInput = {
+export const emptyStockCategory: StockTransferCategoryInput = {
   revenue: 0,
   otherRevenue: 0,
   acquisitionCost: 0,
@@ -358,12 +358,12 @@ export interface ExpandedIncomeInput {
   stocks: StockTransferInput;
 }
 
-export const EMPTY_EXPANDED_INCOME: ExpandedIncomeInput = {
-  temp: { ...EMPTY_TEMP_INCOME },
-  dividend: { ...EMPTY_DIVIDEND_INCOME },
+export const emptyExpandedIncome: ExpandedIncomeInput = {
+  temp: { ...emptyTempIncome },
+  dividend: { ...emptyDividendIncome },
   stocks: {
-    general: { ...EMPTY_STOCK_CATEGORY },
-    listed: { ...EMPTY_STOCK_CATEGORY },
+    general: { ...emptyStockCategory },
+    listed: { ...emptyStockCategory },
     listedWithholding: 0,
     specialAccounts: [],
   },
@@ -499,7 +499,7 @@ export function expandedWithholdingTotal(expanded: ExpandedIncomeBreakdown): num
 function normalizeStockCategory(
   partial: Partial<StockTransferCategoryInput> | undefined,
 ): StockTransferCategoryInput {
-  if (!partial) return { ...EMPTY_STOCK_CATEGORY };
+  if (!partial) return { ...emptyStockCategory };
   return {
     revenue: signed(partial.revenue ?? 0),
     otherRevenue: signed(partial.otherRevenue ?? 0),
@@ -532,11 +532,11 @@ export function normalizeExpandedIncomeInput(
 ): ExpandedIncomeInput {
   if (!partial) {
     return {
-      temp: { ...EMPTY_TEMP_INCOME },
-      dividend: { ...EMPTY_DIVIDEND_INCOME },
+      temp: { ...emptyTempIncome },
+      dividend: { ...emptyDividendIncome },
       stocks: {
-        general: { ...EMPTY_STOCK_CATEGORY },
-        listed: { ...EMPTY_STOCK_CATEGORY },
+        general: { ...emptyStockCategory },
+        listed: { ...emptyStockCategory },
         listedWithholding: 0,
         specialAccounts: [],
       },

@@ -11,7 +11,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { PDFDocument, rgb } from "pdf-lib";
-import { BLUE_BOOK_OPTIONS } from "@etax/shared";
+import { blueBookOptions } from "@etax/shared";
 import { createTestDb } from "./testDb";
 import { captureEnv, createTempDir } from "./testEnv";
 import { runWithTenant } from "../src/lib/tenantContext";
@@ -25,14 +25,14 @@ import {
   buildBlueReturnFormValues,
   buildOpeningNoticeFormValues,
 } from "../src/services/pdf/businessStartFormValues";
-import { BOOK_CIRCLES } from "../src/services/pdf/buildBlueReturnPdf";
+import { bookCircles } from "../src/services/pdf/buildBlueReturnPdf";
 import { decryptPdfTemplate } from "../src/services/pdf/decryptPdfTemplate";
 
 process.env.DATABASE_URL =
   process.env.TEST_DATABASE_URL ?? "postgres://etax:etax@127.0.0.1:5432/etaxagent_test";
 delete process.env.ETAX_AUTH_MODE;
 
-const TAXPAYER: TaxpayerProfile = {
+const sampleTaxpayer: TaxpayerProfile = {
   name: "山田太郎",
   name_kana: "ヤマダタロウ",
   zip_code: "1000001",
@@ -52,7 +52,7 @@ const TAXPAYER: TaxpayerProfile = {
   previous_address: "",
 };
 
-const INPUTS: BusinessStartInputs = {
+const sampleInputs: BusinessStartInputs = {
   start_date: "2026-02-10",
   shop_name_kana: "ヤマダシステム",
   business_overview: "Webアプリケーションの受託開発",
@@ -86,10 +86,10 @@ describe("開業の専用入力リポジトリ", () => {
   test("保存→取得で JSON が往復し、上書きできる", async () => {
     const db = await createTestDb();
     expect(await getBusinessStartInputRow(db)).toBeUndefined();
-    await upsertBusinessStartInputRow(db, INPUTS);
+    await upsertBusinessStartInputRow(db, sampleInputs);
     const row = await getBusinessStartInputRow(db);
-    expect(JSON.parse(row!.state)).toEqual(INPUTS);
-    const changed = { ...INPUTS, business_overview: "技術コンサルティング" };
+    expect(JSON.parse(row!.state)).toEqual(sampleInputs);
+    const changed = { ...sampleInputs, business_overview: "技術コンサルティング" };
     await upsertBusinessStartInputRow(db, changed);
     const updated = await getBusinessStartInputRow(db);
     expect(JSON.parse(updated!.state)).toEqual(changed);
@@ -98,11 +98,11 @@ describe("開業の専用入力リポジトリ", () => {
   test("所有者が違えば分離される", async () => {
     const db = await createTestDb();
     await runWithTenant(7, async () => {
-      await upsertBusinessStartInputRow(db, INPUTS);
+      await upsertBusinessStartInputRow(db, sampleInputs);
     });
     expect(await getBusinessStartInputRow(db)).toBeUndefined();
     const row = await runWithTenant(7, () => getBusinessStartInputRow(db));
-    expect(JSON.parse(row!.state)).toEqual(INPUTS);
+    expect(JSON.parse(row!.state)).toEqual(sampleInputs);
   });
 });
 
@@ -121,7 +121,7 @@ describe("decryptPdfTemplate", () => {
 
 describe("値組み立て", () => {
   test("開業届: 元号・郵便番号・電話番号の分割と開業日", () => {
-    const values = buildOpeningNoticeFormValues(TAXPAYER, INPUTS, "2026-11-25");
+    const values = buildOpeningNoticeFormValues(sampleTaxpayer, sampleInputs, "2026-11-25");
     expect(values.submission).toEqual({ eraName: "令和", eraYear: 8, month: 11, day: 25 });
     expect(values.birth).toEqual({ eraName: "平成", eraYear: 2, month: 4, day: 2 });
     expect(values.startDate).toEqual({ eraName: "令和", eraYear: 8, month: 2, day: 10 });
@@ -134,7 +134,7 @@ describe("値組み立て", () => {
   });
 
   test("青色: 4 欄は開始年の1月16日以後の開始だけ記入する", () => {
-    const values = buildBlueReturnFormValues(TAXPAYER, INPUTS, "2026-11-25");
+    const values = buildBlueReturnFormValues(sampleTaxpayer, sampleInputs, "2026-11-25");
     expect(values.businessStartDate).toEqual({
       eraName: "令和",
       eraYear: 8,
@@ -144,15 +144,15 @@ describe("値組み立て", () => {
     expect(values.startYearEra).toEqual({ eraName: "令和", eraYear: 8 });
     // 1月15日の開始は 4 欄に書かない
     const early = buildBlueReturnFormValues(
-      TAXPAYER,
-      { ...INPUTS, start_date: "2026-01-15" },
+      sampleTaxpayer,
+      { ...sampleInputs, start_date: "2026-01-15" },
       "2026-11-25",
     );
     expect(early.businessStartDate).toBeNull();
     // 開始年が申請年と違えば書かない
     const lastYear = buildBlueReturnFormValues(
-      TAXPAYER,
-      { ...INPUTS, start_date: "2025-06-01", blue_start_year: 2026 },
+      sampleTaxpayer,
+      { ...sampleInputs, start_date: "2025-06-01", blue_start_year: 2026 },
       "2026-11-25",
     );
     expect(lastYear.businessStartDate).toBeNull();
@@ -160,8 +160,8 @@ describe("値組み立て", () => {
   });
 
   test("備付帳簿名カタログと builder の○位置のキーが一致する", () => {
-    const catalogKeys = BLUE_BOOK_OPTIONS.map((option) => option.key).sort();
-    const circleKeys = BOOK_CIRCLES.map((circle) => circle.key).sort();
+    const catalogKeys = blueBookOptions.map((option) => option.key).sort();
+    const circleKeys = bookCircles.map((circle) => circle.key).sort();
     expect(circleKeys).toEqual(catalogKeys);
   });
 });
@@ -173,7 +173,7 @@ describe("値組み立て", () => {
 type AppFetch = (req: Request) => Promise<Response>;
 let appFetch: AppFetch;
 
-const CHECKBOX_NAMES = [
+const checkboxNames = [
   "Check Box63", "Check Box64", "Check Box65", "Check Box66", "Check Box67",
   "Check Box68", "Check Box69", "Check Box70", "Check Box71", "Check Box72",
   "Check Box73", "Check Box74", "Check Box75", "Check Box76", "Check Box77",
@@ -193,7 +193,7 @@ beforeAll(async () => {
   const opening = await PDFDocument.create();
   const page = opening.addPage([2481, 3508]);
   const form = opening.getForm();
-  CHECKBOX_NAMES.forEach((name, i) => {
+  checkboxNames.forEach((name, i) => {
     const box = form.createCheckBox(name);
     box.addToPage(page, {
       x: 100 + (i % 5) * 100,
@@ -248,16 +248,16 @@ describe("HTTP: 専用入力と PDF 出力", () => {
     const before = await request("GET", "/api/business-start-inputs");
     expect(before.status).toBe(200);
     expect(before.body.state).toBeNull();
-    const saved = await request("PUT", "/api/business-start-inputs", { state: INPUTS });
+    const saved = await request("PUT", "/api/business-start-inputs", { state: sampleInputs });
     expect(saved.status).toBe(200);
     const after = await request("GET", "/api/business-start-inputs");
-    expect(after.body.state).toEqual(INPUTS);
+    expect(after.body.state).toEqual(sampleInputs);
     expect(typeof after.body.updated_at).toBe("string");
   });
 
   test("不正な入力は 400 で弾く", async () => {
     const res = await request("PUT", "/api/business-start-inputs", {
-      state: { ...INPUTS, income_types: ["unknown"] },
+      state: { ...sampleInputs, income_types: ["unknown"] },
     });
     expect(res.status).toBe(400);
   });
@@ -265,8 +265,8 @@ describe("HTTP: 専用入力と PDF 出力", () => {
   test("開業届 PDF: 生成でき、チェック状態が入る", async () => {
     const res = await request("POST", "/api/etax/export-opening-notice-pdf", {
       submission_date: "2026-11-25",
-      taxpayer: TAXPAYER,
-      inputs: INPUTS,
+      taxpayer: sampleTaxpayer,
+      inputs: sampleInputs,
     });
     expect(res.status).toBe(200);
     expect(res.body.filename).toBe("kaigyo-todokede.pdf");
@@ -284,8 +284,8 @@ describe("HTTP: 専用入力と PDF 出力", () => {
   test("青色申告承認申請書 PDF: 生成できる", async () => {
     const res = await request("POST", "/api/etax/export-blue-return-pdf", {
       submission_date: "2026-11-25",
-      taxpayer: TAXPAYER,
-      inputs: INPUTS,
+      taxpayer: sampleTaxpayer,
+      inputs: sampleInputs,
     });
     expect(res.status).toBe(200);
     expect(res.body.filename).toBe("aoiro-shinkoku-shinsei.pdf");

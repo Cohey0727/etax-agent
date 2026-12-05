@@ -8,8 +8,8 @@
  */
 import { beforeAll, describe, expect, test } from "bun:test";
 import {
-  EMPTY_DEDUCTION_INPUTS,
-  EMPTY_TAX_CREDIT_INPUTS,
+  emptyDeductionInputs,
+  emptyTaxCreditInputs,
   balanceSheetToWire,
   XtxBalanceSheetInput,
 } from "@etax/shared";
@@ -45,7 +45,7 @@ async function requestJson(
 const YEAR = 2025;
 
 // 事業売上 1,000,000 のみ。青色申告特別控除前の事業所得は 1,000,000。
-const TRANSACTIONS = [
+const sampleTransactions = [
   {
     date: "2025-03-01",
     year: YEAR,
@@ -60,7 +60,7 @@ const TRANSACTIONS = [
 
 // 期首：現金 500,000 = 元入金 500,000
 // 期末：現金 1,500,000 = 元入金 500,000 + 所得 1,000,000（貸借一致）
-const BALANCE_SHEET: XtxBalanceSheetInput = {
+const sampleBalanceSheet: XtxBalanceSheetInput = {
   opening: { cash: 500_000, capital: 500_000 },
   closing: { cash: 1_500_000 },
   ownerLoan: 0,
@@ -69,20 +69,20 @@ const BALANCE_SHEET: XtxBalanceSheetInput = {
 
 describe("貸借対照表入力の往復", () => {
   test("申告入力として保存→読み出しで貸借対照表が往復する", async () => {
-    const state = { filingType: "blue65", balanceSheet: BALANCE_SHEET };
+    const state = { filingType: "blue65", balanceSheet: sampleBalanceSheet };
     const put = await requestJson("PUT", `/api/filing-inputs/${YEAR}`, { state });
     expect(put.status).toBe(200);
     const get = await requestJson("GET", `/api/filing-inputs/${YEAR}`);
     expect(get.status).toBe(200);
     const saved = get.body.state as { balanceSheet: XtxBalanceSheetInput };
-    expect(saved.balanceSheet).toEqual(BALANCE_SHEET);
+    expect(saved.balanceSheet).toEqual(sampleBalanceSheet);
   });
 
   test("保存した貸借対照表を試算表APIへ渡すとBS表示データが返る", async () => {
     const get = await requestJson("GET", `/api/filing-inputs/${YEAR}`);
     const saved = (get.body.state as { balanceSheet: XtxBalanceSheetInput }).balanceSheet;
     const r = await requestJson("POST", "/api/calc/trial-balance", {
-      transactions: TRANSACTIONS,
+      transactions: sampleTransactions,
       year: YEAR,
       balance_sheet: balanceSheetToWire(saved),
     });
@@ -119,9 +119,9 @@ describe("貸借対照表入力の往復", () => {
         shop_name: "",
         jan1_address: "",
       },
-      transactions: TRANSACTIONS,
-      deductions: EMPTY_DEDUCTION_INPUTS,
-      tax_credits: EMPTY_TAX_CREDIT_INPUTS,
+      transactions: sampleTransactions,
+      deductions: emptyDeductionInputs,
+      tax_credits: emptyTaxCreditInputs,
       filing_type: "blue65",
       withholding_tax: 0,
       prepaid_tax: 0,

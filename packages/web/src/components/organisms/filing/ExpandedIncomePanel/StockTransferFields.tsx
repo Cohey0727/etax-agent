@@ -17,7 +17,7 @@ export interface StockTransferFieldsProps {
   onChange: (next: StockTransferInput) => void;
 }
 
-const EMPTY_ACCOUNT: SpecialAccountInput = {
+const emptyAccount: SpecialAccountInput = {
   brokerName: "",
   branchName: "",
   withholdingAccount: true,
@@ -43,7 +43,7 @@ export const StockTransferFields = ({ stocks, breakdown, taxResult, onChange }: 
   const addAccount = () =>
     onChange({
       ...stocks,
-      specialAccounts: [...stocks.specialAccounts, { ...EMPTY_ACCOUNT, id: newAccountId() }],
+      specialAccounts: [...stocks.specialAccounts, { ...emptyAccount, id: newAccountId() }],
     });
   const removeAccount = (index: number) =>
     onChange({ ...stocks, specialAccounts: stocks.specialAccounts.filter((_, i) => i !== index) });

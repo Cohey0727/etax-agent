@@ -161,7 +161,7 @@ const DivisionBalance = ({
   </Col>
 );
 
-const BAR_FILL_CLASS: Record<"income" | "expense", string> = {
+const barFillClass: Record<"income" | "expense", string> = {
   income: styles.barFillIncome,
   expense: styles.barFillExpense,
 };
@@ -196,7 +196,7 @@ const CategoryList = ({
             </Row>
             <div className={styles.barTrack}>
               <div
-                className={BAR_FILL_CLASS[tone]}
+                className={barFillClass[tone]}
                 style={{ width: `${Math.round((row.amount / max) * 100)}%` }}
               />
             </div>

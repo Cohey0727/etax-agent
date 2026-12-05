@@ -19,7 +19,7 @@ export function parseIsoDate(
   };
 }
 
-const ERA_TABLE: readonly { from: number; name: string }[] = [
+const eraTable: readonly { from: number; name: string }[] = [
   { from: 2019, name: "令和" },
   { from: 1989, name: "平成" },
   { from: 1926, name: "昭和" },
@@ -31,14 +31,14 @@ const ERA_TABLE: readonly { from: number; name: string }[] = [
  * 改元の年はその年の新しい元号で表す。日付の変換には eraDateOf を使う。
  */
 export function eraOf(year: number): { eraName: string; eraYear: number } {
-  for (const era of ERA_TABLE) {
+  for (const era of eraTable) {
     if (year >= era.from) return { eraName: era.name, eraYear: year - era.from + 1 };
   }
   return { eraName: "明治", eraYear: year - 1867 };
 }
 
 /** toEraDate の元号番号（1=明治〜5=令和）→ 元号名。 */
-const ERA_NAMES: Record<number, string> = {
+const eraNames: Record<number, string> = {
   1: "明治",
   2: "大正",
   3: "昭和",
@@ -54,7 +54,7 @@ export function eraDateOf(
   iso: string,
 ): { eraName: string; eraYear: number; month: number; day: number } | null {
   const era = toEraDate(iso);
-  const eraName = era ? ERA_NAMES[era.era] : undefined;
+  const eraName = era ? eraNames[era.era] : undefined;
   if (!era || !eraName) return null;
   return { eraName, eraYear: era.yy, month: era.mm, day: era.dd };
 }

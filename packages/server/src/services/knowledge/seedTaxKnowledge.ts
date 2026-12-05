@@ -12,7 +12,7 @@ import {
   pruneBundledKnowledgeDocs,
   upsertKnowledgeDoc,
 } from "../../repositories/knowledgeRepository";
-import { TAX_KNOWLEDGE_DOCS } from "./taxKnowledgeData";
+import { taxKnowledgeDocs } from "./taxKnowledgeData";
 
 /** 同梱データを knowledge_docs へ1トランザクションで upsert し、旧項目を削除する。件数を返す。 */
 export async function seedTaxKnowledge(): Promise<number> {
@@ -21,7 +21,7 @@ export async function seedTaxKnowledge(): Promise<number> {
   return db.transaction(async (tx) => {
     await lockKnowledgeSeed(tx);
     const keepSlugs: string[] = [];
-    for (const doc of TAX_KNOWLEDGE_DOCS) {
+    for (const doc of taxKnowledgeDocs) {
       const slug = `nta-${doc.number}`;
       keepSlugs.push(slug);
       await upsertKnowledgeDoc(tx, {

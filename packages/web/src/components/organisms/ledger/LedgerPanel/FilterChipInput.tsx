@@ -4,9 +4,9 @@ import { MultiSelectFilter } from "@components/molecules";
 import { LedgerFilter } from "./ledgerFilters";
 import {
   categoryOptionsWith,
-  INCOME_TYPE_OPTIONS,
+  incomeTypeOptions,
   inputNumberOrNull,
-  TAX_CATEGORY_OPTIONS,
+  taxCategoryOptions,
 } from "./ledgerOptions";
 import styles from "./LedgerPanel.css";
 
@@ -106,7 +106,7 @@ export const FilterChipInput = ({ filter, years, categories, onChange }: FilterC
       return (
         <MultiSelectFilter
           ariaLabel="区分で絞り込み"
-          options={INCOME_TYPE_OPTIONS}
+          options={incomeTypeOptions}
           values={filter.values}
           onChange={(values) => onChange({ ...filter, values: values.filter(isIncomeType) })}
         />
@@ -115,7 +115,7 @@ export const FilterChipInput = ({ filter, years, categories, onChange }: FilterC
       return (
         <MultiSelectFilter
           ariaLabel="税区分で絞り込み"
-          options={TAX_CATEGORY_OPTIONS}
+          options={taxCategoryOptions}
           values={filter.values}
           onChange={(values) => onChange({ ...filter, values })}
         />

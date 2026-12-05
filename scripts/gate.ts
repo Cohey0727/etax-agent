@@ -18,7 +18,7 @@ type GateStep = {
   fatal: boolean;
 };
 
-const STEPS: GateStep[] = [
+const gateSteps: GateStep[] = [
   {
     name: "format (bun fmt --check)",
     command: ["bun", "fmt", "--check"],
@@ -52,7 +52,7 @@ const repoRoot = join(dirname(import.meta.path), "..");
 type StepResult = { name: string; exitCode: number; fatal: boolean };
 
 const results: StepResult[] = [];
-for (const step of STEPS) {
+for (const step of gateSteps) {
   console.log(`\n=== gate: ${step.name} ===`);
   const proc = Bun.spawn(step.command, {
     cwd: repoRoot,

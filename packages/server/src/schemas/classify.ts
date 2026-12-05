@@ -1,7 +1,7 @@
 /**
  * classify.ts — 科目判定APIのスキーマ（schemas）。
  */
-import { ACCOUNT_NAMES } from "@etax/shared";
+import { accountNames } from "@etax/shared";
 import { z } from "@hono/zod-openapi";
 
 export const AccountCandidateSchema = z
@@ -56,7 +56,7 @@ export const RecordClassificationFeedbackRequestSchema = z
     account: z
       .string()
       .min(1)
-      .refine((v) => (ACCOUNT_NAMES as readonly string[]).includes(v), {
+      .refine((v) => (accountNames as readonly string[]).includes(v), {
         message: "勘定科目マスタに存在する科目を指定してください",
       }),
   })

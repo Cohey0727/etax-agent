@@ -30,14 +30,14 @@ const EXTRACT_PROMPT = [
   "読み取れない項目は null にしてください。金額はカンマや円記号を含めない数値にしてください。",
 ].join("\n");
 
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const dateRe = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_AMOUNT = 2_147_483_647;
 const MAX_PAYEE_LENGTH = 100;
 const MAX_DESCRIPTION_LENGTH = 300;
-const FIRST_NUMBER_RE = /[-+]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?/;
+const firstNumberRe = /[-+]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?/;
 
 function isRealCalendarDate(value: string): boolean {
-  if (!DATE_RE.test(value)) return false;
+  if (!dateRe.test(value)) return false;
   const [year, month, day] = value.split("-").map(Number) as [number, number, number];
   if (year < 1900 || year > 2200) return false;
   const d = new Date(Date.UTC(year, month - 1, day));
@@ -51,7 +51,7 @@ function parseExtractedAmount(raw: unknown): number | null {
     num = raw;
   } else if (typeof raw === "string") {
     const normalized = raw.normalize("NFKC");
-    const match = FIRST_NUMBER_RE.exec(normalized);
+    const match = firstNumberRe.exec(normalized);
     if (match) {
       const candidate = Number(match[0].replace(/,/g, ""));
       if (Number.isFinite(candidate)) num = candidate;

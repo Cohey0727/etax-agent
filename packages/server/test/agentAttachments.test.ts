@@ -11,18 +11,18 @@ import {
   validateChatAttachments,
 } from "../src/services/agent/agentAttachments";
 
-const PNG_BYTES = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00]);
-const PDF_BYTES = new TextEncoder().encode("%PDF-1.4\n%test");
+const pngBytes = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00]);
+const pdfBytes = new TextEncoder().encode("%PDF-1.4\n%test");
 
 const png: AgentChatAttachment = {
   name: "receipt.png",
   mimeType: "image/png",
-  dataBase64: Buffer.from(PNG_BYTES).toString("base64"),
+  dataBase64: Buffer.from(pngBytes).toString("base64"),
 };
 const pdf: AgentChatAttachment = {
   name: "invoice.pdf",
   mimeType: "application/pdf",
-  dataBase64: Buffer.from(PDF_BYTES).toString("base64"),
+  dataBase64: Buffer.from(pdfBytes).toString("base64"),
 };
 const csv: AgentChatAttachment = {
   name: "sales.csv",
@@ -116,12 +116,12 @@ describe("buildUserContent / toModelMessages", () => {
     });
     expect(content[1]).toEqual({
       type: "image",
-      image: PNG_BYTES,
+      image: pngBytes,
       mediaType: "image/png",
     });
     expect(content[2]).toEqual({
       type: "file",
-      data: PDF_BYTES,
+      data: pdfBytes,
       mediaType: "application/pdf",
       filename: "invoice.pdf",
     });

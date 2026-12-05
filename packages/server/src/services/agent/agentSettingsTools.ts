@@ -114,7 +114,7 @@ export async function setFilingStatusForAgent(
  * 外部 LLM へ値を渡さない識別番号（マイナンバーと e-Tax の利用者識別番号）。
  * アプリの DB 内だけに置き、エージェントには登録有無だけを伝える。
  */
-const MASKED_TAXPAYER_KEYS = ["my_number", "user_id"] as const;
+const maskedTaxpayerKeys = ["my_number", "user_id"] as const;
 
 /**
  * エージェント（外部 LLM）へ返す形に納税者プロフィールを整える。
@@ -154,7 +154,7 @@ export async function updateTaxpayerProfileForAgent(year: number, patch: Partial
       ? taxpayerProfileToApi(carry)
       : emptyTaxpayerProfile();
   const allowed = new Set(Object.keys(emptyTaxpayerProfile()) as (keyof TaxpayerProfile)[]);
-  const masked: ReadonlySet<string> = new Set(MASKED_TAXPAYER_KEYS);
+  const masked: ReadonlySet<string> = new Set(maskedTaxpayerKeys);
   const merged: TaxpayerProfile = { ...current };
   for (const [key, value] of Object.entries(patch)) {
     if (!allowed.has(key as keyof TaxpayerProfile) || value === undefined) continue;

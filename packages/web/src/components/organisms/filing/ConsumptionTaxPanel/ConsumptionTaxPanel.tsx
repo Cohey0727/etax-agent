@@ -21,8 +21,8 @@ import { formatNumber, formatYen } from "@utils";
 import { downloadTextFile } from "@utils/fileDownload";
 import { todayIso } from "@utils/localDate";
 import {
-  AMENDMENT_FIELDS,
-  EDITABLE_FIELDS,
+  amendmentFields,
+  editableFields,
   EditableForm,
   EditableKey,
 } from "./consumptionTaxFields";
@@ -40,7 +40,7 @@ export interface ConsumptionTaxPanelProps {
 }
 
 /** 計算結果の値の単位ごとの表示。 */
-const RESULT_VALUE_FORMATS: Record<ConsumptionResultUnit, (value: number) => string> = {
+const resultValueFormats: Record<ConsumptionResultUnit, (value: number) => string> = {
   percent: (value) => `${value}%`,
   yen: formatYen,
 };
@@ -210,7 +210,7 @@ export const ConsumptionTaxPanel = ({
         <ConsumptionLedgerSummary summary={summary} onOpenLedger={onOpenLedger} />
 
         <Text className={styles.subhead}>帳簿の外の数字（入力）</Text>
-        {EDITABLE_FIELDS.map((field) => (
+        {editableFields.map((field) => (
           <LabeledAmountField
             key={field.key}
             label={field.label}
@@ -219,7 +219,7 @@ export const ConsumptionTaxPanel = ({
           />
         ))}
         {filingKind === 3
-          ? AMENDMENT_FIELDS.map((field) => (
+          ? amendmentFields.map((field) => (
               <LabeledAmountField
                 key={field.key}
                 label={field.label}
@@ -236,7 +236,7 @@ export const ConsumptionTaxPanel = ({
               <div className={styles.fieldLabel}>
                 <Text variant="muted">{row.label}</Text>
               </div>
-              <Text className={styles.amountValue}>{RESULT_VALUE_FORMATS[row.unit](row.value)}</Text>
+              <Text className={styles.amountValue}>{resultValueFormats[row.unit](row.value)}</Text>
             </Row>
             <Row gap="sm">
               <div className={styles.backingSpacer} />

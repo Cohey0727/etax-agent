@@ -4,7 +4,7 @@ import { theme } from "@configs";
 // 円グラフ（ドーナツ）のスライス色。科目ごとに別の色を割り当てて
 // 見分けられるようにする（濃淡グラデーションは隣同士が判別しにくい）。
 // 「その他」は残余の受け皿なので常にグレー。
-const SLICE_COLORS: readonly string[] = [
+const sliceColors: readonly string[] = [
   "#4a3aff", // インディゴ（アクセント）
   "#0d9488", // ティール
   "#d97706", // アンバー
@@ -41,7 +41,7 @@ const styles = {
     width: "176px",
     height: "176px",
   }),
-  slicePalette: SLICE_COLORS.map((color) => style({ ...sliceBase, stroke: color })),
+  slicePalette: sliceColors.map((color) => style({ ...sliceBase, stroke: color })),
   sliceOther: style({ ...sliceBase, stroke: OTHER_COLOR }),
   centerLabel: style({
     fill: theme.color.muted,
@@ -55,7 +55,7 @@ const styles = {
     textAnchor: "middle",
   }),
   // 凡例の色見本。スライスと同じ色にする。
-  swatchPalette: SLICE_COLORS.map((color) =>
+  swatchPalette: sliceColors.map((color) =>
     style({
       flex: "0 0 auto",
       width: "10px",

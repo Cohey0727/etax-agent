@@ -10,7 +10,7 @@ import {
   computeSpecial20ConsumptionReturn,
 } from "../src";
 
-const TAXPAYER: XtxTaxpayer = {
+const sampleTaxpayer: XtxTaxpayer = {
   name: "テスト太郎",
   nameKana: "テストタロウ",
   zipCode: "7220062",
@@ -27,7 +27,7 @@ const TAXPAYER: XtxTaxpayer = {
   jan1Address: "",
 };
 
-const EMPTY_INPUT: Special20ConsumptionInput = {
+const emptyInput: Special20ConsumptionInput = {
   salesIncl10: 0,
   salesIncl8: 0,
   nontaxableSales: 0,
@@ -45,7 +45,7 @@ const EMPTY_INPUT: Special20ConsumptionInput = {
 describe("computeSpecial20ConsumptionReturn", () => {
   test("特別控除税額は基礎税額の80%、納付は売上税額の2割相当になる", () => {
     const r = computeSpecial20ConsumptionReturn({
-      ...EMPTY_INPUT,
+      ...emptyInput,
       salesIncl10: 11_000_000,
     });
     expect(r.outputTax).toBe(780_000);
@@ -60,7 +60,7 @@ describe("computeSpecial20ConsumptionReturn", () => {
 
   test("返還等は基礎税額から引き、小計には戻す", () => {
     const r = computeSpecial20ConsumptionReturn({
-      ...EMPTY_INPUT,
+      ...emptyInput,
       salesIncl10: 11_000_000,
       returnsIncl10: 110_000,
     });
@@ -76,11 +76,11 @@ describe("computeSpecial20ConsumptionReturn", () => {
 describe("buildSpecial20ConsumptionXtx", () => {
   test("SHA010（計算方法=8）+ 付表6（SHB070）の組で生成される", () => {
     const input: Special20ConsumptionInput = {
-      ...EMPTY_INPUT,
+      ...emptyInput,
       salesIncl10: 11_000_000,
     };
     const xtx = buildSpecial20ConsumptionXtx({
-      taxpayer: TAXPAYER,
+      taxpayer: sampleTaxpayer,
       periodFrom: "2025-01-01",
       periodTo: "2025-12-31",
       submissionDate: "2026-02-15",
@@ -104,14 +104,14 @@ describe("buildSpecial20ConsumptionXtx", () => {
 
   test("返還等・貸倒回収・貸倒れは第一表・第二表の内訳タグに出る", () => {
     const input: Special20ConsumptionInput = {
-      ...EMPTY_INPUT,
+      ...emptyInput,
       salesIncl10: 11_000_000,
       returnsIncl10: 110_000,
       badDebtRecoveryTax10: 7_800,
       badDebtTax10: 3_900,
     };
     const xtx = buildSpecial20ConsumptionXtx({
-      taxpayer: TAXPAYER,
+      taxpayer: sampleTaxpayer,
       periodFrom: "2025-01-01",
       periodTo: "2025-12-31",
       submissionDate: "2026-02-15",
@@ -130,10 +130,10 @@ describe("buildSpecial20ConsumptionXtx", () => {
   });
 
   test("適用期間（2023-10-01〜2026-09-30）と重ならない課税期間は例外", () => {
-    const input: Special20ConsumptionInput = { ...EMPTY_INPUT, salesIncl10: 11_000_000 };
+    const input: Special20ConsumptionInput = { ...emptyInput, salesIncl10: 11_000_000 };
     expect(() =>
       buildSpecial20ConsumptionXtx({
-        taxpayer: TAXPAYER,
+        taxpayer: sampleTaxpayer,
         periodFrom: "2027-01-01",
         periodTo: "2027-12-31",
         submissionDate: "2028-02-15",

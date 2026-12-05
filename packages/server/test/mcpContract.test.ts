@@ -16,7 +16,7 @@
  * 足したら、この対応表も更新しないとテストが落ちる。
  */
 import { beforeAll, describe, expect, test } from "bun:test";
-import { MCP_TOOLS } from "../src/services/mcp/mcpTools";
+import { mcpToolDefs } from "../src/services/mcp/mcpTools";
 
 process.env.DATABASE_URL =
   process.env.TEST_DATABASE_URL ?? "postgres://etax:etax@127.0.0.1:5432/etaxagent_test";
@@ -31,7 +31,7 @@ beforeAll(async () => {
 });
 
 /** operationId → 対応する MCP ツール名（統合ツールは複数 operation が同じツールを指す） */
-const OPERATION_TO_TOOL: Record<string, string> = {
+const operationToTool: Record<string, string> = {
   analyzeReceipt: "analyze_receipt",
   attachFilingReceipt: "attach_filing_receipt",
   attachFixedAssetImage: "attach_fixed_asset_image",
@@ -121,7 +121,7 @@ const OPERATION_TO_TOOL: Record<string, string> = {
 };
 
 /** MCP で提供しない operationId（台帳 G13 の除外リストと一致させること） */
-const MCP_EXCLUDED_OPERATIONS = [
+const mcpExcludedOperations = [
   // 認証の入口系（セッション確立と本人の操作のための入口）
   "authRegister",
   "authLogin",
@@ -151,7 +151,7 @@ const MCP_EXCLUDED_OPERATIONS = [
 ];
 
 /** 対応する REST operation を持たない MCP ツール（読み取り専用の補助） */
-const MCP_ONLY_TOOLS = [
+const mcpOnlyTools = [
   "get_transaction",
   "list_account_master",
   "monthly_breakdown",
@@ -159,7 +159,7 @@ const MCP_ONLY_TOOLS = [
 ];
 
 /** 統合ツール（複数の operation が1ツールに対応する） */
-const MERGED_TOOLS: Record<string, string[]> = {
+const mergedTools: Record<string, string[]> = {
   get_classify_settings: ["getJevPrompt", "getRegexRules"],
   update_classify_settings: ["updateJevPrompt", "updateRegexRules"],
 };
@@ -169,7 +169,7 @@ const MERGED_TOOLS: Record<string, string[]> = {
  * パスパラメータの id を対象が分かる名前にしているものと、
  * 統合・改名したものだけを認める。
  */
-const INPUT_ALIASES: Record<string, Record<string, string>> = {
+const inputAliases: Record<string, Record<string, string>> = {
   attachFixedAssetImage: { id: "asset_id" },
   createInvoiceCorrection: { id: "invoice_id" },
   createInvoicePayment: { id: "invoice_id" },
@@ -196,7 +196,7 @@ const INPUT_ALIASES: Record<string, Record<string, string>> = {
  *   - 統合ツールの相方 operation の引数
  *   - ツール側の利便引数（presignUploadFile の実体アップロード等）
  */
-const TOOL_ONLY_ARGS: Record<string, string[]> = {
+const toolOnlyArgs: Record<string, string[]> = {
   attachFilingReceipt: ["content_base64"],
   attachFixedAssetImage: ["content_base64", "content_type"],
   calculateAggregate: ["filing_type", "real_estate_business_scale"],
@@ -296,7 +296,7 @@ const TOOL_ONLY_ARGS: Record<string, string[]> = {
  * 取引配列や総所得を明示で受け、ツールは台帳から読む設計差。
  * それ以外はツールが絞った絞り込み条件や固定値（purpose）。
  */
-const REST_ONLY_ARGS: Record<string, string[]> = {
+const restOnlyArgs: Record<string, string[]> = {
   calculateAggregate: ["transactions"],
   calculateAmendment: ["year"],
   calculateConsumption: ["transactions"],
@@ -380,44 +380,44 @@ async function loadOperations(): Promise<
 describe("OpenAPI と MCP の対応契約", () => {
   test("全 operationId が対応表か除外リストのどちらかに入る", async () => {
     const operations = await loadOperations();
-    const accounted = new Set([...Object.keys(OPERATION_TO_TOOL), ...MCP_EXCLUDED_OPERATIONS]);
+    const accounted = new Set([...Object.keys(operationToTool), ...mcpExcludedOperations]);
     expect([...operations.keys()].sort()).toEqual([...accounted].sort());
     // 除外リストと対応表が重なっていないこと
-    for (const excluded of MCP_EXCLUDED_OPERATIONS) {
-      expect(OPERATION_TO_TOOL[excluded]).toBeUndefined();
+    for (const excluded of mcpExcludedOperations) {
+      expect(operationToTool[excluded]).toBeUndefined();
     }
   });
 
   test("全 MCP ツールが対応表か MCP のみリストのどちらかに入る", () => {
-    const toolNames = MCP_TOOLS.map((tool) => tool.name);
-    const accounted = new Set([...Object.values(OPERATION_TO_TOOL), ...MCP_ONLY_TOOLS]);
+    const toolNames = mcpToolDefs.map((tool) => tool.name);
+    const accounted = new Set([...Object.values(operationToTool), ...mcpOnlyTools]);
     expect([...toolNames].sort()).toEqual([...accounted].sort());
     // 1つのツールを指す operation が複数あるのは統合ツールだけ
     const counts = new Map<string, number>();
-    for (const tool of Object.values(OPERATION_TO_TOOL)) {
+    for (const tool of Object.values(operationToTool)) {
       counts.set(tool, (counts.get(tool) ?? 0) + 1);
     }
     for (const [tool, count] of counts) {
-      if (count > 1) expect(MERGED_TOOLS[tool]).toBeDefined();
+      if (count > 1) expect(mergedTools[tool]).toBeDefined();
     }
-    for (const [tool, operations] of Object.entries(MERGED_TOOLS)) {
-      expect(operations.map((op) => OPERATION_TO_TOOL[op])).toEqual(operations.map(() => tool));
+    for (const [tool, operations] of Object.entries(mergedTools)) {
+      expect(operations.map((op) => operationToTool[op])).toEqual(operations.map(() => tool));
     }
   });
 
   test("対応ペアの入力項目が別名・例外リストの範囲で一致する", async () => {
     const operations = await loadOperations();
-    const toolByName = new Map(MCP_TOOLS.map((tool) => [tool.name, tool]));
-    for (const [operationId, toolName] of Object.entries(OPERATION_TO_TOOL)) {
+    const toolByName = new Map(mcpToolDefs.map((tool) => [tool.name, tool]));
+    for (const [operationId, toolName] of Object.entries(operationToTool)) {
       const rest = operations.get(operationId);
       const tool = toolByName.get(toolName);
       expect(rest, operationId).toBeDefined();
       expect(tool, toolName).toBeDefined();
       if (!rest || !tool) continue;
 
-      const aliases = INPUT_ALIASES[operationId] ?? {};
-      const toolOnly = new Set(TOOL_ONLY_ARGS[operationId] ?? []);
-      const restOnly = new Set(REST_ONLY_ARGS[operationId] ?? []);
+      const aliases = inputAliases[operationId] ?? {};
+      const toolOnly = new Set(toolOnlyArgs[operationId] ?? []);
+      const restOnly = new Set(restOnlyArgs[operationId] ?? []);
 
       const restMapped = new Set<string>();
       for (const input of rest.inputs) {

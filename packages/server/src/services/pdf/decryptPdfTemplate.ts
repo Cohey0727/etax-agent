@@ -17,7 +17,7 @@ import { createDecipheriv, createHash } from "node:crypto";
 import { inflateSync } from "node:zlib";
 
 /** パスワードのパディング（PDF 仕様の固定32バイト）。 */
-const PASSWORD_PADDING = Buffer.from([
+const passwordPadding = Buffer.from([
   0x28, 0xbf, 0x4e, 0x5e, 0x4e, 0x75, 0x8a, 0x41, 0x64, 0x00, 0x4e, 0x56,
   0xff, 0xfa, 0x01, 0x08, 0x2e, 0x2e, 0x00, 0xb6, 0xd0, 0x68, 0x3e, 0x80,
   0x2f, 0x0c, 0xa9, 0xfe, 0x64, 0x53, 0x69, 0x7a,
@@ -63,14 +63,14 @@ type PdfValue =
   | { type: "null" }
   | { type: "keyword"; word: string };
 
-const WHITESPACE = new Set([0x00, 0x09, 0x0a, 0x0c, 0x0d, 0x20]);
-const DELIMITERS = new Set(["(", ")", "<", ">", "[", "]", "{", "}", "/", "%"]);
+const whitespace = new Set([0x00, 0x09, 0x0a, 0x0c, 0x0d, 0x20]);
+const delimiters = new Set(["(", ")", "<", ">", "[", "]", "{", "}", "/", "%"]);
 
 function skipWhitespaceAndComments(bytes: Buffer, pos: number): number {
   let p = pos;
   while (p < bytes.length) {
     const c = bytes[p];
-    if (WHITESPACE.has(c)) {
+    if (whitespace.has(c)) {
       p++;
       continue;
     }
@@ -142,7 +142,7 @@ function readHexString(bytes: Buffer, pos: number): { data: Buffer; end: number 
   let p = pos + 1;
   while (p < bytes.length && bytes[p] !== 0x3e) {
     const c = bytes[p];
-    if (!WHITESPACE.has(c)) hex += String.fromCharCode(c);
+    if (!whitespace.has(c)) hex += String.fromCharCode(c);
     p++;
   }
   if (hex.length % 2 === 1) hex += "0";
@@ -195,7 +195,7 @@ function parseValue(bytes: Buffer, pos: number): { value: PdfValue; end: number 
     let name = "";
     while (q < bytes.length) {
       const ch = bytes[q];
-      if (WHITESPACE.has(ch) || DELIMITERS.has(String.fromCharCode(ch))) break;
+      if (whitespace.has(ch) || delimiters.has(String.fromCharCode(ch))) break;
       if (ch === 0x23 && q + 2 < bytes.length) {
         name += String.fromCharCode(parseInt(bytes.toString("latin1", q + 1, q + 3), 16));
         q += 3;
@@ -210,7 +210,7 @@ function parseValue(bytes: Buffer, pos: number): { value: PdfValue; end: number 
   let q = p;
   while (q < bytes.length) {
     const ch = bytes[q];
-    if (WHITESPACE.has(ch) || DELIMITERS.has(String.fromCharCode(ch))) break;
+    if (whitespace.has(ch) || delimiters.has(String.fromCharCode(ch))) break;
     q++;
   }
   const word = bytes.toString("latin1", p, q);
@@ -226,8 +226,8 @@ function parseValue(bytes: Buffer, pos: number): { value: PdfValue; end: number 
       const nextCh = bytes[afterR];
       if (
         afterR >= bytes.length ||
-        WHITESPACE.has(nextCh) ||
-        DELIMITERS.has(String.fromCharCode(nextCh))
+        whitespace.has(nextCh) ||
+        delimiters.has(String.fromCharCode(nextCh))
       ) {
         return {
           value: { type: "ref", num: parseInt(word, 10), gen: parseInt(second, 10) },
@@ -402,7 +402,7 @@ interface EncryptionInfo {
 /** ファイル暗号鍵を計算し、/U で検証する（アルゴリズム 3.2 / 3.6）。 */
 function computeFileKey(enc: EncryptionInfo): Buffer {
   const data = Buffer.concat([
-    PASSWORD_PADDING,
+    passwordPadding,
     enc.o,
     Buffer.from([
       enc.p & 0xff,
@@ -417,7 +417,7 @@ function computeFileKey(enc: EncryptionInfo): Buffer {
   for (let i = 0; i < 50; i++) digest = md5(digest.subarray(0, enc.keyLength));
   const key = Buffer.from(digest.subarray(0, enc.keyLength));
   // /U の検証（R>=3）: MD5(パディング + ID0) を RC4 で20回（鍵を i と XOR しながら）暗号化した先頭16バイトと比べる。
-  let check = md5(Buffer.concat([PASSWORD_PADDING, enc.id0]));
+  let check = md5(Buffer.concat([passwordPadding, enc.id0]));
   let rc4Key = key;
   check = rc4(rc4Key, check);
   for (let i = 1; i <= 19; i++) {

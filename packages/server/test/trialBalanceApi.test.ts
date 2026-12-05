@@ -32,7 +32,7 @@ async function postTrialBalance(
   return { status: res.status, body };
 }
 
-const TRANSACTIONS = [
+const sampleTransactions = [
   {
     date: "2023-02-01",
     year: 2023,
@@ -67,7 +67,7 @@ const TRANSACTIONS = [
 
 describe("POST /api/calc/trial-balance", () => {
   test("当年と前年の試算表を返す", async () => {
-    const r = await postTrialBalance({ transactions: TRANSACTIONS, year: 2023 });
+    const r = await postTrialBalance({ transactions: sampleTransactions, year: 2023 });
     expect(r.status).toBe(200);
     expect(r.body.year).toBe(2023);
     const business = r.body.business as Record<string, unknown>;
@@ -87,7 +87,7 @@ describe("POST /api/calc/trial-balance", () => {
 
   test("貸借対照表入力がある場合は balance_sheet が返る", async () => {
     const r = await postTrialBalance({
-      transactions: TRANSACTIONS,
+      transactions: sampleTransactions,
       year: 2023,
       balance_sheet: {
         opening: { capital: 500_000, cash: 500_000 },
@@ -104,7 +104,7 @@ describe("POST /api/calc/trial-balance", () => {
   });
 
   test("year が無いと 400", async () => {
-    const r = await postTrialBalance({ transactions: TRANSACTIONS });
+    const r = await postTrialBalance({ transactions: sampleTransactions });
     expect(r.status).toBe(400);
   });
 });

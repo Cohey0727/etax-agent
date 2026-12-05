@@ -24,7 +24,7 @@ export interface XtxFilingContext {
 }
 
 /** フリガナに使える文字（全角カタカナ・長音・中点・繰り返し記号）。 */
-const KATAKANA_ONLY = /^[ァ-ヶー・ヽヾ]+$/;
+const katakanaOnly = /^[ァ-ヶー・ヽヾ]+$/;
 
 /** 連続する空白（全角含む）を半角スペース1つに寄せ、前後を落とす。 */
 function normalizeInlineSpaces(value: string): string {
@@ -116,7 +116,7 @@ export function normalizeXtxTaxpayer(
   if (!normalized.name) problems.push("氏名");
   if (!normalized.nameKana) {
     problems.push("フリガナ");
-  } else if (!KATAKANA_ONLY.test(normalized.nameKana)) {
+  } else if (!katakanaOnly.test(normalized.nameKana)) {
     problems.push("フリガナ（全角カタカナで入力してください）");
   }
   if (normalized.zipCode.length !== 7) {

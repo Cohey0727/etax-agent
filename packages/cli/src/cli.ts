@@ -29,7 +29,7 @@ import {
   BusinessKind,
   CorrectedFiguresDetail,
   FilingType,
-  SIMPLIFIED_RATES,
+  simplifiedRates,
   Transaction,
   aggregateIncome,
   amendmentDelta,
@@ -68,14 +68,14 @@ interface CliOptions {
   realEstateBusinessScale?: boolean;
 }
 
-const FILING_TYPE_VALUES: readonly string[] = ["blue65", "blue55", "blue10", "white"];
+const filingTypeValues: readonly string[] = ["blue65", "blue55", "blue10", "white"];
 /** 値を取らないフラグ。 */
-const FLAG_OPTIONS: readonly string[] = ["real-estate-business-scale"];
-const BUSINESS_KIND_VALUES: readonly string[] = Object.keys(SIMPLIFIED_RATES);
+const flagOptions: readonly string[] = ["real-estate-business-scale"];
+const businessKindValues: readonly string[] = Object.keys(simplifiedRates);
 
 type CommandName = "aggregate" | "consumption" | "amend";
 
-const ALLOWED_OPTIONS_BY_COMMAND: Record<CommandName, ReadonlySet<string>> = {
+const allowedOptionsByCommand: Record<CommandName, ReadonlySet<string>> = {
   aggregate: new Set(["year", "csv", "filing-type", "real-estate-business-scale"]),
   consumption: new Set(["year", "csv", "business-kind"]),
   amend: new Set([
@@ -90,13 +90,13 @@ const ALLOWED_OPTIONS_BY_COMMAND: Record<CommandName, ReadonlySet<string>> = {
 };
 
 function parseOptions(command: CommandName, argv: string[]): CliOptions {
-  const allowed = ALLOWED_OPTIONS_BY_COMMAND[command];
+  const allowed = allowedOptionsByCommand[command];
   const raw: Record<string, string> = {};
   const flags = new Set<string>();
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i] as string;
     if (!a.startsWith("--")) throw new UsageError(`不明な引数です: ${a}`);
-    if (FLAG_OPTIONS.includes(a.slice(2))) {
+    if (flagOptions.includes(a.slice(2))) {
       const flagName = a.slice(2);
       if (!allowed.has(flagName)) {
         throw new UsageError(`${command} では --${flagName} オプションは使えません`);
@@ -140,14 +140,14 @@ function parseOptions(command: CommandName, argv: string[]): CliOptions {
   if (raw["original"] !== undefined) opts.original = raw["original"];
   if (raw["corrected"] !== undefined) opts.corrected = raw["corrected"];
   if (raw["filing-type"] !== undefined) {
-    if (!FILING_TYPE_VALUES.includes(raw["filing-type"])) {
-      throw new UsageError(`--filing-type が不正です: ${raw["filing-type"]}（${FILING_TYPE_VALUES.join(" / ")}）`);
+    if (!filingTypeValues.includes(raw["filing-type"])) {
+      throw new UsageError(`--filing-type が不正です: ${raw["filing-type"]}（${filingTypeValues.join(" / ")}）`);
     }
     opts.filingType = raw["filing-type"] as FilingType;
   }
   if (raw["business-kind"] !== undefined) {
-    if (!BUSINESS_KIND_VALUES.includes(raw["business-kind"])) {
-      throw new UsageError(`--business-kind が不正です: ${raw["business-kind"]}（${BUSINESS_KIND_VALUES.join(" / ")}）`);
+    if (!businessKindValues.includes(raw["business-kind"])) {
+      throw new UsageError(`--business-kind が不正です: ${raw["business-kind"]}（${businessKindValues.join(" / ")}）`);
     }
     opts.businessKind = raw["business-kind"] as BusinessKind;
   }
@@ -172,7 +172,7 @@ async function loadYearTransactions(csvPath: string, year: number): Promise<Tran
   return filterYear(importCsvText(text), year);
 }
 
-const FORBIDDEN_JSON_KEYS: ReadonlySet<string> = new Set([
+const forbiddenJsonKeys: ReadonlySet<string> = new Set([
   "__proto__",
   "constructor",
   "prototype",
@@ -186,7 +186,7 @@ async function readJson(path: string): Promise<Record<string, unknown>> {
   }
   const safe: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(data as Record<string, unknown>)) {
-    if (!FORBIDDEN_JSON_KEYS.has(k)) safe[k] = v;
+    if (!forbiddenJsonKeys.has(k)) safe[k] = v;
   }
   return safe;
 }
@@ -243,7 +243,7 @@ async function cmdConsumption(opts: CliOptions): Promise<number> {
   console.log(`仕入税額（経費からの概算・国税分）: ${yen(figs.input_tax_estimate)}`);
   console.log(`本則課税: 納付税額 ${yen(figs.consumption_tax_standard)}`);
   console.log(
-    `簡易課税（みなし仕入率${Math.round(SIMPLIFIED_RATES[businessKind] * 100)}%・事業区分 ${businessKind}）: 納付税額 ${yen(figs.consumption_tax_simplified)}`,
+    `簡易課税（みなし仕入率${Math.round(simplifiedRates[businessKind] * 100)}%・事業区分 ${businessKind}）: 納付税額 ${yen(figs.consumption_tax_simplified)}`,
   );
   if (specialRate === null) {
     console.log("2割特例・3割特例: この年分は対象外");

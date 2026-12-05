@@ -19,7 +19,7 @@ export type LedgerFilter =
 
 export type LedgerFilterField = LedgerFilter["field"];
 
-export const FILTER_FIELDS: readonly LedgerFilterField[] = [
+export const filterFields: readonly LedgerFilterField[] = [
   "year",
   "period",
   "amount",
@@ -29,7 +29,7 @@ export const FILTER_FIELDS: readonly LedgerFilterField[] = [
   "mismatch",
 ];
 
-export const FILTER_FIELD_LABELS: Record<LedgerFilterField, string> = {
+export const filterFieldLabels: Record<LedgerFilterField, string> = {
   year: "年度",
   period: "期間",
   amount: "金額",
@@ -115,7 +115,7 @@ export function parseFiltersFromSearch(search: string): { query: string; filters
     .split(",")
     .filter(
       (field, index, all) =>
-        FILTER_FIELDS.includes(field as LedgerFilterField) && all.indexOf(field) === index,
+        filterFields.includes(field as LedgerFilterField) && all.indexOf(field) === index,
     );
   const filters: LedgerFilter[] = requested.map((rawField) => {
     const field = rawField as LedgerFilterField;

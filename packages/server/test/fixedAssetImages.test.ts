@@ -36,7 +36,7 @@ afterAll(() => {
 });
 
 // 1x1 PNG
-const PNG_BYTES = new Uint8Array(
+const pngBytes = new Uint8Array(
   Buffer.from(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
     "base64",
@@ -82,12 +82,12 @@ describe("local ストレージゲートウェイ", () => {
     });
     const key = fixedAssetObjectKey("file-xyz");
     expect(key).toBe("fixed-assets/file-xyz");
-    await storage.save(key, PNG_BYTES, "image/png");
+    await storage.save(key, pngBytes, "image/png");
     const head = await storage.head(key);
-    expect(head?.size).toBe(PNG_BYTES.length);
+    expect(head?.size).toBe(pngBytes.length);
     expect(head?.contentType).toBe("image/png");
     const downloaded = await storage.download(key);
-    expect(Buffer.from(downloaded.dataBase64, "base64").length).toBe(PNG_BYTES.length);
+    expect(Buffer.from(downloaded.dataBase64, "base64").length).toBe(pngBytes.length);
     // local ドライバは署名URLを持たない（配信エンドポイントへ誘導される）。
     expect(await storage.presignDownload(key, 60)).toBeNull();
     await storage.deleteObject(key);
@@ -146,7 +146,7 @@ describe("HTTP: 固定資産画像の流れ", () => {
     const uploadUrl = presign.body.uploadUrl as string;
     expect(uploadUrl).toContain(`fixed-assets/${fileId}`);
 
-    const put = await req(uploadUrl, { method: "PUT", body: PNG_BYTES, contentType: "image/png" });
+    const put = await req(uploadUrl, { method: "PUT", body: pngBytes, contentType: "image/png" });
     expect(put.status).toBe(200);
 
     const attached = await req(`/api/fixed-assets/${asset.id}/images`, {
@@ -168,7 +168,7 @@ describe("HTTP: 固定資産画像の流れ", () => {
     );
     expect(contentRes.status).toBe(200);
     expect(contentRes.headers.get("content-type")).toContain("image/png");
-    expect((await contentRes.arrayBuffer()).byteLength).toBe(PNG_BYTES.length);
+    expect((await contentRes.arrayBuffer()).byteLength).toBe(pngBytes.length);
 
     const detached = await req(`/api/fixed-assets/${asset.id}/images/${fileId}`, {
       method: "DELETE",

@@ -7,7 +7,7 @@ import styles from "./BalanceRecords.css";
 /** 1ページの件数。帳簿と同じく100件（全件描画すると画面が重くなるため）。 */
 const PAGE_SIZE = 100;
 
-const INCOME_TYPE_LABELS: Record<IncomeType, string> = {
+const incomeTypeLabels: Record<IncomeType, string> = {
   business: "事業",
   real_estate: "不動産",
   other: "その他",
@@ -53,7 +53,7 @@ export const BalanceRecords = ({ transactions }: BalanceRecordsProps) => {
             <span>{t.date}</span>
             <span className={styles.recordDesc}>{t.description}</span>
             <span>{t.category}</span>
-            <span>{INCOME_TYPE_LABELS[t.income_type]}</span>
+            <span>{incomeTypeLabels[t.income_type]}</span>
             <span className={styles.recordTaxCell}>{t.tax_category || "―"}</span>
             <span
               className={`${styles.recordCellRight} ${t.amount < 0 ? styles.amountNegative : ""}`}

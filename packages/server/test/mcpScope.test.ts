@@ -12,8 +12,8 @@ import { eq } from "drizzle-orm";
 import { createTestDb } from "./testDb";
 import { createApiKey, createSession, createUser } from "../src/repositories/userRepository";
 import { apiKeysTable } from "../src/repositories/schema";
-import { MCP_READ_TOOLS, MCP_WRITE_TOOLS } from "../src/services/mcp/mcpAccess";
-import { MCP_TOOLS } from "../src/services/mcp/mcpTools";
+import { mcpReadTools, mcpWriteTools } from "../src/services/mcp/mcpAccess";
+import { mcpToolDefs } from "../src/services/mcp/mcpTools";
 
 const testDatabaseUrl =
   process.env.TEST_DATABASE_URL ?? "postgres://etax:etax@127.0.0.1:5432/etaxagent_test";
@@ -65,7 +65,7 @@ async function mcp(
   return { status: res.status, body };
 }
 
-const TRANSACTION_ARGS = {
+const transactionArgs = {
   date: "2026-04-01",
   description: "スコープ検証の売上",
   amount: 11000,
@@ -78,11 +78,11 @@ const TRANSACTION_ARGS = {
 
 describe("MCP の権限境界（API キーのスコープ）", () => {
   test("ツール分類が全ツールを漏れなく覆い、重ならない", () => {
-    const names = MCP_TOOLS.map((tool) => tool.name);
+    const names = mcpToolDefs.map((tool) => tool.name);
     for (const name of names) {
-      expect(MCP_READ_TOOLS.has(name) !== MCP_WRITE_TOOLS.has(name), name).toBe(true);
+      expect(mcpReadTools.has(name) !== mcpWriteTools.has(name), name).toBe(true);
     }
-    expect(MCP_READ_TOOLS.size + MCP_WRITE_TOOLS.size).toBe(names.length);
+    expect(mcpReadTools.size + mcpWriteTools.size).toBe(names.length);
   });
 
   test("read キーは読み取りだけでき、書き込みは拒否されデータも変わらない", async () => {
@@ -94,14 +94,14 @@ describe("MCP の権限境界（API キーのスコープ）", () => {
     const names = (list.body.result?.tools ?? []).map((t) => t.name);
     expect(names).toContain("list_transactions");
     expect(names).not.toContain("add_transaction");
-    expect(names.length).toBe(MCP_READ_TOOLS.size);
+    expect(names.length).toBe(mcpReadTools.size);
 
     const read = await mcp("tools/call", { name: "list_transactions", arguments: {} }, key);
     expect(read.body.result?.isError).toBeUndefined();
 
     const write = await mcp(
       "tools/call",
-      { name: "add_transaction", arguments: TRANSACTION_ARGS },
+      { name: "add_transaction", arguments: transactionArgs },
       key,
     );
     expect(write.body.result?.isError).toBe(true);
@@ -121,11 +121,11 @@ describe("MCP の権限境界（API キーのスコープ）", () => {
     const { key } = await createApiKey(db, user.id, "full", null, "write");
 
     const list = await mcp("tools/list", {}, key);
-    expect(list.body.result?.tools?.length).toBe(MCP_TOOLS.length);
+    expect(list.body.result?.tools?.length).toBe(mcpToolDefs.length);
 
     const write = await mcp(
       "tools/call",
-      { name: "add_transaction", arguments: TRANSACTION_ARGS },
+      { name: "add_transaction", arguments: transactionArgs },
       key,
     );
     expect(write.body.result?.isError).toBeUndefined();

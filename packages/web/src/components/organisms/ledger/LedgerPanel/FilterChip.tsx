@@ -1,6 +1,6 @@
 import { Icon, Text } from "@components/atoms";
 import { FilterChipInput, FilterChipInputProps } from "./FilterChipInput";
-import { FILTER_FIELD_LABELS } from "./ledgerFilters";
+import { filterFieldLabels } from "./ledgerFilters";
 import styles from "./LedgerPanel.css";
 
 export interface FilterChipProps extends FilterChipInputProps {
@@ -13,14 +13,14 @@ export const FilterChip = ({ onRemove, ...inputProps }: FilterChipProps) => {
   const { field } = inputProps.filter;
   return (
     <div className={styles.filterChip}>
-      <Text variant="caption">{FILTER_FIELD_LABELS[field]}</Text>
+      <Text variant="caption">{filterFieldLabels[field]}</Text>
       <FilterChipInput {...inputProps} />
       {onRemove ? (
         <button
           type="button"
           className={styles.chipRemove}
           onClick={onRemove}
-          aria-label={`${FILTER_FIELD_LABELS[field]}フィルターを削除`}
+          aria-label={`${filterFieldLabels[field]}フィルターを削除`}
         >
           <Icon name="close" size={12} />
         </button>

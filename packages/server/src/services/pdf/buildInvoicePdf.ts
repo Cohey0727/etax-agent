@@ -25,10 +25,10 @@ const ROW_HEIGHT = 15;
 const FONT_SIZE = 9;
 const FOOTER_ZONE = 56;
 
-const TEXT_COLOR = rgb(0.13, 0.13, 0.18);
-const MUTED_COLOR = rgb(0.45, 0.45, 0.52);
-const LINE_COLOR = rgb(0.82, 0.82, 0.88);
-const BAND_COLOR = rgb(0.94, 0.94, 0.97);
+const textColor = rgb(0.13, 0.13, 0.18);
+const mutedColor = rgb(0.45, 0.45, 0.52);
+const lineColor = rgb(0.82, 0.82, 0.88);
+const bandColor = rgb(0.94, 0.94, 0.97);
 
 /** YYYY-MM-DD を「2026年11月26日」形式にする。形式が違う場合はそのまま返す。 */
 function formatDate(iso: string): string {
@@ -48,11 +48,11 @@ function fitSize(font: PDFFont, text: string, size: number, maxWidth: number, mi
   return width > maxWidth ? Math.max((size * maxWidth) / width, minSize) : size;
 }
 
-function drawLeft(page: PDFPage, font: PDFFont, x: number, y: number, text: string, size: number, color = TEXT_COLOR): void {
+function drawLeft(page: PDFPage, font: PDFFont, x: number, y: number, text: string, size: number, color = textColor): void {
   page.drawText(toSingleLine(text), { x, y, size, font, color });
 }
 
-function drawRight(page: PDFPage, font: PDFFont, right: number, y: number, text: string, size: number, color = TEXT_COLOR): void {
+function drawRight(page: PDFPage, font: PDFFont, right: number, y: number, text: string, size: number, color = textColor): void {
   const line = toSingleLine(text);
   page.drawText(line, { x: right - font.widthOfTextAtSize(line, size), y, size, font, color });
 }
@@ -64,7 +64,7 @@ interface Column {
   align: "left" | "right";
 }
 
-const COLUMNS: readonly Column[] = [
+const columns: readonly Column[] = [
   { label: "品目", x: MARGIN, width: 216, align: "left" },
   { label: "数量", x: MARGIN + 216, width: 52, align: "right" },
   { label: "単位", x: MARGIN + 268, width: 40, align: "left" },
@@ -75,19 +75,19 @@ const COLUMNS: readonly Column[] = [
 /** 明細表の見出しと罫を描く。戻り値は最初の行の上端 Y。 */
 function drawTableHeader(page: PDFPage, font: PDFFont, top: number): number {
   const baseline = top - 11;
-  for (const column of COLUMNS) {
+  for (const column of columns) {
     const text = fitText(font, column.label, column.width - 4, FONT_SIZE);
     const x =
       column.align === "right"
         ? column.x + column.width - 2 - font.widthOfTextAtSize(text, FONT_SIZE)
         : column.x + 2;
-    page.drawText(text, { x, y: baseline, size: FONT_SIZE, font, color: MUTED_COLOR });
+    page.drawText(text, { x, y: baseline, size: FONT_SIZE, font, color: mutedColor });
   }
   page.drawLine({
     start: { x: MARGIN, y: top - ROW_HEIGHT },
     end: { x: MARGIN + CONTENT_WIDTH, y: top - ROW_HEIGHT },
     thickness: 0.8,
-    color: LINE_COLOR,
+    color: lineColor,
   });
   return top - ROW_HEIGHT;
 }
@@ -118,7 +118,7 @@ export async function buildInvoicePdf(
     const note = invoice.is_qualified
       ? `※ 本書は、請求書番号 ${invoice.corrects_document_number} の修正した適格請求書です`
       : `※ 本書は、請求書番号 ${invoice.corrects_document_number} の修正分です`;
-    drawLeft(page, font, MARGIN, y, note, FONT_SIZE, MUTED_COLOR);
+    drawLeft(page, font, MARGIN, y, note, FONT_SIZE, mutedColor);
     y -= 8;
   }
 
@@ -132,26 +132,26 @@ export async function buildInvoicePdf(
   }
   y -= 14;
   if (invoice.counterparty_address) {
-    drawLeft(page, font, MARGIN, y, fitText(font, invoice.counterparty_address, 250, FONT_SIZE), FONT_SIZE, MUTED_COLOR);
+    drawLeft(page, font, MARGIN, y, fitText(font, invoice.counterparty_address, 250, FONT_SIZE), FONT_SIZE, mutedColor);
   }
   if (issuer) {
     const addressLine = issuer.zip_code ? `〒${issuer.zip_code} ${issuer.address}` : issuer.address;
     if (addressLine.trim()) {
-      drawRight(page, font, PAGE_WIDTH - MARGIN, y, fitText(font, addressLine, 250, FONT_SIZE), FONT_SIZE, MUTED_COLOR);
+      drawRight(page, font, PAGE_WIDTH - MARGIN, y, fitText(font, addressLine, 250, FONT_SIZE), FONT_SIZE, mutedColor);
     }
     if (invoice.is_qualified && issuer.invoice_number) {
       y -= 13;
-      drawRight(page, font, PAGE_WIDTH - MARGIN, y, `登録番号: ${issuer.invoice_number}`, FONT_SIZE, MUTED_COLOR);
+      drawRight(page, font, PAGE_WIDTH - MARGIN, y, `登録番号: ${issuer.invoice_number}`, FONT_SIZE, mutedColor);
     }
   }
 
   // 請求金額の帯
   y -= 26;
-  page.drawRectangle({ x: MARGIN, y: y - 6, width: CONTENT_WIDTH, height: 30, color: BAND_COLOR });
+  page.drawRectangle({ x: MARGIN, y: y - 6, width: CONTENT_WIDTH, height: 30, color: bandColor });
   drawLeft(page, font, MARGIN + 10, y + 2, "請求金額（税込）", 11);
   drawRight(page, font, PAGE_WIDTH - MARGIN - 10, y, `¥${formatAmount(invoice.totals.total)}`, 16);
   y -= 16;
-  drawLeft(page, font, MARGIN + 10, y, `（うち消費税等 ¥${formatAmount(invoice.totals.tax_total)}）`, FONT_SIZE, MUTED_COLOR);
+  drawLeft(page, font, MARGIN + 10, y, `（うち消費税等 ¥${formatAmount(invoice.totals.tax_total)}）`, FONT_SIZE, mutedColor);
   if (invoice.due_date) {
     drawRight(page, font, PAGE_WIDTH - MARGIN - 10, y, `支払期限: ${formatDate(invoice.due_date)}`, FONT_SIZE);
   }
@@ -173,29 +173,29 @@ export async function buildInvoicePdf(
       formatAmount(line.unit_price),
       formatAmount(line.amount),
     ];
-    COLUMNS.forEach((column, i) => {
+    columns.forEach((column, i) => {
       const text = fitText(font, values[i], column.width - 4, FONT_SIZE);
       const x =
         column.align === "right"
           ? column.x + column.width - 2 - font.widthOfTextAtSize(text, FONT_SIZE)
           : column.x + 2;
-      page.drawText(text, { x, y: baseline, size: FONT_SIZE, font, color: TEXT_COLOR });
+      page.drawText(text, { x, y: baseline, size: FONT_SIZE, font, color: textColor });
     });
     page.drawLine({
       start: { x: MARGIN, y: rowTop - ROW_HEIGHT },
       end: { x: MARGIN + CONTENT_WIDTH, y: rowTop - ROW_HEIGHT },
       thickness: 0.4,
-      color: LINE_COLOR,
+      color: lineColor,
     });
     rowTop -= ROW_HEIGHT;
   }
   if (invoice.lines.length === 0) {
-    drawLeft(page, font, MARGIN + 2, rowTop - 11, "明細はありません。", FONT_SIZE, MUTED_COLOR);
+    drawLeft(page, font, MARGIN + 2, rowTop - 11, "明細はありません。", FONT_SIZE, mutedColor);
     rowTop -= ROW_HEIGHT;
   }
   if (invoice.lines.some((line) => line.is_reduced_rate)) {
     rowTop -= 4;
-    drawLeft(page, font, MARGIN, rowTop - 9, "※は軽減税率対象品目です", FONT_SIZE, MUTED_COLOR);
+    drawLeft(page, font, MARGIN, rowTop - 9, "※は軽減税率対象品目です", FONT_SIZE, mutedColor);
     rowTop -= ROW_HEIGHT;
   }
 
@@ -221,7 +221,7 @@ export async function buildInvoicePdf(
     start: { x: MARGIN + CONTENT_WIDTH - 250, y: rowTop },
     end: { x: MARGIN + CONTENT_WIDTH, y: rowTop },
     thickness: 0.8,
-    color: LINE_COLOR,
+    color: lineColor,
   });
   for (const [label, value] of summaryRows) {
     rowTop -= ROW_HEIGHT;
@@ -232,7 +232,7 @@ export async function buildInvoicePdf(
   // 備考
   if (invoice.memo) {
     rowTop -= ROW_HEIGHT * 1.2;
-    drawLeft(page, font, MARGIN, rowTop - 3.5, "備考", FONT_SIZE, MUTED_COLOR);
+    drawLeft(page, font, MARGIN, rowTop - 3.5, "備考", FONT_SIZE, mutedColor);
     for (const memoLine of invoice.memo.split("\n")) {
       rowTop -= ROW_HEIGHT;
       if (rowTop < FOOTER_ZONE) {
@@ -247,8 +247,8 @@ export async function buildInvoicePdf(
   const pages = doc.getPages();
   pages.forEach((p, i) => {
     const label = `${i + 1} / ${pages.length}`;
-    drawRight(p, font, PAGE_WIDTH - MARGIN, 28, label, 8, MUTED_COLOR);
-    drawLeft(p, font, MARGIN, 28, "eTaxAgent 請求書", 8, MUTED_COLOR);
+    drawRight(p, font, PAGE_WIDTH - MARGIN, 28, label, 8, mutedColor);
+    drawLeft(p, font, MARGIN, 28, "eTaxAgent 請求書", 8, mutedColor);
   });
 
   return doc.save();

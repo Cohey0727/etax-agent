@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import {
-  EMPTY_AGRICULTURE_INPUT,
-  EMPTY_DEDUCTION_INPUTS,
-  EMPTY_MISC_INCOME,
-  EMPTY_TAX_CREDIT_INPUTS,
+  emptyAgricultureInput,
+  emptyDeductionInputs,
+  emptyMiscIncome,
+  emptyTaxCreditInputs,
   Transaction,
   buildXtxFiling,
   computeAgricultureStatement,
@@ -31,7 +31,7 @@ function tx(partial: Partial<Transaction>): Transaction {
   };
 }
 
-const TRANSACTIONS: Transaction[] = [
+const sampleTransactions: Transaction[] = [
   tx({ description: "事業売上", amount: 12_000_000, category: "売上高", income_type: "business" }),
   tx({ description: "家賃収入", amount: 1_764_000, category: "家賃収入", income_type: "real_estate" }),
   tx({ description: "通信費", amount: -1_200_000, category: "通信費", income_type: "business" }),
@@ -41,13 +41,13 @@ const TRANSACTIONS: Transaction[] = [
 ];
 
 function buildSample(amendment: boolean, filingType?: "blue65" | "white") {
-  const figures = computeCorrectedFigures(TRANSACTIONS, 2023, { filingType });
+  const figures = computeCorrectedFigures(sampleTransactions, 2023, { filingType });
   const tax = computeIncomeTax({
     year: 2023,
     totalIncome:
       figures._detail.business_income + figures._detail.real_estate_income,
     deductions: {
-      ...EMPTY_DEDUCTION_INPUTS,
+      ...emptyDeductionInputs,
       socialInsurancePaid: 1_200_000,
       lifeInsurance: {
         newGeneral: 120_000,
@@ -57,7 +57,7 @@ function buildSample(amendment: boolean, filingType?: "blue65" | "white") {
         oldPension: 0,
       },
     },
-    taxCredits: { ...EMPTY_TAX_CREDIT_INPUTS },
+    taxCredits: { ...emptyTaxCreditInputs },
   });
   return buildXtxFiling({
     year: 2023,
@@ -81,9 +81,9 @@ function buildSample(amendment: boolean, filingType?: "blue65" | "white") {
     },
     figures,
     filingType,
-    miscIncome: EMPTY_MISC_INCOME,
+    miscIncome: emptyMiscIncome,
     deductionInputs: {
-      ...EMPTY_DEDUCTION_INPUTS,
+      ...emptyDeductionInputs,
       socialInsurancePaid: 1_200_000,
       lifeInsurance: {
         newGeneral: 120_000,
@@ -106,12 +106,12 @@ function buildSample(amendment: boolean, filingType?: "blue65" | "white") {
 
 describe("buildXtxFiling の減価償却明細と貸借対照表", () => {
   test("減価償却明細が KOA210-3 に出て、貸借対照表が貸借一致で KOA210-4 に出る", () => {
-    const figures = computeCorrectedFigures(TRANSACTIONS, 2023);
+    const figures = computeCorrectedFigures(sampleTransactions, 2023);
     const tax = computeIncomeTax({
       year: 2023,
       totalIncome: figures._detail.business_income + figures._detail.real_estate_income,
-      deductions: { ...EMPTY_DEDUCTION_INPUTS },
-      taxCredits: { ...EMPTY_TAX_CREDIT_INPUTS },
+      deductions: { ...emptyDeductionInputs },
+      taxCredits: { ...emptyTaxCreditInputs },
     });
     const depreciation = {
       business: [
@@ -159,8 +159,8 @@ describe("buildXtxFiling の減価償却明細と貸借対照表", () => {
         jan1Address: "",
       },
       figures,
-      deductionInputs: { ...EMPTY_DEDUCTION_INPUTS },
-      miscIncome: EMPTY_MISC_INCOME,
+      deductionInputs: { ...emptyDeductionInputs },
+      miscIncome: emptyMiscIncome,
       tax,
       categoryTotals: { business: {}, realEstate: {} },
       withholdingTax: 0,
@@ -185,12 +185,12 @@ describe("buildXtxFiling の減価償却明細と貸借対照表", () => {
   });
 
   test("貸借対照表: 事業主貸・事業主借がある場合も様式の合計式で一致する", () => {
-    const figures = computeCorrectedFigures(TRANSACTIONS, 2023);
+    const figures = computeCorrectedFigures(sampleTransactions, 2023);
     const tax = computeIncomeTax({
       year: 2023,
       totalIncome: figures._detail.business_income + figures._detail.real_estate_income,
-      deductions: { ...EMPTY_DEDUCTION_INPUTS },
-      taxCredits: { ...EMPTY_TAX_CREDIT_INPUTS },
+      deductions: { ...emptyDeductionInputs },
+      taxCredits: { ...emptyTaxCreditInputs },
     });
     const incomeBeforeBlue = figures._detail.business_income_before_deduction;
     // 期末資産 = 現金（期首 + 所得 − 20万）+ 事業主貸30万
@@ -206,8 +206,8 @@ describe("buildXtxFiling の減価償却明細と貸借対照表", () => {
         myNumber: "", userId: "1234567890123456", occupation: "システムエンジニア", shopName: "", jan1Address: "",
       },
       figures,
-      deductionInputs: { ...EMPTY_DEDUCTION_INPUTS },
-      miscIncome: EMPTY_MISC_INCOME,
+      deductionInputs: { ...emptyDeductionInputs },
+      miscIncome: emptyMiscIncome,
       tax,
       categoryTotals: { business: {}, realEstate: {} },
       withholdingTax: 0,
@@ -226,12 +226,12 @@ describe("buildXtxFiling の減価償却明細と貸借対照表", () => {
   });
 
   test("貸借が一致しない貸借対照表は例外にする", () => {
-    const figures = computeCorrectedFigures(TRANSACTIONS, 2023);
+    const figures = computeCorrectedFigures(sampleTransactions, 2023);
     const tax = computeIncomeTax({
       year: 2023,
       totalIncome: figures._detail.business_income + figures._detail.real_estate_income,
-      deductions: { ...EMPTY_DEDUCTION_INPUTS },
-      taxCredits: { ...EMPTY_TAX_CREDIT_INPUTS },
+      deductions: { ...emptyDeductionInputs },
+      taxCredits: { ...emptyTaxCreditInputs },
     });
     expect(() =>
       buildXtxFiling({
@@ -255,8 +255,8 @@ describe("buildXtxFiling の減価償却明細と貸借対照表", () => {
           jan1Address: "",
         },
         figures,
-        deductionInputs: { ...EMPTY_DEDUCTION_INPUTS },
-        miscIncome: EMPTY_MISC_INCOME,
+        deductionInputs: { ...emptyDeductionInputs },
+        miscIncome: emptyMiscIncome,
         tax,
         categoryTotals: { business: {}, realEstate: {} },
         withholdingTax: 0,
@@ -316,12 +316,12 @@ describe("buildXtxFiling", () => {
       tx({ date: "2025-06-15", year: 2025, description: "事業売上", amount: 12_000_000, category: "売上高", income_type: "business" }),
     ];
     const figures = computeCorrectedFigures(transactions, 2025);
-    const deductions = { ...EMPTY_DEDUCTION_INPUTS, medicalExpensesPaid: 528_000 };
+    const deductions = { ...emptyDeductionInputs, medicalExpensesPaid: 528_000 };
     const tax = computeIncomeTax({
       year: 2025,
       totalIncome: figures._detail.business_income + figures._detail.real_estate_income,
       deductions,
-      taxCredits: { ...EMPTY_TAX_CREDIT_INPUTS },
+      taxCredits: { ...emptyTaxCreditInputs },
     });
     const xtx = buildXtxFiling({
       year: 2025,
@@ -335,7 +335,7 @@ describe("buildXtxFiling", () => {
       },
       figures,
       deductionInputs: deductions,
-      miscIncome: EMPTY_MISC_INCOME,
+      miscIncome: emptyMiscIncome,
       tax,
       categoryTotals: { business: {}, realEstate: {} },
       withholdingTax: 0,
@@ -361,12 +361,12 @@ describe("buildXtxFiling", () => {
   });
 
   test("対応外の年分は例外", () => {
-    const figures = computeCorrectedFigures(TRANSACTIONS, 2023);
+    const figures = computeCorrectedFigures(sampleTransactions, 2023);
     const tax = computeIncomeTax({
       year: 2027,
       totalIncome: 0,
-      deductions: EMPTY_DEDUCTION_INPUTS,
-      taxCredits: EMPTY_TAX_CREDIT_INPUTS,
+      deductions: emptyDeductionInputs,
+      taxCredits: emptyTaxCreditInputs,
     });
     expect(() =>
       buildXtxFiling({
@@ -390,8 +390,8 @@ describe("buildXtxFiling", () => {
           jan1Address: "",
         },
         figures,
-        deductionInputs: EMPTY_DEDUCTION_INPUTS,
-        miscIncome: EMPTY_MISC_INCOME,
+        deductionInputs: emptyDeductionInputs,
+        miscIncome: emptyMiscIncome,
         tax,
         categoryTotals: { business: {}, realEstate: {} },
         withholdingTax: 0,
@@ -406,13 +406,13 @@ describe("buildXtxFiling", () => {
       tx({ date: "2025-06-15", year: 2025, description: "事業売上", amount: 12_000_000, category: "売上高", income_type: "business" }),
     ];
     const figures = computeCorrectedFigures(transactions, 2025);
-    const miscIncome = { ...EMPTY_MISC_INCOME, revenue: 175_122, income: 175_122, kubun: 2 };
+    const miscIncome = { ...emptyMiscIncome, revenue: 175_122, income: 175_122, kubun: 2 };
     const tax = computeIncomeTax({
       year: 2025,
       totalIncome:
         figures._detail.business_income + figures._detail.real_estate_income + miscIncome.income,
-      deductions: EMPTY_DEDUCTION_INPUTS,
-      taxCredits: { ...EMPTY_TAX_CREDIT_INPUTS },
+      deductions: emptyDeductionInputs,
+      taxCredits: { ...emptyTaxCreditInputs },
     });
     const xtx = buildXtxFiling({
       year: 2025,
@@ -425,7 +425,7 @@ describe("buildXtxFiling", () => {
         myNumber: "", userId: "1234567890123456", occupation: "システムエンジニア", shopName: "", jan1Address: "",
       },
       figures,
-      deductionInputs: EMPTY_DEDUCTION_INPUTS,
+      deductionInputs: emptyDeductionInputs,
       miscIncome,
       tax,
       categoryTotals: { business: {}, realEstate: {} },
@@ -454,7 +454,7 @@ describe("buildXtxFiling", () => {
     // 2,000万円以下の区分になるため控除は10万円縮小し、年金雑所得は
     // 245万円。調整控除②10万円。業務は収入50万円・所得30万円。
     const miscIncome = {
-      ...EMPTY_MISC_INCOME,
+      ...emptyMiscIncome,
       pensionRevenue: 3_500_000,
       pensionOver65: true,
       businessRevenue: 500_000,
@@ -473,8 +473,8 @@ describe("buildXtxFiling", () => {
       year: 2025,
       totalIncome:
         figures._detail.business_income + figures._detail.real_estate_income + manual.total,
-      deductions: EMPTY_DEDUCTION_INPUTS,
-      taxCredits: { ...EMPTY_TAX_CREDIT_INPUTS },
+      deductions: emptyDeductionInputs,
+      taxCredits: { ...emptyTaxCreditInputs },
     });
     const xtx = buildXtxFiling({
       year: 2025,
@@ -487,7 +487,7 @@ describe("buildXtxFiling", () => {
         myNumber: "", userId: "1234567890123456", occupation: "システムエンジニア", shopName: "", jan1Address: "",
       },
       figures,
-      deductionInputs: EMPTY_DEDUCTION_INPUTS,
+      deductionInputs: emptyDeductionInputs,
       miscIncome,
       salaryIncome,
       tax,
@@ -510,9 +510,9 @@ describe("buildXtxFiling", () => {
   });
 
   test("公的年金等控除の判定に使う他の所得には農業所得も含める", () => {
-    const agriculture = { ...EMPTY_AGRICULTURE_INPUT, salesAmount: 15_000_000 };
+    const agriculture = { ...emptyAgricultureInput, salesAmount: 15_000_000 };
     const figures = computeCorrectedFigures([], 2025, { agriculture });
-    const miscIncome = { ...EMPTY_MISC_INCOME, pensionRevenue: 3_000_000, pensionOver65: true };
+    const miscIncome = { ...emptyMiscIncome, pensionRevenue: 3_000_000, pensionOver65: true };
     const ledgerIncome =
       figures._detail.business_income + figures._detail.real_estate_income + figures._detail.agriculture_income;
     const manual = computeManualIncomes(2025, { revenue: 0 }, miscIncome, ledgerIncome);
@@ -521,8 +521,8 @@ describe("buildXtxFiling", () => {
     const tax = computeIncomeTax({
       year: 2025,
       totalIncome: ledgerIncome + manual.total,
-      deductions: EMPTY_DEDUCTION_INPUTS,
-      taxCredits: { ...EMPTY_TAX_CREDIT_INPUTS },
+      deductions: emptyDeductionInputs,
+      taxCredits: { ...emptyTaxCreditInputs },
     });
     const xtx = buildXtxFiling({
       year: 2025,
@@ -535,7 +535,7 @@ describe("buildXtxFiling", () => {
         myNumber: "", userId: "1234567890123456", occupation: "農業", shopName: "", jan1Address: "",
       },
       figures,
-      deductionInputs: EMPTY_DEDUCTION_INPUTS,
+      deductionInputs: emptyDeductionInputs,
       miscIncome,
       agriculture: {
         statement: computeAgricultureStatement(agriculture),
@@ -562,8 +562,8 @@ function buildMinimal(year: number) {
   const tax = computeIncomeTax({
     year,
     totalIncome: figures._detail.business_income + figures._detail.real_estate_income,
-    deductions: EMPTY_DEDUCTION_INPUTS,
-    taxCredits: { ...EMPTY_TAX_CREDIT_INPUTS },
+    deductions: emptyDeductionInputs,
+    taxCredits: { ...emptyTaxCreditInputs },
   });
   return buildXtxFiling({
     year,
@@ -577,8 +577,8 @@ function buildMinimal(year: number) {
       shopName: "", jan1Address: "",
     },
     figures,
-    deductionInputs: EMPTY_DEDUCTION_INPUTS,
-    miscIncome: EMPTY_MISC_INCOME,
+    deductionInputs: emptyDeductionInputs,
+    miscIncome: emptyMiscIncome,
     tax,
     categoryTotals: { business: {}, realEstate: {} },
     withholdingTax: 0,
@@ -609,8 +609,8 @@ describe("buildXtxFiling の仕様適合（公式XMLスキーマ準拠）", () =
     const tax = computeIncomeTax({
       year: 2026,
       totalIncome: figures._detail.business_income + figures._detail.real_estate_income,
-      deductions: EMPTY_DEDUCTION_INPUTS,
-      taxCredits: { ...EMPTY_TAX_CREDIT_INPUTS },
+      deductions: emptyDeductionInputs,
+      taxCredits: { ...emptyTaxCreditInputs },
     });
     const xtx = buildXtxFiling({
       year: 2026,
@@ -624,8 +624,8 @@ describe("buildXtxFiling の仕様適合（公式XMLスキーマ準拠）", () =
         shopName: "", jan1Address: "",
       },
       figures,
-      deductionInputs: EMPTY_DEDUCTION_INPUTS,
-      miscIncome: EMPTY_MISC_INCOME,
+      deductionInputs: emptyDeductionInputs,
+      miscIncome: emptyMiscIncome,
       tax,
       categoryTotals: { business: {}, realEstate: { 家賃収入: 1_764_000 } },
       withholdingTax: 0,
@@ -670,12 +670,12 @@ describe("buildXtxFiling の仕様適合（公式XMLスキーマ準拠）", () =
   });
 
   test("利用者識別番号が無ければ例外（IT部の必須要素）", () => {
-    const figures = computeCorrectedFigures(TRANSACTIONS, 2023);
+    const figures = computeCorrectedFigures(sampleTransactions, 2023);
     const tax = computeIncomeTax({
       year: 2023,
       totalIncome: 0,
-      deductions: EMPTY_DEDUCTION_INPUTS,
-      taxCredits: EMPTY_TAX_CREDIT_INPUTS,
+      deductions: emptyDeductionInputs,
+      taxCredits: emptyTaxCreditInputs,
     });
     expect(() =>
       buildXtxFiling({
@@ -689,8 +689,8 @@ describe("buildXtxFiling の仕様適合（公式XMLスキーマ準拠）", () =
           shopName: "", jan1Address: "",
         },
         figures,
-        deductionInputs: EMPTY_DEDUCTION_INPUTS,
-        miscIncome: EMPTY_MISC_INCOME,
+        deductionInputs: emptyDeductionInputs,
+        miscIncome: emptyMiscIncome,
         tax,
         categoryTotals: { business: {}, realEstate: {} },
         withholdingTax: 0,
@@ -702,7 +702,7 @@ describe("buildXtxFiling の仕様適合（公式XMLスキーマ準拠）", () =
 });
 
 describe("第一表の区分・欠落タグ・税額チェーン", () => {
-  const TAXPAYER = {
+  const sampleTaxpayer = {
     name: "テスト太郎", nameKana: "テストタロウ", zipCode: "7220062",
     address: "広島県尾道市向東町3567-1", addressLine2: "", birthDate: "1980-04-01",
     phone: "080-2500-7879", taxOfficeName: "尾道", taxOfficeCode: "08121",
@@ -712,31 +712,31 @@ describe("第一表の区分・欠落タグ・税額チェーン", () => {
 
   function buildCustom(opts: {
     year: number;
-    deductions?: Partial<typeof EMPTY_DEDUCTION_INPUTS>;
-    taxCredits?: Partial<typeof EMPTY_TAX_CREDIT_INPUTS>;
+    deductions?: Partial<typeof emptyDeductionInputs>;
+    taxCredits?: Partial<typeof emptyTaxCreditInputs>;
     filingType?: "blue65" | "white";
     withholdingTax?: number;
     txs?: Transaction[];
   }) {
-    const figures = computeCorrectedFigures(opts.txs ?? TRANSACTIONS, opts.year, {
+    const figures = computeCorrectedFigures(opts.txs ?? sampleTransactions, opts.year, {
       filingType: opts.filingType,
     });
-    const deductionInputs = { ...EMPTY_DEDUCTION_INPUTS, ...opts.deductions };
+    const deductionInputs = { ...emptyDeductionInputs, ...opts.deductions };
     const tax = computeIncomeTax({
       year: opts.year,
       totalIncome: figures._detail.business_income + figures._detail.real_estate_income,
       deductions: deductionInputs,
-      taxCredits: { ...EMPTY_TAX_CREDIT_INPUTS, ...opts.taxCredits },
+      taxCredits: { ...emptyTaxCreditInputs, ...opts.taxCredits },
     });
     const xtx = buildXtxFiling({
       year: opts.year,
       amendment: false,
       submissionDate: "2026-03-10",
-      taxpayer: TAXPAYER,
+      taxpayer: sampleTaxpayer,
       figures,
       filingType: opts.filingType,
       deductionInputs,
-      miscIncome: EMPTY_MISC_INCOME,
+      miscIncome: emptyMiscIncome,
       tax,
       categoryTotals: { business: {}, realEstate: {} },
       withholdingTax: opts.withholdingTax ?? 0,
@@ -824,8 +824,8 @@ describe("第一表の区分・欠落タグ・税額チェーン", () => {
     const computed = computeIncomeTax({
       year: 2024,
       totalIncome: figures._detail.business_income,
-      deductions: EMPTY_DEDUCTION_INPUTS,
-      taxCredits: { ...EMPTY_TAX_CREDIT_INPUTS, flatReduction: 30_000, foreignTaxPaid: 50_000, foreignIncome: 1_000_000 },
+      deductions: emptyDeductionInputs,
+      taxCredits: { ...emptyTaxCreditInputs, flatReduction: 30_000, foreignTaxPaid: 50_000, foreignIncome: 1_000_000 },
     });
     // 所得税分の控除限度額は定額減税前の額が基になるため、基準所得税額を上回りうる
     const base = computed.taxAfterOtherCredits;
@@ -848,10 +848,10 @@ describe("第一表の区分・欠落タグ・税額チェーン", () => {
       year: 2024,
       amendment: false,
       submissionDate: "2025-03-10",
-      taxpayer: TAXPAYER,
+      taxpayer: sampleTaxpayer,
       figures,
-      deductionInputs: EMPTY_DEDUCTION_INPUTS,
-      miscIncome: EMPTY_MISC_INCOME,
+      deductionInputs: emptyDeductionInputs,
+      miscIncome: emptyMiscIncome,
       tax,
       categoryTotals: { business: {}, realEstate: {} },
       withholdingTax: 0,
@@ -918,18 +918,18 @@ describe("第一表の区分・欠落タグ・税額チェーン", () => {
       const tax = computeIncomeTax({
         year: 2025,
         totalIncome: figures._detail.business_income + figures._detail.real_estate_income,
-        deductions: EMPTY_DEDUCTION_INPUTS,
-        taxCredits: EMPTY_TAX_CREDIT_INPUTS,
+        deductions: emptyDeductionInputs,
+        taxCredits: emptyTaxCreditInputs,
       });
       const xtx = buildXtxFiling({
         year: 2025,
         amendment: false,
         submissionDate: "2026-03-10",
-        taxpayer: TAXPAYER,
+        taxpayer: sampleTaxpayer,
         figures,
         filingType,
-        deductionInputs: EMPTY_DEDUCTION_INPUTS,
-        miscIncome: EMPTY_MISC_INCOME,
+        deductionInputs: emptyDeductionInputs,
+        miscIncome: emptyMiscIncome,
         tax,
         categoryTotals: {
           business: statementCategoryTotals(txs, "business"),
@@ -962,21 +962,21 @@ describe("第一表の区分・欠落タグ・税額チェーン", () => {
   });
 
   test("分類カテゴリ「外注工賃」は固定行「外注費」AMF00320 に合算される", () => {
-    const figures = computeCorrectedFigures(TRANSACTIONS, 2025);
+    const figures = computeCorrectedFigures(sampleTransactions, 2025);
     const tax = computeIncomeTax({
       year: 2025,
       totalIncome: figures._detail.business_income + figures._detail.real_estate_income,
-      deductions: EMPTY_DEDUCTION_INPUTS,
-      taxCredits: EMPTY_TAX_CREDIT_INPUTS,
+      deductions: emptyDeductionInputs,
+      taxCredits: emptyTaxCreditInputs,
     });
     const xtx = buildXtxFiling({
       year: 2025,
       amendment: false,
       submissionDate: "2026-03-10",
-      taxpayer: TAXPAYER,
+      taxpayer: sampleTaxpayer,
       figures,
-      deductionInputs: EMPTY_DEDUCTION_INPUTS,
-      miscIncome: EMPTY_MISC_INCOME,
+      deductionInputs: emptyDeductionInputs,
+      miscIncome: emptyMiscIncome,
       tax,
       categoryTotals: { business: { 外注費: 100_000, 外注工賃: 550_000 }, realEstate: {} },
       withholdingTax: 0,
@@ -988,12 +988,12 @@ describe("第一表の区分・欠落タグ・税額チェーン", () => {
   });
 
   test("追加科目が様式の上限（6件）を超えたら超過分は雑費に合算される", () => {
-    const figures = computeCorrectedFigures(TRANSACTIONS, 2025);
+    const figures = computeCorrectedFigures(sampleTransactions, 2025);
     const tax = computeIncomeTax({
       year: 2025,
       totalIncome: figures._detail.business_income + figures._detail.real_estate_income,
-      deductions: EMPTY_DEDUCTION_INPUTS,
-      taxCredits: EMPTY_TAX_CREDIT_INPUTS,
+      deductions: emptyDeductionInputs,
+      taxCredits: emptyTaxCreditInputs,
     });
     const extras: Record<string, number> = {};
     for (let i = 1; i <= 8; i++) extras[`追加科目${i}`] = i * 10_000;
@@ -1001,10 +1001,10 @@ describe("第一表の区分・欠落タグ・税額チェーン", () => {
       year: 2025,
       amendment: false,
       submissionDate: "2026-03-10",
-      taxpayer: TAXPAYER,
+      taxpayer: sampleTaxpayer,
       figures,
-      deductionInputs: EMPTY_DEDUCTION_INPUTS,
-      miscIncome: EMPTY_MISC_INCOME,
+      deductionInputs: emptyDeductionInputs,
+      miscIncome: emptyMiscIncome,
       tax,
       categoryTotals: { business: { ...extras, 雑費: 5_000 }, realEstate: {} },
       withholdingTax: 0,
@@ -1017,12 +1017,12 @@ describe("第一表の区分・欠落タグ・税額チェーン", () => {
   });
 
   test("減価償却明細が様式の上限（KOA210 は7件）を超えたら例外", () => {
-    const figures = computeCorrectedFigures(TRANSACTIONS, 2025);
+    const figures = computeCorrectedFigures(sampleTransactions, 2025);
     const tax = computeIncomeTax({
       year: 2025,
       totalIncome: figures._detail.business_income + figures._detail.real_estate_income,
-      deductions: EMPTY_DEDUCTION_INPUTS,
-      taxCredits: EMPTY_TAX_CREDIT_INPUTS,
+      deductions: emptyDeductionInputs,
+      taxCredits: emptyTaxCreditInputs,
     });
     const rows = Array.from({ length: 8 }, (_, i) =>
       depreciationDetailRow(
@@ -1043,10 +1043,10 @@ describe("第一表の区分・欠落タグ・税額チェーン", () => {
         year: 2025,
         amendment: false,
         submissionDate: "2026-03-10",
-        taxpayer: TAXPAYER,
+        taxpayer: sampleTaxpayer,
         figures,
-        deductionInputs: EMPTY_DEDUCTION_INPUTS,
-        miscIncome: EMPTY_MISC_INCOME,
+        deductionInputs: emptyDeductionInputs,
+        miscIncome: emptyMiscIncome,
         tax,
         categoryTotals: { business: {}, realEstate: {} },
         withholdingTax: 0,
@@ -1087,7 +1087,7 @@ describe("toEraDate の元号境界", () => {
 });
 
 describe("自由記述の正規化と様式の桁数", () => {
-  const TAXPAYER = {
+  const defaultTaxpayer = {
     name: "テスト太郎", nameKana: "テストタロウ", zipCode: "7220062",
     address: "広島県尾道市向東町3567-1", addressLine2: "", birthDate: "1980-04-01",
     phone: "080-2500-7879", taxOfficeName: "尾道", taxOfficeCode: "08121",
@@ -1096,7 +1096,7 @@ describe("自由記述の正規化と様式の桁数", () => {
   };
 
   function build(opts: {
-    taxpayer?: Partial<typeof TAXPAYER>;
+    taxpayer?: Partial<typeof defaultTaxpayer>;
     business?: Record<string, number>;
     depreciationName?: string;
   }) {
@@ -1105,8 +1105,8 @@ describe("自由記述の正規化と様式の桁数", () => {
     const tax = computeIncomeTax({
       year: 2025,
       totalIncome: figures._detail.business_income,
-      deductions: EMPTY_DEDUCTION_INPUTS,
-      taxCredits: EMPTY_TAX_CREDIT_INPUTS,
+      deductions: emptyDeductionInputs,
+      taxCredits: emptyTaxCreditInputs,
     });
     const row = opts.depreciationName
       ? depreciationDetailRow(
@@ -1119,10 +1119,10 @@ describe("自由記述の正規化と様式の桁数", () => {
       year: 2025,
       amendment: false,
       submissionDate: "2026-03-10",
-      taxpayer: { ...TAXPAYER, ...opts.taxpayer },
+      taxpayer: { ...defaultTaxpayer, ...opts.taxpayer },
       figures,
-      deductionInputs: EMPTY_DEDUCTION_INPUTS,
-      miscIncome: EMPTY_MISC_INCOME,
+      deductionInputs: emptyDeductionInputs,
+      miscIncome: emptyMiscIncome,
       tax,
       categoryTotals: { business: opts.business ?? {}, realEstate: {} },
       withholdingTax: 0,
@@ -1167,8 +1167,8 @@ describe("減価償却明細だけがある場合の様式の添付", () => {
       const tax = computeIncomeTax({
         year: 2025,
         totalIncome: 0,
-        deductions: EMPTY_DEDUCTION_INPUTS,
-        taxCredits: EMPTY_TAX_CREDIT_INPUTS,
+        deductions: emptyDeductionInputs,
+        taxCredits: emptyTaxCreditInputs,
       });
       const xtx = buildXtxFiling({
         year: 2025,
@@ -1182,8 +1182,8 @@ describe("減価償却明細だけがある場合の様式の添付", () => {
         },
         figures,
         filingType,
-        deductionInputs: EMPTY_DEDUCTION_INPUTS,
-        miscIncome: EMPTY_MISC_INCOME,
+        deductionInputs: emptyDeductionInputs,
+        miscIncome: emptyMiscIncome,
         tax,
         categoryTotals: { business: {}, realEstate: {} },
         withholdingTax: 0,

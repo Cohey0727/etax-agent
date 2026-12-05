@@ -68,7 +68,7 @@ function toolJson(res: McpResponse): Record<string, unknown> {
   return JSON.parse(text) as Record<string, unknown>;
 }
 
-const TAXPAYER = {
+const sampleTaxpayer = {
   name: "テスト太郎",
   name_kana: "テストタロウ",
   zip_code: "7220062",
@@ -85,7 +85,7 @@ const TAXPAYER = {
   jan1_address: "",
 };
 
-const EXPANDED_CAMEL = {
+const expandedCamel = {
   temp: { revenue: 1_500_000, expenses: 300_000 },
   dividend: {
     listedRevenue: 800_000,
@@ -115,7 +115,7 @@ describe("MCP（拡張所得）", () => {
 
     const res = await mcp(
       "tools/call",
-      { name: "income_tax", arguments: { year: 2025, expanded_income: EXPANDED_CAMEL } },
+      { name: "income_tax", arguments: { year: 2025, expanded_income: expandedCamel } },
       key,
     );
     expect(res.status).toBe(200);
@@ -139,7 +139,7 @@ describe("MCP（拡張所得）", () => {
       "tools/call",
       {
         name: "export_xtx",
-        arguments: { year: 2025, taxpayer: TAXPAYER, expanded_income: EXPANDED_CAMEL },
+        arguments: { year: 2025, taxpayer: sampleTaxpayer, expanded_income: expandedCamel },
       },
       key,
     );

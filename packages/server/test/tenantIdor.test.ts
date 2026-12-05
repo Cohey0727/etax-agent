@@ -55,7 +55,7 @@ const txValues = {
   businessRatioBasis: "",
 };
 
-const EXTRACTED = {
+const sampleExtracted = {
   date: "2026-11-01",
   amount: 5500,
   payee: "コンビニ",
@@ -105,7 +105,7 @@ describe("証憑の所有者分離（IDOR）", () => {
     const fileId = "123e4567-e89b-12d3-a456-426614174001";
 
     const inserted = await runWithTenant(userA.id, () =>
-      upsertReceiptExtraction(db, fileId, "image/jpeg", EXTRACTED),
+      upsertReceiptExtraction(db, fileId, "image/jpeg", sampleExtracted),
     );
     // 既定値 1 ではなく登録したユーザーが所有者になる
     expect(inserted?.ownerUserId).toBe(userA.id);
@@ -117,7 +117,7 @@ describe("証憑の所有者分離（IDOR）", () => {
 
     // 別テナントの upsert は既存行を上書きしない
     const overwrittenByB = await runWithTenant(userB.id, () =>
-      upsertReceiptExtraction(db, fileId, "image/png", { ...EXTRACTED, amount: 1 }),
+      upsertReceiptExtraction(db, fileId, "image/png", { ...sampleExtracted, amount: 1 }),
     );
     expect(overwrittenByB).toBeNull();
     const afterA = await runWithTenant(userA.id, () =>

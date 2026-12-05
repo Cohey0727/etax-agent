@@ -1,7 +1,7 @@
 import {
-  INVOICE_PAYMENT_KIND_LABELS,
-  INVOICE_PAYMENT_STATUS_LABELS,
-  RECONCILIATION_REASON_LABELS,
+  invoicePaymentKindLabels,
+  invoicePaymentStatusLabels,
+  reconciliationReasonLabels,
 } from "@etax/shared";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
@@ -101,7 +101,7 @@ export function InvoiceReconciliation({ invoice, onChanged }: InvoiceReconciliat
           入金消込
         </AppText>
         <Chip
-          label={INVOICE_PAYMENT_STATUS_LABELS[settlement.status]}
+          label={invoicePaymentStatusLabels[settlement.status]}
           tone={PAYMENT_STATUS_TONES[settlement.status]}
         />
       </View>
@@ -122,7 +122,7 @@ export function InvoiceReconciliation({ invoice, onChanged }: InvoiceReconciliat
             <View key={payment.id} style={styles.paymentRow}>
               <View style={styles.paymentTexts}>
                 <AppText size="sm" weight="semibold">
-                  {INVOICE_PAYMENT_KIND_LABELS[payment.kind]} {formatYen(payment.amount)}
+                  {invoicePaymentKindLabels[payment.kind]} {formatYen(payment.amount)}
                 </AppText>
                 <AppText size="xs" tone="muted">
                   {payment.transaction
@@ -164,7 +164,7 @@ export function InvoiceReconciliation({ invoice, onChanged }: InvoiceReconciliat
               </AppText>
               <View style={styles.chips}>
                 {candidate.reasons.map((reason) => (
-                  <Chip key={reason} label={RECONCILIATION_REASON_LABELS[reason]} tone="accent" />
+                  <Chip key={reason} label={reconciliationReasonLabels[reason]} tone="accent" />
                 ))}
               </View>
               <AppButton

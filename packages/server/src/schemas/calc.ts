@@ -6,7 +6,7 @@
  * 数値のときだけ採用する）。そのため該当フィールドは z.unknown() とし、
  * 検証で弾くのは「JSONオブジェクトでないボディ」だけに留める。
  */
-import { BUSINESS_KINDS } from "@etax/shared";
+import { businessKinds } from "@etax/shared";
 import { z } from "@hono/zod-openapi";
 import { TaxYearSchema } from "./common";
 
@@ -56,7 +56,7 @@ export const CalculateConsumptionRequestSchema = z
     /** 対象年。小規模事業者の特例の率は年分で決まり、省略時は特例を計算しない */
     year: z.unknown().optional(),
     /** 簡易課税の事業区分（既定: services＝第5種） */
-    business_kind: z.enum(BUSINESS_KINDS).optional(),
+    business_kind: z.enum(businessKinds).optional(),
   })
   .openapi("CalculateConsumptionRequest");
 

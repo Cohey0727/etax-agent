@@ -3,13 +3,13 @@
  * 設計ルール: 年度 if 分岐は禁止し、未定義の年分は例外にする。
  */
 import { describe, expect, test } from "bun:test";
-import { TAX_PARAMETERS, lookupTier, taxParametersFor } from "../src/taxParameters";
+import { taxParametersByYear, lookupTier, taxParametersFor } from "../src/taxParameters";
 import { basicDeduction } from "../src/deductions";
 
 describe("taxParametersFor", () => {
   test("定義済みの年分はパラメータを返す", () => {
     for (const year of [2023, 2024, 2025, 2026, 2027]) {
-      expect(TAX_PARAMETERS[year]).toBeDefined();
+      expect(taxParametersByYear[year]).toBeDefined();
       expect(taxParametersFor(year).basicDeductionTiers.length).toBeGreaterThan(0);
     }
   });

@@ -10,7 +10,7 @@ import { formatNumber } from "@utils";
 import styles from "./TaxCreditPanel.css";
 
 /** 税額控除の内訳表示ラベル（エンジンの内訳キー → 正式名称）。 */
-const CREDIT_LABELS: readonly { key: keyof TaxCreditBreakdown; label: string }[] = [
+const creditLabels: readonly { key: keyof TaxCreditBreakdown; label: string }[] = [
   { key: "housingLoan", label: "住宅借入金等特別控除" },
   { key: "flatReduction", label: "定額減税（令和6年分）" },
   { key: "dividend", label: "配当控除" },
@@ -149,7 +149,7 @@ export const TaxCreditPanel = ({
           <SummaryRow label="所得控除の合計" value={result.deductionsTotal} />
           <SummaryRow label="課税所得金額（1,000円未満切捨て）" value={result.taxableIncome} />
           <SummaryRow label="所得税額（税額控除前）" value={result.incomeTaxBase} />
-          {CREDIT_LABELS.filter(({ key }) => credits[key] > 0).map(({ key, label }) => (
+          {creditLabels.filter(({ key }) => credits[key] > 0).map(({ key, label }) => (
             <SummaryRow key={key} label={label} value={credits[key]} muted />
           ))}
           <SummaryRow label="税額控除の合計" value={result.taxCreditsTotal} />

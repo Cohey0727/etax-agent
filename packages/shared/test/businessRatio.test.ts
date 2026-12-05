@@ -66,7 +66,7 @@ describe("businessPortionAmount（端数処理の一貫性）", () => {
 });
 
 describe("集計への反映", () => {
-  const TRANSACTIONS: Transaction[] = [
+  const sampleTransactions: Transaction[] = [
     tx({ date: "2025-01-15", description: "売上", amount: 2_200_000, category: "売上高" }),
     tx({ description: "家賃", amount: -1_200_000, category: "地代家賃", business_ratio_percent: 50, business_ratio_basis: "面積割合" }),
     tx({ description: "通信費", amount: -110_000, category: "通信費" }),
@@ -75,7 +75,7 @@ describe("集計への反映", () => {
   ];
 
   test("所得集計は事業分だけを収入・経費に算入する", () => {
-    const b = aggregateIncome(TRANSACTIONS);
+    const b = aggregateIncome(sampleTransactions);
     expect(b.businessRevenue).toBe(2_200_000);
     expect(b.businessExpenses).toBe(600_000 + 110_000);
     expect(b.realEstateRevenue).toBe(147_000);
@@ -83,16 +83,16 @@ describe("集計への反映", () => {
   });
 
   test("決算書の科目別集計（statementCategoryTotals）は事業分で計算される", () => {
-    const totals = statementCategoryTotals(TRANSACTIONS, "business");
+    const totals = statementCategoryTotals(sampleTransactions, "business");
     expect(totals["地代家賃"]).toBe(600_000);
     expect(totals["通信費"]).toBe(110_000);
-    const realEstate = statementCategoryTotals(TRANSACTIONS, "real_estate");
+    const realEstate = statementCategoryTotals(sampleTransactions, "real_estate");
     expect(realEstate["租税公課"]).toBe(40_000);
   });
 
   test("試算表のPL内訳と月次推移が決算の数値（事業分）と一致する", () => {
-    const tb = buildTrialBalance(TRANSACTIONS, 2025);
-    const figures = computeCorrectedFigures(TRANSACTIONS, 2025);
+    const tb = buildTrialBalance(sampleTransactions, 2025);
+    const figures = computeCorrectedFigures(sampleTransactions, 2025);
     expect(tb.business.expenses).toBe(figures.business_expenses);
     expect(tb.business.revenue).toBe(figures.business_revenue);
     const rentLine = tb.business.expense_lines.find((line) => line.category === "地代家賃");
@@ -103,7 +103,7 @@ describe("集計への反映", () => {
   });
 
   test("ratio=100 の明示と未指定で結果が変わらない（回帰）", () => {
-    const plain: Transaction[] = TRANSACTIONS.map((t) => {
+    const plain: Transaction[] = sampleTransactions.map((t) => {
       const copy = { ...t };
       delete copy.business_ratio_percent;
       delete copy.business_ratio_basis;

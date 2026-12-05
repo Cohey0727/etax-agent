@@ -14,15 +14,15 @@ interface ManualItem {
 }
 
 // 提出は e-Tax で行い、このアプリでは状態を持たないため項目に含めない。
-const MANUAL_ITEMS: readonly ManualItem[] = [
+const manualItems: readonly ManualItem[] = [
   { key: "confirmed", label: "収支" },
   { key: "calculated", label: "控除・計算" },
 ];
 
 // スケルトン表示用の項目名（実データと同じ並び）。
-const SKELETON_LABELS: readonly string[] = [
+const skeletonLabels: readonly string[] = [
   "帳簿",
-  ...MANUAL_ITEMS.map((item) => item.label),
+  ...manualItems.map((item) => item.label),
 ];
 
 interface StatusRowData {
@@ -64,7 +64,7 @@ export const FilingStatusPanel = ({ transactions, year, onNavigate }: FilingStat
 
   const yearTransactions = useMemo(() => filterYear(transactions, year), [transactions, year]);
   const unclassifiedCount = yearTransactions.filter((t) => t.category === "未分類").length;
-  const status = statuses?.find((s) => s.year === year) ?? EMPTY_STATUS;
+  const status = statuses?.find((s) => s.year === year) ?? emptyStatus;
 
   // 読み込み中は最終レイアウトと同じ形のスケルトンを出す（出現時のレイアウトシフト防止）。
   if (!loaded) {
@@ -79,7 +79,7 @@ export const FilingStatusPanel = ({ transactions, year, onNavigate }: FilingStat
             </Text>
           </Col>
           <Col gap="sm" aria-hidden="true">
-            {SKELETON_LABELS.map((label) => (
+            {skeletonLabels.map((label) => (
               <Col key={label} gap="sm" align="start" className={styles.statusRow}>
                 <Text>{label}</Text>
                 <span className={styles.skeletonBar} />
@@ -100,7 +100,7 @@ export const FilingStatusPanel = ({ transactions, year, onNavigate }: FilingStat
       done: yearTransactions.length > 0,
       state: `取引 ${yearTransactions.length} 件${unclassifiedCount > 0 ? ` ・ 未分類 ${unclassifiedCount} 件` : ""}`,
     },
-    ...MANUAL_ITEMS.map((item) => {
+    ...manualItems.map((item) => {
       const done = status[item.key];
       const doneAt = status[`${item.key}_at`];
       return {
@@ -146,7 +146,7 @@ export const FilingStatusPanel = ({ transactions, year, onNavigate }: FilingStat
   );
 };
 
-const EMPTY_STATUS: FilingStatus = {
+const emptyStatus: FilingStatus = {
   year: 0,
   confirmed: false,
   confirmed_at: null,

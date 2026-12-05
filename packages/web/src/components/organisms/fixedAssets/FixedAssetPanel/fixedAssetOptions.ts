@@ -1,7 +1,7 @@
 import {
-  DEPRECIATION_METHOD_LABELS,
+  depreciationMethodLabels,
   DepreciationMethod,
-  FIXED_ASSET_INCOME_TYPE_LABELS,
+  fixedAssetIncomeTypeLabels,
   FixedAssetIncomeType,
 } from "@etax/shared";
 import { FixedAssetInput, FixedAssetRecord } from "@types";
@@ -11,13 +11,13 @@ import { FixedAssetInput, FixedAssetRecord } from "@types";
  * 年ごとの数値・検証・表示名は @etax/shared（fixedAssetLedger）が持つ。
  */
 
-export const METHOD_OPTIONS: readonly { value: DepreciationMethod; label: string }[] = (
-  Object.keys(DEPRECIATION_METHOD_LABELS) as DepreciationMethod[]
-).map((value) => ({ value, label: DEPRECIATION_METHOD_LABELS[value].option }));
+export const methodOptions: readonly { value: DepreciationMethod; label: string }[] = (
+  Object.keys(depreciationMethodLabels) as DepreciationMethod[]
+).map((value) => ({ value, label: depreciationMethodLabels[value].option }));
 
-export const INCOME_TYPE_OPTIONS: readonly { value: FixedAssetIncomeType; label: string }[] = (
-  Object.keys(FIXED_ASSET_INCOME_TYPE_LABELS) as FixedAssetIncomeType[]
-).map((value) => ({ value, label: FIXED_ASSET_INCOME_TYPE_LABELS[value] }));
+export const incomeTypeOptions: readonly { value: FixedAssetIncomeType; label: string }[] = (
+  Object.keys(fixedAssetIncomeTypeLabels) as FixedAssetIncomeType[]
+).map((value) => ({ value, label: fixedAssetIncomeTypeLabels[value] }));
 
 export const toInput = (row: FixedAssetRecord): FixedAssetInput => ({
   name: row.name,

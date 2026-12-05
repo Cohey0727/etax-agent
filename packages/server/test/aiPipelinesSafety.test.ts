@@ -13,7 +13,7 @@ import {
   rankKnowledgeCandidates,
   splitTerms,
 } from "../src/services/knowledge/searchTaxKnowledge";
-import { TAX_KNOWLEDGE_DOCS } from "../src/services/knowledge/taxKnowledgeData";
+import { taxKnowledgeDocs } from "../src/services/knowledge/taxKnowledgeData";
 import { extractReceipt } from "../src/services/receipts/extractReceipt";
 
 describe("CSV AIマッピングの検証強化", () => {
@@ -147,7 +147,7 @@ describe("科目学習・jevプロンプトのインジェクション対策", (
 
 describe("税務知識ベースの品質と複数語検索ランキング", () => {
   test("同梱データに国税庁フッターや HTML 断片が混入していない", () => {
-    for (const doc of TAX_KNOWLEDGE_DOCS) {
+    for (const doc of taxKnowledgeDocs) {
       expect(doc.content).not.toContain("サイトマップ（コンテンツ一覧）");
       expect(doc.content).not.toContain("<div");
       expect(doc.content).not.toContain("-->");

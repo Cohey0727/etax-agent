@@ -18,14 +18,14 @@ const MAX_REQUEST_BODY_BYTES = 36 * 1024 * 1024;
 /** 同時受け付け（実行中＋待機）の上限。キュー肥大化による OOM を防ぐ。 */
 const DEFAULT_MAX_IN_FLIGHT = 8;
 
-const SUPPORTED_MIME_TYPES: ReadonlySet<string> = new Set([
+const supportedMimeTypes: ReadonlySet<string> = new Set([
   "image/png",
   "image/jpeg",
   "image/webp",
   "image/gif",
 ]);
 
-const BASE64_PATTERN = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
+const base64Pattern = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
 
 function matchesImageMagicBytes(bytes: Uint8Array, mimeType: string): boolean {
   if (mimeType === "image/png") {
@@ -106,7 +106,7 @@ export function createOcrServer(
     if (typeof imageBase64 !== "string" || imageBase64.length === 0) {
       return jsonResponse({ error: "imageBase64 が必要です" }, 400);
     }
-    if (typeof mimeType !== "string" || !SUPPORTED_MIME_TYPES.has(mimeType)) {
+    if (typeof mimeType !== "string" || !supportedMimeTypes.has(mimeType)) {
       return jsonResponse({ error: "対応していない画像形式です" }, 400);
     }
     const normalizedBase64 = imageBase64.replace(/\s+/g, "");
@@ -117,7 +117,7 @@ export function createOcrServer(
     ) {
       return jsonResponse({ error: "画像データが空か、上限を超えています" }, 400);
     }
-    if (!BASE64_PATTERN.test(normalizedBase64)) {
+    if (!base64Pattern.test(normalizedBase64)) {
       return jsonResponse({ error: "imageBase64 が不正です" }, 400);
     }
     const decoded = Buffer.from(normalizedBase64, "base64");

@@ -4,8 +4,8 @@
  * （services/etax）。MCP は同じ IncomeTaxReturnRequest を引数から組み立てる。
  */
 import {
-  BS_ASSET_ACCOUNTS,
-  BS_LIABILITY_ACCOUNTS,
+  bsAssetAccounts,
+  bsLiabilityAccounts,
   BalanceSheetAccount,
   DepreciationDetailRow,
   IncomeTaxFilingInput,
@@ -161,15 +161,15 @@ export async function depreciationFromLedger(
   return count > 0 ? detail : undefined;
 }
 
-const BALANCE_SHEET_ACCOUNTS: ReadonlySet<string> = new Set([
-  ...BS_ASSET_ACCOUNTS.map(([account]) => account),
-  ...BS_LIABILITY_ACCOUNTS.map(([account]) => account),
+const balanceSheetAccounts: ReadonlySet<string> = new Set([
+  ...bsAssetAccounts.map(([account]) => account),
+  ...bsLiabilityAccounts.map(([account]) => account),
   "allowance_for_doubtful_accounts",
   "capital",
 ]);
 
 function isBalanceSheetAccount(key: string): key is BalanceSheetAccount {
-  return BALANCE_SHEET_ACCOUNTS.has(key);
+  return balanceSheetAccounts.has(key);
 }
 
 /** 勘定キー → 金額のうち、貸借対照表の勘定だけを取り出す。 */

@@ -1,4 +1,4 @@
-import { INVOICE_PAYMENT_STATUS_LABELS, INVOICE_STATUS_LABELS } from "@etax/shared";
+import { invoicePaymentStatusLabels, invoiceStatusLabels } from "@etax/shared";
 import { StyleSheet, View } from "react-native";
 import { InvoiceRecord } from "@/api";
 import { AppText, BouncePressable, Card, Chip, LabeledValue } from "@/components";
@@ -25,7 +25,7 @@ export function InvoiceList({ invoices, onSelect }: InvoiceListProps) {
           <Card index={index}>
             <View style={styles.chips}>
               <Chip
-                label={INVOICE_STATUS_LABELS[invoice.status]}
+                label={invoiceStatusLabels[invoice.status]}
                 tone={invoice.status === "issued" ? "accent" : "muted"}
               />
               {invoice.document_number ? <Chip label={invoice.document_number} /> : null}
@@ -35,7 +35,7 @@ export function InvoiceList({ invoices, onSelect }: InvoiceListProps) {
               {invoice.is_qualified ? <Chip label="適格請求書" /> : null}
               {invoice.payment_status ? (
                 <Chip
-                  label={INVOICE_PAYMENT_STATUS_LABELS[invoice.payment_status]}
+                  label={invoicePaymentStatusLabels[invoice.payment_status]}
                   tone={PAYMENT_STATUS_TONES[invoice.payment_status]}
                 />
               ) : null}

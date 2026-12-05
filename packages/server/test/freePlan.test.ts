@@ -9,7 +9,7 @@
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { sql } from "drizzle-orm";
-import { EMPTY_DEDUCTION_INPUTS, EMPTY_TAX_CREDIT_INPUTS } from "@etax/shared";
+import { emptyDeductionInputs, emptyTaxCreditInputs } from "@etax/shared";
 import { createTestDb } from "./testDb";
 import { createUser } from "../src/repositories/userRepository";
 import {
@@ -71,10 +71,10 @@ async function req(
 /** 1x1 PNG（画像アップロードの検証用）。 */
 const PNG_BASE64 =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=";
-const PNG_BYTES = new Uint8Array(Buffer.from(PNG_BASE64, "base64"));
+const pngBytes = new Uint8Array(Buffer.from(PNG_BASE64, "base64"));
 
 /** XTX 生成の検証に使う納税者情報（ダミー値）。 */
-const TAXPAYER = {
+const sampleTaxpayer = {
   name: "テスト太郎",
   name_kana: "テストタロウ",
   zip_code: "1000001",
@@ -92,14 +92,14 @@ const TAXPAYER = {
 };
 
 /** REST の XTX 出力リクエスト（最小構成）。 */
-const XTX_REQUEST = {
+const xtxRequest = {
   year: 2025,
   amendment: false,
   submission_date: "2026-03-10",
-  taxpayer: TAXPAYER,
+  taxpayer: sampleTaxpayer,
   transactions: [],
-  deductions: EMPTY_DEDUCTION_INPUTS,
-  tax_credits: EMPTY_TAX_CREDIT_INPUTS,
+  deductions: emptyDeductionInputs,
+  tax_credits: emptyTaxCreditInputs,
   filing_type: "blue65",
   withholding_tax: 0,
   prepaid_tax: 0,
@@ -132,7 +132,7 @@ describe("匿名利用", () => {
     const etax = await req("/api/etax/export-xtx", {
       method: "POST",
       token,
-      json: XTX_REQUEST,
+      json: xtxRequest,
     });
     expect(etax.status).toBe(200);
     expect(String(etax.body["xtx"])).toContain("<?xml");
@@ -149,7 +149,7 @@ describe("匿名利用", () => {
     const put = await req(uploadUrl, {
       method: "PUT",
       token,
-      body: PNG_BYTES,
+      body: pngBytes,
       contentType: "image/png",
     });
     expect(put.status).toBe(200);
@@ -255,7 +255,7 @@ describe("匿名利用", () => {
 
     const xtx = await runWithTenant(
       anon.id,
-      () => dispatchMcpTool("export_xtx", { year: 2025, taxpayer: TAXPAYER }),
+      () => dispatchMcpTool("export_xtx", { year: 2025, taxpayer: sampleTaxpayer }),
       { anonymous: true },
     );
     expect(xtx.isError ?? false).toBe(false);
@@ -331,7 +331,7 @@ describe("セルフホスト", () => {
   test("セルフホスト構成では XTX 生成（API・MCP）と画像アップロードが使える", async () => {
     delete process.env.ETAX_AUTH_MODE;
 
-    const etax = await req("/api/etax/export-xtx", { method: "POST", json: XTX_REQUEST });
+    const etax = await req("/api/etax/export-xtx", { method: "POST", json: xtxRequest });
     expect(etax.status).toBe(200);
     expect(String(etax.body["xtx"])).toContain("<?xml");
 
@@ -355,7 +355,7 @@ describe("セルフホスト", () => {
     expect(added.isError ?? false).toBe(false);
 
     const xtx = await runWithTenant(user.id, () =>
-      dispatchMcpTool("export_xtx", { year: 2025, taxpayer: TAXPAYER }),
+      dispatchMcpTool("export_xtx", { year: 2025, taxpayer: sampleTaxpayer }),
     );
     expect(xtx.isError ?? false).toBe(false);
     expect(xtx.content[0]?.text).toContain("xtx");

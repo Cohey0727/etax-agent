@@ -7,7 +7,7 @@
  * を置いて全ルートに効かせ、エンドポイント固有の文言が要るルートだけ
  * validationHook(messageFor) を個別に渡す。
  */
-import { TAX_PARAMETERS } from "@etax/shared";
+import { taxParametersByYear } from "@etax/shared";
 import { Hook } from "@hono/zod-openapi";
 
 /**
@@ -40,7 +40,7 @@ export function defaultValidationMessage(issuePaths: string[]): string {
 /** 年分（TaxYearSchema）を受けるルートの文言。年分以外の不備はボディ全体の不備とみなす。 */
 export function taxYearValidationMessage(issuePaths: string[]): string {
   if (issuePaths.includes("year")) {
-    return `year は対応年分（${Object.keys(TAX_PARAMETERS).join(", ")}）で指定してください`;
+    return `year は対応年分（${Object.keys(taxParametersByYear).join(", ")}）で指定してください`;
   }
   return "JSONボディが必要です";
 }

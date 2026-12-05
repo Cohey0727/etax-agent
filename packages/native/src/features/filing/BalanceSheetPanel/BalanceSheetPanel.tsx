@@ -1,7 +1,7 @@
 import {
-  BALANCE_SHEET_ACCOUNT_LABELS,
-  BS_ASSET_ACCOUNTS,
-  BS_LIABILITY_ACCOUNTS,
+  balanceSheetAccountLabels,
+  bsAssetAccounts,
+  bsLiabilityAccounts,
   BalanceSheetAccount,
   BalanceSheetWireExtra,
   FilingType,
@@ -147,10 +147,10 @@ function BalanceSheetEditor({
   return (
     <View style={styles.wrap}>
       <SectionHead title="資産の部" />
-      {BS_ASSET_ACCOUNTS.map(([key]) => (
+      {bsAssetAccounts.map(([key]) => (
         <AccountRow
           key={key}
-          label={BALANCE_SHEET_ACCOUNT_LABELS[key]}
+          label={balanceSheetAccountLabels[key]}
           opening={bs.opening[key] ?? 0}
           closing={bs.closing[key] ?? 0}
           onOpening={(v) => setAccount("opening", key, v)}
@@ -171,10 +171,10 @@ function BalanceSheetEditor({
       <ResultRow label="資産合計（期末）" value={sheet.closing_assets} strong />
 
       <SectionHead title="負債・資本の部" />
-      {BS_LIABILITY_ACCOUNTS.map(([key]) => (
+      {bsLiabilityAccounts.map(([key]) => (
         <AccountRow
           key={key}
-          label={BALANCE_SHEET_ACCOUNT_LABELS[key]}
+          label={balanceSheetAccountLabels[key]}
           opening={bs.opening[key] ?? 0}
           closing={bs.closing[key] ?? 0}
           onOpening={(v) => setAccount("opening", key, v)}
@@ -182,7 +182,7 @@ function BalanceSheetEditor({
         />
       ))}
       <AccountRow
-        label={BALANCE_SHEET_ACCOUNT_LABELS.allowance_for_doubtful_accounts}
+        label={balanceSheetAccountLabels.allowance_for_doubtful_accounts}
         opening={bs.opening.allowance_for_doubtful_accounts ?? 0}
         closing={bs.closing.allowance_for_doubtful_accounts ?? 0}
         onOpening={(v) => setAccount("opening", "allowance_for_doubtful_accounts", v)}

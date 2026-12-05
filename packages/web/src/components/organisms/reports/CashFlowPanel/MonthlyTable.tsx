@@ -9,7 +9,7 @@ export interface MonthlyTableProps {
   openingBalance: number;
 }
 
-const PHASE_LABELS: Record<CashFlowMonth["phase"], string> = {
+const phaseLabels: Record<CashFlowMonth["phase"], string> = {
   past: "実績",
   current: "当月",
   future: "予定",
@@ -51,7 +51,7 @@ export const MonthlyTable = ({ months, openingBalance }: MonthlyTableProps) => {
             <div key={row.month} className={styles.monthRow}>
               <span>
                 {yearMonthLabel(row.month)}
-                <span className={styles.phaseLabel}>{PHASE_LABELS[row.phase]}</span>
+                <span className={styles.phaseLabel}>{phaseLabels[row.phase]}</span>
               </span>
               <span className={styles.cell}>{formatYen(row.actual_inflow)}</span>
               <span className={styles.cell}>{formatYen(row.actual_outflow)}</span>

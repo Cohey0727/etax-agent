@@ -7,7 +7,7 @@ import styles from "./YearlyTrendPanel.css";
 type SeriesKey = "revenue" | "expenses" | "balance";
 
 /** グラフの系列（並び・凡例・色クラス）。収支だけマイナスがありうる。 */
-const SERIES: readonly {
+const trendSeries: readonly {
   key: SeriesKey;
   label: string;
   barClass: string;
@@ -52,7 +52,7 @@ export const YearlyTrendPanel = ({ transactions }: YearlyTrendPanelProps) => {
         <Row gap="md" align="center" justify="spaceBetween" wrap>
           <Text variant="sectionTitle">年ごとの推移</Text>
           <Row gap="md" align="center">
-            {SERIES.map((series) => (
+            {trendSeries.map((series) => (
               <Row key={series.key} gap="sm" align="center">
                 <span className={series.swatchClass} />
                 <Text variant="muted">{series.label}</Text>
@@ -73,7 +73,7 @@ export const YearlyTrendPanel = ({ transactions }: YearlyTrendPanelProps) => {
               const groupX = 8 + yearIndex * GROUP_PITCH;
               return (
                 <g key={totals.year}>
-                  {SERIES.map((series, seriesIndex) => {
+                  {trendSeries.map((series, seriesIndex) => {
                     const value = totals[series.key];
                     const x = groupX + seriesIndex * (BAR_WIDTH + BAR_GAP);
                     const center = x + BAR_WIDTH / 2;

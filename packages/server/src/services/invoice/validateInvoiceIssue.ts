@@ -10,10 +10,10 @@ import { InvoiceIssuer } from "../../schemas/invoice";
 import { TaxpayerProfile } from "../../schemas/taxpayer";
 
 /** 適格請求書発行事業者の登録番号の形式（T＋数字13桁）。 */
-const INVOICE_NUMBER_PATTERN = /^T\d{13}$/;
+const invoiceNumberPattern = /^T\d{13}$/;
 
 /** 適格請求書に記載できる税率（標準10%・軽減8%・対象外0%）。 */
-const QUALIFIED_TAX_RATES: readonly number[] = [10, 8, 0];
+const qualifiedTaxRates: readonly number[] = [10, 8, 0];
 
 /** 発行者スナップショットをプロフィールから作る。屋号があれば屋号を名称にする。 */
 export function buildIssuerSnapshot(profile: TaxpayerProfile, isQualified: boolean): InvoiceIssuer {
@@ -66,10 +66,10 @@ export function validateInvoiceIssue(
     problems.push(
       "インボイス登録番号が納税者プロフィールに未設定です。登録番号がないと適格請求書は発行できません（番号の自動生成はしません）",
     );
-  } else if (!INVOICE_NUMBER_PATTERN.test(profile.invoice_number)) {
+  } else if (!invoiceNumberPattern.test(profile.invoice_number)) {
     problems.push("インボイス登録番号の形式が正しくありません（T＋数字13桁）");
   }
-  if (target.lines.some((line) => !QUALIFIED_TAX_RATES.includes(line.tax_rate_percent))) {
+  if (target.lines.some((line) => !qualifiedTaxRates.includes(line.tax_rate_percent))) {
     problems.push("税率は 10%・8%（軽減）・対象外（0%）のいずれかにしてください");
   }
   if (

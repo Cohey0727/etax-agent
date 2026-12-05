@@ -8,7 +8,7 @@ import { ownerIdForWrite } from "../lib/tenantContext";
 import { SubscriptionRow, stripeWebhookEventsTable, subscriptionsTable } from "./schema";
 
 /** プランが有効な status（この状態のときだけ有料機能を使える）。 */
-export const ACTIVE_PLAN_STATUSES: ReadonlySet<string> = new Set(["active", "trialing"]);
+export const activePlanStatuses: ReadonlySet<string> = new Set(["active", "trialing"]);
 
 /** 現在の所有者の課金状態を取得する。無ければ undefined。 */
 export async function getSubscriptionRow(
@@ -125,7 +125,7 @@ export async function isStripeEventRecorded(db: Db, eventId: string): Promise<bo
  */
 export async function hasActivePlan(db: Db): Promise<boolean> {
   const row = await getSubscriptionRow(db);
-  if (!row || !ACTIVE_PLAN_STATUSES.has(row.status)) return false;
+  if (!row || !activePlanStatuses.has(row.status)) return false;
   if (row.currentPeriodEnd && row.currentPeriodEnd.getTime() <= Date.now()) return false;
   return true;
 }

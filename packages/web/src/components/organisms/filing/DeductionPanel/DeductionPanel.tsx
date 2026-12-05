@@ -14,7 +14,7 @@ import { Card, Col, Row, Select, Text } from "@components/atoms";
 import { LabeledAmountField } from "@components/molecules/LabeledAmountField";
 import { formatNumber } from "@utils";
 import { BreakdownEntriesFields } from "../BreakdownEntriesFields";
-import { DEDUCTION_LABELS, NullableAmountField, ToggleButton } from "./deductionFields";
+import { deductionLabels, NullableAmountField, ToggleButton } from "./deductionFields";
 import styles from "./DeductionPanel.css";
 
 export interface DeductionPanelProps {
@@ -281,7 +281,7 @@ export const DeductionPanel = ({
 
         <Text className={styles.subhead}>所得控除の内訳（自動計算）</Text>
         <Col gap="sm">
-          {DEDUCTION_LABELS.filter(({ key }) => breakdown[key] > 0).map(({ key, label }) => (
+          {deductionLabels.filter(({ key }) => breakdown[key] > 0).map(({ key, label }) => (
             <Row key={key} gap="sm" justify="spaceBetween">
               <Text variant="muted">{label}</Text>
               <Text>{formatNumber(breakdown[key])}円</Text>

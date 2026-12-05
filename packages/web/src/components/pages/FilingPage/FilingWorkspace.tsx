@@ -37,7 +37,7 @@ export interface FilingWorkspaceProps {
 }
 
 /** タブの並び。総合が起点で、収支・控除・消費税はそれぞれ独立した作業場。納税者情報は独立画面。 */
-const FILING_TABS = [
+const filingTabs = [
   { id: "overview", label: "総合", Component: FilingOverviewTab },
   { id: "balance", label: "収支", Component: FilingBalanceTab },
   { id: "deductions", label: "控除", Component: FilingDeductionsTab },
@@ -49,7 +49,7 @@ const FILING_TABS = [
 }[];
 
 /** 帳簿画面を開くときの URL の絞り込み（各タブの警告の種類ごと）。 */
-const LEDGER_FILTER_SEARCH: Record<LedgerFilterKind, (year: number) => string> = {
+const ledgerFilterSearch: Record<LedgerFilterKind, (year: number) => string> = {
   taxUnset: (year) => `?filters=year,taxCategory&year=${year}&tax=`,
   unclassified: (year) => `?filters=year,category&year=${year}&cat=${encodeURIComponent(UNCLASSIFIED_CATEGORY)}`,
 };
@@ -116,7 +116,7 @@ export const FilingWorkspace = ({
     window.history.pushState(
       null,
       "",
-      `${pathForView(AppView.Ledger, year)}${LEDGER_FILTER_SEARCH[kind](year)}`,
+      `${pathForView(AppView.Ledger, year)}${ledgerFilterSearch[kind](year)}`,
     );
     onNavigate?.(AppView.Ledger);
   };
@@ -130,11 +130,11 @@ export const FilingWorkspace = ({
     }
   };
 
-  const { Component } = FILING_TABS.find((item) => item.id === tab) ?? FILING_TABS[0];
+  const { Component } = filingTabs.find((item) => item.id === tab) ?? filingTabs[0];
 
   return (
     <Col gap="md">
-      <Tabs items={FILING_TABS} activeId={tab} onChange={onTabChange} />
+      <Tabs items={filingTabs} activeId={tab} onChange={onTabChange} />
       {deduction.loadFailed ? (
         <RetryNotice message={DEDUCTION_STATE_LOAD_FAILED} onRetry={deduction.retry} />
       ) : null}

@@ -4,17 +4,17 @@
  */
 import { describe, expect, test } from "bun:test";
 import {
-  EMPTY_DEDUCTION_INPUTS,
-  EMPTY_MISC_INCOME,
-  EMPTY_SALARY_INCOME,
-  EMPTY_TAX_CREDIT_INPUTS,
+  emptyDeductionInputs,
+  emptyMiscIncome,
+  emptySalaryIncome,
+  emptyTaxCreditInputs,
   XtxTaxpayer,
 } from "@etax/shared";
 import { generateIncomeTaxXtx } from "../src/services/etax/generateIncomeTaxXtx";
 import { XtxInputError } from "../src/services/etax/xtxInputs";
 import { escapeLikePattern } from "../src/repositories/receiptRepository";
 
-const TAXPAYER: XtxTaxpayer = {
+const sampleTaxpayer: XtxTaxpayer = {
   name: "テスト太郎",
   nameKana: "テストタロウ",
   zipCode: "7220062",
@@ -37,14 +37,14 @@ describe("generateIncomeTaxXtx の入力エラー変換", () => {
       filing: {
         year: 2022,
         transactions: [],
-        salaryIncome: EMPTY_SALARY_INCOME,
-        miscIncome: EMPTY_MISC_INCOME,
-        deductions: EMPTY_DEDUCTION_INPUTS,
-        taxCredits: EMPTY_TAX_CREDIT_INPUTS,
+        salaryIncome: emptySalaryIncome,
+        miscIncome: emptyMiscIncome,
+        deductions: emptyDeductionInputs,
+        taxCredits: emptyTaxCreditInputs,
       },
       amendment: false,
       submissionDate: "2026-03-10",
-      taxpayer: TAXPAYER,
+      taxpayer: sampleTaxpayer,
       withholdingTax: 0,
       prepaidTax: 0,
       originalThirdPeriodTax: null,

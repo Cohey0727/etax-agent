@@ -4,9 +4,9 @@
  */
 import { describe, expect, test } from "bun:test";
 import {
-  EMPTY_DEDUCTION_INPUTS,
-  EMPTY_EXPANDED_INCOME,
-  EMPTY_TAX_CREDIT_INPUTS,
+  emptyDeductionInputs,
+  emptyExpandedIncome,
+  emptyTaxCreditInputs,
   computeDividendIncome,
   computeExpandedIncomes,
   computeIncomeTax,
@@ -90,7 +90,7 @@ describe("一時所得のうち総所得金額に算入する額（損益通算�
 describe("配当所得（No.1330 / No.1250）", () => {
   test("総合課税: 収入金額 − 負債の利子が配当所得", () => {
     const r = computeDividendIncome({
-      ...EMPTY_EXPANDED_INCOME.dividend,
+      ...emptyExpandedIncome.dividend,
       listedRevenue: 800_000,
       generalRevenue: 200_000,
       interestExpense: 100_000,
@@ -102,7 +102,7 @@ describe("配当所得（No.1330 / No.1250）", () => {
 
   test("配当控除の対象額は証券投資信託分を収入金額比で按分する", () => {
     const r = computeDividendIncome({
-      ...EMPTY_EXPANDED_INCOME.dividend,
+      ...emptyExpandedIncome.dividend,
       listedRevenue: 600_000,
       listedTrustRevenue: 200_000,
       generalRevenue: 400_000,
@@ -114,7 +114,7 @@ describe("配当所得（No.1330 / No.1250）", () => {
 
   test("申告不要を選んだ上場配当は申告データに混ざらない", () => {
     const r = computeDividendIncome({
-      ...EMPTY_EXPANDED_INCOME.dividend,
+      ...emptyExpandedIncome.dividend,
       listedRevenue: 500_000,
       listedWithholding: 76_575,
       listedMode: "none",
@@ -128,7 +128,7 @@ describe("配当所得（No.1330 / No.1250）", () => {
 
   test("負債の利子は総合分と分離分へ収入金額比で按分する", () => {
     const r = computeDividendIncome({
-      ...EMPTY_EXPANDED_INCOME.dividend,
+      ...emptyExpandedIncome.dividend,
       listedRevenue: 300_000,
       listedMode: "separate",
       generalRevenue: 700_000,
@@ -142,8 +142,8 @@ describe("配当所得（No.1330 / No.1250）", () => {
 
   test("配当所得の赤字（負債の利子 > 収入）は他の所得と通算せず、総所得金額への加算は 0", () => {
     const r = computeExpandedIncomes({
-      ...EMPTY_EXPANDED_INCOME,
-      dividend: { ...EMPTY_EXPANDED_INCOME.dividend, generalRevenue: 100_000, interestExpense: 400_000 },
+      ...emptyExpandedIncome,
+      dividend: { ...emptyExpandedIncome.dividend, generalRevenue: 100_000, interestExpense: 400_000 },
     });
     expect(r.dividend.comprehensiveIncome).toBe(-300_000);
     expect(r.comprehensiveAddition).toBe(0);
@@ -174,7 +174,7 @@ describe("株式等譲渡（No.1463 / No.1474 / No.1476）", () => {
     const r = computeExpandedIncomes({
       temp: { revenue: 0, expenses: 0 },
       dividend: {
-        ...EMPTY_EXPANDED_INCOME.dividend,
+        ...emptyExpandedIncome.dividend,
         listedRevenue: 400_000,
         listedMode: "separate",
       },
@@ -196,7 +196,7 @@ describe("株式等譲渡（No.1463 / No.1474 / No.1476）", () => {
     const r = computeExpandedIncomes({
       temp: { revenue: 0, expenses: 0 },
       dividend: {
-        ...EMPTY_EXPANDED_INCOME.dividend,
+        ...emptyExpandedIncome.dividend,
         listedRevenue: 100_000,
         listedMode: "separate",
       },
@@ -216,7 +216,7 @@ describe("株式等譲渡（No.1463 / No.1474 / No.1476）", () => {
     const r = computeExpandedIncomes({
       temp: { revenue: 0, expenses: 0 },
       dividend: {
-        ...EMPTY_EXPANDED_INCOME.dividend,
+        ...emptyExpandedIncome.dividend,
         listedRevenue: 300_000,
         listedMode: "separate",
       },
@@ -237,7 +237,7 @@ describe("株式等譲渡（No.1463 / No.1474 / No.1476）", () => {
     const r = computeExpandedIncomes({
       temp: { revenue: 0, expenses: 0 },
       dividend: {
-        ...EMPTY_EXPANDED_INCOME.dividend,
+        ...emptyExpandedIncome.dividend,
         listedRevenue: 400_000,
         listedMode: "comprehensive",
       },
@@ -263,8 +263,8 @@ describe("分離課税を含む所得税計算", () => {
     const result = computeIncomeTax({
       year: 2025,
       totalIncome: 1_000_000,
-      deductions: { ...EMPTY_DEDUCTION_INPUTS, medicalExpensesPaid: 150_000, donationsTotal: 1_000_000 },
-      taxCredits: EMPTY_TAX_CREDIT_INPUTS,
+      deductions: { ...emptyDeductionInputs, medicalExpensesPaid: 150_000, donationsTotal: 1_000_000 },
+      taxCredits: emptyTaxCreditInputs,
       separateTaxation: { stockIncome: 3_000_000, dividendIncome: 0 },
     });
     // 総所得金額等 400万円 → 足切り 10万円、寄附金の上限 160万円
@@ -276,8 +276,8 @@ describe("分離課税を含む所得税計算", () => {
     const result = computeIncomeTax({
       year: 2025,
       totalIncome: 1_000_000,
-      deductions: EMPTY_DEDUCTION_INPUTS,
-      taxCredits: { ...EMPTY_TAX_CREDIT_INPUTS, politicalDonations: 1_000_000 },
+      deductions: emptyDeductionInputs,
+      taxCredits: { ...emptyTaxCreditInputs, politicalDonations: 1_000_000 },
       separateTaxation: { stockIncome: 9_000_000, dividendIncome: 0 },
     });
     // 総所得金額等 1,000万円 → 対象 100万円（40%上限 400万円の内）→ (100万 − 2,000) × 30%。
@@ -294,8 +294,8 @@ describe("分離課税を含む所得税計算", () => {
     const r = computeIncomeTax({
       year: 2025,
       totalIncome: 1_000_000,
-      deductions: EMPTY_DEDUCTION_INPUTS,
-      taxCredits: EMPTY_TAX_CREDIT_INPUTS,
+      deductions: emptyDeductionInputs,
+      taxCredits: emptyTaxCreditInputs,
       separateTaxation: { stockIncome: 2_000_000, dividendIncome: 0 },
     });
     // 基礎控除88万円（令和7年分・合計所得300万円）は総合100万円の範囲で
@@ -314,8 +314,8 @@ describe("分離課税を含む所得税計算", () => {
     const r = computeIncomeTax({
       year: 2025,
       totalIncome: 0,
-      deductions: EMPTY_DEDUCTION_INPUTS,
-      taxCredits: EMPTY_TAX_CREDIT_INPUTS,
+      deductions: emptyDeductionInputs,
+      taxCredits: emptyTaxCreditInputs,
       separateTaxation: { stockIncome: 2_000_000, dividendIncome: 0 },
     });
     // 基礎控除88万円（合計所得200万円）が株式等200万円から差し引かれる
@@ -328,10 +328,10 @@ describe("分離課税を含む所得税計算", () => {
       year: 2025,
       totalIncome: 500_000,
       deductions: {
-        ...EMPTY_DEDUCTION_INPUTS,
+        ...emptyDeductionInputs,
         socialInsurancePaid: 200_000,
       },
-      taxCredits: EMPTY_TAX_CREDIT_INPUTS,
+      taxCredits: emptyTaxCreditInputs,
       separateTaxation: { stockIncome: 1_000_000, dividendIncome: 500_000 },
     });
     // 基礎控除（令和7年分・合計所得233万円以下は88万円）＋社会保険料20万円
@@ -351,8 +351,8 @@ describe("分離課税を含む所得税計算", () => {
     const withSeparate = computeIncomeTax({
       year: 2025,
       totalIncome: 10_600_000,
-      deductions: EMPTY_DEDUCTION_INPUTS,
-      taxCredits: { ...EMPTY_TAX_CREDIT_INPUTS, dividendCorporate: 1_000_000 },
+      deductions: emptyDeductionInputs,
+      taxCredits: { ...emptyTaxCreditInputs, dividendCorporate: 1_000_000 },
       separateTaxation: { stockIncome: 500_000, dividendIncome: 0 },
     });
     // 基礎控除58万円 → 課税総所得 10,020,000。課税総所得金額等は
@@ -366,14 +366,14 @@ describe("分離課税を含む所得税計算", () => {
     const plain = computeIncomeTax({
       year: 2025,
       totalIncome: 5_000_000,
-      deductions: EMPTY_DEDUCTION_INPUTS,
-      taxCredits: EMPTY_TAX_CREDIT_INPUTS,
+      deductions: emptyDeductionInputs,
+      taxCredits: emptyTaxCreditInputs,
     });
     const withEmpty = computeIncomeTax({
       year: 2025,
       totalIncome: 5_000_000,
-      deductions: EMPTY_DEDUCTION_INPUTS,
-      taxCredits: EMPTY_TAX_CREDIT_INPUTS,
+      deductions: emptyDeductionInputs,
+      taxCredits: emptyTaxCreditInputs,
       separateTaxation: { stockIncome: 0, dividendIncome: 0 },
     });
     expect(withEmpty).toEqual(plain);
@@ -387,8 +387,8 @@ describe("分離課税を含む所得税計算", () => {
     const r = computeIncomeTax({
       year: 2025,
       totalIncome: 5_000_000,
-      deductions: EMPTY_DEDUCTION_INPUTS,
-      taxCredits: EMPTY_TAX_CREDIT_INPUTS,
+      deductions: emptyDeductionInputs,
+      taxCredits: emptyTaxCreditInputs,
       separateTaxation: { stockIncome: 19_500_000, dividendIncome: 0 },
     });
     expect(r.grandTotalIncome).toBe(24_500_000);
@@ -403,7 +403,7 @@ describe("分離課税を含む所得税計算", () => {
 describe("拡張所得入力の正規化", () => {
   test("欠けた区分は空になり、不正な方式は comprehensive に寄せる", () => {
     const r = normalizeExpandedIncomeInput({
-      dividend: { ...EMPTY_EXPANDED_INCOME.dividend, listedRevenue: 100_000, listedMode: "bogus" as never },
+      dividend: { ...emptyExpandedIncome.dividend, listedRevenue: 100_000, listedMode: "bogus" as never },
     });
     expect(r.dividend.listedRevenue).toBe(100_000);
     expect(r.dividend.listedMode).toBe("comprehensive");

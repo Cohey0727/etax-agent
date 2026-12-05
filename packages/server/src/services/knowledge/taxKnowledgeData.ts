@@ -15,7 +15,7 @@ export interface TaxKnowledgeDoc {
   content: string;
 }
 
-export const TAX_KNOWLEDGE_DOCS: readonly TaxKnowledgeDoc[] = [
+export const taxKnowledgeDocs: readonly TaxKnowledgeDoc[] = [
  {
   "number": "1000",
   "title": "所得税のしくみ",

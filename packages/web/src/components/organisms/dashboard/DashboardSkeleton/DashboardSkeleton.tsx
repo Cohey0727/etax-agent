@@ -2,22 +2,22 @@ import { Card, Col, Row, SkeletonBar, Text } from "@components/atoms";
 import styles from "./DashboardSkeleton.css";
 
 /** 推移グラフの棒の高さ（売上・経費・収支、年度の古い順）。実データの傾向に近い形にする。 */
-const TREND_BAR_HEIGHTS: readonly (readonly number[])[] = [
+const trendBarHeights: readonly (readonly number[])[] = [
   [112, 44, 68],
   [86, 62, 24],
   [118, 48, 70],
   [104, 30, 74],
 ];
-const TREND_YEARS: readonly string[] = ["2023年", "2024年", "2025年", "2026年"];
-const TREND_LEGEND: readonly string[] = ["売上", "経費", "収支"];
-const TREND_TABLE_ROWS: readonly number[] = [1, 2, 3, 4];
-const STATUS_LABELS: readonly string[] = ["帳簿", "収支", "控除・計算"];
-const STAT_CARD_TITLES: readonly string[] = ["事業所得", "不動産所得", "青色申告特別控除"];
-const STAT_VALUE_WIDTHS: readonly string[] = ["62%", "48%", "70%", "56%"];
-const TAX_BAR_WIDTHS: readonly string[] = ["64%", "40%", "22%"];
-const BREAKDOWN_TITLES: readonly string[] = ["収入の内訳", "支出の内訳"];
-const LEGEND_ROWS: readonly number[] = [1, 2, 3, 4];
-const TRIAL_ROWS: readonly number[] = [1, 2, 3, 4, 5];
+const trendYears: readonly string[] = ["2023年", "2024年", "2025年", "2026年"];
+const trendLegend: readonly string[] = ["売上", "経費", "収支"];
+const trendTableRows: readonly number[] = [1, 2, 3, 4];
+const statusLabels: readonly string[] = ["帳簿", "収支", "控除・計算"];
+const statCardTitles: readonly string[] = ["事業所得", "不動産所得", "青色申告特別控除"];
+const statValueWidths: readonly string[] = ["62%", "48%", "70%", "56%"];
+const taxBarWidths: readonly string[] = ["64%", "40%", "22%"];
+const breakdownTitles: readonly string[] = ["収入の内訳", "支出の内訳"];
+const legendRows: readonly number[] = [1, 2, 3, 4];
+const trialRows: readonly number[] = [1, 2, 3, 4, 5];
 
 export interface DashboardSkeletonProps {
   year: number;
@@ -47,7 +47,7 @@ const TrendSkeleton = () => (
       <Row gap="md" align="center" justify="spaceBetween" wrap>
         <Text variant="sectionTitle">年ごとの推移</Text>
         <Row gap="md" align="center">
-          {TREND_LEGEND.map((label) => (
+          {trendLegend.map((label) => (
             <Row key={label} gap="sm" align="center">
               <SkeletonBar width="12px" height={12} radius={3} />
               <Text variant="muted">{label}</Text>
@@ -58,7 +58,7 @@ const TrendSkeleton = () => (
       <div className={styles.chartCenter} aria-hidden="true">
         <div className={styles.chartInner}>
           <div className={styles.chart}>
-            {TREND_BAR_HEIGHTS.map((group, groupIndex) => (
+            {trendBarHeights.map((group, groupIndex) => (
               <div key={groupIndex} className={styles.chartGroup}>
                 {group.map((height, barIndex) => (
                   <div key={barIndex} className={styles.barCol}>
@@ -70,7 +70,7 @@ const TrendSkeleton = () => (
             ))}
           </div>
           <div className={styles.yearRow}>
-            {TREND_YEARS.map((label) => (
+            {trendYears.map((label) => (
               <div key={label} className={styles.yearCell}>
                 <Text variant="muted">{label}</Text>
               </div>
@@ -91,7 +91,7 @@ const TrendSkeleton = () => (
             <SkeletonBar width="36px" height={12} />
           </div>
         </div>
-        {TREND_TABLE_ROWS.map((row) => (
+        {trendTableRows.map((row) => (
           <div key={row} className={styles.tableRow}>
             <SkeletonBar width="44px" height={14} />
             <div className={styles.tableCellRight}>
@@ -121,7 +121,7 @@ const FilingStatusSkeleton = ({ year }: { year: number }) => (
         </Text>
       </Col>
       <Col gap="sm" aria-hidden="true">
-        {STATUS_LABELS.map((label) => (
+        {statusLabels.map((label) => (
           <Row key={label} gap="md" align="center">
             <Text>{label}</Text>
             <SkeletonBar width="64px" height={12} />
@@ -137,11 +137,11 @@ const SummarySkeleton = ({ year }: { year: number }) => (
   <Col gap="md">
     <SkeletonBar width="46%" height={14} />
     <div className={styles.statGrid}>
-      {STAT_CARD_TITLES.map((title) => (
+      {statCardTitles.map((title) => (
         <Card key={title}>
           <Col gap="sm">
             <Text variant="sectionTitle">{title}</Text>
-            {STAT_VALUE_WIDTHS.map((width) => (
+            {statValueWidths.map((width) => (
               <Col key={width} gap="none" aria-hidden="true">
                 <SkeletonBar width="38%" height={11} />
                 <SkeletonBar width={width} height={20} />
@@ -156,7 +156,7 @@ const SummarySkeleton = ({ year }: { year: number }) => (
         <Text variant="sectionTitle">消費税 — 3方式の比較（{year}年）</Text>
         <SkeletonBar width="72%" height={14} />
         <Col gap="sm" aria-hidden="true">
-          {TAX_BAR_WIDTHS.map((width) => (
+          {taxBarWidths.map((width) => (
             <Row key={width} gap="sm" align="center">
               <SkeletonBar width="120px" height={14} />
               <SkeletonBar width={width} height={14} radius={4} />
@@ -174,12 +174,12 @@ const BreakdownSkeleton = ({ year }: { year: number }) => (
     <Col gap="md">
       <Text variant="sectionTitle">収入・支出の内訳 — {year}年</Text>
       <div className={styles.breakdownGrid}>
-        {BREAKDOWN_TITLES.map((title) => (
+        {breakdownTitles.map((title) => (
           <Col key={title} gap="sm">
             <Text variant="statLabel">{title}</Text>
             <div className={styles.donut} aria-hidden="true" />
             <Col gap="sm" aria-hidden="true">
-              {LEGEND_ROWS.map((row) => (
+              {legendRows.map((row) => (
                 <Row key={row} gap="sm" align="center">
                   <SkeletonBar width="12px" height={12} radius={3} />
                   <SkeletonBar width="34%" height={13} />
@@ -201,7 +201,7 @@ const TrialBalanceSkeleton = ({ year }: { year: number }) => (
       <Text variant="sectionTitle">損益計算書（実績）— {year}年</Text>
       <SkeletonBar width="58%" height={14} />
       <Col gap="sm" aria-hidden="true">
-        {TRIAL_ROWS.map((row) => (
+        {trialRows.map((row) => (
           <Row key={row} gap="md">
             <SkeletonBar width="22%" />
             <SkeletonBar width="12%" />

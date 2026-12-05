@@ -46,7 +46,7 @@ import {
 } from "./mcpToolKit";
 
 /** XTX（申告等データ）を出力するツール。他のツールはドメイン別モジュールが持つ。 */
-const CORE_MCP_TOOLS: McpToolDef[] = [
+const coreMcpTools: McpToolDef[] = [
   {
     name: "export_xtx",
     description:
@@ -159,7 +159,7 @@ const CORE_MCP_TOOLS: McpToolDef[] = [
 ];
 
 /** ドメイン別ツールモジュール（定義と実行関数は各モジュールが持つ）。 */
-const DOMAIN_TOOL_MODULES: McpToolModule[] = [
+const domainToolModules: McpToolModule[] = [
   mcpCalcTools,
   mcpProfileTools,
   mcpImportTools,
@@ -173,18 +173,18 @@ const DOMAIN_TOOL_MODULES: McpToolModule[] = [
 ];
 
 /** 公開ツール一覧（コア＋ドメイン別モジュール）。 */
-export const MCP_TOOLS: McpToolDef[] = [
-  ...CORE_MCP_TOOLS,
-  ...DOMAIN_TOOL_MODULES.flatMap((module) => module.tools),
+export const mcpToolDefs: McpToolDef[] = [
+  ...coreMcpTools,
+  ...domainToolModules.flatMap((module) => module.tools),
 ];
 
-const DOMAIN_HANDLERS: Record<string, McpToolHandler> = Object.assign(
+const domainHandlers: Record<string, McpToolHandler> = Object.assign(
   {},
-  ...DOMAIN_TOOL_MODULES.map((module) => module.handlers),
+  ...domainToolModules.map((module) => module.handlers),
 );
 
 /** REST の planGate（/api/etax/*）と対応する、課金対象の MCP ツール。 */
-const PLAN_GATED_TOOLS: ReadonlySet<string> = new Set([
+const planGatedTools: ReadonlySet<string> = new Set([
   "export_xtx",
   "export_consumption_xtx",
   "export_return_pdf",
@@ -200,7 +200,7 @@ const PLAN_GATED_TOOLS: ReadonlySet<string> = new Set([
  * 制限しない。
  */
 async function assertPlanForGatedTool(name: string): Promise<void> {
-  if (!PLAN_GATED_TOOLS.has(name)) return;
+  if (!planGatedTools.has(name)) return;
   if (!authRequired() || !billingEnabled()) return;
   const db = requireDb();
   if (await hasActivePlan(db)) return;
@@ -276,7 +276,7 @@ export async function dispatchMcpTool(
         });
       }
       default: {
-        const domainHandler = DOMAIN_HANDLERS[name];
+        const domainHandler = domainHandlers[name];
         if (domainHandler) return await domainHandler(args);
         return {
           content: [{ type: "text", text: `未知のツールです: ${name}` }],

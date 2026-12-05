@@ -11,7 +11,7 @@ export interface ConsumptionLedgerSummaryProps {
   onOpenLedger?: (kind: "taxUnset") => void;
 }
 
-const SUMMARY_ROWS: readonly { key: keyof ConsumptionTaxSummary; label: string }[] = [
+const summaryRows: readonly { key: keyof ConsumptionTaxSummary; label: string }[] = [
   { key: "salesIncl10", label: "課税売上（税込）・10%" },
   { key: "salesIncl8", label: "課税売上（税込）・軽減8%" },
   { key: "nontaxableSales", label: "非課税売上（対価の額）" },
@@ -27,7 +27,7 @@ const SUMMARY_ROWS: readonly { key: keyof ConsumptionTaxSummary; label: string }
 export const ConsumptionLedgerSummary = ({ summary, onOpenLedger }: ConsumptionLedgerSummaryProps) => (
   <Col gap="md">
     <Text className={styles.subhead}>帳簿からの集計（自動）</Text>
-    {SUMMARY_ROWS.map((row) => (
+    {summaryRows.map((row) => (
       <Row key={row.key} gap="sm">
         <Row align="center" className={styles.label}>
           <Text variant="muted">{row.label}</Text>

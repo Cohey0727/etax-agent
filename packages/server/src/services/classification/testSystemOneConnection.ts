@@ -6,7 +6,7 @@
  * ツール）が共用する。フォームの未保存の値でもテストできるよう、渡された
  * 項目だけ現在の有効値に上書きしてダミー判定を1回投げる。
  */
-import { ACCOUNT_CRITERIA } from "@etax/shared";
+import { accountCriteria } from "@etax/shared";
 import { createSystemOneClient } from "../../gateways/systemOneGateway";
 import {
   getSystemOneOverrides,
@@ -57,7 +57,7 @@ export async function testSystemOneConnection(
   };
   try {
     const client = createSystemOneClient(config);
-    const judgement = await client.judgeAccount("コーヒー 打ち合わせ", ACCOUNT_CRITERIA);
+    const judgement = await client.judgeAccount("コーヒー 打ち合わせ", accountCriteria);
     return { ok: true, top: judgement.top, error: null };
   } catch (e) {
     return {

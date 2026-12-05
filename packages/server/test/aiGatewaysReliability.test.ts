@@ -2,7 +2,7 @@
  * aiGatewaysReliability.test.ts — LLM / SystemOne / OCR ゲートウェイと一括判定の耐障害性検証。
  */
 import { afterEach, describe, expect, test } from "bun:test";
-import { ACCOUNT_CRITERIA } from "@etax/shared";
+import { accountCriteria } from "@etax/shared";
 import { createLlmClient, LLMError } from "../src/gateways/llmGateway";
 import { recognizeImageText } from "../src/gateways/ocrGateway";
 import { createSystemOneClient, SystemOneClient, SystemOneError } from "../src/gateways/systemOneGateway";
@@ -149,7 +149,7 @@ describe("SystemOne ゲートウェイと一括判定の耐障害性", () => {
       apiKey: null,
       model: null,
     });
-    await expect(client.judgeAccount("テスト", ACCOUNT_CRITERIA)).rejects.toBeInstanceOf(
+    await expect(client.judgeAccount("テスト", accountCriteria)).rejects.toBeInstanceOf(
       SystemOneError,
     );
   });

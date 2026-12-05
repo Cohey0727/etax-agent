@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import {
-  EMPTY_DEDUCTION_INPUTS,
-  EMPTY_MISC_INCOME,
-  EMPTY_TAX_CREDIT_INPUTS,
-  EMPTY_XTX_TAXPAYER,
+  emptyDeductionInputs,
+  emptyMiscIncome,
+  emptyTaxCreditInputs,
+  emptyXtxTaxpayer,
   Transaction,
   XtxFilingContext,
   XtxTaxpayer,
@@ -17,7 +17,7 @@ import {
   normalizeXtxTaxpayer,
 } from "../src";
 
-const CANONICAL: XtxTaxpayer = {
+const canonical: XtxTaxpayer = {
   name: "テスト太郎",
   nameKana: "テストタロウ",
   zipCode: "7220062",
@@ -34,9 +34,9 @@ const CANONICAL: XtxTaxpayer = {
   jan1Address: "",
 };
 
-/** 表記ゆれのある入力。正規化後は CANONICAL と一致しなければならない。 */
-const MESSY: XtxTaxpayer = {
-  ...CANONICAL,
+/** 表記ゆれのある入力。正規化後は canonical と一致しなければならない。 */
+const messyTaxpayer: XtxTaxpayer = {
+  ...canonical,
   name: " テスト太郎　",
   nameKana: "てすとたろう",
   zipCode: "722-0062",
@@ -45,14 +45,14 @@ const MESSY: XtxTaxpayer = {
   userId: "1234-5678-9012-3456",
 };
 
-const INCOME_CONTEXT: XtxFilingContext = {
+const incomeContext: XtxFilingContext = {
   submissionDate: "2026-11-20",
   periodFrom: null,
   periodTo: null,
   filingKind: null,
 };
 
-const SHOHI_CONTEXT: XtxFilingContext = {
+const shohiContext: XtxFilingContext = {
   submissionDate: "2026-11-15",
   periodFrom: "2025-01-01",
   periodTo: "2025-12-31",
@@ -108,27 +108,27 @@ describe("normalizePhoneNumber", () => {
 
 describe("normalizeXtxTaxpayer", () => {
   test("揃ったデータはそのまま通る", () => {
-    expect(normalizeXtxTaxpayer(CANONICAL, INCOME_CONTEXT)).toEqual(CANONICAL);
-    expect(normalizeXtxTaxpayer(CANONICAL, SHOHI_CONTEXT)).toEqual(CANONICAL);
+    expect(normalizeXtxTaxpayer(canonical, incomeContext)).toEqual(canonical);
+    expect(normalizeXtxTaxpayer(canonical, shohiContext)).toEqual(canonical);
   });
 
   test("表記ゆれは正規化され、入力オブジェクトは変更しない", () => {
-    const normalized = normalizeXtxTaxpayer(MESSY, INCOME_CONTEXT);
-    expect(normalized).toEqual(CANONICAL);
-    expect(MESSY.nameKana).toBe("てすとたろう");
-    expect(MESSY.zipCode).toBe("722-0062");
+    const normalized = normalizeXtxTaxpayer(messyTaxpayer, incomeContext);
+    expect(normalized).toEqual(canonical);
+    expect(messyTaxpayer.nameKana).toBe("てすとたろう");
+    expect(messyTaxpayer.zipCode).toBe("722-0062");
   });
 
   test("氏名・住所の全角空白は半角スペース1つに寄る", () => {
     const normalized = normalizeXtxTaxpayer(
-      { ...CANONICAL, name: "テスト　太郎", address: "広島県　尾道市" },
-      INCOME_CONTEXT,
+      { ...canonical, name: "テスト　太郎", address: "広島県　尾道市" },
+      incomeContext,
     );
     expect(normalized.name).toBe("テスト 太郎");
     expect(normalized.address).toBe("広島県 尾道市");
   });
 
-  const FIELD_CASES: [string, Partial<XtxTaxpayer>, RegExp][] = [
+  const fieldCases: [string, Partial<XtxTaxpayer>, RegExp][] = [
     ["氏名が空", { name: "" }, /氏名/],
     ["氏名が空白だけ", { name: "　" }, /氏名/],
     ["フリガナが空", { nameKana: "" }, /フリガナ/],
@@ -146,15 +146,15 @@ describe("normalizeXtxTaxpayer", () => {
     ["個人番号が11桁", { myNumber: "12345678901" }, /個人番号/],
     ["生年月日が実在しない", { birthDate: "1980-02-30" }, /生年月日/],
   ];
-  for (const [label, patch, pattern] of FIELD_CASES) {
+  for (const [label, patch, pattern] of fieldCases) {
     test(`不足・不備は項目名を挙げて止まる: ${label}`, () => {
       expect(() =>
-        normalizeXtxTaxpayer({ ...CANONICAL, ...patch }, INCOME_CONTEXT),
+        normalizeXtxTaxpayer({ ...canonical, ...patch }, incomeContext),
       ).toThrow(pattern);
     });
   }
 
-  const CONTEXT_CASES: [string, Partial<XtxFilingContext>, RegExp][] = [
+  const contextCases: [string, Partial<XtxFilingContext>, RegExp][] = [
     ["提出日がスラッシュ区切り", { submissionDate: "2026/11/15" }, /提出日/],
     ["提出日が実在しない", { submissionDate: "2026-02-30" }, /提出日/],
     ["課税期間開始日が不正", { periodFrom: "2025-13-01" }, /課税期間開始日/],
@@ -166,10 +166,10 @@ describe("normalizeXtxTaxpayer", () => {
     ],
     ["申告区分が対象外", { filingKind: 2 }, /申告区分/],
   ];
-  for (const [label, patch, pattern] of CONTEXT_CASES) {
+  for (const [label, patch, pattern] of contextCases) {
     test(`不足・不備は項目名を挙げて止まる: ${label}`, () => {
       expect(() =>
-        normalizeXtxTaxpayer(CANONICAL, { ...SHOHI_CONTEXT, ...patch }),
+        normalizeXtxTaxpayer(canonical, { ...shohiContext, ...patch }),
       ).toThrow(pattern);
     });
   }
@@ -177,7 +177,7 @@ describe("normalizeXtxTaxpayer", () => {
   test("複数の不足は1つの例外で全項目挙げる", () => {
     let message = "";
     try {
-      normalizeXtxTaxpayer(EMPTY_XTX_TAXPAYER, INCOME_CONTEXT);
+      normalizeXtxTaxpayer(emptyXtxTaxpayer, incomeContext);
     } catch (e) {
       message = e instanceof Error ? e.message : "";
     }
@@ -244,8 +244,8 @@ function buildIncome(taxpayer: XtxTaxpayer): string {
   const tax = computeIncomeTax({
     year: 2025,
     totalIncome: figures._detail.business_income + figures._detail.real_estate_income,
-    deductions: EMPTY_DEDUCTION_INPUTS,
-    taxCredits: { ...EMPTY_TAX_CREDIT_INPUTS },
+    deductions: emptyDeductionInputs,
+    taxCredits: { ...emptyTaxCreditInputs },
   });
   return buildXtxFiling({
     year: 2025,
@@ -253,8 +253,8 @@ function buildIncome(taxpayer: XtxTaxpayer): string {
     submissionDate: "2026-11-20",
     taxpayer,
     figures,
-    deductionInputs: EMPTY_DEDUCTION_INPUTS,
-    miscIncome: EMPTY_MISC_INCOME,
+    deductionInputs: emptyDeductionInputs,
+    miscIncome: emptyMiscIncome,
     tax,
     categoryTotals: { business: {}, realEstate: {} },
     withholdingTax: 0,
@@ -265,8 +265,8 @@ function buildIncome(taxpayer: XtxTaxpayer): string {
 
 describe("生成ゲート（両手続共通）", () => {
   test("消費税: 表記ゆれのある入力でもIT部は正規化済み入力と同一になる", () => {
-    const messy = buildShohi(MESSY);
-    expect(itSection(messy)).toBe(itSection(buildShohi(CANONICAL)));
+    const messy = buildShohi(messyTaxpayer);
+    expect(itSection(messy)).toBe(itSection(buildShohi(canonical)));
     expect(messy).toContain(
       '<NOZEISHA_NM_KN ID="NOZEISHA_NM_KN">テストタロウ</NOZEISHA_NM_KN>',
     );
@@ -277,15 +277,15 @@ describe("生成ゲート（両手続共通）", () => {
   });
 
   test("所得税: 表記ゆれのある入力でもIT部は正規化済み入力と同一になる", () => {
-    expect(itSection(buildIncome(MESSY))).toBe(itSection(buildIncome(CANONICAL)));
+    expect(itSection(buildIncome(messyTaxpayer))).toBe(itSection(buildIncome(canonical)));
   });
 
   test("消費税: フリガナが欠けたら生成しない", () => {
-    expect(() => buildShohi({ ...CANONICAL, nameKana: "" })).toThrow(/フリガナ/);
+    expect(() => buildShohi({ ...canonical, nameKana: "" })).toThrow(/フリガナ/);
   });
 
   test("所得税: 郵便番号が欠けたら生成しない", () => {
-    expect(() => buildIncome({ ...CANONICAL, zipCode: "" })).toThrow(/郵便番号/);
+    expect(() => buildIncome({ ...canonical, zipCode: "" })).toThrow(/郵便番号/);
   });
 
   test("消費税: 課税期間の前後が逆なら生成しない", () => {
@@ -301,7 +301,7 @@ describe("生成ゲート（両手続共通）", () => {
     };
     expect(() =>
       buildConsumptionXtx({
-        taxpayer: CANONICAL,
+        taxpayer: canonical,
         periodFrom: "2025-12-31",
         periodTo: "2025-01-01",
         submissionDate: "2026-11-15",

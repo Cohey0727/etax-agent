@@ -59,12 +59,12 @@ function parseAmountToken(token: string): number {
 }
 
 // OCR は ¥ を \ と読み違えることがあるため、\ も通貨記号として扱う。
-const AMOUNT_RE = /(?:[¥￥\\](\d{1,3}(?:[,.]\d{3})+|\d+)|(\d{1,3}(?:[,.]\d{3})+|\d+)円)/g;
+const amountRe = /(?:[¥￥\\](\d{1,3}(?:[,.]\d{3})+|\d+)|(\d{1,3}(?:[,.]\d{3})+|\d+)円)/g;
 
 /** その行に出てくる金額のうち最後のもの（合計は行末に印字されることが多い）。 */
 function lastAmountInLine(line: string): number | null {
   let found: number | null = null;
-  for (const m of line.matchAll(AMOUNT_RE)) {
+  for (const m of line.matchAll(amountRe)) {
     const token = (m[1] ?? m[2]) as string;
     const n = parseAmountToken(token);
     if (Number.isFinite(n)) found = n;
@@ -73,13 +73,13 @@ function lastAmountInLine(line: string): number | null {
 }
 
 /** 合計らしい行の目印。 */
-const TOTAL_KEYWORDS = ["合計", "お支払い", "お支払", "請求額", "お会計", "ご利用金額", "領収金額"];
+const totalKeywords = ["合計", "お支払い", "お支払", "請求額", "お会計", "ご利用金額", "領収金額"];
 /** 消費税や内訳の小計行（総合計より先に誤検出しないための除外語）。 */
-const TAX_SUBTOTAL_KEYWORDS = ["消費税合計", "内税合計", "外税合計", "税額合計", "税合計"];
+const taxSubtotalKeywords = ["消費税合計", "内税合計", "外税合計", "税額合計", "税合計"];
 
 function isGrandTotalLine(line: string): boolean {
-  if (TAX_SUBTOTAL_KEYWORDS.some((kw) => line.includes(kw))) return false;
-  return TOTAL_KEYWORDS.some((kw) => line.includes(kw));
+  if (taxSubtotalKeywords.some((kw) => line.includes(kw))) return false;
+  return totalKeywords.some((kw) => line.includes(kw));
 }
 
 /**
@@ -95,7 +95,7 @@ function extractAmount(lines: string[]): number | null {
   }
   let max: number | null = null;
   for (const line of lines) {
-    for (const m of line.matchAll(AMOUNT_RE)) {
+    for (const m of line.matchAll(amountRe)) {
       const token = (m[1] ?? m[2]) as string;
       const n = parseAmountToken(token);
       if (Number.isFinite(n) && (max === null || n > max)) max = n;
@@ -129,7 +129,7 @@ export function receiptCandidatesFromText(rawText: string): ExtractedReceipt {
   const payee = lines.find((line) => !isNotPayeeLine(line)) ?? "";
   // 摘要の候補は、金額を含む明細行（合計行を除く）を並べたもの
   const itemLines = lines.filter(
-    (line) => lastAmountInLine(line) !== null && !TOTAL_KEYWORDS.some((kw) => line.includes(kw)),
+    (line) => lastAmountInLine(line) !== null && !totalKeywords.some((kw) => line.includes(kw)),
   );
   return {
     date,

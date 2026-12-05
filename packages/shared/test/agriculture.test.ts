@@ -21,7 +21,7 @@ import { AgricultureInput } from "../src/agriculture";
 import { blueDeduction, computeCorrectedFigures } from "../src/taxcalc";
 import { Transaction } from "../src/types";
 
-const BASE: AgricultureInput = {
+const base: AgricultureInput = {
   farmName: "テスト農園",
   salesAmount: 3_000_000,
   householdConsumption: 120_000,
@@ -50,20 +50,20 @@ const BASE: AgricultureInput = {
 
 describe("computeAgricultureStatement", () => {
   test("収入金額の計は棚卸（農産物）で調整される", () => {
-    const stmt = computeAgricultureStatement(BASE);
+    const stmt = computeAgricultureStatement(base);
     expect(stmt.revenueSubtotal).toBe(3_150_000);
     expect(stmt.revenueTotal).toBe(3_100_000);
   });
 
   test("経費計は棚卸（農産物以外）と育成費用で調整される", () => {
-    const stmt = computeAgricultureStatement(BASE);
+    const stmt = computeAgricultureStatement(base);
     expect(stmt.expensesSubtotal).toBe(1_720_000);
     expect(stmt.expensesTotal).toBe(1_720_000 + 40_000 - 60_000 - 80_000);
     expect(stmt.balanceAmount).toBe(3_100_000 - 1_620_000);
   });
 
   test("青色の特別控除前所得は繰戻・繰入を反映する", () => {
-    const stmt = computeAgricultureStatement(BASE);
+    const stmt = computeAgricultureStatement(base);
     expect(stmt.provisionInTotal).toBe(615_000);
     expect(stmt.provisionBackTotal).toBe(5_000);
     expect(agricultureIncomeBeforeBlueDeduction(stmt, false)).toBe(
@@ -72,14 +72,14 @@ describe("computeAgricultureStatement", () => {
   });
 
   test("白色の所得金額は専従者控除を差し引く", () => {
-    const stmt = computeAgricultureStatement(BASE);
+    const stmt = computeAgricultureStatement(base);
     expect(agricultureIncomeBeforeBlueDeduction(stmt, true)).toBe(
       1_480_000 - 860_000,
     );
   });
 
   test("青色の固定行は様式の並び順で、貸倒金は追加科目になる", () => {
-    const stmt = computeAgricultureStatement(BASE);
+    const stmt = computeAgricultureStatement(base);
     expect(stmt.blueExpenseRows.map((r) => r.category)).toEqual([
       "租税公課",
       "肥料費",
@@ -93,7 +93,7 @@ describe("computeAgricultureStatement", () => {
   });
 
   test("白色は雇人費・地代賃借料・減価償却費・貸倒金・利子割引料が先頭の独立行になる", () => {
-    const stmt = computeAgricultureStatement(BASE);
+    const stmt = computeAgricultureStatement(base);
     expect(stmt.whiteTopExpenseRows.map((r) => r.category)).toEqual([
       "雇人費",
       "地代賃借料",
@@ -118,7 +118,7 @@ describe("computeAgricultureStatement", () => {
 
   test("追加科目が5件以上ある場合は金額順に4件まで、超過分は雑費へ合算する", () => {
     const stmt = computeAgricultureStatement({
-      ...BASE,
+      ...base,
       expenseTotals: {
         雑費: 1_000,
         臨時費A: 100,
@@ -139,7 +139,7 @@ describe("computeAgricultureStatement", () => {
 
   test("赤字（負の所得）もそのまま計算される", () => {
     const stmt = computeAgricultureStatement({
-      ...BASE,
+      ...base,
       salesAmount: 100_000,
       householdConsumption: 0,
       miscRevenue: 0,
@@ -154,10 +154,10 @@ describe("computeAgricultureStatement", () => {
 
   test("肉用牛特例金額は所得計算に影響しない", () => {
     const withExemption = computeAgricultureStatement({
-      ...BASE,
+      ...base,
       beefCattleExemptionAmount: 500_000,
     });
-    const without = computeAgricultureStatement(BASE);
+    const without = computeAgricultureStatement(base);
     expect(withExemption.balanceAmount).toBe(without.balanceAmount);
     expect(withExemption.beefCattleExemptionAmount).toBe(500_000);
   });
@@ -176,15 +176,15 @@ describe("normalizeAgricultureInput / isAgricultureEmpty / wire変換", () => {
 
   test("空判定は全項目ゼロのときだけ真", () => {
     expect(isAgricultureEmpty(normalizeAgricultureInput(null))).toBe(true);
-    expect(isAgricultureEmpty(BASE)).toBe(false);
-    expect(isAgricultureEmpty({ ...BASE, farmName: "名前だけ" })).toBe(false);
+    expect(isAgricultureEmpty(base)).toBe(false);
+    expect(isAgricultureEmpty({ ...base, farmName: "名前だけ" })).toBe(false);
   });
 
   test("ワイヤ変換は往復で一致する", () => {
-    const wire = agricultureToWire(BASE);
+    const wire = agricultureToWire(base);
     expect(wire.farm_name).toBe("テスト農園");
     expect(wire.sales_amount).toBe(3_000_000);
-    expect(agricultureFromWire(wire)).toEqual(normalizeAgricultureInput(BASE));
+    expect(agricultureFromWire(wire)).toEqual(normalizeAgricultureInput(base));
   });
 });
 
@@ -241,7 +241,7 @@ describe("computeCorrectedFigures への農業の統合", () => {
   test("農業入力があると figures と _detail に農業分が入る", () => {
     const figures = computeCorrectedFigures(businessTx, 2025, {
       filingType: "blue65",
-      agriculture: BASE,
+      agriculture: base,
     });
     expect(figures.agriculture_revenue).toBe(3_100_000);
     expect(figures.agriculture_expenses).toBe(1_620_000);
@@ -270,7 +270,7 @@ describe("computeCorrectedFigures への農業の統合", () => {
   test("白色では専従者控除後の金額が農業所得になる", () => {
     const figures = computeCorrectedFigures([], 2025, {
       filingType: "white",
-      agriculture: BASE,
+      agriculture: base,
     });
     expect(figures._detail.agriculture_income).toBe(620_000);
     expect(figures._detail.blue_deduction_agriculture).toBe(0);
@@ -280,7 +280,7 @@ describe("computeCorrectedFigures への農業の統合", () => {
   test("農業と一般事業は混ざらない（事業の収支は農業で変わらない）", () => {
     const figures = computeCorrectedFigures(businessTx, 2025, {
       filingType: "blue65",
-      agriculture: BASE,
+      agriculture: base,
     });
     expect(figures.business_revenue).toBe(1_000_000);
     expect(figures.business_expenses).toBe(0);

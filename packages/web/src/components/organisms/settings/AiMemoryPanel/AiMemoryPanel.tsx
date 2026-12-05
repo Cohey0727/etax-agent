@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ACCOUNT_NAMES } from "@etax/shared";
+import { accountNames } from "@etax/shared";
 import { Button, Card, Col, Input, Row, Select, Text, Textarea } from "@components/atoms";
 import { JevPromptInfo, RegexRuleItem, RegexRulesInfo, StatusMessage } from "@types";
 import {
@@ -142,7 +142,7 @@ export const AiMemoryPanel = () => {
                       onChange={(e) => editRule(index, { category: e.target.value })}
                       aria-label={`科目 ${index + 1}`}
                     >
-                      {withCurrentOption(ACCOUNT_NAMES, rule.category).map((name) => (
+                      {withCurrentOption(accountNames, rule.category).map((name) => (
                         <option key={name} value={name}>
                           {name}
                         </option>

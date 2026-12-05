@@ -9,8 +9,8 @@
  * ここは入力値そのものの整形・判定・繰越だけを持つ。
  */
 import {
-  BS_ASSET_ACCOUNTS,
-  BS_LIABILITY_ACCOUNTS,
+  bsAssetAccounts,
+  bsLiabilityAccounts,
   BalanceSheetAccount,
   XtxBalanceSheetInput,
 } from "./xtx";
@@ -47,14 +47,14 @@ export interface BalanceSheetWireInput {
 // ---------------------------------------------------------------------------
 
 /** 貸借対照表の全勘定キー（資産・負債・貸倒引当金・元入金）。 */
-export const BALANCE_SHEET_ACCOUNTS: readonly BalanceSheetAccount[] = [
-  ...BS_ASSET_ACCOUNTS.map(([key]) => key),
-  ...BS_LIABILITY_ACCOUNTS.map(([key]) => key),
+export const balanceSheetAccounts: readonly BalanceSheetAccount[] = [
+  ...bsAssetAccounts.map(([key]) => key),
+  ...bsLiabilityAccounts.map(([key]) => key),
   "allowance_for_doubtful_accounts",
   "capital",
 ];
 
-const ACCOUNT_SET: ReadonlySet<string> = new Set(BALANCE_SHEET_ACCOUNTS);
+const accountSet: ReadonlySet<string> = new Set(balanceSheetAccounts);
 
 // ---------------------------------------------------------------------------
 // 生成・判定
@@ -93,7 +93,7 @@ function sanitizeRecord(raw: unknown): Partial<Record<BalanceSheetAccount, numbe
   if (typeof raw !== "object" || raw === null) return {};
   const record: Partial<Record<BalanceSheetAccount, number>> = {};
   for (const [key, value] of Object.entries(raw)) {
-    if (!ACCOUNT_SET.has(key)) continue;
+    if (!accountSet.has(key)) continue;
     if (typeof value !== "number" || !Number.isFinite(value)) continue;
     record[key as BalanceSheetAccount] = Math.trunc(value);
   }

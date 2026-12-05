@@ -10,7 +10,7 @@
  *   - 白色: KOA110 収支内訳書（一般用）/ KOA130（不動産所得用）/ KOA120（農業所得用）
  *   - KOC080 株式等に係る譲渡所得等の金額の計算明細書
  *
- * 手続・様式のバージョンは年分ごとの組（YEAR_VERSIONS）で持つ。手続バージョンは
+ * 手続・様式のバージョンは年分ごとの組（yearVersions）で持つ。手続バージョンは
  * 様式バージョンとは世代が異なり、手続・様式の組が手続内帳票対応表に存在しない
  * データは e-Taxソフト（WEB版）の「作成済みデータの利用」で読み込めない（SE00S170）。
  *
@@ -44,10 +44,10 @@ import {
 } from "./expandedIncome";
 import { CorrectedFigures, FilingType } from "./taxcalc";
 import {
-  AGRICULTURE_BLUE_EXPENSE_CATEGORIES,
-  AGRICULTURE_WHITE_OTHER_EXPENSE_CATEGORIES,
+  agricultureBlueExpenseCategories,
+  agricultureWhiteOtherExpenseCategories,
   AgricultureStatement,
-  EMPTY_AGRICULTURE_INPUT,
+  emptyAgricultureInput,
   agricultureIncomeBeforeBlueDeduction,
   computeAgricultureStatement,
 } from "./agriculture";
@@ -94,7 +94,7 @@ export interface XtxTaxpayer {
   jan1Address: string;
 }
 
-export const EMPTY_XTX_TAXPAYER: XtxTaxpayer = {
+export const emptyXtxTaxpayer: XtxTaxpayer = {
   name: "",
   nameKana: "",
   zipCode: "",
@@ -215,7 +215,7 @@ interface YearVersions {
  * KOA020=24.0、KOA210=12.0、KOA220=9.0。手続VRは 25.0.1 からの
  * 連番パターンで 26.0.1（XSD は RKO0010-260.xsd）。
  */
-const YEAR_VERSIONS: Record<number, YearVersions> = {
+const yearVersions: Record<number, YearVersions> = {
   // KOC080（株式等に係る譲渡所得等の金額の計算明細書）の様式バージョンは
   // 手続XSD（RKO0010）の include で確認: 2023=17.0 / 2024=18.0 / 2025=19.0。
   // 2026年分の 20.0 は連番からの推定（2026年分の手続XSDは未同梱で検証不能）。
@@ -233,7 +233,7 @@ const SOFT_NAME = "eTaxAgent";
 
 /** XTX生成に対応している年分の一覧。 */
 export function xtxSupportedYears(): number[] {
-  return Object.keys(YEAR_VERSIONS)
+  return Object.keys(yearVersions)
     .map((y) => Number(y))
     .sort((a, b) => a - b);
 }
@@ -496,7 +496,7 @@ export function xtxDocumentXml(
 // ---------------------------------------------------------------------------
 
 /** 一般用の決算書・収支内訳書で、経費の行に載せない科目（売上・原価として別の行に出す）。 */
-const BUSINESS_NON_EXPENSE_ACCOUNTS = new Set(["仕入高", "売上高", "家賃収入"]);
+const businessNonExpenseAccounts = new Set(["仕入高", "売上高", "家賃収入"]);
 
 /** 決算書・収支内訳書の追加科目名（様式の上限 10 文字）を超えたときの項目名。 */
 const EXTRA_ACCOUNT_LABEL = "決算書・収支内訳書の追加科目（勘定科目）";
@@ -525,7 +525,7 @@ function businessStatementAmounts(data: XtxFilingData): StatementAmounts {
   }
   const purchases = totals["仕入高"] ?? 0;
   const expenseTotal = Object.entries(totals)
-    .filter(([account]) => !BUSINESS_NON_EXPENSE_ACCOUNTS.has(account))
+    .filter(([account]) => !businessNonExpenseAccounts.has(account))
     .reduce((sum, [, value]) => sum + value, 0);
   const revenue = data.figures._detail.business_income_before_deduction + purchases + expenseTotal;
   return { totals, purchases, expenseTotal, revenue };
@@ -1065,7 +1065,7 @@ function buildKoc080(data: XtxFilingData, vr: string): string {
 // ---------------------------------------------------------------------------
 
 /** KOA210 の固定経費欄（勘定科目名 → タグ）。試算表も同じ並びを使うため export する。 */
-export const KOA210_EXPENSE_LINES: [string, string][] = [
+export const koa210ExpenseLines: [string, string][] = [
   ["租税公課", "AMF00190"],
   ["荷造運賃", "AMF00200"],
   ["水道光熱費", "AMF00210"],
@@ -1116,14 +1116,14 @@ function buildKoa210(data: XtxFilingData, vr: string): string {
   amounts.push(amountAlways("AMF00170", revenue - purchases));
 
   const expenseLines: string[] = [];
-  const fixedAccounts = new Set(KOA210_EXPENSE_LINES.map(([account]) => account));
-  for (const [account, tag] of KOA210_EXPENSE_LINES) {
+  const fixedAccounts = new Set(koa210ExpenseLines.map(([account]) => account));
+  for (const [account, tag] of koa210ExpenseLines) {
     if (tag === "AMF00370") continue; // 雑費は追加科目の後に置く
     expenseLines.push(amount(tag, totals[account] ?? 0));
   }
   const extras = Object.entries(totals).filter(
     ([account, value]) =>
-      value > 0 && !fixedAccounts.has(account) && !BUSINESS_NON_EXPENSE_ACCOUNTS.has(account),
+      value > 0 && !fixedAccounts.has(account) && !businessNonExpenseAccounts.has(account),
   );
   // 追加科目は様式の上限（AMF00355 の maxOccurs = 6）まで。超過分は雑費に合算する
   for (const [account, value] of extras.slice(0, 6)) {
@@ -1144,7 +1144,7 @@ function buildKoa210(data: XtxFilingData, vr: string): string {
   pl.push(`<AMF00090>${amounts.join("")}</AMF00090>`);
   parts.push(`<AMF00000><AMF00010>${pl.join("")}</AMF00010></AMF00000>`);
 
-  const depDetail210 = buildDepreciationDetail(data.depreciation?.business ?? [], DEP_TAGS_KOA210);
+  const depDetail210 = buildDepreciationDetail(data.depreciation?.business ?? [], depTagsKoa210);
   const page3 = depDetail210 ? `<KOA210-3 page="3">${depDetail210}</KOA210-3>` : "";
   const page4 = buildBalanceSheetPage(data);
   return formRootXml("KOA210", vr, SHOTOKU_NS, data, `<KOA210-1 page="1">${parts.join("")}</KOA210-1>${page3}${page4}`);
@@ -1155,7 +1155,7 @@ function buildKoa210(data: XtxFilingData, vr: string): string {
 // ---------------------------------------------------------------------------
 
 /** KOA220 の固定経費欄（勘定科目名 → タグ）。試算表も同じ並びを使うため export する。 */
-export const KOA220_EXPENSE_LINES: [string, string][] = [
+export const koa220ExpenseLines: [string, string][] = [
   ["租税公課", "ANF00130"],
   ["損害保険料", "ANF00140"],
   ["修繕費", "ANF00150"],
@@ -1193,9 +1193,9 @@ function buildKoa220(data: XtxFilingData, vr: string): string {
   revenueParts.push(amountAlways("ANF00110", revenue));
   pl.push(`<ANF00070>${revenueParts.join("")}</ANF00070>`);
 
-  const fixedAccounts = new Set(KOA220_EXPENSE_LINES.map(([account]) => account));
+  const fixedAccounts = new Set(koa220ExpenseLines.map(([account]) => account));
   const expenseLines: string[] = [];
-  for (const [account, tag] of KOA220_EXPENSE_LINES) {
+  for (const [account, tag] of koa220ExpenseLines) {
     expenseLines.push(amount(tag, totals[account] ?? 0));
   }
   const extras = Object.entries(totals).filter(
@@ -1220,7 +1220,7 @@ function buildKoa220(data: XtxFilingData, vr: string): string {
   pl.push(amountAlways("ANF00270", f._detail.real_estate_income));
   parts.push(`<ANF00000><ANF00010>${pl.join("")}</ANF00010></ANF00000>`);
 
-  const depDetail220 = buildDepreciationDetail(data.depreciation?.realEstate ?? [], DEP_TAGS_KOA220);
+  const depDetail220 = buildDepreciationDetail(data.depreciation?.realEstate ?? [], depTagsKoa220);
   // 減価償却費の計算（ANF00880）は KOA220 の3ページ目の要素
   const page3_220 = depDetail220 ? `<KOA220-3 page="3">${depDetail220}</KOA220-3>` : "";
   return formRootXml("KOA220", vr, SHOTOKU_NS, data, `<KOA220-1 page="1">${parts.join("")}</KOA220-1>${page3_220}`);
@@ -1233,7 +1233,7 @@ function buildKoa220(data: XtxFilingData, vr: string): string {
 // ---------------------------------------------------------------------------
 
 /** KOA110 の固定経費行（その他の経費グループ）: [科目名, タグ] */
-const KOA110_OTHER_EXPENSE_LINES: [string, string][] = [
+const koa110OtherExpenseLines: [string, string][] = [
   ["租税公課", "AIG00220"],
   ["荷造運賃", "AIG00230"],
   ["水道光熱費", "AIG00240"],
@@ -1294,18 +1294,18 @@ function buildKoa110(data: XtxFilingData, vr: string): string {
 
   const otherLines: string[] = [];
   const fixedAccounts = new Set([
-    ...KOA110_OTHER_EXPENSE_LINES.map(([account]) => account),
+    ...koa110OtherExpenseLines.map(([account]) => account),
     "給料賃金", "外注費", "減価償却費", "貸倒金", "地代家賃", "利子割引料",
   ]);
   let otherSubtotal = 0;
-  for (const [account, tag] of KOA110_OTHER_EXPENSE_LINES) {
+  for (const [account, tag] of koa110OtherExpenseLines) {
     const value = totals[account] ?? 0;
     otherSubtotal += value;
     otherLines.push(amount(tag, value));
   }
   const extras = Object.entries(totals).filter(
     ([account, value]) =>
-      value > 0 && !fixedAccounts.has(account) && !BUSINESS_NON_EXPENSE_ACCOUNTS.has(account) && account !== "雑費",
+      value > 0 && !fixedAccounts.has(account) && !businessNonExpenseAccounts.has(account) && account !== "雑費",
   );
   // 追加科目は様式の上限（AIG00325 の maxOccurs = 5）まで。超過分は雑費に合算する
   for (const [account, value] of extras.slice(0, 5)) {
@@ -1327,13 +1327,13 @@ function buildKoa110(data: XtxFilingData, vr: string): string {
   pl.push(amountAlways("AIG00400", f._detail.business_income));
   parts.push(`<AIG00000>${pl.join("")}</AIG00000>`);
 
-  const depDetail110 = buildDepreciationDetail(data.depreciation?.business ?? [], DEP_TAGS_KOA110);
+  const depDetail110 = buildDepreciationDetail(data.depreciation?.business ?? [], depTagsKoa110);
   const page2_110 = depDetail110 ? `<KOA110-2 page="2">${depDetail110}</KOA110-2>` : "";
   return formRootXml("KOA110", vr, SHOTOKU_NS, data, `<KOA110-1 page="1">${parts.join("")}</KOA110-1>${page2_110}`);
 }
 
 /** KOA130 の固定経費行（その他の経費グループ）: [科目名, タグ] */
-const KOA130_OTHER_EXPENSE_LINES: [string, string][] = [
+const koa130OtherExpenseLines: [string, string][] = [
   ["租税公課", "AKG00160"],
   ["損害保険料", "AKG00170"],
   ["修繕費", "AKG00180"],
@@ -1351,7 +1351,7 @@ function buildKoa130(data: XtxFilingData, vr: string): string {
   // 追加科目は様式上1件だけ（科目名 AKG00010 は様式先頭に1つ）。
   // 固定科目に当たらない経費の1件目を追加科目にし、2件目以降は雑費に合算する
   const fixedAccounts = new Set([
-    ...KOA130_OTHER_EXPENSE_LINES.map(([account]) => account),
+    ...koa130OtherExpenseLines.map(([account]) => account),
     "給料賃金", "減価償却費", "貸倒金", "地代家賃", "利子割引料",
   ]);
   const extras = Object.entries(totals).filter(
@@ -1399,7 +1399,7 @@ function buildKoa130(data: XtxFilingData, vr: string): string {
 
   const otherLines: string[] = [];
   let otherSubtotal = 0;
-  for (const [account, tag] of KOA130_OTHER_EXPENSE_LINES) {
+  for (const [account, tag] of koa130OtherExpenseLines) {
     const value = totals[account] ?? 0;
     otherSubtotal += value;
     otherLines.push(amount(tag, value));
@@ -1418,7 +1418,7 @@ function buildKoa130(data: XtxFilingData, vr: string): string {
   pl.push(amountAlways("AKG00250", f._detail.real_estate_income));
   parts.push(`<AKG00000>${pl.join("")}</AKG00000>`);
 
-  const depDetail = buildDepreciationDetail(data.depreciation?.realEstate ?? [], DEP_TAGS_KOA130);
+  const depDetail = buildDepreciationDetail(data.depreciation?.realEstate ?? [], depTagsKoa130);
   const page2 = depDetail ? `<KOA130-2 page="2">${depDetail}</KOA130-2>` : "";
   return formRootXml("KOA130", vr, SHOTOKU_NS, data, `<KOA130-1 page="1">${parts.join("")}</KOA130-1>${page2}`);
 }
@@ -1431,16 +1431,16 @@ function buildKoa130(data: XtxFilingData, vr: string): string {
 // 育成費用の計算・貸借対照表（KOA240 4面）は出力しない（対象要素は全て min=0）。
 // ---------------------------------------------------------------------------
 
-/** KOA240 の固定経費行のタグ（AGRICULTURE_BLUE_EXPENSE_CATEGORIES と同じ並び） */
-const KOA240_EXPENSE_TAGS: string[] = [
+/** KOA240 の固定経費行のタグ（agricultureBlueExpenseCategories と同じ並び） */
+const koa240ExpenseTags: string[] = [
   "APF00200", "APF00210", "APF00220", "APF00230", "APF00240", "APF00250",
   "APF00260", "APF00270", "APF00280", "APF00290", "APF00300", "APF00310",
   "APF00320", "APF00330", "APF00340", "APF00350", "APF00360", "APF00370",
 ];
 
 /** KOA240 の固定経費行: [科目名, タグ]（様式の並び順） */
-const KOA240_EXPENSE_LINES: [string, string][] = AGRICULTURE_BLUE_EXPENSE_CATEGORIES.map(
-  (category, i) => [category, KOA240_EXPENSE_TAGS[i] as string],
+const koa240ExpenseLines: [string, string][] = agricultureBlueExpenseCategories.map(
+  (category, i) => [category, koa240ExpenseTags[i] as string],
 );
 
 /** KOA240（青色申告決算書・農業所得用）を組み立てる。 */
@@ -1480,7 +1480,7 @@ function buildKoa240(data: XtxFilingData, vr: string): string {
 
   const expense: string[] = [];
   const blueAmounts = new Map(stmt.blueExpenseRows.map((row) => [row.category, row.amount]));
-  for (const [category, tag] of KOA240_EXPENSE_LINES) {
+  for (const [category, tag] of koa240ExpenseLines) {
     expense.push(amount(tag, blueAmounts.get(category) ?? 0));
   }
   for (const extra of stmt.blueExtraExpenses) {
@@ -1523,14 +1523,14 @@ function buildKoa240(data: XtxFilingData, vr: string): string {
 
   const depDetail240 = buildDepreciationDetail(
     data.depreciation?.agriculture ?? [],
-    DEP_TAGS_KOA240,
+    depTagsKoa240,
   );
   const page3 = depDetail240 ? `<KOA240-3 page="3">${depDetail240}</KOA240-3>` : "";
   return formRootXml("KOA240", vr, SHOTOKU_NS, data, `<KOA240-1 page="1">${parts.join("")}</KOA240-1>${page3}`);
 }
 
 /** KOA120 の経費の先頭の独立行: [科目名, タグ]。「地代賃借料」は様式の「小作料・賃借料」行。 */
-const KOA120_TOP_EXPENSE_LINES: [string, string][] = [
+const koa120TopExpenseLines: [string, string][] = [
   ["雇人費", "AJG00120"],
   ["地代賃借料", "AJG00130"],
   ["減価償却費", "AJG00140"],
@@ -1538,17 +1538,17 @@ const KOA120_TOP_EXPENSE_LINES: [string, string][] = [
   ["利子割引料", "AJG00160"],
 ];
 
-/** KOA120 の「その他の経費」の固定行のタグ（AGRICULTURE_WHITE_OTHER_EXPENSE_CATEGORIES と同じ並び） */
-const KOA120_OTHER_EXPENSE_TAGS: string[] = [
+/** KOA120 の「その他の経費」の固定行のタグ（agricultureWhiteOtherExpenseCategories と同じ並び） */
+const koa120OtherExpenseTags: string[] = [
   "AJG00180", "AJG00190", "AJG00200", "AJG00210", "AJG00220", "AJG00230",
   "AJG00240", "AJG00250", "AJG00260", "AJG00270", "AJG00280", "AJG00290",
   "AJG00300", "AJG00310",
 ];
 
 /** KOA120 の「その他の経費」の固定行: [科目名, タグ]（様式の並び順） */
-const KOA120_OTHER_EXPENSE_LINES: [string, string][] =
-  AGRICULTURE_WHITE_OTHER_EXPENSE_CATEGORIES.map(
-    (category, i) => [category, KOA120_OTHER_EXPENSE_TAGS[i] as string],
+const koa120OtherExpenseLines: [string, string][] =
+  agricultureWhiteOtherExpenseCategories.map(
+    (category, i) => [category, koa120OtherExpenseTags[i] as string],
   );
 
 /** KOA120（収支内訳書・農業所得用）を組み立てる。 */
@@ -1591,14 +1591,14 @@ function buildKoa120(data: XtxFilingData, vr: string): string {
 
   const expenses: string[] = [];
   const topAmounts = new Map(stmt.whiteTopExpenseRows.map((row) => [row.category, row.amount]));
-  for (const [category, tag] of KOA120_TOP_EXPENSE_LINES) {
+  for (const [category, tag] of koa120TopExpenseLines) {
     expenses.push(amount(tag, topAmounts.get(category) ?? 0));
   }
   const other: string[] = [];
   const otherAmounts = new Map(
     stmt.whiteOtherExpenseRows.map((row) => [row.category, row.amount]),
   );
-  for (const [category, tag] of KOA120_OTHER_EXPENSE_LINES) {
+  for (const [category, tag] of koa120OtherExpenseLines) {
     other.push(amount(tag, otherAmounts.get(category) ?? 0));
   }
   for (const extra of stmt.whiteExtraExpenses) {
@@ -1625,7 +1625,7 @@ function buildKoa120(data: XtxFilingData, vr: string): string {
 
   const depDetail120 = buildDepreciationDetail(
     data.depreciation?.agriculture ?? [],
-    DEP_TAGS_KOA120,
+    depTagsKoa120,
   );
   const page2 = depDetail120 ? `<KOA120-2 page="2">${depDetail120}</KOA120-2>` : "";
   return formRootXml("KOA120", vr, SHOTOKU_NS, data, `<KOA120-1 page="1">${parts.join("")}</KOA120-1>${page2}`);
@@ -1666,7 +1666,7 @@ interface DepDetailTags {
   tClosing: string;
 }
 
-const DEP_TAGS_KOA210: DepDetailTags = {
+const depTagsKoa210: DepDetailTags = {
   maxRows: 7,
   quantityMaxLength: 13,
   group: "AMF01590", row: "AMF01600", name: "AMF01610", quantity: "AMF01620",
@@ -1678,7 +1678,7 @@ const DEP_TAGS_KOA210: DepDetailTags = {
   tTotal: "AMF01830", tDeductible: "AMF01840", tClosing: "AMF01850",
 };
 
-const DEP_TAGS_KOA220: DepDetailTags = {
+const depTagsKoa220: DepDetailTags = {
   maxRows: 13,
   quantityMaxLength: 13,
   group: "ANF00880", row: "ANF00890", name: "ANF00900", quantity: "ANF00910",
@@ -1690,7 +1690,7 @@ const DEP_TAGS_KOA220: DepDetailTags = {
   tTotal: "ANF01120", tDeductible: "ANF01130", tClosing: "ANF01140",
 };
 
-const DEP_TAGS_KOA110: DepDetailTags = {
+const depTagsKoa110: DepDetailTags = {
   maxRows: 6,
   quantityMaxLength: 20,
   group: "AIM00000", row: "AIM00010", name: "AIM00020", quantity: "AIM00030",
@@ -1702,7 +1702,7 @@ const DEP_TAGS_KOA110: DepDetailTags = {
   tTotal: "AIM00250", tDeductible: "AIM00260", tClosing: "AIM00270",
 };
 
-const DEP_TAGS_KOA130: DepDetailTags = {
+const depTagsKoa130: DepDetailTags = {
   maxRows: 8,
   quantityMaxLength: 20,
   group: "AKK00000", row: "AKK00010", name: "AKK00020", quantity: "AKK00030",
@@ -1714,7 +1714,7 @@ const DEP_TAGS_KOA130: DepDetailTags = {
   tTotal: "AKK00250", tDeductible: "AKK00260", tClosing: "AKK00270",
 };
 
-const DEP_TAGS_KOA240: DepDetailTags = {
+const depTagsKoa240: DepDetailTags = {
   maxRows: 12,
   quantityMaxLength: 13,
   group: "APF02030", row: "APF02040", name: "APF02050", quantity: "APF02060",
@@ -1726,7 +1726,7 @@ const DEP_TAGS_KOA240: DepDetailTags = {
   tTotal: "APF02270", tDeductible: "APF02280", tClosing: "APF02290",
 };
 
-const DEP_TAGS_KOA120: DepDetailTags = {
+const depTagsKoa120: DepDetailTags = {
   maxRows: 7,
   quantityMaxLength: 20,
   group: "AJL00000", row: "AJL00010", name: "AJL00020", quantity: "AJL00030",
@@ -1793,7 +1793,7 @@ function buildDepreciationDetail(rows: DepreciationDetailRow[], tags: DepDetailT
 }
 
 /** 貸借対照表の資産勘定: [キー, 期首タグ, 期末タグ]。試算表も同じ並びを使うため export する。 */
-export const BS_ASSET_ACCOUNTS: [BalanceSheetAccount, string, string][] = [
+export const bsAssetAccounts: [BalanceSheetAccount, string, string][] = [
   ["cash", "AMG00060", "AMG00260"],
   ["checking_deposit", "AMG00070", "AMG00270"],
   ["time_deposit", "AMG00080", "AMG00280"],
@@ -1813,7 +1813,7 @@ export const BS_ASSET_ACCOUNTS: [BalanceSheetAccount, string, string][] = [
 ];
 
 /** 貸借対照表の負債勘定（貸倒引当金・元入金は別枠）: [キー, 期首タグ, 期末タグ]。試算表も同じ並びを使うため export する。 */
-export const BS_LIABILITY_ACCOUNTS: [BalanceSheetAccount, string, string][] = [
+export const bsLiabilityAccounts: [BalanceSheetAccount, string, string][] = [
   ["notes_payable", "AMG00510", "AMG00640"],
   ["accounts_payable", "AMG00520", "AMG00650"],
   ["borrowings", "AMG00530", "AMG00660"],
@@ -1839,16 +1839,16 @@ function buildBalanceSheetPage(data: XtxFilingData): string {
     accounts: [BalanceSheetAccount, string, string][],
   ) => accounts.reduce((acc, [key]) => acc + (side[key] ?? 0), 0);
 
-  const openingAssets = sumOf(opening, BS_ASSET_ACCOUNTS) + (bs.extraAsset?.opening ?? 0);
+  const openingAssets = sumOf(opening, bsAssetAccounts) + (bs.extraAsset?.opening ?? 0);
   const closingAssets =
-    sumOf(closing, BS_ASSET_ACCOUNTS) + (bs.extraAsset?.closing ?? 0) + bs.ownerLoan;
+    sumOf(closing, bsAssetAccounts) + (bs.extraAsset?.closing ?? 0) + bs.ownerLoan;
   const openingLiabilities =
-    sumOf(opening, BS_LIABILITY_ACCOUNTS) +
+    sumOf(opening, bsLiabilityAccounts) +
     (opening.allowance_for_doubtful_accounts ?? 0) +
     (bs.extraLiability1?.opening ?? 0) +
     (bs.extraLiability2?.opening ?? 0);
   const closingLiabilities =
-    sumOf(closing, BS_LIABILITY_ACCOUNTS) +
+    sumOf(closing, bsLiabilityAccounts) +
     (closing.allowance_for_doubtful_accounts ?? 0) +
     (bs.extraLiability1?.closing ?? 0) +
     (bs.extraLiability2?.closing ?? 0);
@@ -1886,11 +1886,11 @@ function buildBalanceSheetPage(data: XtxFilingData): string {
     );
   }
   const openingCells: string[] = [`<AMG00050><gen:mm>1</gen:mm><gen:dd>1</gen:dd></AMG00050>`];
-  for (const [key, openTag] of BS_ASSET_ACCOUNTS) openingCells.push(amount(openTag, opening[key] ?? 0));
+  for (const [key, openTag] of bsAssetAccounts) openingCells.push(amount(openTag, opening[key] ?? 0));
   openingCells.push(amountAlways("AMG00230", openingAssets));
   assetSide.push(`<AMG00040>${openingCells.join("")}</AMG00040>`);
   const closingCells: string[] = [`<AMG00250><gen:mm>12</gen:mm><gen:dd>31</gen:dd></AMG00250>`];
-  for (const [key, , closeTag] of BS_ASSET_ACCOUNTS) closingCells.push(amount(closeTag, closing[key] ?? 0));
+  for (const [key, , closeTag] of bsAssetAccounts) closingCells.push(amount(closeTag, closing[key] ?? 0));
   closingCells.push(amount("AMG00430", bs.ownerLoan));
   closingCells.push(amountAlways("AMG00440", closingAssets));
   assetSide.push(`<AMG00240>${closingCells.join("")}</AMG00240>`);
@@ -1916,13 +1916,13 @@ function buildBalanceSheetPage(data: XtxFilingData): string {
   }
   if (extras.length > 0) liabilitySide.push(`<AMG00460>${extras.join("")}</AMG00460>`);
   const openingL: string[] = [`<AMG00500><gen:mm>1</gen:mm><gen:dd>1</gen:dd></AMG00500>`];
-  for (const [key, openTag] of BS_LIABILITY_ACCOUNTS) openingL.push(amount(openTag, opening[key] ?? 0));
+  for (const [key, openTag] of bsLiabilityAccounts) openingL.push(amount(openTag, opening[key] ?? 0));
   openingL.push(amount("AMG00580", opening.allowance_for_doubtful_accounts ?? 0));
   openingL.push(amountAlways("AMG00600", openingCapital));
   openingL.push(amountAlways("AMG00610", openingLiabilities + openingCapital));
   liabilitySide.push(`<AMG00490>${openingL.join("")}</AMG00490>`);
   const closingL: string[] = [`<AMG00630><gen:mm>12</gen:mm><gen:dd>31</gen:dd></AMG00630>`];
-  for (const [key, , closeTag] of BS_LIABILITY_ACCOUNTS) closingL.push(amount(closeTag, closing[key] ?? 0));
+  for (const [key, , closeTag] of bsLiabilityAccounts) closingL.push(amount(closeTag, closing[key] ?? 0));
   closingL.push(amount("AMG00710", closing.allowance_for_doubtful_accounts ?? 0));
   closingL.push(amount("AMG00730", bs.ownerBorrowing));
   // 元入金は期末欄にも期首元入金の額を書く（様式の取扱い）
@@ -1944,7 +1944,7 @@ function buildBalanceSheetPage(data: XtxFilingData): string {
  * 生成物は署名なしの組み込み用データで、送信は e-Tax 側で本人が行う。
  */
 export function buildXtxFiling(data: XtxFilingData): string {
-  const versions = YEAR_VERSIONS[data.year];
+  const versions = yearVersions[data.year];
   if (!versions) {
     throw new Error(
       `XTX出力に対応していない年分です: ${data.year}（対応: ${xtxSupportedYears().join(", ")}）`,
@@ -1991,7 +1991,7 @@ export function buildXtxFiling(data: XtxFilingData): string {
     agricultureData = {
       ...normalized,
       agriculture: {
-        statement: computeAgricultureStatement(EMPTY_AGRICULTURE_INPUT),
+        statement: computeAgricultureStatement(emptyAgricultureInput),
         blueDeduction: 0,
       },
     };

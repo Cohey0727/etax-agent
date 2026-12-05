@@ -19,7 +19,7 @@ type LoadState =
   | { status: "unavailable" }
   | { status: "ready"; entries: FilingSubmissionHistoryEntry[] };
 
-const KIND_LABELS: Record<FilingSubmissionKind, string> = {
+const kindLabels: Record<FilingSubmissionKind, string> = {
   income: "所得税",
   consumption: "消費税",
 };
@@ -56,7 +56,7 @@ export const SubmissionHistoryDrawer = ({
   return (
     <Drawer
       open={open}
-      title={`提出の記録の変更履歴（${KIND_LABELS[kind]}）`}
+      title={`提出の記録の変更履歴（${kindLabels[kind]}）`}
       onClose={onClose}
       width="min(640px, 96vw)"
     >

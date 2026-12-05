@@ -49,7 +49,7 @@ export interface FilingPanelProps {
   onOpenSection: (section: FilingSection) => void;
 }
 
-const SECTION_OPEN_LABELS: Record<FilingSection, string> = {
+const sectionOpenLabels: Record<FilingSection, string> = {
   balance: "収支タブを開く",
   deductions: "控除タブを開く",
   consumption: "消費税タブを開く",
@@ -64,7 +64,7 @@ const SECTION_OPEN_LABELS: Record<FilingSection, string> = {
  * 項目には含めない。提出の動線（XTX出力と e-Tax へのリンク）は下の
  * TaxpayerPanel のカードにだけ置く（重複させない）。
  */
-const MANUAL_ITEMS = [
+const manualItems = [
   {
     key: "confirmed",
     label: "収支",
@@ -116,7 +116,7 @@ export const FilingPanel = ({
             </Text>
           </Col>
 
-          {MANUAL_ITEMS.map(({ key, label, description, section, Figures }) => (
+          {manualItems.map(({ key, label, description, section, Figures }) => (
             <Col key={key} gap="md" className={styles.itemRow}>
               <FilingStatusToggle
                 statusKey={key}
@@ -126,7 +126,7 @@ export const FilingPanel = ({
                 onToggle={onToggleStatus}
               >
                 <Button appearance="outline" tone="neutral" size="sm" onClick={() => onOpenSection(section)}>
-                  {SECTION_OPEN_LABELS[section]}
+                  {sectionOpenLabels[section]}
                 </Button>
               </FilingStatusToggle>
               <div className={styles.figuresBlock}>
@@ -144,7 +144,7 @@ export const FilingPanel = ({
               </Text>
             </Col>
             <Button appearance="outline" tone="neutral" size="sm" onClick={() => onOpenSection("consumption")}>
-              {SECTION_OPEN_LABELS.consumption}
+              {sectionOpenLabels.consumption}
             </Button>
           </Row>
         </Col>

@@ -1,4 +1,4 @@
-import { BLUE_BOOK_OPTIONS } from "@etax/shared";
+import { blueBookOptions } from "@etax/shared";
 import { StyleSheet, View } from "react-native";
 import { AppText, DateField, Field, SelectField, SwitchRow } from "@/components";
 import { BookkeepingMethod, BusinessStartInputs, SalarySituationRow } from "@/api";
@@ -191,7 +191,7 @@ export function BlueReturnFields({ inputs, update }: BusinessStartSectionsProps)
       <AppText size="sm" weight="semibold" tone="subtle">
         備付帳簿名
       </AppText>
-      {BLUE_BOOK_OPTIONS.map((option) => (
+      {blueBookOptions.map((option) => (
         <SwitchRow
           key={option.key}
           label={option.label}

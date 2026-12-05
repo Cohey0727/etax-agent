@@ -1,7 +1,7 @@
 import {
-  BALANCE_SHEET_ACCOUNT_LABELS,
-  BS_ASSET_ACCOUNTS,
-  BS_LIABILITY_ACCOUNTS,
+  balanceSheetAccountLabels,
+  bsAssetAccounts,
+  bsLiabilityAccounts,
   BalanceSheetAccount,
   BalanceSheetWireExtra,
   DeductionState,
@@ -23,7 +23,7 @@ import styles from "./BalanceSheetPanel.css";
 
 type ExtraField = "extraAsset" | "extraLiability1" | "extraLiability2";
 
-const EMPTY_EXTRA: BalanceSheetWireExtra = { name: "", opening: 0, closing: 0 };
+const emptyExtra: BalanceSheetWireExtra = { name: "", opening: 0, closing: 0 };
 
 export interface BalanceSheetPanelProps {
   year: number;
@@ -142,7 +142,7 @@ const BalanceSheetEditor = ({
   const accountRow = (key: BalanceSheetAccount) => (
     <AmountRow
       key={key}
-      label={BALANCE_SHEET_ACCOUNT_LABELS[key]}
+      label={balanceSheetAccountLabels[key]}
       opening={bs.opening[key] ?? 0}
       closing={bs.closing[key] ?? 0}
       onOpening={(v) => setAccount("opening", key, v)}
@@ -153,7 +153,7 @@ const BalanceSheetEditor = ({
     <ExtraRow
       key={field}
       nameLabel={nameLabel}
-      value={bs[field] ?? EMPTY_EXTRA}
+      value={bs[field] ?? emptyExtra}
       onChange={(next) => setExtra(field, next)}
     />
   );
@@ -167,7 +167,7 @@ const BalanceSheetEditor = ({
       </div>
 
       <Text className={styles.subhead}>資産の部</Text>
-      {BS_ASSET_ACCOUNTS.map(([key]) => accountRow(key))}
+      {bsAssetAccounts.map(([key]) => accountRow(key))}
       {extraRow("extraAsset", "その他の資産")}
       <AmountRow
         label="事業主貸"
@@ -178,7 +178,7 @@ const BalanceSheetEditor = ({
       <TotalRow label="資産合計" opening={sheet.opening_assets} closing={sheet.closing_assets} />
 
       <Text className={styles.subhead}>負債・資本の部</Text>
-      {BS_LIABILITY_ACCOUNTS.map(([key]) => accountRow(key))}
+      {bsLiabilityAccounts.map(([key]) => accountRow(key))}
       {accountRow("allowance_for_doubtful_accounts")}
       {extraRow("extraLiability1", "その他の負債（1）")}
       {extraRow("extraLiability2", "その他の負債（2）")}

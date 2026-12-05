@@ -9,10 +9,10 @@
  */
 import { describe, expect, test } from "bun:test";
 import {
-  EMPTY_DEDUCTION_INPUTS,
-  EMPTY_MISC_INCOME,
-  EMPTY_SALARY_INCOME,
-  EMPTY_TAX_CREDIT_INPUTS,
+  emptyDeductionInputs,
+  emptyMiscIncome,
+  emptySalaryIncome,
+  emptyTaxCreditInputs,
   amendmentTaxIncreaseOf,
   blueDeduction,
   businessPortionAmount,
@@ -39,7 +39,7 @@ import {
   SimplifiedConsumptionInput,
 } from "../src";
 
-const SIMPLIFIED_BASE: SimplifiedConsumptionInput = {
+const simplifiedBase: SimplifiedConsumptionInput = {
   salesByCategory: { 5: { incl10: 110_000, incl8: 0 } },
   nontaxableSales: 0,
   exemptSales: 0,
@@ -71,7 +71,7 @@ describe("簡易課税（computeSimplifiedConsumptionReturn / deemedRate）", ()
 
   test("定義外の事業区分の売上は黙って落とさず例外になる", () => {
     const input = {
-      ...SIMPLIFIED_BASE,
+      ...simplifiedBase,
       salesByCategory: { 7: { incl10: 110_000, incl8: 0 } },
     } as unknown as SimplifiedConsumptionInput;
     expect(() => computeSimplifiedConsumptionReturn(input)).toThrow(/事業区分が不正/);
@@ -80,27 +80,27 @@ describe("簡易課税（computeSimplifiedConsumptionReturn / deemedRate）", ()
   test("非有限の金額は例外になる（NaN の売上を 0 として計算しない）", () => {
     expect(() =>
       computeSimplifiedConsumptionReturn({
-        ...SIMPLIFIED_BASE,
+        ...simplifiedBase,
         salesByCategory: { 5: { incl10: NaN, incl8: 0 } },
       }),
     ).toThrow(/有限数/);
     expect(() =>
       computeSimplifiedConsumptionReturn({
-        ...SIMPLIFIED_BASE,
+        ...simplifiedBase,
         salesByCategory: { 5: { incl10: 110_000, incl8: Infinity } },
       }),
     ).toThrow(/有限数/);
     expect(() =>
-      computeSimplifiedConsumptionReturn({ ...SIMPLIFIED_BASE, interimNational: NaN }),
+      computeSimplifiedConsumptionReturn({ ...simplifiedBase, interimNational: NaN }),
     ).toThrow(/有限数/);
     expect(() =>
-      computeSimplifiedConsumptionReturn({ ...SIMPLIFIED_BASE, returnsIncl10: NaN }),
+      computeSimplifiedConsumptionReturn({ ...simplifiedBase, returnsIncl10: NaN }),
     ).toThrow(/有限数/);
   });
 
   test("全て 0 の入力は全て 0 の結果（NaN を含まない）", () => {
     const result = computeSimplifiedConsumptionReturn({
-      ...SIMPLIFIED_BASE,
+      ...simplifiedBase,
       salesByCategory: {},
     });
     expect(result.salesExcl).toBe(0);
@@ -112,7 +112,7 @@ describe("簡易課税（computeSimplifiedConsumptionReturn / deemedRate）", ()
 
   test("負の売上は税込→税抜の変換で 0 に丸める（既存の変換規則）", () => {
     const result = computeSimplifiedConsumptionReturn({
-      ...SIMPLIFIED_BASE,
+      ...simplifiedBase,
       salesByCategory: { 5: { incl10: -110_000, incl8: 0 } },
     });
     expect(result.salesExcl).toBe(0);
@@ -282,10 +282,10 @@ describe("請求書（computeInvoiceTotals）", () => {
 describe("所得税（computeIncomeTaxFiling / computeComprehensiveIncomeTax）", () => {
   const filingBase = {
     transactions: [],
-    salaryIncome: EMPTY_SALARY_INCOME,
-    miscIncome: EMPTY_MISC_INCOME,
-    deductions: EMPTY_DEDUCTION_INPUTS,
-    taxCredits: EMPTY_TAX_CREDIT_INPUTS,
+    salaryIncome: emptySalaryIncome,
+    miscIncome: emptyMiscIncome,
+    deductions: emptyDeductionInputs,
+    taxCredits: emptyTaxCreditInputs,
   };
 
   test("未定義の年度は推測で補わず例外になる", () => {
@@ -295,8 +295,8 @@ describe("所得税（computeIncomeTaxFiling / computeComprehensiveIncomeTax）"
         computeComprehensiveIncomeTax({
           year,
           ordinaryIncome: 1_000_000,
-          deductions: EMPTY_DEDUCTION_INPUTS,
-          taxCredits: EMPTY_TAX_CREDIT_INPUTS,
+          deductions: emptyDeductionInputs,
+          taxCredits: emptyTaxCreditInputs,
         }),
       ).toThrow(/未定義/);
     }
@@ -307,16 +307,16 @@ describe("所得税（computeIncomeTaxFiling / computeComprehensiveIncomeTax）"
     const at = computeComprehensiveIncomeTax({
       year: 2025,
       ordinaryIncome: 2_830_000,
-      deductions: EMPTY_DEDUCTION_INPUTS,
-      taxCredits: EMPTY_TAX_CREDIT_INPUTS,
+      deductions: emptyDeductionInputs,
+      taxCredits: emptyTaxCreditInputs,
     });
     expect(at.taxableIncome).toBe(1_950_000);
     expect(at.incomeTaxComprehensive).toBe(97_500);
     const over = computeComprehensiveIncomeTax({
       year: 2025,
       ordinaryIncome: 2_831_000,
-      deductions: EMPTY_DEDUCTION_INPUTS,
-      taxCredits: EMPTY_TAX_CREDIT_INPUTS,
+      deductions: emptyDeductionInputs,
+      taxCredits: emptyTaxCreditInputs,
     });
     expect(over.taxableIncome).toBe(1_951_000);
     expect(over.incomeTaxComprehensive).toBe(97_600);
@@ -326,8 +326,8 @@ describe("所得税（computeIncomeTaxFiling / computeComprehensiveIncomeTax）"
     const result = computeComprehensiveIncomeTax({
       year: 2025,
       ordinaryIncome: -500_000,
-      deductions: EMPTY_DEDUCTION_INPUTS,
-      taxCredits: EMPTY_TAX_CREDIT_INPUTS,
+      deductions: emptyDeductionInputs,
+      taxCredits: emptyTaxCreditInputs,
     });
     expect(result.taxableIncome).toBe(0);
     expect(result.incomeTaxComprehensive).toBe(0);
@@ -338,31 +338,31 @@ describe("所得税（computeIncomeTaxFiling / computeComprehensiveIncomeTax）"
       computeIncomeTax({
         year: 2025,
         totalIncome: Infinity,
-        deductions: EMPTY_DEDUCTION_INPUTS,
-        taxCredits: EMPTY_TAX_CREDIT_INPUTS,
+        deductions: emptyDeductionInputs,
+        taxCredits: emptyTaxCreditInputs,
       }),
     ).toThrow(/有限数/);
     expect(() =>
       computeIncomeTax({
         year: 2025,
         totalIncome: NaN,
-        deductions: EMPTY_DEDUCTION_INPUTS,
-        taxCredits: EMPTY_TAX_CREDIT_INPUTS,
+        deductions: emptyDeductionInputs,
+        taxCredits: emptyTaxCreditInputs,
       }),
     ).toThrow(/有限数/);
     expect(() =>
       computeComprehensiveIncomeTax({
         year: 2025,
         ordinaryIncome: Infinity,
-        deductions: EMPTY_DEDUCTION_INPUTS,
-        taxCredits: EMPTY_TAX_CREDIT_INPUTS,
+        deductions: emptyDeductionInputs,
+        taxCredits: emptyTaxCreditInputs,
       }),
     ).toThrow(/有限数/);
     const tax = computeIncomeTax({
       year: 2025,
       totalIncome: 5_000_000,
-      deductions: EMPTY_DEDUCTION_INPUTS,
-      taxCredits: EMPTY_TAX_CREDIT_INPUTS,
+      deductions: emptyDeductionInputs,
+      taxCredits: emptyTaxCreditInputs,
     });
     expect(() => incomeTaxSettlementOf(tax, NaN, 0)).toThrow(/有限数/);
     expect(() => incomeTaxSettlementOf(tax, 0, Infinity)).toThrow(/有限数/);

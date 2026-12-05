@@ -5,11 +5,11 @@
  */
 import { describe, expect, test } from "bun:test";
 import {
-  EMPTY_DEDUCTION_INPUTS,
-  EMPTY_EXPANDED_INCOME,
-  EMPTY_MISC_INCOME,
-  EMPTY_SALARY_INCOME,
-  EMPTY_TAX_CREDIT_INPUTS,
+  emptyDeductionInputs,
+  emptyExpandedIncome,
+  emptyMiscIncome,
+  emptySalaryIncome,
+  emptyTaxCreditInputs,
   ExpandedIncomeInput,
   Transaction,
   computeComprehensiveIncomeTax,
@@ -31,8 +31,8 @@ function tx(category: string, amount: number): Transaction {
 }
 
 /** 一時所得の金額（特別控除50万円の後）が 1,500,000 になる入力 */
-const TEMP_1_5M: ExpandedIncomeInput = {
-  ...EMPTY_EXPANDED_INCOME,
+const tempIncome1500k: ExpandedIncomeInput = {
+  ...emptyExpandedIncome,
   temp: { revenue: 2_000_000, expenses: 0 },
 };
 
@@ -40,18 +40,18 @@ function filing(transactions: Transaction[], expandedIncome?: ExpandedIncomeInpu
   return computeIncomeTaxFiling({
     year: 2025,
     transactions,
-    salaryIncome: EMPTY_SALARY_INCOME,
-    miscIncome: EMPTY_MISC_INCOME,
+    salaryIncome: emptySalaryIncome,
+    miscIncome: emptyMiscIncome,
     expandedIncome,
-    deductions: EMPTY_DEDUCTION_INPUTS,
-    taxCredits: EMPTY_TAX_CREDIT_INPUTS,
+    deductions: emptyDeductionInputs,
+    taxCredits: emptyTaxCreditInputs,
   });
 }
 
 describe("computeIncomeTaxFiling", () => {
   test("事業の損失は一時所得と通算してから、一時所得を1/2にする", () => {
     // 事業所得 −1,000,000・一時所得の金額 1,500,000 → (1,500,000 − 1,000,000) × 1/2
-    const result = filing([tx("売上高", 500_000), tx("外注費", -1_500_000)], TEMP_1_5M);
+    const result = filing([tx("売上高", 500_000), tx("外注費", -1_500_000)], tempIncome1500k);
     expect(result.figures._detail.business_income).toBe(-1_000_000);
     expect(result.expanded?.temp.amount).toBe(1_500_000);
     expect(result.tax.totalIncome).toBe(250_000);
@@ -61,10 +61,10 @@ describe("computeIncomeTaxFiling", () => {
     const result = computeIncomeTaxFiling({
       year: 2025,
       transactions: [tx("売上高", 3_000_000)],
-      salaryIncome: EMPTY_SALARY_INCOME,
-      miscIncome: { ...EMPTY_MISC_INCOME, revenue: 300_000, income: 200_000 },
-      deductions: EMPTY_DEDUCTION_INPUTS,
-      taxCredits: EMPTY_TAX_CREDIT_INPUTS,
+      salaryIncome: emptySalaryIncome,
+      miscIncome: { ...emptyMiscIncome, revenue: 300_000, income: 200_000 },
+      deductions: emptyDeductionInputs,
+      taxCredits: emptyTaxCreditInputs,
     });
     // 事業 3,000,000 − 青色申告特別控除 650,000 + 雑所得 200,000
     expect(result.tax.totalIncome).toBe(2_550_000);
@@ -75,22 +75,22 @@ describe("computeIncomeTaxFiling", () => {
 
 describe("computeComprehensiveIncomeTax", () => {
   test("黒字の経常所得には一時所得の1/2を足す", () => {
-    const expanded = computeExpandedIncomes(TEMP_1_5M);
+    const expanded = computeExpandedIncomes(tempIncome1500k);
     const result = computeComprehensiveIncomeTax({
       year: 2025,
       ordinaryIncome: 3_000_000,
       expanded,
-      deductions: EMPTY_DEDUCTION_INPUTS,
-      taxCredits: EMPTY_TAX_CREDIT_INPUTS,
+      deductions: emptyDeductionInputs,
+      taxCredits: emptyTaxCreditInputs,
     });
     expect(result.totalIncome).toBe(3_750_000);
   });
 
   test("配当所得の赤字は経常所得と通算しない", () => {
     const expanded = computeExpandedIncomes({
-      ...EMPTY_EXPANDED_INCOME,
+      ...emptyExpandedIncome,
       dividend: {
-        ...EMPTY_EXPANDED_INCOME.dividend,
+        ...emptyExpandedIncome.dividend,
         generalRevenue: 100_000,
         interestExpense: 400_000,
         listedMode: "comprehensive",
@@ -101,8 +101,8 @@ describe("computeComprehensiveIncomeTax", () => {
       year: 2025,
       ordinaryIncome: 3_000_000,
       expanded,
-      deductions: EMPTY_DEDUCTION_INPUTS,
-      taxCredits: EMPTY_TAX_CREDIT_INPUTS,
+      deductions: emptyDeductionInputs,
+      taxCredits: emptyTaxCreditInputs,
     });
     expect(result.totalIncome).toBe(3_000_000);
   });
@@ -117,9 +117,9 @@ describe("公的年金等控除の他所得合計判定（No.1600）", () => {
       transactions: [tx("外注費", -3_000_000)],
       filingType: "white",
       salaryIncome: { revenue: 14_000_000 },
-      miscIncome: { ...EMPTY_MISC_INCOME, pensionRevenue: 3_500_000, pensionOver65: true },
-      deductions: EMPTY_DEDUCTION_INPUTS,
-      taxCredits: EMPTY_TAX_CREDIT_INPUTS,
+      miscIncome: { ...emptyMiscIncome, pensionRevenue: 3_500_000, pensionOver65: true },
+      deductions: emptyDeductionInputs,
+      taxCredits: emptyTaxCreditInputs,
     });
     // 65歳以上・年金350万円・他所得1,000万円以下 → 控除115万円 → 年金所得235万円
     expect(result.manual.pension).toBe(2_350_000);
@@ -129,21 +129,21 @@ describe("公的年金等控除の他所得合計判定（No.1600）", () => {
     const result = computeIncomeTaxFiling({
       year: 2025,
       transactions: [],
-      salaryIncome: EMPTY_SALARY_INCOME,
-      miscIncome: { ...EMPTY_MISC_INCOME, pensionRevenue: 3_500_000, pensionOver65: true },
+      salaryIncome: emptySalaryIncome,
+      miscIncome: { ...emptyMiscIncome, pensionRevenue: 3_500_000, pensionOver65: true },
       expandedIncome: {
-        ...EMPTY_EXPANDED_INCOME,
+        ...emptyExpandedIncome,
         stocks: {
-          ...EMPTY_EXPANDED_INCOME.stocks,
+          ...emptyExpandedIncome.stocks,
           listed: {
-            ...EMPTY_EXPANDED_INCOME.stocks.listed,
+            ...emptyExpandedIncome.stocks.listed,
             revenue: 15_000_000,
             acquisitionCost: 0,
           },
         },
       },
-      deductions: EMPTY_DEDUCTION_INPUTS,
-      taxCredits: EMPTY_TAX_CREDIT_INPUTS,
+      deductions: emptyDeductionInputs,
+      taxCredits: emptyTaxCreditInputs,
     });
     // 他所得 15,000,000（1,000万円超〜2,000万円以下）→ 控除 115万−10万=105万円 → 年金所得 245万円
     expect(result.manual.pension).toBe(2_450_000);

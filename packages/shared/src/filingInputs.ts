@@ -8,15 +8,15 @@
  * 欠けた項目は空の入力で補う。端末のキャッシュ・API の読み書きは
  * web / native の各パッケージが持つ。
  */
-import { AgricultureInput, EMPTY_AGRICULTURE_INPUT, normalizeAgricultureInput } from "./agriculture";
+import { AgricultureInput, emptyAgricultureInput, normalizeAgricultureInput } from "./agriculture";
 import { normalizeBalanceSheetInput } from "./balanceSheet";
 import { smallBusinessSpecialLabel } from "./dashboard";
 import {
   DeductionInputs,
-  EMPTY_DEDUCTION_INPUTS,
-  EMPTY_MISC_INCOME,
-  EMPTY_SALARY_INCOME,
-  EMPTY_TAX_CREDIT_INPUTS,
+  emptyDeductionInputs,
+  emptyMiscIncome,
+  emptySalaryIncome,
+  emptyTaxCreditInputs,
   IncomeTaxResult,
   IncomeTaxSettlement,
   incomeTaxSettlementOf,
@@ -29,7 +29,7 @@ import {
   comprehensiveTotalIncome,
   computeExpandedIncomes,
   expandedWithholdingTotal,
-  EMPTY_EXPANDED_INCOME,
+  emptyExpandedIncome,
   ExpandedIncomeBreakdown,
   ExpandedIncomeInput,
   normalizeExpandedIncomeInput,
@@ -37,7 +37,7 @@ import {
 import { computeIncomeTaxFiling } from "./incomeTaxFiling";
 import { filterYear } from "./ledger";
 import { CorrectedFigures, FilingType } from "./taxcalc";
-import { TAX_PARAMETERS } from "./taxParameters";
+import { taxParametersByYear } from "./taxParameters";
 import { Transaction } from "./types";
 import { XtxBalanceSheetInput } from "./xtx";
 import { exclFromIncl, summarizeConsumptionTax } from "./xtxShohi";
@@ -178,7 +178,7 @@ export interface FilingFigures {
 // 空の状態・保存値の復元
 // ---------------------------------------------------------------------------
 
-const BREAKDOWN_STATE_FIELDS: Record<
+const breakdownStateFields: Record<
   BreakdownEntriesKey,
   "donationEntries" | "socialInsuranceEntries" | "mutualAidEntries" | "medicalEntries"
 > = {
@@ -188,7 +188,7 @@ const BREAKDOWN_STATE_FIELDS: Record<
   medical: "medicalEntries",
 };
 
-const BREAKDOWN_TOTAL_FIELDS: Record<
+const breakdownTotalFields: Record<
   BreakdownEntriesKey,
   "donationsTotal" | "socialInsurancePaid" | "smallBusinessMutualAidPaid" | "medicalExpensesPaid"
 > = {
@@ -198,24 +198,24 @@ const BREAKDOWN_TOTAL_FIELDS: Record<
   medical: "medicalExpensesPaid",
 };
 
-const FILING_TYPES: readonly FilingType[] = ["blue65", "blue55", "blue10", "white"];
+const filingTypes: readonly FilingType[] = ["blue65", "blue55", "blue10", "white"];
 
 /** 空の入力状態（EMPTY 定数をそのまま共有しないよう複製する）。 */
 export function freshDeductionState(): DeductionState {
   return {
     deductions: {
-      ...EMPTY_DEDUCTION_INPUTS,
-      lifeInsurance: { ...EMPTY_DEDUCTION_INPUTS.lifeInsurance },
-      earthquakeInsurance: { ...EMPTY_DEDUCTION_INPUTS.earthquakeInsurance },
-      dependents: { ...EMPTY_DEDUCTION_INPUTS.dependents },
-      disability: { ...EMPTY_DEDUCTION_INPUTS.disability },
+      ...emptyDeductionInputs,
+      lifeInsurance: { ...emptyDeductionInputs.lifeInsurance },
+      earthquakeInsurance: { ...emptyDeductionInputs.earthquakeInsurance },
+      dependents: { ...emptyDeductionInputs.dependents },
+      disability: { ...emptyDeductionInputs.disability },
       casualtyLoss: null,
     },
-    taxCredits: { ...EMPTY_TAX_CREDIT_INPUTS },
-    miscIncome: { ...EMPTY_MISC_INCOME },
-    salaryIncome: { ...EMPTY_SALARY_INCOME },
-    expandedIncome: normalizeExpandedIncomeInput(EMPTY_EXPANDED_INCOME),
-    agriculture: normalizeAgricultureInput(EMPTY_AGRICULTURE_INPUT),
+    taxCredits: { ...emptyTaxCreditInputs },
+    miscIncome: { ...emptyMiscIncome },
+    salaryIncome: { ...emptySalaryIncome },
+    expandedIncome: normalizeExpandedIncomeInput(emptyExpandedIncome),
+    agriculture: normalizeAgricultureInput(emptyAgricultureInput),
     filingType: "blue65",
     realEstateBusinessScale: false,
     donationEntries: [],
@@ -251,7 +251,7 @@ function asRecord(raw: unknown): Record<string, unknown> | null {
 
 function parseSalaryIncome(raw: unknown): SalaryIncomeInput {
   const s = asRecord(raw);
-  if (!s) return { ...EMPTY_SALARY_INCOME };
+  if (!s) return { ...emptySalaryIncome };
   return {
     revenue: integerOrZero(s.revenue),
     adjustmentEligible: s.adjustmentEligible === true,
@@ -260,7 +260,7 @@ function parseSalaryIncome(raw: unknown): SalaryIncomeInput {
 
 function parseMiscIncome(raw: unknown): MiscIncomeInput {
   const m = asRecord(raw);
-  if (!m) return { ...EMPTY_MISC_INCOME };
+  if (!m) return { ...emptyMiscIncome };
   return {
     revenue: integerOrZero(m.revenue),
     income: integerOrZero(m.income),
@@ -387,7 +387,7 @@ export function parseDeductionState(parsed: Partial<DeductionState>): DeductionS
     salaryIncome: parseSalaryIncome(parsed.salaryIncome),
     expandedIncome: normalizeExpandedIncomeInput(parsed.expandedIncome),
     agriculture: normalizeAgricultureInput(parsed.agriculture),
-    filingType: FILING_TYPES.includes(parsed.filingType as FilingType)
+    filingType: filingTypes.includes(parsed.filingType as FilingType)
       ? (parsed.filingType as FilingType)
       : "blue65",
     realEstateBusinessScale: parsed.realEstateBusinessScale === true,
@@ -414,8 +414,8 @@ export function applyBreakdownEntries(
   const total = entries.reduce((sum, e) => sum + (e.amount || 0), 0);
   return {
     ...state,
-    [BREAKDOWN_STATE_FIELDS[key]]: entries,
-    deductions: { ...state.deductions, [BREAKDOWN_TOTAL_FIELDS[key]]: total },
+    [breakdownStateFields[key]]: entries,
+    deductions: { ...state.deductions, [breakdownTotalFields[key]]: total },
   };
 }
 
@@ -437,7 +437,7 @@ export function applyDeductionPatch(state: DeductionState, patch: DeductionPatch
       agriculture: normalizeAgricultureInput({ ...next.agriculture, ...patch.agriculture }),
     };
   }
-  if (patch.filingType && FILING_TYPES.includes(patch.filingType)) {
+  if (patch.filingType && filingTypes.includes(patch.filingType)) {
     next = { ...next, filingType: patch.filingType };
   }
   if (patch.miscIncome && isPlainRecord(patch.miscIncome)) {
@@ -652,7 +652,7 @@ function toSnapshotFigures(
  * 無い年分は対象にしない。
  */
 export function specialRelativeInputApplies(year: number): boolean {
-  return (TAX_PARAMETERS[year]?.specialRelativeTiers ?? null) !== null;
+  return (taxParametersByYear[year]?.specialRelativeTiers ?? null) !== null;
 }
 
 /**
@@ -661,12 +661,12 @@ export function specialRelativeInputApplies(year: number): boolean {
  * ある年分だけが対象。
  */
 export function youngDependentInputApplies(year: number): boolean {
-  return (TAX_PARAMETERS[year]?.lifeInsuranceGeneralYoungDependentCap ?? null) !== null;
+  return (taxParametersByYear[year]?.lifeInsuranceGeneralYoungDependentCap ?? null) !== null;
 }
 
 /** 定額減税（令和6年分特別税額控除）の入力を受ける年分か。 */
 export function flatReductionInputApplies(year: number): boolean {
-  return TAX_PARAMETERS[year]?.flatReductionApplies === true;
+  return taxParametersByYear[year]?.flatReductionApplies === true;
 }
 
 /**
@@ -674,7 +674,7 @@ export function flatReductionInputApplies(year: number): boolean {
  * 「2割特例」、0.3なら「3割特例」）。特例の無い年分は null。
  */
 export function smallBusinessSpecialName(year: number): string | null {
-  const rate = TAX_PARAMETERS[year]?.smallBusinessSpecialRate ?? null;
+  const rate = taxParametersByYear[year]?.smallBusinessSpecialRate ?? null;
   return rate === null ? null : smallBusinessSpecialLabel(rate);
 }
 

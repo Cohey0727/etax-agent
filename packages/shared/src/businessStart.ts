@@ -177,7 +177,7 @@ export function incomeTaxFilingDeadline(year: number): string {
 }
 
 /** 青色申告承認申請書 6(2)「備付帳簿名」の選択肢（様式の印字順）。 */
-export const BLUE_BOOK_OPTIONS: readonly { key: string; label: string }[] = [
+export const blueBookOptions: readonly { key: string; label: string }[] = [
   { key: "cash_book", label: "現金出納帳" },
   { key: "receivables_book", label: "売掛帳" },
   { key: "payables_book", label: "買掛帳" },

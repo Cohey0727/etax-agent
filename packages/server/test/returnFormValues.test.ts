@@ -9,10 +9,10 @@ import {
   computeCorrectedFigures,
   computeIncomeTax,
   computeManualIncomes,
-  EMPTY_DEDUCTION_INPUTS,
-  EMPTY_MISC_INCOME,
-  EMPTY_TAX_CREDIT_INPUTS,
-  EMPTY_XTX_TAXPAYER,
+  emptyDeductionInputs,
+  emptyMiscIncome,
+  emptyTaxCreditInputs,
+  emptyXtxTaxpayer,
   IncomeTaxResult,
   TaxCreditInputs,
   Transaction,
@@ -39,12 +39,12 @@ function formValues(options: {
   overrideTax?: (tax: IncomeTaxResult) => IncomeTaxResult;
 }): { values: ReturnFormValues; tax: IncomeTaxResult } {
   const figures = computeCorrectedFigures(businessTransactions(12_000_000, 2_000_000), YEAR, {});
-  const manual = computeManualIncomes(YEAR, { revenue: 0 }, EMPTY_MISC_INCOME, figures._detail.business_income);
+  const manual = computeManualIncomes(YEAR, { revenue: 0 }, emptyMiscIncome, figures._detail.business_income);
   const computed = computeIncomeTax({
     year: YEAR,
     totalIncome: figures._detail.business_income + manual.total,
-    deductions: EMPTY_DEDUCTION_INPUTS,
-    taxCredits: { ...EMPTY_TAX_CREDIT_INPUTS, ...options.credits },
+    deductions: emptyDeductionInputs,
+    taxCredits: { ...emptyTaxCreditInputs, ...options.credits },
     separateTaxation: options.separateStockIncome
       ? { stockIncome: options.separateStockIncome, dividendIncome: 0 }
       : undefined,
@@ -54,13 +54,13 @@ function formValues(options: {
     year: YEAR,
     amendment: options.originalThirdPeriodTax !== undefined,
     submissionDate: "2026-03-01",
-    taxpayer: EMPTY_XTX_TAXPAYER,
+    taxpayer: emptyXtxTaxpayer,
     figures,
     tax,
-    miscIncome: EMPTY_MISC_INCOME,
+    miscIncome: emptyMiscIncome,
     salaryIncome: { revenue: 0 },
     manual,
-    deductionInputs: EMPTY_DEDUCTION_INPUTS,
+    deductionInputs: emptyDeductionInputs,
     withholdingTax: options.withholding ?? 0,
     prepaidTax: 0,
     originalThirdPeriodTax: options.originalThirdPeriodTax ?? null,

@@ -12,7 +12,7 @@ const OAUTH_REQUEST_TIMEOUT_MS = 15_000;
 
 export type OAuthProviderName = "google" | "github";
 
-const TOKEN_URLS: Record<OAuthProviderName, string> = {
+const tokenUrls: Record<OAuthProviderName, string> = {
   google: "https://oauth2.googleapis.com/token",
   github: "https://github.com/login/oauth/access_token",
 };
@@ -45,7 +45,7 @@ export async function exchangeOAuthCode(
   provider: OAuthProviderName,
   input: { clientId: string; clientSecret: string; code: string; redirectUri: string },
 ): Promise<string> {
-  const res = await fetch(TOKEN_URLS[provider], {
+  const res = await fetch(tokenUrls[provider], {
     method: "POST",
     signal: AbortSignal.timeout(OAUTH_REQUEST_TIMEOUT_MS),
     headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },

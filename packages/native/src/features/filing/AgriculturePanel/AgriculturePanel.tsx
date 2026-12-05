@@ -1,5 +1,5 @@
 import {
-  AGRICULTURE_EXPENSE_CATEGORIES,
+  agricultureExpenseCategories,
   AgricultureInput,
   FilingType,
   agricultureIncomeBeforeBlueDeduction,
@@ -39,7 +39,7 @@ export function AgriculturePanel({ agriculture, filingType, onChange }: Agricult
     set({ expenseTotals });
   };
   const extraCategories = Object.keys(agriculture.expenseTotals).filter(
-    (category) => !AGRICULTURE_EXPENSE_CATEGORIES.includes(category),
+    (category) => !agricultureExpenseCategories.includes(category),
   );
   const addExtra = () => {
     const name = extraName.trim();
@@ -93,7 +93,7 @@ export function AgriculturePanel({ agriculture, filingType, onChange }: Agricult
         <ResultRow label="収入金額の計" value={statement.revenueTotal} strong />
 
         <SectionHead title="経費" />
-        {AGRICULTURE_EXPENSE_CATEGORIES.map((category) => (
+        {agricultureExpenseCategories.map((category) => (
           <AmountField
             key={category}
             label={category === "地代賃借料" && white ? "小作料・賃借料" : category}

@@ -1,9 +1,9 @@
-import { isFixedAssetIncomeType, USEFUL_LIFE_PRESETS } from "@etax/shared";
+import { isFixedAssetIncomeType, usefulLifePresets } from "@etax/shared";
 import { useState } from "react";
 import { Button, Col, Input, Row, Select } from "@components/atoms";
 import { FixedAssetInput } from "@types";
 import styles from "./FixedAssetPanel.css";
-import { INCOME_TYPE_OPTIONS, METHOD_OPTIONS } from "./fixedAssetOptions";
+import { incomeTypeOptions, methodOptions } from "./fixedAssetOptions";
 
 export interface FixedAssetFormProps {
   submitLabel: string;
@@ -29,14 +29,14 @@ export const FixedAssetForm = ({
   // 耐用年数は既定では候補セレクト。「選択肢にない」にチェックすると数値入力に切り替わる。
   // 初期値が候補にない年数（編集時）なら、最初から数値入力で開く。
   const [lifeCustom, setLifeCustom] = useState(
-    () => !USEFUL_LIFE_PRESETS.includes(value.useful_life_years),
+    () => !usefulLifePresets.includes(value.useful_life_years),
   );
   const [lastPreset, setLastPreset] = useState(() =>
-    USEFUL_LIFE_PRESETS.includes(value.useful_life_years) ? value.useful_life_years : 5,
+    usefulLifePresets.includes(value.useful_life_years) ? value.useful_life_years : 5,
   );
   const toggleLifeCustom = (checked: boolean) => {
     setLifeCustom(checked);
-    if (!checked && !USEFUL_LIFE_PRESETS.includes(value.useful_life_years)) {
+    if (!checked && !usefulLifePresets.includes(value.useful_life_years)) {
       patch({ useful_life_years: lastPreset });
     }
   };
@@ -74,7 +74,7 @@ export const FixedAssetForm = ({
               if (isFixedAssetIncomeType(incomeType)) patch({ income_type: incomeType });
             }}
           >
-            {INCOME_TYPE_OPTIONS.map((option) => (
+            {incomeTypeOptions.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
               </option>
@@ -131,7 +131,7 @@ export const FixedAssetForm = ({
                 id="fa-life"
                 className={styles.lifeInput}
                 value={
-                  USEFUL_LIFE_PRESETS.includes(value.useful_life_years)
+                  usefulLifePresets.includes(value.useful_life_years)
                     ? value.useful_life_years
                     : lastPreset
                 }
@@ -141,7 +141,7 @@ export const FixedAssetForm = ({
                   patch({ useful_life_years: years });
                 }}
               >
-                {USEFUL_LIFE_PRESETS.map((years) => (
+                {usefulLifePresets.map((years) => (
                   <option key={years} value={years}>
                     {years}年
                   </option>
@@ -165,7 +165,7 @@ export const FixedAssetForm = ({
             value={value.method}
             onChange={(e) => patch({ method: e.target.value as FixedAssetInput["method"] })}
           >
-            {METHOD_OPTIONS.map((option) => (
+            {methodOptions.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
               </option>

@@ -1,11 +1,11 @@
 /**
  * salary.test.ts — 給与所得の金額・給与所得控除額の検証（No.1410）。
- * 年度ごとの段階表は taxParameters（TAX_PARAMETERS）が持つ。
+ * 年度ごとの段階表は taxParameters（taxParametersByYear）が持つ。
  */
 import { describe, expect, test } from "bun:test";
 import {
-  EMPTY_MISC_INCOME,
-  EMPTY_SALARY_INCOME,
+  emptyMiscIncome,
+  emptySalaryIncome,
   computeManualIncomes,
   publicPensionIncome,
   salaryAdjustmentDeduction1,
@@ -154,7 +154,7 @@ describe("手入力所得の統合計算", () => {
     const manual = computeManualIncomes(
       2025,
       { revenue: 5_000_000 },
-      { ...EMPTY_MISC_INCOME, pensionRevenue: 3_500_000, pensionOver65: true },
+      { ...emptyMiscIncome, pensionRevenue: 3_500_000, pensionOver65: true },
       0,
     );
     // 給与所得 3,560,000、年金雑所得 2,350,000（他所得は給与のみで区分は1,000万円以下）
@@ -166,7 +166,7 @@ describe("手入力所得の統合計算", () => {
   });
 
   test("入力が空ならすべて 0", () => {
-    const manual = computeManualIncomes(2025, EMPTY_SALARY_INCOME, EMPTY_MISC_INCOME, 0);
+    const manual = computeManualIncomes(2025, emptySalaryIncome, emptyMiscIncome, 0);
     expect(manual.total).toBe(0);
     expect(manual.miscTotal).toBe(0);
   });
@@ -176,8 +176,8 @@ describe("雑所得の赤字（損益通算しない）", () => {
   test("雑所得の計が赤字なら 0 で、他の所得とは通算しない（行ごとの金額は符号つき）", () => {
     const manual = computeManualIncomes(
       2025,
-      EMPTY_SALARY_INCOME,
-      { ...EMPTY_MISC_INCOME, businessRevenue: 100_000, businessIncome: -200_000, income: -50_000 },
+      emptySalaryIncome,
+      { ...emptyMiscIncome, businessRevenue: 100_000, businessIncome: -200_000, income: -50_000 },
       1_000_000,
     );
     expect(manual.miscBusiness).toBe(-200_000);
@@ -190,7 +190,7 @@ describe("雑所得の赤字（損益通算しない）", () => {
     const manual = computeManualIncomes(
       2025,
       { revenue: 5_000_000 },
-      { ...EMPTY_MISC_INCOME, businessRevenue: 100_000, businessIncome: -1_000_000 },
+      { ...emptyMiscIncome, businessRevenue: 100_000, businessIncome: -1_000_000 },
       0,
     );
     expect(manual.salary).toBe(3_560_000);
@@ -201,9 +201,9 @@ describe("雑所得の赤字（損益通算しない）", () => {
   test("雑所得の中では公的年金等と業務の赤字を通算する", () => {
     const manual = computeManualIncomes(
       2025,
-      EMPTY_SALARY_INCOME,
+      emptySalaryIncome,
       {
-        ...EMPTY_MISC_INCOME,
+        ...emptyMiscIncome,
         pensionRevenue: 1_600_000,
         pensionOver65: true,
         businessRevenue: 100_000,

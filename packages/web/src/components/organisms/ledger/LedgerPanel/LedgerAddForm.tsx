@@ -2,13 +2,13 @@ import { isIncomeType } from "@etax/shared";
 import { RefObject } from "react";
 import { Button, Card, Col, Input, Row, Select, Text } from "@components/atoms";
 import {
-  BUSINESS_RATIO_GUIDE_CATEGORIES,
+  businessRatioGuideCategories,
   BUSINESS_RATIO_GUIDE_TEXT,
-  CATEGORY_OPTIONS,
-  INCOME_TYPE_OPTIONS,
+  categoryOptions,
+  incomeTypeOptions,
   inputNumberOrNull,
   LedgerRowDraft,
-  TAX_CATEGORY_OPTIONS,
+  taxCategoryOptions,
 } from "./ledgerOptions";
 import styles from "./LedgerPanel.css";
 
@@ -110,7 +110,7 @@ export const LedgerAddForm = ({
                 value={draft.category}
                 onChange={(e) => onDraftChange({ ...draft, category: e.target.value })}
               >
-                {CATEGORY_OPTIONS.map((name) => (
+                {categoryOptions.map((name) => (
                   <option key={name} value={name}>
                     {name}
                   </option>
@@ -127,7 +127,7 @@ export const LedgerAddForm = ({
                   if (isIncomeType(incomeType)) onDraftChange({ ...draft, income_type: incomeType });
                 }}
               >
-                {INCOME_TYPE_OPTIONS.map((option) => (
+                {incomeTypeOptions.map((option) => (
                   <option key={option.value} value={option.value}>
                     {option.label}
                   </option>
@@ -141,7 +141,7 @@ export const LedgerAddForm = ({
                 value={draft.tax_category}
                 onChange={(e) => onDraftChange({ ...draft, tax_category: e.target.value })}
               >
-                {TAX_CATEGORY_OPTIONS.map((option) => (
+                {taxCategoryOptions.map((option) => (
                   <option key={option.value} value={option.value}>
                     {option.label}
                   </option>
@@ -172,7 +172,7 @@ export const LedgerAddForm = ({
                   })
                 }
               />
-              {BUSINESS_RATIO_GUIDE_CATEGORIES.has(draft.category) &&
+              {businessRatioGuideCategories.has(draft.category) &&
               (draft.business_ratio_percent ?? 100) >= 100 ? (
                 <Text variant="caption">{BUSINESS_RATIO_GUIDE_TEXT}</Text>
               ) : null}

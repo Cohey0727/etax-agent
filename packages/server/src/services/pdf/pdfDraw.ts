@@ -9,7 +9,7 @@
 import { PDFPage, PDFFont, rgb } from "pdf-lib";
 import { toSingleLine } from "./pdfText";
 
-export const FORM_INK = rgb(0.05, 0.05, 0.25);
+export const formInk = rgb(0.05, 0.05, 0.25);
 
 export interface DrawContext {
   page: PDFPage;
@@ -41,7 +41,7 @@ export function drawText(
     y: baseline(ctx, center, s),
     size: s,
     font: ctx.font,
-    color: FORM_INK,
+    color: formInk,
   });
 }
 
@@ -62,7 +62,7 @@ export function drawTextRight(
     y: baseline(ctx, center, s),
     size: s,
     font: ctx.font,
-    color: FORM_INK,
+    color: formInk,
   });
 }
 
@@ -83,7 +83,7 @@ export function drawTextCentered(
     y: baseline(ctx, center, s),
     size: s,
     font: ctx.font,
-    color: FORM_INK,
+    color: formInk,
   });
 }
 
@@ -182,7 +182,7 @@ export function drawCircle(
     y: ctx.height * (1 - cyTopRatio),
     xScale: rxRatio * ctx.width,
     yScale: ryRatio * ctx.height,
-    borderColor: FORM_INK,
+    borderColor: formInk,
     borderWidth: 1.1 * ctx.scale,
   });
 }

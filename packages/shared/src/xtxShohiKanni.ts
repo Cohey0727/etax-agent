@@ -22,7 +22,7 @@
 *
 * 生成物は署名なしの組み込み用データで、送信は e-Tax 側で本人が行う。
 */
-import { SIMPLIFIED_RATES, BusinessKind, assertFiniteAmount } from "./taxcalc";
+import { simplifiedRates, BusinessKind, assertFiniteAmount } from "./taxcalc";
 import { normalizeXtxTaxpayer} from "./taxpayerNormalize";
 import { SHOHI_NS, XtxTaxpayer, amount, amountAlways, formRootXml, kubun, ref, xtxDocumentXml} from "./xtx";
 import {
@@ -40,7 +40,7 @@ signedNationalTax,
 /** 簡易課税の事業区分（1=卸売、2=小売、3=製造等、4=その他、5=サービス等、6=不動産）。 */
 export type SimplifiedCategory = 1 | 2 | 3 | 4 | 5 | 6;
 
-const CATEGORY_KINDS: Record<SimplifiedCategory, BusinessKind> = {
+const categoryKinds: Record<SimplifiedCategory, BusinessKind> = {
 1: "wholesale",
 2: "retail",
 3: "manufacturing",
@@ -49,15 +49,15 @@ const CATEGORY_KINDS: Record<SimplifiedCategory, BusinessKind> = {
 6: "real_estate",
 };
 
-const CATEGORIES: SimplifiedCategory[] = [1, 2, 3, 4, 5, 6];
+const simplifiedCategories: SimplifiedCategory[] = [1, 2, 3, 4, 5, 6];
 
 /** 事業区分のみなし仕入率（0.9 / 0.8 / 0.7 / 0.6 / 0.5 / 0.4）。不正な区分は例外にする。 */
 export function deemedRate(category: SimplifiedCategory): number {
-const kind = CATEGORY_KINDS[category] as BusinessKind | undefined;
+const kind = categoryKinds[category] as BusinessKind | undefined;
 if (kind === undefined) {
 throw new Error(`事業区分が不正です: ${String(category)}（1〜6のいずれか）`);
 }
-return SIMPLIFIED_RATES[kind];
+return simplifiedRates[kind];
 }
 
 /** 事業区分ごとの課税売上（税込）。 */
@@ -251,7 +251,7 @@ input: SimplifiedConsumptionInput,
 ): SimplifiedConsumptionReturn {
 // 定義外の事業区分の売上を黙って落とさない（売上そのものが消えるため）
 for (const key of Object.keys(input.salesByCategory)) {
-if (!CATEGORIES.includes(Number(key) as SimplifiedCategory)) {
+if (!simplifiedCategories.includes(Number(key) as SimplifiedCategory)) {
 throw new Error(`事業区分が不正です: ${key}（1〜6のいずれか）`);
 }
 }
@@ -259,7 +259,7 @@ assertFiniteAmount(input.nontaxableSales, "nontaxableSales");
 assertFiniteAmount(input.exemptSales, "exemptSales");
 assertFiniteAmount(input.interimNational, "interimNational");
 assertFiniteAmount(input.interimLocal, "interimLocal");
-const categories: SimplifiedCategoryResult[] = CATEGORIES.map((category) => {
+const categories: SimplifiedCategoryResult[] = simplifiedCategories.map((category) => {
 const sales = input.salesByCategory[category]?? { incl10: 0, incl8: 0};
 assertFiniteAmount(sales.incl10, `salesByCategory.${category}.incl10`);
 assertFiniteAmount(sales.incl8, `salesByCategory.${category}.incl8`);
@@ -646,7 +646,7 @@ return formRootXml("SHB047", "1.0", SHOHI_NS, data, parts.join(""));
 // ---------------------------------------------------------------------------
 
 /** 付表5-3 特例（ロ）のペア列挙順（高い方の区分, 低い方の区分）。 */
-const SPECIAL2_PAIRS: [SimplifiedCategory, SimplifiedCategory][] = [
+const special2Pairs: [SimplifiedCategory, SimplifiedCategory][] = [
 [1, 2], [1, 3], [1, 4], [1, 5], [1, 6],
 [2, 3], [2, 4], [2, 5], [2, 6],
 [3, 4], [3, 5], [3, 6],
@@ -655,7 +655,7 @@ const SPECIAL2_PAIRS: [SimplifiedCategory, SimplifiedCategory][] = [
 ];
 
 /** 付表5-3 明細の事業区分ごとのタグ組（(1)売上高・(2)消費税額）。 */
-const DVD_SALES_TAGS: Record<
+const dvdSalesTags: Record<
 SimplifiedCategory,
 { group: string; g8: string; g10: string; wrap: string; total: string; share: string}
 > = {
@@ -667,7 +667,7 @@ SimplifiedCategory,
 6: { group: "DVD00360", g8: "DVD00370", g10: "DVD00380", wrap: "DVD00390", total: "DVD00400", share: "DVD00410"},
 };
 
-const DVD_TAX_TAGS: Record<
+const dvdTaxTags: Record<
 SimplifiedCategory,
 { group: string; g8: string; g10: string; total: string}
 > = {
@@ -708,7 +708,7 @@ salesGroups.push(
 `<DVD00020>${amount("DVD00030", r.salesExcl8)}${amount("DVD00040", r.salesExcl10)}${amountAlways("DVD00050", r.salesExcl)}</DVD00020>`,
 );
 for (const c of r.categories) {
-const tags = DVD_SALES_TAGS[c.category];
+const tags = dvdSalesTags[c.category];
 salesGroups.push(
 `<${tags.group}>${amount(tags.g8, c.excl8)}${amount(tags.g10, c.excl10)}<${tags.wrap}>${amountAlways(tags.total, c.exclTotal)}${percent(tags.share, c.sharePercent)}</${tags.wrap}></${tags.group}>`,
 );
@@ -720,7 +720,7 @@ taxGroups.push(
 `<DVD00430>${amount("DVD00440", taxTotal8)}${amount("DVD00450", taxTotal10)}${amountAlways("DVD00460", taxTotal8 + taxTotal10)}</DVD00430>`,
 );
 for (const c of r.categories) {
-const tags = DVD_TAX_TAGS[c.category];
+const tags = dvdTaxTags[c.category];
 taxGroups.push(
 `<${tags.group}>${amount(tags.g8, c.tax8)}${amount(tags.g10, c.tax10)}${amountAlways(tags.total, c.taxTotal)}</${tags.group}>`,
 );
@@ -751,7 +751,7 @@ for (const option of special2Options) {
 const { higher, lower } = option;
 // ペアの並びは様式の列挙順（高い方の区分→低い方の区分）。
 // グループタグは DVE00120 から 40 刻みで 15 ペア分が並ぶ。
-const pairIndex = SPECIAL2_PAIRS.findIndex(([h, l]) => h === higher && l === lower);
+const pairIndex = special2Pairs.findIndex(([h, l]) => h === higher && l === lower);
 const groupNo = 120 + pairIndex * 40;
 const tag = (n: number): string => `DVE${String(n).padStart(5, "0")}`;
 pairBlocks.push(

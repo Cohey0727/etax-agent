@@ -1,7 +1,7 @@
 import {
-  INVOICE_PAYMENT_KIND_LABELS,
-  INVOICE_PAYMENT_STATUS_LABELS,
-  RECONCILIATION_REASON_LABELS,
+  invoicePaymentKindLabels,
+  invoicePaymentStatusLabels,
+  reconciliationReasonLabels,
 } from "@etax/shared";
 import { useState } from "react";
 import {
@@ -90,7 +90,7 @@ export const InvoiceReconciliation = ({ invoice, onChanged }: InvoiceReconciliat
     <Col gap="md">
       <Row gap="sm" align="center" wrap>
         <Text variant="sectionTitle">入金消込</Text>
-        <Badge>{INVOICE_PAYMENT_STATUS_LABELS[settlement.status]}</Badge>
+        <Badge>{invoicePaymentStatusLabels[settlement.status]}</Badge>
       </Row>
       {error ? <AlertBox variant="error">{error}</AlertBox> : null}
 
@@ -134,7 +134,7 @@ export const InvoiceReconciliation = ({ invoice, onChanged }: InvoiceReconciliat
                   <TableCell>
                     {payment.transaction?.description ?? "（取引は削除済み）"}
                   </TableCell>
-                  <TableCell>{INVOICE_PAYMENT_KIND_LABELS[payment.kind]}</TableCell>
+                  <TableCell>{invoicePaymentKindLabels[payment.kind]}</TableCell>
                   <TableCell>{formatYen(payment.amount)}</TableCell>
                   <TableCell>
                     {payment.kind === "payment" ? (
@@ -171,7 +171,7 @@ export const InvoiceReconciliation = ({ invoice, onChanged }: InvoiceReconciliat
               </Text>
               <Text variant="body">{formatYen(candidate.transaction.amount)}</Text>
               {candidate.reasons.map((reason) => (
-                <Badge key={reason}>{RECONCILIATION_REASON_LABELS[reason]}</Badge>
+                <Badge key={reason}>{reconciliationReasonLabels[reason]}</Badge>
               ))}
               <Button
                 appearance="plain" tone="muted" shape="pill"
