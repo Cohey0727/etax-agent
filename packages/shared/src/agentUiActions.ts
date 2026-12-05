@@ -3,7 +3,7 @@
  * チャットの表示に使うツール名のラベル・会話履歴の日時と抜粋。Web と native が共通で使う。
  * 遷移先の画面は AgentScreen で表し、各アプリが自分の画面（Web の AppView・native のルート）へ写す。
  */
-import { ChatRole, ChatMessage } from "./apiWire";
+import { ChatMessage, ChatRole } from "./agentChat";
 import { DeductionPatch } from "./filingInputs";
 
 /** エージェントの画面操作で、遷移・読み直しの対象になる画面。 */

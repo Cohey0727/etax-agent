@@ -98,8 +98,8 @@ export const FilingSubmissionHistoryEntrySchema = z
     kind: FilingSubmissionKindSchema,
     /** created / updated / deleted */
     action: z.string(),
-    before: FilingSubmissionSchema.nullable(),
-    after: FilingSubmissionSchema.nullable(),
+    before: z.union([FilingSubmissionSchema, z.null()]),
+    after: z.union([FilingSubmissionSchema, z.null()]),
     created_at: z.string(),
   })
   .openapi("FilingSubmissionHistoryEntry");

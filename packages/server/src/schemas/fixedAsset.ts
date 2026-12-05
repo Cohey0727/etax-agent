@@ -36,14 +36,14 @@ export const CreateFixedAssetRequestSchema = z
     quantity: z.string().optional(),
     income_type: z.enum(["business", "real_estate", "agriculture"]).optional(),
     acquisition_date: CalendarDateSchema,
-    service_start_date: CalendarDateSchema.nullable().optional(),
+    service_start_date: z.union([CalendarDateSchema, z.null()]).optional(),
     cost: z.number().int().positive().max(MAX_INT4),
     useful_life_years: z.number().int().min(1).max(100),
     method: DepreciationMethodSchema.optional(),
     // DB 列は integer。小数を許すと保存時に型エラー（503）になるため、
     // ここで整数として検証して 400 で返す。
     business_ratio_percent: z.number().int().min(0).max(100).optional(),
-    disposed_date: CalendarDateSchema.nullable().optional(),
+    disposed_date: z.union([CalendarDateSchema, z.null()]).optional(),
   })
   .openapi("CreateFixedAssetRequest");
 
@@ -61,7 +61,7 @@ export const FixedAssetListResponseSchema = z
 export type FixedAssetListResponse = z.infer<typeof FixedAssetListResponseSchema>;
 
 export const SingleFixedAssetResponseSchema = z
-  .object({ asset: FixedAssetSchema.nullable() })
+  .object({ asset: z.union([FixedAssetSchema, z.null()]) })
   .openapi("SingleFixedAssetResponse");
 
 export type SingleFixedAssetResponse = z.infer<typeof SingleFixedAssetResponseSchema>;
@@ -96,7 +96,7 @@ export const FixedAssetImageListResponseSchema = z
 export type FixedAssetImageListResponse = z.infer<typeof FixedAssetImageListResponseSchema>;
 
 export const SingleFixedAssetImageResponseSchema = z
-  .object({ image: FixedAssetImageSchema.nullable() })
+  .object({ image: z.union([FixedAssetImageSchema, z.null()]) })
   .openapi("SingleFixedAssetImageResponse");
 
 export type SingleFixedAssetImageResponse = z.infer<typeof SingleFixedAssetImageResponseSchema>;

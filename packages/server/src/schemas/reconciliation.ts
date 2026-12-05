@@ -28,7 +28,7 @@ export const InvoicePaymentSchema = z
     kind: InvoicePaymentKindSchema,
     amount: z.number(),
     /** 紐付く取引（入金取引または差額調整の自動生成取引）。 */
-    transaction: TransactionSchema.nullable(),
+    transaction: z.union([TransactionSchema, z.null()]),
     created_at: z.string(),
   })
   .openapi("InvoicePayment");

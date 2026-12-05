@@ -90,7 +90,7 @@ export type ListTransactionsResponse = z.infer<typeof ListTransactionsResponseSc
 
 export const SingleTransactionResponseSchema = z
   .object({
-    transaction: TransactionSchema.nullable(),
+    transaction: z.union([TransactionSchema, z.null()]),
   })
   .openapi("SingleTransaction");
 
@@ -177,8 +177,8 @@ export const TransactionHistoryEntrySchema = z
     transaction_id: z.number(),
     /** created / updated / deleted */
     action: z.string(),
-    before: TransactionSchema.nullable(),
-    after: TransactionSchema.nullable(),
+    before: z.union([TransactionSchema, z.null()]),
+    after: z.union([TransactionSchema, z.null()]),
     created_at: z.string(),
   })
   .openapi("TransactionHistoryEntry");

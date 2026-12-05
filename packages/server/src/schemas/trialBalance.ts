@@ -96,7 +96,7 @@ export const TrialBalanceReportSchema = z
     real_estate: TrialBalancePlSchema,
     other: TrialBalanceOtherSchema,
     monthly: z.array(TrialBalanceMonthSchema),
-    balance_sheet: TrialBalanceBsSchema.nullable(),
+    balance_sheet: z.union([TrialBalanceBsSchema, z.null()]),
   })
   .openapi("TrialBalanceReport");
 

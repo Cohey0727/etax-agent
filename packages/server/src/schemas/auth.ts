@@ -223,7 +223,7 @@ export const DismissInitialApiKeyResponseSchema = z
  */
 export const ClaimInitialApiKeyResponseSchema = z
   .object({
-    api_key: ApiKeyResponseSchema.nullable(),
+    api_key: z.union([ApiKeyResponseSchema, z.null()]),
   })
   .openapi("ClaimInitialApiKeyResponse");
 

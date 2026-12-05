@@ -66,7 +66,7 @@ export const BusinessStartInputsSchema = z
     inheritance_date: z.string(),
     predecessor_name: z.string(),
     /** 青色申告承認申請書 6(1): 簿記方式。未選択は null。 */
-    bookkeeping: BookkeepingMethodSchema.nullable(),
+    bookkeeping: z.union([BookkeepingMethodSchema, z.null()]),
     bookkeeping_other: z.string(),
     /** 青色申告承認申請書 6(2): 備付帳簿名（blueBookOptions のキー）。 */
     books: z.array(z.string()),
@@ -91,7 +91,7 @@ export type BusinessStartInputs = z.infer<typeof BusinessStartInputsSchema>;
 export const BusinessStartInputsResponseSchema = z
   .object({
     /** 保存済みの専用入力。未保存なら null。 */
-    state: BusinessStartInputsSchema.nullable(),
+    state: z.union([BusinessStartInputsSchema, z.null()]),
     updated_at: z.string().nullable(),
   })
   .openapi("BusinessStartInputsResponse");

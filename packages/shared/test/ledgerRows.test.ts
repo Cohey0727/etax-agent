@@ -1,14 +1,13 @@
 import { describe, expect, test } from "bun:test";
-import { LedgerTransaction } from "../src/apiWire";
 import {
   isFixedAssetIncomeType,
   isIncomeType,
+  LedgerRow,
   ledgerRowToTransaction,
   transactionToLedgerInput,
 } from "../src/index";
 
-const row: LedgerTransaction = {
-  id: 1,
+const row: LedgerRow = {
   date: "2025-12-30",
   fiscal_year: 2026,
   description: "サーバー利用料",
@@ -20,10 +19,6 @@ const row: LedgerTransaction = {
   business_ratio_percent: 50,
   business_ratio_basis: "使用時間",
   counterparty: "クラウドサービス",
-  import_id: null,
-  created_at: "2025-12-31T00:00:00.000Z",
-  updated_at: "2025-12-31T00:00:00.000Z",
-  deleted_at: null,
 };
 
 describe("帳簿の行の変換", () => {
@@ -52,7 +47,7 @@ describe("帳簿の行の変換", () => {
       amount: row.amount,
       account: row.account,
       category: row.category,
-      income_type: row.income_type,
+      income_type: "business",
       tax_category: row.tax_category,
       business_ratio_percent: row.business_ratio_percent,
       business_ratio_basis: row.business_ratio_basis,
@@ -70,7 +65,7 @@ describe("帳簿の行の変換", () => {
   });
 
   test("DB に収入区分でない値が入っていたら other として扱う", () => {
-    const legacy = { ...row, income_type: "unknown" } as unknown as LedgerTransaction;
+    const legacy: LedgerRow = { ...row, income_type: "unknown" };
     expect(ledgerRowToTransaction(legacy).income_type).toBe("other");
   });
 });

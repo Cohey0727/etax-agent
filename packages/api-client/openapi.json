@@ -328,14 +328,20 @@
         "type": "object",
         "properties": {
           "api_key": {
-            "$ref": "#/components/schemas/ApiKeyResponse"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApiKeyResponse"
+              },
+              {
+                "nullable": true
+              }
+            ]
           }
         },
         "required": ["api_key"]
       },
       "ApiKeyResponse": {
         "type": "object",
-        "nullable": true,
         "properties": {
           "id": {
             "type": "number"
@@ -722,7 +728,6 @@
       },
       "TrialBalanceBs": {
         "type": "object",
-        "nullable": true,
         "properties": {
           "asset_rows": {
             "type": "array",
@@ -822,7 +827,14 @@
             }
           },
           "balance_sheet": {
-            "$ref": "#/components/schemas/TrialBalanceBs"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TrialBalanceBs"
+              },
+              {
+                "nullable": true
+              }
+            ]
           }
         },
         "required": ["year", "business", "real_estate", "other", "monthly", "balance_sheet"]
@@ -1197,10 +1209,24 @@
             "type": "number"
           },
           "expanded_income": {
-            "$ref": "#/components/schemas/ExpandedIncomeBreakdown"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExpandedIncomeBreakdown"
+              },
+              {
+                "nullable": true
+              }
+            ]
           },
           "agriculture": {
-            "$ref": "#/components/schemas/AgricultureStatement"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AgricultureStatement"
+              },
+              {
+                "nullable": true
+              }
+            ]
           },
           "tax_credits": {
             "$ref": "#/components/schemas/TaxCreditBreakdown"
@@ -1314,7 +1340,6 @@
       },
       "ExpandedIncomeBreakdown": {
         "type": "object",
-        "nullable": true,
         "properties": {
           "temp": {
             "$ref": "#/components/schemas/TempIncomeBreakdown"
@@ -1515,7 +1540,6 @@
       },
       "AgricultureStatement": {
         "type": "object",
-        "nullable": true,
         "properties": {
           "farmName": {
             "type": "string"
@@ -1762,7 +1786,14 @@
             "type": "number"
           },
           "casualtyLoss": {
-            "$ref": "#/components/schemas/CasualtyLossInput"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CasualtyLossInput"
+              },
+              {
+                "nullable": true
+              }
+            ]
           },
           "spouseCategory": {
             "type": "string",
@@ -1876,7 +1907,6 @@
       },
       "CasualtyLossInput": {
         "type": "object",
-        "nullable": true,
         "properties": {
           "damageAmount": {
             "type": "number"
@@ -2264,7 +2294,7 @@
         "type": "object",
         "properties": {
           "transaction": {
-            "allOf": [
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/Transaction"
               },
@@ -2412,7 +2442,7 @@
             "type": "string"
           },
           "before": {
-            "allOf": [
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/Transaction"
               },
@@ -2422,7 +2452,7 @@
             ]
           },
           "after": {
-            "allOf": [
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/Transaction"
               },
@@ -2779,7 +2809,14 @@
             "nullable": true
           },
           "issuer": {
-            "$ref": "#/components/schemas/InvoiceIssuer"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InvoiceIssuer"
+              },
+              {
+                "nullable": true
+              }
+            ]
           },
           "lines": {
             "type": "array",
@@ -2838,7 +2875,6 @@
       },
       "InvoiceIssuer": {
         "type": "object",
-        "nullable": true,
         "properties": {
           "name": {
             "type": "string"
@@ -2934,7 +2970,7 @@
         "type": "object",
         "properties": {
           "invoice": {
-            "allOf": [
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/Invoice"
               },
@@ -3096,7 +3132,7 @@
             "type": "number"
           },
           "transaction": {
-            "allOf": [
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/Transaction"
               },
@@ -3416,6 +3452,74 @@
         },
         "required": ["name", "arguments"]
       },
+      "AgentChatRequest": {
+        "type": "object",
+        "properties": {
+          "messages": {
+            "type": "array",
+            "items": {
+              "nullable": true
+            }
+          },
+          "transactions": {
+            "nullable": true
+          },
+          "csvText": {
+            "type": "string"
+          },
+          "attachments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentChatAttachment"
+            }
+          },
+          "deductions": {
+            "type": "object",
+            "properties": {
+              "year": {
+                "type": "integer"
+              },
+              "state": {
+                "nullable": true
+              }
+            },
+            "required": ["year"]
+          },
+          "agentConfig": {
+            "type": "object",
+            "properties": {
+              "apiKey": {
+                "type": "string"
+              },
+              "baseUrl": {
+                "type": "string"
+              },
+              "model": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "required": ["messages"]
+      },
+      "AgentChatAttachment": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "mimeType": {
+            "type": "string"
+          },
+          "dataBase64": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": ["name", "mimeType"]
+      },
       "AccountClassification": {
         "type": "object",
         "properties": {
@@ -3678,14 +3782,20 @@
         "type": "object",
         "properties": {
           "receipt": {
-            "$ref": "#/components/schemas/Receipt"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Receipt"
+              },
+              {
+                "nullable": true
+              }
+            ]
           }
         },
         "required": ["receipt"]
       },
       "Receipt": {
         "type": "object",
-        "nullable": true,
         "properties": {
           "id": {
             "type": "number"
@@ -3697,7 +3807,7 @@
             "type": "string"
           },
           "extracted": {
-            "allOf": [
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/AnalyzeReceiptResponse"
               },
@@ -3798,10 +3908,24 @@
             "type": "string"
           },
           "before": {
-            "$ref": "#/components/schemas/Receipt"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Receipt"
+              },
+              {
+                "nullable": true
+              }
+            ]
           },
           "after": {
-            "$ref": "#/components/schemas/Receipt"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Receipt"
+              },
+              {
+                "nullable": true
+              }
+            ]
           },
           "created_at": {
             "type": "string"
@@ -4215,7 +4339,7 @@
             "type": "string"
           },
           "before": {
-            "allOf": [
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/FilingSubmission"
               },
@@ -4225,7 +4349,7 @@
             ]
           },
           "after": {
-            "allOf": [
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/FilingSubmission"
               },
@@ -4380,7 +4504,14 @@
         "type": "object",
         "properties": {
           "state": {
-            "$ref": "#/components/schemas/BusinessStartInputs"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BusinessStartInputs"
+              },
+              {
+                "nullable": true
+              }
+            ]
           },
           "updated_at": {
             "type": "string",
@@ -4391,7 +4522,6 @@
       },
       "BusinessStartInputs": {
         "type": "object",
-        "nullable": true,
         "properties": {
           "start_date": {
             "type": "string"
@@ -4461,7 +4591,14 @@
             "type": "string"
           },
           "bookkeeping": {
-            "$ref": "#/components/schemas/BookkeepingMethod"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BookkeepingMethod"
+              },
+              {
+                "nullable": true
+              }
+            ]
           },
           "bookkeeping_other": {
             "type": "string"
@@ -4534,8 +4671,7 @@
       },
       "BookkeepingMethod": {
         "type": "string",
-        "nullable": true,
-        "enum": ["double", "simple", "other", null]
+        "enum": ["double", "simple", "other"]
       },
       "SalarySituationRow": {
         "type": "object",
@@ -4798,7 +4934,7 @@
         "type": "object",
         "properties": {
           "asset": {
-            "allOf": [
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/FixedAsset"
               },
@@ -4828,7 +4964,7 @@
             "$ref": "#/components/schemas/CalendarDate"
           },
           "service_start_date": {
-            "allOf": [
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/CalendarDate"
               },
@@ -4857,7 +4993,7 @@
             "maximum": 100
           },
           "disposed_date": {
-            "allOf": [
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/CalendarDate"
               },
@@ -4992,7 +5128,7 @@
             "$ref": "#/components/schemas/CalendarDate"
           },
           "service_start_date": {
-            "allOf": [
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/CalendarDate"
               },
@@ -5021,7 +5157,7 @@
             "maximum": 100
           },
           "disposed_date": {
-            "allOf": [
+            "anyOf": [
               {
                 "$ref": "#/components/schemas/CalendarDate"
               },
@@ -5036,14 +5172,20 @@
         "type": "object",
         "properties": {
           "image": {
-            "$ref": "#/components/schemas/FixedAssetImage"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FixedAssetImage"
+              },
+              {
+                "nullable": true
+              }
+            ]
           }
         },
         "required": ["image"]
       },
       "FixedAssetImage": {
         "type": "object",
-        "nullable": true,
         "properties": {
           "id": {
             "type": "number"
@@ -8020,6 +8162,16 @@
         "operationId": "runAgentChat",
         "tags": ["Agent"],
         "summary": "対話エージェント（要 AGENT_API_KEY）",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentChatRequest"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "エージェント応答",

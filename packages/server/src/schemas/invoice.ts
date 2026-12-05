@@ -72,7 +72,7 @@ export const InvoiceSchema = z
     /** 修正元の帳票番号（表示用）。修正でない場合は null */
     corrects_document_number: z.string().nullable(),
     /** 発行時点の発行者スナップショット。下書きでは null */
-    issuer: InvoiceIssuerSchema.nullable(),
+    issuer: z.union([InvoiceIssuerSchema, z.null()]),
     lines: z.array(InvoiceLineSchema),
     totals: InvoiceTotalsSchema,
     /** 入金消込の状態。下書きは null */
@@ -130,7 +130,7 @@ export const InvoiceListResponseSchema = z
 export type InvoiceListResponse = z.infer<typeof InvoiceListResponseSchema>;
 
 export const SingleInvoiceResponseSchema = z
-  .object({ invoice: InvoiceSchema.nullable() })
+  .object({ invoice: z.union([InvoiceSchema, z.null()]) })
   .openapi("SingleInvoiceResponse");
 
 export type SingleInvoiceResponse = z.infer<typeof SingleInvoiceResponseSchema>;

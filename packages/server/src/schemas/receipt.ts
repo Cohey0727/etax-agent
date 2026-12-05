@@ -74,7 +74,7 @@ export const ReceiptSchema = z
     id: z.number(),
     file_id: z.string(),
     mime_type: z.string(),
-    extracted: AnalyzeReceiptResponseSchema.nullable(),
+    extracted: z.union([AnalyzeReceiptResponseSchema, z.null()]),
     transaction_id: z.number().nullable(),
     created_at: z.string(),
     updated_at: z.string(),
@@ -92,7 +92,7 @@ export const ReceiptListResponseSchema = z
 export type ReceiptListResponse = z.infer<typeof ReceiptListResponseSchema>;
 
 export const SingleReceiptResponseSchema = z
-  .object({ receipt: ReceiptSchema.nullable() })
+  .object({ receipt: z.union([ReceiptSchema, z.null()]) })
   .openapi("SingleReceiptResponse");
 
 export type SingleReceiptResponse = z.infer<typeof SingleReceiptResponseSchema>;
@@ -118,8 +118,8 @@ export const ReceiptHistoryEntrySchema = z
     receipt_id: z.number(),
     /** created / updated / linked / unlinked */
     action: z.string(),
-    before: ReceiptSchema.nullable(),
-    after: ReceiptSchema.nullable(),
+    before: z.union([ReceiptSchema, z.null()]),
+    after: z.union([ReceiptSchema, z.null()]),
     created_at: z.string(),
   })
   .openapi("ReceiptHistoryEntry");

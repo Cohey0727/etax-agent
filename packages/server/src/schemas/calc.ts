@@ -174,7 +174,7 @@ export const DeductionInputsSchema = z
     medicalExpensesPaid: z.number(),
     medicalReimbursement: z.number(),
     donationsTotal: z.number(),
-    casualtyLoss: CasualtyLossInputSchema.nullable(),
+    casualtyLoss: z.union([CasualtyLossInputSchema, z.null()]),
     spouseCategory: z.enum(["none", "general", "elderly"]),
     spouseTotalIncome: z.number().nullable(),
     dependents: z.object({
@@ -490,9 +490,9 @@ export const CalculateIncomeTaxResponseSchema = z
     /** 所得税額のうち申告分離分の合計 */
     income_tax_separate_total: z.number(),
     /** 拡張所得の計算内訳（入力がない場合は null） */
-    expanded_income: ExpandedIncomeBreakdownSchema.nullable(),
+    expanded_income: z.union([ExpandedIncomeBreakdownSchema, z.null()]),
     /** 農業所得の決算書計算内訳（入力がない場合は null） */
-    agriculture: AgricultureStatementSchema.nullable(),
+    agriculture: z.union([AgricultureStatementSchema, z.null()]),
     tax_credits: TaxCreditBreakdownSchema,
     tax_credits_total: z.number(),
     reconstruction_tax: z.number(),

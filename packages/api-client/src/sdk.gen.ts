@@ -1062,11 +1062,15 @@ export const getCashFlowReport = <ThrowOnError extends boolean = false>(
  * 対話エージェント（要 AGENT_API_KEY）
  */
 export const runAgentChat = <ThrowOnError extends boolean = false>(
-  options?: Options<RunAgentChatData, ThrowOnError>,
+  options: Options<RunAgentChatData, ThrowOnError>,
 ): RequestResult<RunAgentChatResponses, RunAgentChatErrors, ThrowOnError> =>
-  (options?.client ?? client).post<RunAgentChatResponses, RunAgentChatErrors, ThrowOnError>({
+  (options.client ?? client).post<RunAgentChatResponses, RunAgentChatErrors, ThrowOnError>({
     url: "/api/agent/chat",
     ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
   });
 
 /**

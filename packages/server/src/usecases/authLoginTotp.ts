@@ -36,12 +36,7 @@ export const authLoginTotpRoute = createRoute({
 
 export const authLoginTotpHandler: RouteHandler<typeof authLoginTotpRoute> = async (c) => {
   const db = requireDb();
-  const body = (await c.req.json().catch(() => null)) as {
-    challenge?: unknown;
-    code?: unknown;
-  } | null;
-  const challenge = typeof body?.challenge === "string" ? body.challenge : "";
-  const code = typeof body?.code === "string" ? body.code : "";
+  const { challenge, code } = c.req.valid("json");
   // チャレンジを取り直しながらの総当たりを止めるため、ユーザー単位でも数える
   const challengedUserId = verifyChallenge(challenge, "totp-login");
   if (challengedUserId !== undefined) {

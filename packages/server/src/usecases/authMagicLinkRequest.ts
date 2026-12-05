@@ -39,8 +39,7 @@ export const authMagicLinkRequestHandler: RouteHandler<typeof authMagicLinkReque
   c,
 ) => {
   const db = requireDb();
-  const body = (await c.req.json().catch(() => null)) as { email?: unknown } | null;
-  const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
+  const email = c.req.valid("json").email.trim().toLowerCase();
   if (email.includes("@")) {
     enforceAccountRateLimit(
       `magic-link-account:${email}`,

@@ -45,12 +45,9 @@ export const authLoginRoute = createRoute({
 
 export const authLoginHandler: RouteHandler<typeof authLoginRoute> = async (c) => {
   const db = requireDb();
-  const body = (await c.req.json().catch(() => null)) as {
-    email?: unknown;
-    password?: unknown;
-  } | null;
-  const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
-  const password = typeof body?.password === "string" ? body.password : "";
+  const body = c.req.valid("json");
+  const email = body.email.trim().toLowerCase();
+  const password = body.password;
   if (email) {
     enforceAccountRateLimit(`login-account:${email}`, ACCOUNT_LOGIN_LIMIT, ACCOUNT_LOGIN_WINDOW_MS);
   }

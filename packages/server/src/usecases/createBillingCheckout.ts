@@ -12,6 +12,7 @@ import { getSubscriptionRow } from "../repositories/subscriptionRepository";
 import { getUserById } from "../repositories/userRepository";
 import { CreateCheckoutRequestSchema, CreateCheckoutResponseSchema } from "../schemas/billing";
 import { requireDb } from "../lib/errors";
+import { bodyValidationHook } from "../lib/validationHook";
 
 export const createBillingCheckoutRoute = createRoute({
   method: "post",
@@ -48,6 +49,11 @@ export function isAllowedCheckoutRedirectUrl(
   }
 }
 
+/** ボディの項目が不正なときの文言。 */
+export const createBillingCheckoutValidationHook = bodyValidationHook(
+  "success_url と cancel_url が必要です",
+);
+
 export const createBillingCheckoutHandler: RouteHandler<typeof createBillingCheckoutRoute> = async (
   c,
 ) => {
@@ -59,15 +65,7 @@ export const createBillingCheckoutHandler: RouteHandler<typeof createBillingChec
   if (userId === undefined) {
     throw new HTTPException(401, { message: "ログインが必要です" });
   }
-  const body = (await c.req.json().catch(() => null)) as {
-    success_url?: unknown;
-    cancel_url?: unknown;
-  } | null;
-  const successUrl = typeof body?.success_url === "string" ? body.success_url : "";
-  const cancelUrl = typeof body?.cancel_url === "string" ? body.cancel_url : "";
-  if (!successUrl || !cancelUrl) {
-    throw new HTTPException(400, { message: "success_url と cancel_url が必要です" });
-  }
+  const { success_url: successUrl, cancel_url: cancelUrl } = c.req.valid("json");
   const allowedOrigin = publicBaseUrl() ?? new URL(c.req.url).origin;
   if (
     !isAllowedCheckoutRedirectUrl(successUrl, allowedOrigin) ||

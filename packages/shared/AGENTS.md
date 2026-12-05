@@ -34,5 +34,5 @@
 ## 公開面
 
 - 公開する関数・型は `src/index.ts` から再 export する。
-- `src/apiWire.ts` は API のワイヤ形式専用であり、`index.ts` からは
-  export しない（計算側の型と混ぜない）。
+- API のワイヤ形式の型はここに置かない（OpenAPI から生成した
+  `@etax/api-client` が持つ）。このパッケージは API に依存しない。

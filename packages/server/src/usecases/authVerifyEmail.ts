@@ -48,8 +48,7 @@ export const authVerifyEmailRoute = createRoute({
 
 export const authVerifyEmailHandler: RouteHandler<typeof authVerifyEmailRoute> = async (c) => {
   const db = requireDb();
-  const body = (await c.req.json().catch(() => null)) as { token?: unknown } | null;
-  const token = typeof body?.token === "string" ? body.token : "";
+  const { token } = c.req.valid("json");
   const result = await db.transaction(async (tx) => {
     const userId = token ? await consumeEmailVerificationToken(tx, token) : undefined;
     if (userId === undefined) return undefined;

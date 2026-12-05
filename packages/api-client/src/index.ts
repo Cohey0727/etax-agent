@@ -116,6 +116,8 @@ export type {
   AccessCapabilities,
   AccountCandidate,
   AccountClassification,
+  AgentChatAttachment,
+  AgentChatRequest,
   AgentChatResponse,
   AgentConnectionSettingsResponse,
   AgricultureExpenseRow,

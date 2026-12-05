@@ -22,6 +22,7 @@ import {
 import { issueInitialApiKey } from "../services/auth/initialApiKey";
 import { issueSession } from "../services/auth/authSession";
 import { requireDb } from "../lib/errors";
+import { bodyValidationHook } from "../lib/validationHook";
 
 export const authRegisterRoute = createRoute({
   method: "post",
@@ -44,19 +45,16 @@ export const authRegisterRoute = createRoute({
   },
 });
 
+/** ボディの項目が不正なときの文言。 */
+export const authRegisterValidationHook = bodyValidationHook(
+  "メールアドレスと8文字以上のパスワードを指定してください",
+);
+
 export const authRegisterHandler: RouteHandler<typeof authRegisterRoute> = async (c) => {
   const db = requireDb();
-  const body = (await c.req.json().catch(() => null)) as {
-    email?: unknown;
-    password?: unknown;
-  } | null;
-  const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
-  const password = typeof body?.password === "string" ? body.password : "";
-  if (!email.includes("@") || password.length < 8) {
-    throw new HTTPException(400, {
-      message: "メールアドレスと8文字以上のパスワードを指定してください",
-    });
-  }
+  const body = c.req.valid("json");
+  const email = body.email.trim().toLowerCase();
+  const password = body.password;
   if (await getUserByEmail(db, email)) {
     throw new HTTPException(409, { message: "このメールアドレスは登録済みです" });
   }

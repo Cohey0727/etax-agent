@@ -6,7 +6,11 @@ import { rateLimitMiddleware } from "../lib/rateLimit";
 import { authLoginHandler, authLoginRoute } from "../usecases/authLogin";
 import { authLogoutHandler, authLogoutRoute } from "../usecases/authLogout";
 import { authMeHandler, authMeRoute } from "../usecases/authMe";
-import { authRegisterHandler, authRegisterRoute } from "../usecases/authRegister";
+import {
+  authRegisterHandler,
+  authRegisterRoute,
+  authRegisterValidationHook,
+} from "../usecases/authRegister";
 import {
   authClaimInitialApiKeyHandler,
   authClaimInitialApiKeyRoute,
@@ -91,7 +95,7 @@ app.use(
 );
 app.use("/api/auth/totp/*", rateLimitMiddleware("totp", ATTEMPT_LIMIT, ATTEMPT_WINDOW_MS));
 app.use("/api/auth/oauth/*", rateLimitMiddleware("oauth", OAUTH_LIMIT, ATTEMPT_WINDOW_MS));
-app.openapi(authRegisterRoute, authRegisterHandler);
+app.openapi(authRegisterRoute, authRegisterHandler, authRegisterValidationHook);
 app.openapi(authAnonymousRoute, authAnonymousHandler);
 app.openapi(authLinkAccountRoute, authLinkAccountHandler);
 app.openapi(authLoginRoute, authLoginHandler);

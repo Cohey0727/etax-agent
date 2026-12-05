@@ -44,8 +44,7 @@ export const authMagicLinkConsumeHandler: RouteHandler<typeof authMagicLinkConsu
   c,
 ) => {
   const db = requireDb();
-  const body = (await c.req.json().catch(() => null)) as { token?: unknown } | null;
-  const token = typeof body?.token === "string" ? body.token : "";
+  const { token } = c.req.valid("json");
   const consumed = await db.transaction(async (tx) => {
     const email = token ? await consumeMagicLinkToken(tx, token) : undefined;
     return email ? claimOrCreateUserByMailbox(tx, email) : undefined;
