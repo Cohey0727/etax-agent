@@ -2,6 +2,7 @@ import { BlueDeduction, IncomeBreakdown } from "@etax/shared";
 import { Card, Col, Text } from "@components/atoms";
 import { formatYen } from "@utils";
 import styles from "./DashboardIncomeSummary.css";
+import { DashboardIncomeStatCard } from "./DashboardIncomeStatCard";
 
 export interface DashboardIncomeSummaryProps {
   breakdown: IncomeBreakdown;
@@ -26,14 +27,14 @@ export const DashboardIncomeSummary = ({
     blueDeductionLimit > 0 ? `合計（最大${formatCap(blueDeductionLimit)}）` : "合計";
   return (
     <div className={styles.grid}>
-      <IncomeStatCard
+      <DashboardIncomeStatCard
         title="事業所得"
         revenue={breakdown.businessRevenue}
         expenses={breakdown.businessExpenses}
         income={breakdown.businessIncome}
         incomeAfterDeduction={breakdown.businessIncome - blue.business}
       />
-      <IncomeStatCard
+      <DashboardIncomeStatCard
         title="不動産所得"
         revenue={breakdown.realEstateRevenue}
         expenses={breakdown.realEstateExpenses}
@@ -71,47 +72,3 @@ export const DashboardIncomeSummary = ({
 function formatCap(amount: number): string {
   return `${amount / 10_000}万円`;
 }
-
-interface IncomeStatCardProps {
-  title: string;
-  revenue: number;
-  expenses: number;
-  income: number;
-  incomeAfterDeduction: number;
-}
-
-const IncomeStatCard = ({
-  title,
-  revenue,
-  expenses,
-  income,
-  incomeAfterDeduction,
-}: IncomeStatCardProps) => {
-  return (
-    <Card>
-      <Col gap="sm">
-        <Text variant="sectionTitle">{title}</Text>
-        <Col gap="none">
-          <Text variant="statLabel">収入</Text>
-          <Text variant="statValue">{formatYen(revenue)}</Text>
-        </Col>
-        <Col gap="none">
-          <Text variant="statLabel">経費</Text>
-          <Text>{formatYen(expenses)}</Text>
-        </Col>
-        <Col gap="none">
-          <Text variant="statLabel">所得（控除前）</Text>
-          <Text>
-            <strong>{formatYen(income)}</strong>
-          </Text>
-        </Col>
-        <Col gap="none">
-          <Text variant="statLabel">青色申告特別控除後</Text>
-          <Text>
-            <strong>{formatYen(incomeAfterDeduction)}</strong>
-          </Text>
-        </Col>
-      </Col>
-    </Card>
-  );
-};

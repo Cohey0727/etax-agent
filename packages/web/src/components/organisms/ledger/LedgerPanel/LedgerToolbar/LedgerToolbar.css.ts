@@ -102,7 +102,6 @@ const styles = {
   }),
 };
 
-// 統計カードは左から順に少しずつ遅れて弾んで現れる（Card の登場アニメーションへの遅延）。
 globalStyle(`${styles.statGrid} > *:nth-child(2)`, { animationDelay: "0.05s" });
 globalStyle(`${styles.statGrid} > *:nth-child(3)`, { animationDelay: "0.1s" });
 globalStyle(`${styles.statGrid} > *:nth-child(4)`, { animationDelay: "0.15s" });

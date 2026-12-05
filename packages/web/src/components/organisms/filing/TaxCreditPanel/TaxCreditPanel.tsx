@@ -8,6 +8,7 @@ import { Card, Col, Row, Select, Text } from "@components/atoms";
 import { LabeledAmountField } from "@components/molecules/LabeledAmountField";
 import { formatNumber } from "@utils";
 import styles from "./TaxCreditPanel.css";
+import { TaxCreditSummaryRow } from "./TaxCreditSummaryRow";
 
 /** 税額控除の内訳表示ラベル（エンジンの内訳キー → 正式名称）。 */
 const creditLabels: readonly { key: keyof TaxCreditBreakdown; label: string }[] = [
@@ -145,15 +146,15 @@ export const TaxCreditPanel = ({
 
         <Text className={styles.subhead}>税額計算（自動計算）</Text>
         <Col gap="sm">
-          <SummaryRow label="合計所得金額" value={result.totalIncome} />
-          <SummaryRow label="所得控除の合計" value={result.deductionsTotal} />
-          <SummaryRow label="課税所得金額（1,000円未満切捨て）" value={result.taxableIncome} />
-          <SummaryRow label="所得税額（税額控除前）" value={result.incomeTaxBase} />
+          <TaxCreditSummaryRow label="合計所得金額" value={result.totalIncome} />
+          <TaxCreditSummaryRow label="所得控除の合計" value={result.deductionsTotal} />
+          <TaxCreditSummaryRow label="課税所得金額（1,000円未満切捨て）" value={result.taxableIncome} />
+          <TaxCreditSummaryRow label="所得税額（税額控除前）" value={result.incomeTaxBase} />
           {creditLabels.filter(({ key }) => credits[key] > 0).map(({ key, label }) => (
-            <SummaryRow key={key} label={label} value={credits[key]} muted />
+            <TaxCreditSummaryRow key={key} label={label} value={credits[key]} muted />
           ))}
-          <SummaryRow label="税額控除の合計" value={result.taxCreditsTotal} />
-          <SummaryRow label="復興特別所得税" value={result.reconstructionTax} />
+          <TaxCreditSummaryRow label="税額控除の合計" value={result.taxCreditsTotal} />
+          <TaxCreditSummaryRow label="復興特別所得税" value={result.reconstructionTax} />
           <Row gap="sm" justify="spaceBetween">
             <Text>確定税額（100円未満切捨て）</Text>
             <Text variant="statValue">{formatNumber(result.finalTax)}円</Text>
@@ -163,16 +164,3 @@ export const TaxCreditPanel = ({
     </Card>
   );
 };
-
-interface SummaryRowProps {
-  label: string;
-  value: number;
-  muted?: boolean;
-}
-
-const SummaryRow = ({ label, value, muted = false }: SummaryRowProps) => (
-  <Row gap="sm" justify="spaceBetween">
-    <Text variant="muted">{label}</Text>
-    <Text variant={muted ? "muted" : "body"}>{formatNumber(value)}円</Text>
-  </Row>
-);

@@ -1,8 +1,10 @@
 import { clsx } from "clsx";
 import { Card, Col, Text } from "@components/atoms";
-import { TrialBalanceBs, TrialBalanceBsRow } from "@types";
+import { TrialBalanceBs } from "@types";
 import { formatYen } from "@utils";
 import styles from "./TrialBalanceBalanceSheetSection.css";
+import { TrialBalanceBsRowLine } from "./TrialBalanceBsRowLine";
+import { TrialBalanceBalanceNote } from "./TrialBalanceBalanceNote";
 
 export interface TrialBalanceBalanceSheetSectionProps {
   balanceSheet: TrialBalanceBs;
@@ -26,7 +28,7 @@ export const TrialBalanceBalanceSheetSection = ({ balanceSheet }: TrialBalanceBa
             <span className={styles.cell}>期末</span>
           </div>
           {bs.asset_rows.map((row) => (
-            <BsRowLine key={row.key} row={row} />
+            <TrialBalanceBsRowLine key={row.key} row={row} />
           ))}
           <div className={styles.bsRow}>
             <span>事業主貸</span>
@@ -44,7 +46,7 @@ export const TrialBalanceBalanceSheetSection = ({ balanceSheet }: TrialBalanceBa
             <span className={styles.cell}>期末</span>
           </div>
           {bs.liability_rows.map((row) => (
-            <BsRowLine key={row.key} row={row} />
+            <TrialBalanceBsRowLine key={row.key} row={row} />
           ))}
           <div className={styles.bsRow}>
             <span>事業主借</span>
@@ -67,28 +69,9 @@ export const TrialBalanceBalanceSheetSection = ({ balanceSheet }: TrialBalanceBa
             <span className={styles.cell}>{formatYen(bs.closing_liabilities_capital)}</span>
           </div>
         </div>
-        <BalanceNote label="期首" balanced={bs.opening_balanced} diff={bs.opening_assets - bs.opening_liabilities_capital} />
-        <BalanceNote label="期末" balanced={bs.closing_balanced} diff={bs.closing_assets - bs.closing_liabilities_capital} />
+        <TrialBalanceBalanceNote label="期首" balanced={bs.opening_balanced} diff={bs.opening_assets - bs.opening_liabilities_capital} />
+        <TrialBalanceBalanceNote label="期末" balanced={bs.closing_balanced} diff={bs.closing_assets - bs.closing_liabilities_capital} />
       </Col>
     </Card>
   );
 };
-
-const BsRowLine = ({ row }: { row: TrialBalanceBsRow }) => (
-  <div className={styles.bsRow}>
-    <span>{row.label}</span>
-    <span className={styles.cell}>{formatYen(row.opening)}</span>
-    <span className={styles.cell}>{formatYen(row.closing)}</span>
-  </div>
-);
-
-const BalanceNote = ({ label, balanced, diff }: { label: string; balanced: boolean; diff: number }) =>
-  balanced ? (
-    <Text variant="caption">{label}の貸借は一致しています。</Text>
-  ) : (
-    <Text variant="caption">
-      <span className={styles.amountNegative}>
-        {label}の貸借が一致していません（差額 {formatYen(diff)}）。
-      </span>
-    </Text>
-  );

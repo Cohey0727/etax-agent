@@ -13,6 +13,8 @@ import { Button, Card, Col, Row, Text } from "@components/atoms";
 import { AlertBox } from "@components/molecules";
 import { formatYen } from "@utils";
 import styles from "./BalanceSummary.css";
+import { BalanceSummaryDivision } from "./BalanceSummaryDivision";
+import { BalanceSummaryCategoryList } from "./BalanceSummaryCategoryList";
 
 interface CategoryAmount {
   category: string;
@@ -83,8 +85,8 @@ export const BalanceSummary = ({ transactions, figures, filingType, onOpenUnclas
       </div>
 
       <div className={styles.breakdownGrid}>
-        <DivisionBalance title="事業の収支" revenue={c.business_revenue} expenses={c.business_expenses} />
-        <DivisionBalance
+        <BalanceSummaryDivision title="事業の収支" revenue={c.business_revenue} expenses={c.business_expenses} />
+        <BalanceSummaryDivision
           title="不動産の収支"
           revenue={c.real_estate_revenue}
           expenses={c.real_estate_expenses}
@@ -106,8 +108,8 @@ export const BalanceSummary = ({ transactions, figures, filingType, onOpenUnclas
       </Col>
 
       <div className={styles.breakdownGrid}>
-        <CategoryList title="収入の内訳" rows={income} tone="income" />
-        <CategoryList title="支出の内訳" rows={expenses} tone="expense" />
+        <BalanceSummaryCategoryList title="収入の内訳" rows={income} tone="income" />
+        <BalanceSummaryCategoryList title="支出の内訳" rows={expenses} tone="expense" />
       </div>
 
       {otherFlow.count > 0 ? (
@@ -131,78 +133,6 @@ export const BalanceSummary = ({ transactions, figures, filingType, onOpenUnclas
           </Row>
         </AlertBox>
       ) : null}
-    </Col>
-  );
-};
-
-const DivisionBalance = ({
-  title,
-  revenue,
-  expenses,
-}: {
-  title: string;
-  revenue: number;
-  expenses: number;
-}) => (
-  <Col gap="sm">
-    <Text variant="statLabel">{title}</Text>
-    <Row align="center" justify="spaceBetween">
-      <Text variant="muted">収入</Text>
-      <Text className={styles.amount}>{formatYen(revenue)}</Text>
-    </Row>
-    <Row align="center" justify="spaceBetween">
-      <Text variant="muted">経費</Text>
-      <Text className={styles.amount}>{formatYen(expenses)}</Text>
-    </Row>
-    <Row align="center" justify="spaceBetween" className={styles.subtotalRow}>
-      <Text>差引</Text>
-      <Text className={styles.amount}>{formatYen(revenue - expenses)}</Text>
-    </Row>
-  </Col>
-);
-
-const barFillClass: Record<"income" | "expense", string> = {
-  income: styles.barFillIncome,
-  expense: styles.barFillExpense,
-};
-
-const CategoryList = ({
-  title,
-  rows,
-  tone,
-}: {
-  title: string;
-  rows: readonly CategoryAmount[];
-  tone: "income" | "expense";
-}) => {
-  const total = rows.reduce((sum, row) => sum + row.amount, 0);
-  const max = Math.max(1, ...rows.map((row) => row.amount));
-  return (
-    <Col gap="sm">
-      <Text variant="statLabel">{title}</Text>
-      {rows.length === 0 ? (
-        <Text variant="muted">なし</Text>
-      ) : (
-        rows.map((row) => (
-          <Col key={row.category} gap="none">
-            <Row align="center" justify="spaceBetween">
-              <Text variant="muted">{row.category}</Text>
-              <Text className={styles.amount}>
-                {formatYen(row.amount)}
-                <Text variant="muted">
-                  （{total > 0 ? Math.round((row.amount / total) * 100) : 0}%）
-                </Text>
-              </Text>
-            </Row>
-            <div className={styles.barTrack}>
-              <div
-                className={barFillClass[tone]}
-                style={{ width: `${Math.round((row.amount / max) * 100)}%` }}
-              />
-            </div>
-          </Col>
-        ))
-      )}
     </Col>
   );
 };

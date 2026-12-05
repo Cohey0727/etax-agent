@@ -8,6 +8,7 @@ import {
 import { Button, Card, Col, Row, Text } from "@components/atoms";
 import { formatYen } from "@utils";
 import { LabeledAmountField, LabeledAmountValue, LabeledTextField } from "@components/molecules";
+import { ExpandedIncomeStockCategoryFields } from "./ExpandedIncomeStockCategoryFields";
 
 export interface ExpandedIncomeStockTransferFieldsProps {
   stocks: StockTransferInput;
@@ -61,14 +62,14 @@ export const ExpandedIncomeStockTransferFields = ({ stocks, breakdown, taxResult
         </Col>
 
         <Text variant="sectionTitle">一般株式等</Text>
-        <CategoryFields
+        <ExpandedIncomeStockCategoryFields
           category={stocks.general}
           onPatch={(patch) => setCategory("general", patch)}
         />
         <LabeledAmountValue label="一般株式等の所得金額" amount={s.general.income} />
 
         <Text variant="sectionTitle">上場株式等（特定口座以外）</Text>
-        <CategoryFields
+        <ExpandedIncomeStockCategoryFields
           category={stocks.listed}
           onPatch={(patch) => setCategory("listed", patch)}
         />
@@ -141,22 +142,6 @@ export const ExpandedIncomeStockTransferFields = ({ stocks, breakdown, taxResult
     </Card>
   );
 };
-
-interface CategoryFieldsProps {
-  category: StockTransferCategoryInput;
-  onPatch: (patch: Partial<StockTransferCategoryInput>) => void;
-}
-
-/** 区分（一般／上場）共通の金額入力5項目。 */
-const CategoryFields = ({ category, onPatch }: CategoryFieldsProps) => (
-  <>
-    <LabeledAmountField label="譲渡による収入金額" value={category.revenue} onChange={(v) => onPatch({ revenue: v })} />
-    <LabeledAmountField label="その他の収入金額" value={category.otherRevenue} onChange={(v) => onPatch({ otherRevenue: v })} />
-    <LabeledAmountField label="取得費（取得価額）" value={category.acquisitionCost} onChange={(v) => onPatch({ acquisitionCost: v })} />
-    <LabeledAmountField label="譲渡のための委託手数料" value={category.transferFees} onChange={(v) => onPatch({ transferFees: v })} />
-    <LabeledAmountField label="その他の費用" value={category.otherExpenses} onChange={(v) => onPatch({ otherExpenses: v })} />
-  </>
-);
 
 let accountCounter = 0;
 

@@ -1,12 +1,11 @@
 import { FilingFigures, FilingSnapshotFigures, FilingType } from "@etax/shared";
 import { ComponentType } from "react";
 import { Button, Card, Col, Row, Text } from "@components/atoms";
-import { ConfirmComparePanel } from "@components/organisms/filing/ConfirmComparePanel";
 import { FilingStatusToggle } from "@components/organisms/filing/FilingStatusToggle";
 import { FilingStatusKey, UseFilingStatusResult } from "../hooks";
-import { IncomeSummary } from "@components/organisms/filing/IncomeSummary";
-import { TaxSummary } from "@components/organisms/filing/TaxSummary";
 import { FilingSnapshot, FilingTab } from "@types";
+import { FilingCalculationItemFigures } from "./FilingCalculationItemFigures";
+import { FilingIncomeItemFigures } from "./FilingIncomeItemFigures";
 import styles from "./FilingPanel.css";
 
 /**
@@ -67,14 +66,14 @@ const manualItems = [
     label: "収支",
     description: "収支の金額・科目・区分に誤りがないか見直したら確定します。見直しは収支タブで行います。",
     section: "balance",
-    Figures: IncomeItemFigures,
+    Figures: FilingIncomeItemFigures,
   },
   {
     key: "calculated",
     label: "控除・計算",
     description: "所得控除・税額控除を入力すると所得税額が自動計算されます。入力は控除タブで行います。確定するとその時点の計算結果が控えられ、確定解除して直してから再確定すると、前回確定との差分が下に出ます。",
     section: "deductions",
-    Figures: CalculationItemFigures,
+    Figures: FilingCalculationItemFigures,
   },
 ] as const satisfies readonly {
   key: FilingStatusKey;
@@ -149,33 +148,3 @@ export const FilingPanel = ({
     </Col>
   );
 };
-
-/** 「収支」の行の下: 収支と所得の要約。 */
-function IncomeItemFigures({ figures, filingType, ledgerTransactionCount }: FilingItemFiguresProps) {
-  return (
-    <IncomeSummary
-      figures={figures}
-      filingType={filingType}
-      ledgerTransactionCount={ledgerTransactionCount}
-    />
-  );
-}
-
-/** 「控除・計算」の行の下: 税額の要約と前回確定との差分。 */
-function CalculationItemFigures({
-  figures,
-  calculated,
-  snapshots,
-  currentFigures,
-}: FilingItemFiguresProps) {
-  return (
-    <Col gap="md">
-      <TaxSummary taxResult={figures.taxResult} />
-      <ConfirmComparePanel
-        calculated={calculated}
-        snapshots={snapshots}
-        currentFigures={currentFigures}
-      />
-    </Col>
-  );
-}

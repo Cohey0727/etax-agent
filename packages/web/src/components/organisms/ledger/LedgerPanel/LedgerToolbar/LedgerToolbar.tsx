@@ -1,6 +1,6 @@
 import { clsx } from "clsx";
-import { ReactNode, useEffect, useState } from "react";
-import { Button, Card, Col, Icon, Input, Row, Text } from "@components/atoms";
+import { useEffect, useState } from "react";
+import { Button, Col, Icon, Input, Row, Text } from "@components/atoms";
 import { AppView } from "@types";
 import { formatYen } from "@utils/format";
 import { LedgerFilterChip } from "../LedgerFilterChip";
@@ -12,6 +12,7 @@ import {
   LedgerFilterField,
 } from "@utils/ledgerFilters";
 import styles from "./LedgerToolbar.css";
+import { LedgerStatCard } from "./LedgerStatCard";
 
 export interface LedgerToolbarProps {
   /** 表示中（絞り込み後）の取引の件数と、収入・支出の合計 */
@@ -280,12 +281,3 @@ export const LedgerToolbar = ({
     </Col>
   );
 };
-
-const LedgerStatCard = ({ label, children }: { label: string; children: ReactNode }) => (
-  <Card>
-    <Col gap="none">
-      <Text variant="statLabel">{label}</Text>
-      <Text variant="statValue">{children}</Text>
-    </Col>
-  </Card>
-);

@@ -4,6 +4,7 @@ import { RetryNotice } from "@components/molecules/RetryNotice";
 import { XtxTaxpayerInput } from "@types";
 import { saveTaxpayerProfile } from "@utils/api";
 import { LoadedTaxpayer, emptyTaxpayer, loadTaxpayer } from "@utils/taxpayerStorage";
+import { LabeledTextField } from "@components/molecules";
 import styles from "./TaxpayerProfilePanel.css";
 
 /** テキスト入力の項目定義（ラベル列つきで並べる）。 */
@@ -148,7 +149,7 @@ export const TaxpayerProfilePanel = ({ year }: TaxpayerProfilePanelProps) => {
         </Col>
 
         {textFields.map((field) => (
-          <TextField
+          <LabeledTextField
             key={field.key}
             label={field.label}
             placeholder={field.placeholder}
@@ -174,7 +175,7 @@ export const TaxpayerProfilePanel = ({ year }: TaxpayerProfilePanelProps) => {
           転居前の住所を入れておくと、提出パネルから記入済みの申出書を出力できます。
         </Text>
         {previousFields.map((field) => (
-          <TextField
+          <LabeledTextField
             key={field.key}
             label={field.label}
             placeholder={field.placeholder}
@@ -186,26 +187,3 @@ export const TaxpayerProfilePanel = ({ year }: TaxpayerProfilePanelProps) => {
     </Card>
   );
 };
-
-interface TextFieldProps {
-  label: string;
-  placeholder?: string;
-  value: string;
-  onChange: (value: string) => void;
-}
-
-const TextField = ({ label, placeholder, value, onChange }: TextFieldProps) => (
-  <Row gap="sm">
-    <div className={styles.fieldLabel}>
-      <Text variant="muted">{label}</Text>
-    </div>
-    <Input
-      className={styles.fieldInput}
-      type="text"
-      value={value}
-      placeholder={placeholder}
-      onChange={(e) => onChange(e.target.value)}
-      aria-label={label}
-    />
-  </Row>
-);

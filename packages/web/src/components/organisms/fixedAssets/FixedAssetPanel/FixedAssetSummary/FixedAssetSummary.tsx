@@ -1,10 +1,10 @@
 import { clsx } from "clsx";
 import { summarizeFixedAssets } from "@etax/shared";
-import { ReactNode } from "react";
 import { Card, Col, Row, Text } from "@components/atoms";
 import { DepreciationSummary, FixedAssetRecord } from "@types";
 import { formatYen } from "@utils/format";
 import styles from "./FixedAssetSummary.css";
+import { FixedAssetStatCard } from "./FixedAssetStatCard";
 
 export interface FixedAssetSummaryProps {
   assets: FixedAssetRecord[];
@@ -66,12 +66,3 @@ export const FixedAssetSummary = ({ assets, summary, year }: FixedAssetSummaryPr
     </Col>
   );
 };
-
-const FixedAssetStatCard = ({ label, children }: { label: string; children: ReactNode }) => (
-  <Card>
-    <Col gap="sm">
-      <Text variant="statLabel">{label}</Text>
-      <Text variant="statValue">{children}</Text>
-    </Col>
-  </Card>
-);
