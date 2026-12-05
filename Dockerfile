@@ -3,7 +3,7 @@
 # ランタイムは Bun が本体。XTX 生成時の公式XSD常時検証もプロセス内の
 # WebAssembly エンジンで行うため、追加のランタイムは入れない。
 # ベースイメージはバージョン固定（mutable な latest は使わない）。
-FROM oven/bun:1.4.5 AS builder
+FROM oven/bun:1.4.5@sha256:3aa040e5445efa09d75bb428a64ba50db13e2b3ac9b6b0c7f145615f62b2ee18 AS builder
 
 WORKDIR /app
 
@@ -23,7 +23,7 @@ RUN cd packages/web && bun run build
 
 # 実行ステージ。ビルド成果物と実行に要るものだけを持ち込み、
 # 画面ソース・devDependencies 等はイメージに含めない。root では動かさない。
-FROM oven/bun:1.4.5 AS runtime
+FROM oven/bun:1.4.5@sha256:3aa040e5445efa09d75bb428a64ba50db13e2b3ac9b6b0c7f145615f62b2ee18 AS runtime
 
 # 申告書・帳簿・請求書 PDF 生成用の日本語フォント（IPAexゴシック）を同梱する。
 RUN apt-get update \

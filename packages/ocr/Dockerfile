@@ -4,16 +4,18 @@
 # PaddleOCR の Python ワーカー（worker/paddle_worker.py）に担わせる
 # （理由とベンチマークは docs/gaps.md の G20）。ベースイメージと
 # Bun のバージョンはアプリ本体と揃える。
-FROM oven/bun:1.4.5
+FROM oven/bun:1.4.5@sha256:3aa040e5445efa09d75bb428a64ba50db13e2b3ac9b6b0c7f145615f62b2ee18
 
 WORKDIR /app
 
 # Python ワーカーの実行環境（PaddleOCR 本体は venv に閉じ込める）。
+# 依存は requirements.txt で間接依存まで全量ピン留めする。
+COPY packages/ocr/requirements.txt /tmp/requirements.txt
 RUN apt-get update \
   && apt-get install -y --no-install-recommends python3 python3-venv libgl1 libglib2.0-0 libgomp1 \
   && rm -rf /var/lib/apt/lists/* \
   && python3 -m venv /opt/ocr-venv \
-  && /opt/ocr-venv/bin/pip install --no-cache-dir paddlepaddle==3.3.1 paddleocr==3.8.0
+  && /opt/ocr-venv/bin/pip install --no-cache-dir -r /tmp/requirements.txt
 
 # 依存解決（モノレポのロックファイルに従う。アプリ本体の Dockerfile と同じ並び）。
 COPY package.json bun.lock ./
