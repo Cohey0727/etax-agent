@@ -21,7 +21,7 @@ import {
   TableHeaderCell,
   Text,
 } from "@components/atoms";
-import { ApiKeyItem, ApiKeyStatus, CreatedApiKey, StatusMessage } from "@types";
+import { ApiKeyItem, ApiKeyScope, ApiKeyStatus, CreatedApiKey, StatusMessage } from "@types";
 import {
   ApiError,
   createApiKey,
@@ -31,7 +31,7 @@ import {
   maskApiKey,
   revokeApiKey,
 } from "@utils";
-import { CreateApiKeyModal } from "../CreateApiKeyModal";
+import { apiKeyScopeLabels, CreateApiKeyModal } from "../CreateApiKeyModal";
 import { RevokeApiKeyModal } from "../RevokeApiKeyModal";
 import styles from "./ApiKeysPanel.css";
 
@@ -88,11 +88,11 @@ export const ApiKeysPanel = () => {
     };
   }, []);
 
-  const handleCreate = async (name: string, expiresAt: string | null) => {
+  const handleCreate = async (name: string, expiresAt: string | null, scope: ApiKeyScope) => {
     setBusy(true);
     setMessage(null);
     try {
-      const created = await createApiKey(name, expiresAt);
+      const created = await createApiKey(name, expiresAt, scope);
       setCreatedKey(created);
       setCreateOpen(false);
       await reload();
@@ -201,6 +201,7 @@ export const ApiKeysPanel = () => {
                   <tr>
                     <TableHeaderCell>名前</TableHeaderCell>
                     <TableHeaderCell>キー</TableHeaderCell>
+                    <TableHeaderCell>操作範囲</TableHeaderCell>
                     <TableHeaderCell>作成日</TableHeaderCell>
                     <TableHeaderCell>最終利用</TableHeaderCell>
                     <TableHeaderCell>有効期限</TableHeaderCell>
@@ -214,6 +215,9 @@ export const ApiKeysPanel = () => {
                       <TableCell>{key.name !== "" ? key.name : "（名前なし）"}</TableCell>
                       <TableCell>
                         <Badge>{maskApiKey(key.key_prefix)}</Badge>
+                      </TableCell>
+                      <TableCell>
+                        {key.scope ? apiKeyScopeLabels[key.scope] : "未指定（使えません）"}
                       </TableCell>
                       <TableCell>{formatDateTime(key.created_at)}</TableCell>
                       <TableCell>{formatApiKeyLastUsed(key.last_used_at)}</TableCell>
@@ -259,7 +263,7 @@ export const ApiKeysPanel = () => {
         <CreateApiKeyModal
           busy={busy}
           onClose={() => setCreateOpen(false)}
-          onSubmit={(name, expiresAt) => void handleCreate(name, expiresAt)}
+          onSubmit={(name, expiresAt, scope) => void handleCreate(name, expiresAt, scope)}
         />
       ) : null}
       {revokeTarget ? (

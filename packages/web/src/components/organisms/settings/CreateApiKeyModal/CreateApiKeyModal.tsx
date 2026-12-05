@@ -1,18 +1,26 @@
 /**
  * CreateApiKeyModal.tsx — API キーの発行モーダル（名前＋有効期限）。
  * 親が開くたびにマウントし直す前提で、入力状態はこの中だけに持つ。
+ * 操作範囲は読み書き（既定）か読み取り専用。
  * 有効期限はプリセット（無期限/30日/90日/1年）か任意の日付（その日の終わりまで）。
  */
 import { useState } from "react";
 import { Button, Col, Input, Row, Select, Text } from "@components/atoms";
 import { Modal } from "@components/molecules";
+import { ApiKeyScope } from "@types";
 
 export interface CreateApiKeyModalProps {
   busy: boolean;
   onClose: () => void;
   /** expiresAt は ISO 文字列。null は無期限。 */
-  onSubmit: (name: string, expiresAt: string | null) => void;
+  onSubmit: (name: string, expiresAt: string | null, scope: ApiKeyScope) => void;
 }
+
+/** 操作範囲の選択肢の表示名。 */
+export const apiKeyScopeLabels: Record<ApiKeyScope, string> = {
+  write: "読み書き",
+  read: "読み取り専用",
+};
 
 /** 有効期限の選択肢。days は発行日からの日数（無期限・日付指定は null）。 */
 const expiryOptions = [
@@ -31,6 +39,7 @@ export const CreateApiKeyModal = ({ busy, onClose, onSubmit }: CreateApiKeyModal
   const [name, setName] = useState("");
   const [expiryChoice, setExpiryChoice] = useState<ExpiryChoice>("never");
   const [customDate, setCustomDate] = useState("");
+  const [scope, setScope] = useState<ApiKeyScope>("write");
   const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = () => {
@@ -39,7 +48,7 @@ export const CreateApiKeyModal = ({ busy, onClose, onSubmit }: CreateApiKeyModal
       setError(resolved.error);
       return;
     }
-    onSubmit(name.trim(), resolved.expiresAt);
+    onSubmit(name.trim(), resolved.expiresAt, scope);
   };
 
   return (
@@ -54,6 +63,23 @@ export const CreateApiKeyModal = ({ busy, onClose, onSubmit }: CreateApiKeyModal
             aria-label="APIキーの名前"
             maxLength={100}
           />
+        </Col>
+        <Col gap="sm">
+          <Text variant="statLabel">操作範囲</Text>
+          <Select
+            value={scope}
+            onChange={(e) => setScope(e.target.value === "read" ? "read" : "write")}
+            aria-label="操作範囲"
+          >
+            {Object.entries(apiKeyScopeLabels).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </Select>
+          <Text variant="caption">
+            読み取り専用のキーでは、帳簿や設定の変更はできません（集計・計算・書類の出力は使えます）。
+          </Text>
         </Col>
         <Col gap="sm">
           <Text variant="statLabel">有効期限</Text>
