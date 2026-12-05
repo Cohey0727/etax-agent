@@ -6,9 +6,8 @@
  * 日本語フォントがサーバーに配置されていない場合は 503 で配置方法を案内する。
  */
 import { createRoute, RouteHandler } from "@hono/zod-openapi";
-import { z } from "@hono/zod-openapi";
 import { requireDb } from "../lib/errors";
-import { ErrorSchema } from "../schemas/common";
+import { ErrorSchema, BinaryFileSchema } from "../schemas/common";
 import { InvoiceIdParamSchema } from "../schemas/invoice";
 import { getInvoicePdf } from "../services/invoice/invoiceDocuments";
 
@@ -21,7 +20,7 @@ export const exportInvoicePdfRoute = createRoute({
   request: { params: InvoiceIdParamSchema },
   responses: {
     200: {
-      content: { "application/pdf": { schema: z.string() } },
+      content: { "application/pdf": { schema: BinaryFileSchema } },
       description: "請求書PDF",
     },
     400: {

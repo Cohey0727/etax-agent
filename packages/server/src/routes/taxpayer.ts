@@ -6,10 +6,15 @@ import { getTaxpayerProfileHandler, getTaxpayerProfileRoute } from "../usecases/
 import {
   saveTaxpayerProfileHandler,
   saveTaxpayerProfileRoute,
+  saveTaxpayerProfileValidationHook,
 } from "../usecases/saveTaxpayerProfile";
 
 const app = new OpenAPIHono();
 app.openapi(getTaxpayerProfileRoute, getTaxpayerProfileHandler);
-app.openapi(saveTaxpayerProfileRoute, saveTaxpayerProfileHandler);
+app.openapi(
+  saveTaxpayerProfileRoute,
+  saveTaxpayerProfileHandler,
+  saveTaxpayerProfileValidationHook,
+);
 
 export default app;

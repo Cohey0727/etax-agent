@@ -8,9 +8,8 @@
  * ボディ検証はハンドラ側で行う（updateFilingStatus と同じ流儀）。
  */
 import { createRoute, RouteHandler } from "@hono/zod-openapi";
-import { HTTPException } from "hono/http-exception";
-import { requireDb } from "../lib/errors";
-import { readJsonBody } from "../lib/readJsonBody";
+import { requireDb, requireDbFirst } from "../lib/errors";
+import { bodyValidationHook } from "../lib/validationHook";
 import { ErrorSchema } from "../schemas/common";
 import {
   FilingSubmissionResponse,
@@ -27,7 +26,14 @@ export const saveFilingSubmissionRoute = createRoute({
   operationId: "saveFilingSubmission",
   tags: ["FilingSubmissions"],
   summary: "提出の記録（受付番号・提出日）を保存（DB必須）",
-  request: { params: FilingSubmissionKindParamSchema },
+  request: {
+    params: FilingSubmissionKindParamSchema,
+    body: {
+      content: { "application/json": { schema: SaveFilingSubmissionRequestSchema } },
+      required: true,
+    },
+  },
+  middleware: requireDbFirst,
   responses: {
     200: {
       content: { "application/json": { schema: SingleFilingSubmissionResponseSchema } },
@@ -44,23 +50,21 @@ export const saveFilingSubmissionRoute = createRoute({
   },
 });
 
+/** ボディの項目が不正なときの文言。 */
+export const saveFilingSubmissionValidationHook = bodyValidationHook("受付番号・提出日が不正です");
+
 export const saveFilingSubmissionHandler: RouteHandler<typeof saveFilingSubmissionRoute> = async (
   c,
 ) => {
   const db = requireDb();
   const params = c.req.valid("param");
   const { year } = params;
-  const raw = await readJsonBody(c);
-  if (!raw) throw new HTTPException(400, { message: "JSONボディが必要です" });
-  const parsed = SaveFilingSubmissionRequestSchema.safeParse(raw);
-  if (!parsed.success) {
-    throw new HTTPException(400, { message: "受付番号・提出日が不正です" });
-  }
+  const body = c.req.valid("json");
   const submission: FilingSubmissionResponse = await saveFilingSubmissionRecord(
     db,
     year,
     params.kind,
-    parsed.data,
+    body,
   );
   const response: SingleFilingSubmissionResponse = { submission };
   return c.json(response, 200);

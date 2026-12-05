@@ -3,8 +3,8 @@
  */
 import { createRoute, RouteHandler } from "@hono/zod-openapi";
 import { HTTPException } from "hono/http-exception";
-import { requireDb } from "../lib/errors";
-import { readJsonBody } from "../lib/readJsonBody";
+import { requireDb, requireDbFirst } from "../lib/errors";
+import { bodyValidationHook } from "../lib/validationHook";
 import { linkReceiptRow, receiptToApi } from "../repositories/receiptRepository";
 import { getTransactionRow } from "../repositories/transactionRepository";
 import { ErrorSchema } from "../schemas/common";
@@ -21,7 +21,11 @@ export const linkReceiptRoute = createRoute({
   operationId: "linkReceipt",
   tags: ["Receipts"],
   summary: "証憑を取引へ紐付ける（DB必須）",
-  request: { params: ReceiptFileIdParamSchema },
+  request: {
+    params: ReceiptFileIdParamSchema,
+    body: { content: { "application/json": { schema: LinkReceiptRequestSchema } }, required: true },
+  },
+  middleware: requireDbFirst,
   responses: {
     200: {
       content: { "application/json": { schema: SingleReceiptResponseSchema } },
@@ -42,20 +46,18 @@ export const linkReceiptRoute = createRoute({
   },
 });
 
+/** ボディの項目が不正なときの文言。 */
+export const linkReceiptValidationHook = bodyValidationHook("transaction_id が不正です");
+
 export const linkReceiptHandler: RouteHandler<typeof linkReceiptRoute> = async (c) => {
   const db = requireDb();
   const { fileId } = c.req.valid("param");
-  const raw = await readJsonBody(c);
-  if (!raw) throw new HTTPException(400, { message: "JSONボディが必要です" });
-  const parsed = LinkReceiptRequestSchema.safeParse(raw);
-  if (!parsed.success) {
-    throw new HTTPException(400, { message: "transaction_id が不正です" });
-  }
-  const transaction = await getTransactionRow(db, parsed.data.transaction_id);
+  const body = c.req.valid("json");
+  const transaction = await getTransactionRow(db, body.transaction_id);
   if (!transaction) {
     throw new HTTPException(404, { message: "対象の取引が見つかりません" });
   }
-  const row = await linkReceiptRow(db, fileId, parsed.data.transaction_id);
+  const row = await linkReceiptRow(db, fileId, body.transaction_id);
   const response: SingleReceiptResponse = { receipt: row ? receiptToApi(row) : null };
   return c.json(response, 200);
 };

@@ -6,8 +6,13 @@ import { validationHook } from "../lib/validationHook";
 import {
   attachFixedAssetImageHandler,
   attachFixedAssetImageRoute,
+  attachFixedAssetImageValidationHook,
 } from "../usecases/attachFixedAssetImage";
-import { createFixedAssetHandler, createFixedAssetRoute } from "../usecases/createFixedAsset";
+import {
+  createFixedAssetHandler,
+  createFixedAssetRoute,
+  createFixedAssetValidationHook,
+} from "../usecases/createFixedAsset";
 import {
   detachFixedAssetImageHandler,
   detachFixedAssetImageRoute,
@@ -26,19 +31,27 @@ import {
   getDepreciationScheduleRoute,
 } from "../usecases/getDepreciationSchedule";
 import { listFixedAssetsHandler, listFixedAssetsRoute } from "../usecases/listFixedAssets";
-import { updateFixedAssetHandler, updateFixedAssetRoute } from "../usecases/updateFixedAsset";
+import {
+  updateFixedAssetHandler,
+  updateFixedAssetRoute,
+  updateFixedAssetValidationHook,
+} from "../usecases/updateFixedAsset";
 
 const app = new OpenAPIHono();
 app.openapi(listFixedAssetsRoute, listFixedAssetsHandler);
-app.openapi(createFixedAssetRoute, createFixedAssetHandler);
+app.openapi(createFixedAssetRoute, createFixedAssetHandler, createFixedAssetValidationHook);
 app.openapi(
   getDepreciationScheduleRoute,
   getDepreciationScheduleHandler,
   validationHook(() => "year は西暦で指定してください"),
 );
-app.openapi(updateFixedAssetRoute, updateFixedAssetHandler);
+app.openapi(updateFixedAssetRoute, updateFixedAssetHandler, updateFixedAssetValidationHook);
 app.openapi(deleteFixedAssetRoute, deleteFixedAssetHandler);
-app.openapi(attachFixedAssetImageRoute, attachFixedAssetImageHandler);
+app.openapi(
+  attachFixedAssetImageRoute,
+  attachFixedAssetImageHandler,
+  attachFixedAssetImageValidationHook,
+);
 app.openapi(listFixedAssetImagesRoute, listFixedAssetImagesHandler);
 app.openapi(detachFixedAssetImageRoute, detachFixedAssetImageHandler);
 app.openapi(getFixedAssetImageContentRoute, getFixedAssetImageContentHandler);

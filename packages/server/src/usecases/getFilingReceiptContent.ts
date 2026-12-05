@@ -7,7 +7,7 @@
  */
 import { createRoute, RouteHandler } from "@hono/zod-openapi";
 import { requireDb } from "../lib/errors";
-import { ErrorSchema } from "../schemas/common";
+import { ErrorSchema, BinaryFileSchema } from "../schemas/common";
 import { FilingSubmissionKindParamSchema } from "../schemas/filingSubmission";
 import { getFilingReceiptBinary } from "../services/filingSubmission/filingSubmissionRecords";
 
@@ -19,7 +19,10 @@ export const getFilingReceiptContentRoute = createRoute({
   summary: "受信通知PDFの取得",
   request: { params: FilingSubmissionKindParamSchema },
   responses: {
-    200: { description: "受信通知PDF" },
+    200: {
+      content: { "application/pdf": { schema: BinaryFileSchema } },
+      description: "受信通知PDF",
+    },
     404: {
       content: { "application/json": { schema: ErrorSchema } },
       description: "受信通知が添付されていない",

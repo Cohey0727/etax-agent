@@ -1,14 +1,9 @@
 /**
  * updateFilingStatus.ts — 申告ステータス更新ユースケース（usecases）。DB必須。
- *
- * ボディ検証はハンドラ側で行う: DB未設定時の 503 をボディ不正の 400 より
- * 先に返すため（ルート定義にボディは置かない）。
- * 指定された状態だけを更新する（部分更新）。
  */
 import { createRoute, RouteHandler } from "@hono/zod-openapi";
-import { HTTPException } from "hono/http-exception";
-import { requireDb } from "../lib/errors";
-import { readJsonBody } from "../lib/readJsonBody";
+import { requireDb, requireDbFirst } from "../lib/errors";
+import { bodyValidationHook } from "../lib/validationHook";
 import { FilingStatusPatch } from "../repositories/filingStatusRepository";
 import { ErrorSchema } from "../schemas/common";
 import {
@@ -25,7 +20,14 @@ export const updateFilingStatusRoute = createRoute({
   operationId: "updateFilingStatus",
   tags: ["FilingStatus"],
   summary: "申告ステータスを更新（DB必須）",
-  request: { params: FilingStatusYearParamSchema },
+  request: {
+    params: FilingStatusYearParamSchema,
+    body: {
+      content: { "application/json": { schema: UpdateFilingStatusRequestSchema } },
+      required: true,
+    },
+  },
+  middleware: requireDbFirst,
   responses: {
     200: {
       content: { "application/json": { schema: SingleFilingStatusResponseSchema } },
@@ -42,19 +44,19 @@ export const updateFilingStatusRoute = createRoute({
   },
 });
 
+/** ボディの項目が不正なときの文言。 */
+export const updateFilingStatusValidationHook = bodyValidationHook("JSONボディが必要です");
+
 export const updateFilingStatusHandler: RouteHandler<typeof updateFilingStatusRoute> = async (
   c,
 ) => {
   const db = requireDb();
   const { year } = c.req.valid("param");
-  const raw = await readJsonBody(c);
-  if (!raw) throw new HTTPException(400, { message: "JSONボディが必要です" });
-  const parsed = UpdateFilingStatusRequestSchema.safeParse(raw);
-  if (!parsed.success) throw new HTTPException(400, { message: "JSONボディが必要です" });
+  const body = c.req.valid("json");
   const patch: FilingStatusPatch = {};
-  if (parsed.data.confirmed !== undefined) patch.confirmed = parsed.data.confirmed;
-  if (parsed.data.calculated !== undefined) patch.calculated = parsed.data.calculated;
-  if (parsed.data.submitted !== undefined) patch.submitted = parsed.data.submitted;
+  if (body.confirmed !== undefined) patch.confirmed = body.confirmed;
+  if (body.calculated !== undefined) patch.calculated = body.calculated;
+  if (body.submitted !== undefined) patch.submitted = body.submitted;
   const response: SingleFilingStatusResponse = { status: await saveFilingStatus(db, year, patch) };
   return c.json(response, 200);
 };

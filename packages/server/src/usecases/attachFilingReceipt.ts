@@ -11,8 +11,8 @@ import { createRoute, RouteHandler } from "@hono/zod-openapi";
 import { HTTPException } from "hono/http-exception";
 import { createStorageClient, filingReceiptObjectKey } from "../gateways/storageGateway";
 import { loadStorageConfig } from "../lib/config";
-import { requireDb } from "../lib/errors";
-import { readJsonBody } from "../lib/readJsonBody";
+import { requireDb, requireDbFirst } from "../lib/errors";
+import { bodyValidationHook } from "../lib/validationHook";
 import {
   isAllowedDocumentContentType,
   MAX_UPLOAD_BYTES,
@@ -36,7 +36,14 @@ export const attachFilingReceiptRoute = createRoute({
   operationId: "attachFilingReceipt",
   tags: ["FilingSubmissions"],
   summary: "受信通知PDFを提出の記録へ添付（DB必須）",
-  request: { params: FilingSubmissionKindParamSchema },
+  request: {
+    params: FilingSubmissionKindParamSchema,
+    body: {
+      content: { "application/json": { schema: AttachFilingReceiptRequestSchema } },
+      required: true,
+    },
+  },
+  middleware: requireDbFirst,
   responses: {
     201: {
       content: { "application/json": { schema: SingleFilingSubmissionResponseSchema } },
@@ -57,19 +64,17 @@ export const attachFilingReceiptRoute = createRoute({
   },
 });
 
+/** ボディの項目が不正なときの文言。 */
+export const attachFilingReceiptValidationHook = bodyValidationHook("file_id が不正です");
+
 export const attachFilingReceiptHandler: RouteHandler<typeof attachFilingReceiptRoute> = async (
   c,
 ) => {
   const db = requireDb();
   const params = c.req.valid("param");
   const { year } = params;
-  const raw = await readJsonBody(c);
-  if (!raw) throw new HTTPException(400, { message: "JSONボディが必要です" });
-  const parsed = AttachFilingReceiptRequestSchema.safeParse(raw);
-  if (!parsed.success) {
-    throw new HTTPException(400, { message: "file_id が不正です" });
-  }
-  const fileId = parsed.data.file_id;
+  const body = c.req.valid("json");
+  const fileId = body.file_id;
   const storage = createStorageClient(loadStorageConfig());
   const existing = await getFilingSubmissionRowByFileId(db, fileId);
   if (existing) {

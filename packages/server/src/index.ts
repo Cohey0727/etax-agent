@@ -360,11 +360,16 @@ app.use("/*", serveStatic({ root: webDistRoot }));
  * DB の例外を個別に HTTP へ変換せずに投げ、ここでステータスを決める。
  * DB の例外は SQL 文とバインド値を含むので、応答は固定文言にしてログにだけ残す。
  */
+/** バリデータが投げる、ボディの形式の不備を表す文言（利用者向けの文言へ置き換える）。 */
+const bodyFormatErrors: ReadonlySet<string> = new Set([
+  "Malformed JSON in request body",
+  "Unsupported Media Type",
+]);
+
 app.onError((err, c) => {
   if (err instanceof HTTPException) {
-    // JSON として読めないボディでバリデータが投げる文言は、他の不備と同じ文言にそろえる。
-    const message =
-      err.message === "Malformed JSON in request body" ? "JSONボディが必要です" : err.message;
+    // JSON として読めない・JSON でないボディでバリデータが投げる文言は、他の不備と同じ文言にそろえる。
+    const message = bodyFormatErrors.has(err.message) ? "JSONボディが必要です" : err.message;
     return c.json({ error: message }, err.status);
   }
   if (err instanceof BusinessError) return c.json({ error: err.message }, err.status);

@@ -1,14 +1,10 @@
 /**
  * updateTransaction.ts — 取引更新ユースケース（usecases）。DB必須。
- *
- * ボディ検証はハンドラ側で行う: DB未設定時の 503 をボディ不正の 400 より
- * 先に返すため（ルート定義にボディは置かない）。
- * 指定されたフィールドだけを更新する（部分更新）。
  */
 import { createRoute, RouteHandler } from "@hono/zod-openapi";
 import { HTTPException } from "hono/http-exception";
-import { requireDb } from "../lib/errors";
-import { readJsonBody } from "../lib/readJsonBody";
+import { requireDb, requireDbFirst } from "../lib/errors";
+import { defaultValidationMessage, validationHook } from "../lib/validationHook";
 import { transactionToApi } from "../repositories/transactionRepository";
 import { ErrorSchema } from "../schemas/common";
 import {
@@ -25,7 +21,14 @@ export const updateTransactionRoute = createRoute({
   operationId: "updateTransaction",
   tags: ["Transactions"],
   summary: "取引を更新（DB必須）",
-  request: { params: TransactionIdParamSchema },
+  request: {
+    params: TransactionIdParamSchema,
+    body: {
+      content: { "application/json": { schema: UpdateTransactionRequestSchema } },
+      required: true,
+    },
+  },
+  middleware: requireDbFirst,
   responses: {
     200: {
       content: { "application/json": { schema: SingleTransactionResponseSchema } },
@@ -46,20 +49,18 @@ export const updateTransactionRoute = createRoute({
   },
 });
 
+/** amount だけは型の不備を名指しし、それ以外の不備はボディ全体の不備とする。 */
+export const updateTransactionValidationHook = validationHook((issuePaths, target) => {
+  if (target !== "json") return defaultValidationMessage(issuePaths);
+  return issuePaths.some((path) => path.split(".")[0] === "amount")
+    ? "amount は数値で指定してください"
+    : "JSONボディが必要です";
+});
+
 export const updateTransactionHandler: RouteHandler<typeof updateTransactionRoute> = async (c) => {
   const db = requireDb();
   const { id } = c.req.valid("param");
-  const raw = await readJsonBody(c);
-  if (!raw) throw new HTTPException(400, { message: "JSONボディが必要です" });
-  const parsed = UpdateTransactionRequestSchema.safeParse(raw);
-  if (!parsed.success) {
-    // 厳格に弾くのは amount の型だけ（他フィールドは未指定扱いに寄せる）
-    const amountIssue = parsed.error.issues.some((i) => i.path[0] === "amount");
-    throw new HTTPException(400, {
-      message: amountIssue ? "amount は数値で指定してください" : "JSONボディが必要です",
-    });
-  }
-  const body = parsed.data;
+  const body = c.req.valid("json");
   // 画面は科目を直したときに学習履歴へ別途記録するため、ここでは記録しない。
   const result = await updateTransaction(
     db,

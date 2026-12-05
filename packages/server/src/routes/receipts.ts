@@ -6,7 +6,11 @@ import { validationHook } from "../lib/validationHook";
 import { analyzeReceiptHandler, analyzeReceiptRoute } from "../usecases/analyzeReceipt";
 import { getReceiptContentHandler, getReceiptContentRoute } from "../usecases/getReceiptContent";
 import { getReceiptHistoryHandler, getReceiptHistoryRoute } from "../usecases/getReceiptHistory";
-import { linkReceiptHandler, linkReceiptRoute } from "../usecases/linkReceipt";
+import {
+  linkReceiptHandler,
+  linkReceiptRoute,
+  linkReceiptValidationHook,
+} from "../usecases/linkReceipt";
 import { listReceiptsHandler, listReceiptsRoute } from "../usecases/listReceipts";
 import {
   listTransactionReceiptsHandler,
@@ -29,7 +33,7 @@ app.openapi(
 app.openapi(listReceiptsRoute, listReceiptsHandler);
 app.openapi(getReceiptHistoryRoute, getReceiptHistoryHandler);
 app.openapi(getReceiptContentRoute, getReceiptContentHandler);
-app.openapi(linkReceiptRoute, linkReceiptHandler);
+app.openapi(linkReceiptRoute, linkReceiptHandler, linkReceiptValidationHook);
 app.openapi(unlinkReceiptRoute, unlinkReceiptHandler);
 app.openapi(listTransactionReceiptsRoute, listTransactionReceiptsHandler);
 

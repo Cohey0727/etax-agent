@@ -4,11 +4,11 @@
  * 指定年の取引を帳簿画面と同じ並びで PDF 化して返す。生成は services/pdf。
  * 日本語フォントがサーバーに配置されていない場合は 503 で配置方法を案内する。
  */
-import { createRoute, RouteHandler, z } from "@hono/zod-openapi";
+import { createRoute, RouteHandler } from "@hono/zod-openapi";
 import { HTTPException } from "hono/http-exception";
 import { requireDb } from "../lib/errors";
 import { listTransactionRows, transactionToApi } from "../repositories/transactionRepository";
-import { ErrorSchema } from "../schemas/common";
+import { ErrorSchema, BinaryFileSchema } from "../schemas/common";
 import { LedgerPdfQuerySchema } from "../schemas/transaction";
 import { buildLedgerPdf } from "../services/pdf/buildLedgerPdf";
 import { loadJapaneseFont } from "../services/pdf/loadJapaneseFont";
@@ -22,7 +22,7 @@ export const exportLedgerPdfRoute = createRoute({
   request: { query: LedgerPdfQuerySchema },
   responses: {
     200: {
-      content: { "application/pdf": { schema: z.string() } },
+      content: { "application/pdf": { schema: BinaryFileSchema } },
       description: "帳簿PDF",
     },
     400: {

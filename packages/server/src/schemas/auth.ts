@@ -243,3 +243,18 @@ export const McpInfoResponseSchema = z
     tools: z.array(McpToolInfoSchema),
   })
   .openapi("McpInfoResponse");
+
+/** OAuth のプロバイダ（パス）。 */
+export const OAuthProviderParamSchema = z
+  .object({ provider: z.enum(["google", "github"]) })
+  .openapi("OAuthProviderParam");
+
+/** OAuth 開始のクエリ。native_return はネイティブアプリの戻り先（固定値のみ受ける）。 */
+export const OAuthStartQuerySchema = z
+  .object({ native_return: z.string().optional() })
+  .openapi("OAuthStartQuery");
+
+/** OAuth コールバックのクエリ（プロバイダが付ける認可コードと state）。 */
+export const OAuthCallbackQuerySchema = z
+  .object({ code: z.string().optional(), state: z.string().optional() })
+  .openapi("OAuthCallbackQuery");

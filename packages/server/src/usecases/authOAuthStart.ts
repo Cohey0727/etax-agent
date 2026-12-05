@@ -1,11 +1,13 @@
 /**
  * authOAuthStart.ts — OAuth ログインの開始（usecases）。
- * プロバイダの認可画面へリダイレクトする。リダイレクト応答のため、
- * 通常の Hono ハンドラとして登録する。
+ * プロバイダの認可画面へリダイレクトする。
  */
-import { Context } from "hono";
+import { createRoute, RouteHandler } from "@hono/zod-openapi";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { HTTPException } from "hono/http-exception";
+import { validationHook } from "../lib/validationHook";
+import { ErrorSchema } from "../schemas/common";
+import { OAuthProviderParamSchema, OAuthStartQuerySchema } from "../schemas/auth";
 import { issueChallenge } from "../lib/loginChallenge";
 import { isSecureDeployment } from "../lib/publicUrl";
 import {
@@ -15,13 +17,35 @@ import {
   OAUTH_STATE_TTL_MS,
   oauthConfigured,
   oauthProviders,
-  providerFromParam,
   redirectUri,
 } from "../services/auth/oauthFlow";
 
+export const authOAuthStartRoute = createRoute({
+  method: "get",
+  path: "/api/auth/oauth/{provider}/start",
+  operationId: "authOAuthStart",
+  tags: ["Auth"],
+  summary: "OAuth ログインを開始（プロバイダの認可画面へリダイレクト）",
+  request: { params: OAuthProviderParamSchema, query: OAuthStartQuerySchema },
+  responses: {
+    302: { description: "プロバイダの認可画面へリダイレクト" },
+    404: {
+      content: { "application/json": { schema: ErrorSchema } },
+      description: "不明なプロバイダ",
+    },
+    503: {
+      content: { "application/json": { schema: ErrorSchema } },
+      description: "このログイン方法が未設定、または公開オリジン・DB が未設定",
+    },
+  },
+});
+
+/** 不明なプロバイダは 404 にする（パス以外の不備は無い）。 */
+export const authOAuthStartValidationHook = validationHook(() => "不明なプロバイダです", 404);
+
 /** GET /api/auth/oauth/:provider/start — プロバイダの認可画面へリダイレクト。 */
-export async function authOAuthStartHandler(c: Context): Promise<Response> {
-  const provider = providerFromParam(c);
+export const authOAuthStartHandler: RouteHandler<typeof authOAuthStartRoute> = async (c) => {
+  const { provider } = c.req.valid("param");
   if (!oauthConfigured(provider)) {
     throw new HTTPException(503, { message: "このログイン方法は設定されていません" });
   }
@@ -42,7 +66,7 @@ export async function authOAuthStartHandler(c: Context): Promise<Response> {
   });
   // ネイティブアプリからの開始なら戻り先を Cookie に控え、通常 Web 開始時は
   // 古い Cookie が残っている場合だけ消す（無いときに削除ヘッダは出さない）。
-  if (c.req.query("native_return") === NATIVE_APP_RETURN_URL) {
+  if (c.req.valid("query").native_return === NATIVE_APP_RETURN_URL) {
     setCookie(c, OAUTH_APP_RETURN_COOKIE, "1", {
       httpOnly: true,
       sameSite: "Lax",
@@ -61,4 +85,4 @@ export async function authOAuthStartHandler(c: Context): Promise<Response> {
     state,
   });
   return c.redirect(`${config.authorizeUrl}?${params.toString()}`);
-}
+};

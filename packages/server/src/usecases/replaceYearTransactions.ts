@@ -7,9 +7,8 @@
  * 置き換えの本体は services/transactions/replaceYearTransactions（MCP と共用）。
  */
 import { createRoute, RouteHandler } from "@hono/zod-openapi";
-import { HTTPException } from "hono/http-exception";
-import { requireDb } from "../lib/errors";
-import { readJsonBody } from "../lib/readJsonBody";
+import { requireDb, requireDbFirst } from "../lib/errors";
+import { bodyValidationHook } from "../lib/validationHook";
 import { transactionToApi } from "../repositories/transactionRepository";
 import { ErrorSchema } from "../schemas/common";
 import {
@@ -25,6 +24,13 @@ export const replaceYearTransactionsRoute = createRoute({
   operationId: "replaceYearTransactions",
   tags: ["Transactions"],
   summary: "1年分の取引を置き換えて保存（DB必須）",
+  request: {
+    body: {
+      content: { "application/json": { schema: ReplaceYearTransactionsRequestSchema } },
+      required: true,
+    },
+  },
+  middleware: requireDbFirst,
   responses: {
     200: {
       content: { "application/json": { schema: ListTransactionsResponseSchema } },
@@ -41,17 +47,17 @@ export const replaceYearTransactionsRoute = createRoute({
   },
 });
 
+/** ボディの項目が不正なときの文言。 */
+export const replaceYearTransactionsValidationHook = bodyValidationHook(
+  "year と transactions が必要です",
+);
+
 export const replaceYearTransactionsHandler: RouteHandler<
   typeof replaceYearTransactionsRoute
 > = async (c) => {
   const db = requireDb();
-  const raw = await readJsonBody(c);
-  if (!raw) throw new HTTPException(400, { message: "JSONボディが必要です" });
-  const parsed = ReplaceYearTransactionsRequestSchema.safeParse(raw);
-  if (!parsed.success) {
-    throw new HTTPException(400, { message: "year と transactions が必要です" });
-  }
-  const rows = await replaceYearTransactions(db, parsed.data);
+  const body = c.req.valid("json");
+  const rows = await replaceYearTransactions(db, body);
   const response: ListTransactionsResponse = {
     count: rows.length,
     transactions: rows.map(transactionToApi),

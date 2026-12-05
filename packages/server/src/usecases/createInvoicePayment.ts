@@ -6,9 +6,8 @@
  * 検証と実行は services/reconciliation（MCP と共用）に集約している。
  */
 import { createRoute, RouteHandler } from "@hono/zod-openapi";
-import { HTTPException } from "hono/http-exception";
-import { requireDb } from "../lib/errors";
-import { readJsonBody } from "../lib/readJsonBody";
+import { requireDb, requireDbFirst } from "../lib/errors";
+import { bodyValidationHook } from "../lib/validationHook";
 import { ErrorSchema } from "../schemas/common";
 import { InvoiceIdParamSchema } from "../schemas/invoice";
 import {
@@ -24,7 +23,14 @@ export const createInvoicePaymentRoute = createRoute({
   operationId: "createInvoicePayment",
   tags: ["Invoices"],
   summary: "請求書へ入金を消し込む（差額調整つき）（DB必須）",
-  request: { params: InvoiceIdParamSchema },
+  request: {
+    params: InvoiceIdParamSchema,
+    body: {
+      content: { "application/json": { schema: CreateInvoicePaymentRequestSchema } },
+      required: true,
+    },
+  },
+  middleware: requireDbFirst,
   responses: {
     201: {
       content: { "application/json": { schema: InvoicePaymentsResponseSchema } },
@@ -45,20 +51,18 @@ export const createInvoicePaymentRoute = createRoute({
   },
 });
 
+/** ボディの項目が不正なときの文言。 */
+export const createInvoicePaymentValidationHook = bodyValidationHook("消込の入力が不正です");
+
 export const createInvoicePaymentHandler: RouteHandler<typeof createInvoicePaymentRoute> = async (
   c,
 ) => {
   const db = requireDb();
-  const raw = await readJsonBody(c);
-  if (!raw) throw new HTTPException(400, { message: "JSONボディが必要です" });
-  const parsed = CreateInvoicePaymentRequestSchema.safeParse(raw);
-  if (!parsed.success) {
-    throw new HTTPException(400, { message: "消込の入力が不正です" });
-  }
+  const body = c.req.valid("json");
   const { id } = c.req.valid("param");
   const response: InvoicePaymentsResponse = await applyInvoicePayment(db, {
     invoiceId: id,
-    ...parsed.data,
+    ...body,
   });
   return c.json(response, 201);
 };

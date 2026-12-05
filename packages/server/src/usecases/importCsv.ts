@@ -1,20 +1,21 @@
 /**
  * importCsv.ts — CSV取込ユースケース（usecases）。
  *
- * リクエストは生バイト（text/csv 等）または JSON（content / contentBase64）の
- * 2形式を受けるため、ルート定義にボディスキーマは置かず、ハンドラで
- * 読み取る。JSON 形式では列マッピングの明示指定（mapping）も受けられる。
+ * リクエストは JSON（content / contentBase64）または生バイト（text/csv・
+ * application/octet-stream）の2形式を受ける。JSON 形式では列マッピングの
+ * 明示指定（mapping）も受けられる。
  * 取込の本体は services/csvImport/importCsvText（MCP と共用）。
  * DBがあれば取込履歴と取引を保存し、無ければプレビューとして返す。
  */
 import { createRoute, RouteHandler } from "@hono/zod-openapi";
 import { getDb } from "../lib/db";
 import { errorMessage } from "../lib/errors";
-import { readJsonBody } from "../lib/readJsonBody";
-import { ErrorSchema } from "../schemas/common";
+import { defaultValidationMessage, validationHook } from "../lib/validationHook";
+import { BinaryFileSchema, ErrorSchema } from "../schemas/common";
 import {
   CsvMapping,
-  CsvMappingSchema,
+  ImportCsvHeadersSchema,
+  ImportCsvRequestSchema,
   ImportCsvMappingError,
   ImportCsvMappingErrorSchema,
   ImportCsvMappingRequiredError,
@@ -34,6 +35,17 @@ export const importCsvRoute = createRoute({
   operationId: "importCsv",
   tags: ["Imports"],
   summary: "CSV取込（列マッピングは明示指定または自動判定）",
+  request: {
+    headers: ImportCsvHeadersSchema,
+    body: {
+      content: {
+        "application/json": { schema: ImportCsvRequestSchema },
+        "text/csv": { schema: BinaryFileSchema },
+        "application/octet-stream": { schema: BinaryFileSchema },
+      },
+      required: true,
+    },
+  },
   responses: {
     200: {
       content: { "application/json": { schema: ImportCsvResponseSchema } },
@@ -54,6 +66,15 @@ export const importCsvRoute = createRoute({
   },
 });
 
+/** JSON 形式の不備の文言（列マッピングの形式と、CSV の中身の欠落を分けて伝える）。 */
+export const importCsvValidationHook = validationHook((issuePaths, target) => {
+  if (target !== "json") return defaultValidationMessage(issuePaths);
+  if (issuePaths.some((path) => path.split(".")[0] === "mapping")) {
+    return "mapping（列マッピング）の形式が不正です";
+  }
+  return "content（CSV文字列）または contentBase64 が必要です";
+});
+
 export const importCsvHandler: RouteHandler<typeof importCsvRoute> = async (c) => {
   const contentType = c.req.header("content-type") ?? "";
   let filename = "upload.csv";
@@ -62,29 +83,20 @@ export const importCsvHandler: RouteHandler<typeof importCsvRoute> = async (c) =
   let decoded: { text: string; encoding: string };
 
   try {
-    if (contentType.includes("application/json")) {
-      const body = await readJsonBody(c);
-      if (!body) return c.json({ error: "JSONボディが不正です" }, 400);
-      if (typeof body["filename"] === "string") filename = body["filename"] as string;
-      if (typeof body["sourceName"] === "string") sourceName = body["sourceName"] as string;
-      if (body["mapping"] !== undefined) {
-        const parsedMapping = CsvMappingSchema.safeParse(body["mapping"]);
-        if (!parsedMapping.success) {
-          return c.json({ error: "mapping（列マッピング）の形式が不正です" }, 400);
-        }
-        mapping = parsedMapping.data;
-      }
-      if (typeof body["contentBase64"] === "string") {
-        decoded = decodeCsvBase64(body["contentBase64"] as string);
-      } else if (typeof body["content"] === "string") {
-        decoded = { text: body["content"] as string, encoding: "utf-8" };
-      } else {
-        return c.json({ error: "content（CSV文字列）または contentBase64 が必要です" }, 400);
-      }
+    const body = c.req.valid("json");
+    // JSON 形式なら検証済みのオブジェクト、生バイト形式ならバリデータは中身を読まない。
+    if (contentType.includes("application/json") && typeof body === "object") {
+      filename = body.filename ?? filename;
+      sourceName = body.sourceName ?? sourceName;
+      mapping = body.mapping;
+      decoded =
+        body.contentBase64 !== undefined
+          ? decodeCsvBase64(body.contentBase64)
+          : { text: body.content ?? "", encoding: "utf-8" };
     } else {
       // 生バイト（text/csv 等）: Shift_JIS の可能性があるのでバイト列のまま受けてデコードする
       const buf = await c.req.arrayBuffer();
-      const headerName = c.req.header("x-filename");
+      const headerName = c.req.valid("header")["x-filename"];
       if (headerName) {
         try {
           filename = decodeURIComponent(headerName);

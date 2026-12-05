@@ -6,6 +6,7 @@ import { OpenAPIHono } from "@hono/zod-openapi";
 import {
   attachFilingReceiptHandler,
   attachFilingReceiptRoute,
+  attachFilingReceiptValidationHook,
 } from "../usecases/attachFilingReceipt";
 import {
   deleteFilingSubmissionHandler,
@@ -26,14 +27,23 @@ import {
 import {
   saveFilingSubmissionHandler,
   saveFilingSubmissionRoute,
+  saveFilingSubmissionValidationHook,
 } from "../usecases/saveFilingSubmission";
 
 const app = new OpenAPIHono();
 app.openapi(getFilingSubmissionsRoute, getFilingSubmissionsHandler);
 app.openapi(getFilingSubmissionHistoryRoute, getFilingSubmissionHistoryHandler);
-app.openapi(saveFilingSubmissionRoute, saveFilingSubmissionHandler);
+app.openapi(
+  saveFilingSubmissionRoute,
+  saveFilingSubmissionHandler,
+  saveFilingSubmissionValidationHook,
+);
 app.openapi(deleteFilingSubmissionRoute, deleteFilingSubmissionHandler);
-app.openapi(attachFilingReceiptRoute, attachFilingReceiptHandler);
+app.openapi(
+  attachFilingReceiptRoute,
+  attachFilingReceiptHandler,
+  attachFilingReceiptValidationHook,
+);
 app.openapi(getFilingReceiptContentRoute, getFilingReceiptContentHandler);
 
 export default app;

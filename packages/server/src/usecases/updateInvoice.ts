@@ -5,9 +5,8 @@
  * 内容の誤りは「修正した適格請求書」を新規発行して直す。
  */
 import { createRoute, RouteHandler } from "@hono/zod-openapi";
-import { HTTPException } from "hono/http-exception";
-import { requireDb } from "../lib/errors";
-import { readJsonBody } from "../lib/readJsonBody";
+import { requireDb, requireDbFirst } from "../lib/errors";
+import { bodyValidationHook } from "../lib/validationHook";
 import { ErrorSchema } from "../schemas/common";
 import {
   InvoiceIdParamSchema,
@@ -23,7 +22,14 @@ export const updateInvoiceRoute = createRoute({
   operationId: "updateInvoice",
   tags: ["Invoices"],
   summary: "請求書（下書き）を更新（DB必須）",
-  request: { params: InvoiceIdParamSchema },
+  request: {
+    params: InvoiceIdParamSchema,
+    body: {
+      content: { "application/json": { schema: UpdateInvoiceRequestSchema } },
+      required: true,
+    },
+  },
+  middleware: requireDbFirst,
   responses: {
     200: {
       content: { "application/json": { schema: SingleInvoiceResponseSchema } },
@@ -44,17 +50,15 @@ export const updateInvoiceRoute = createRoute({
   },
 });
 
+/** ボディの項目が不正なときの文言。 */
+export const updateInvoiceValidationHook = bodyValidationHook("請求書の入力が不正です");
+
 export const updateInvoiceHandler: RouteHandler<typeof updateInvoiceRoute> = async (c) => {
   const db = requireDb();
   const { id } = c.req.valid("param");
-  const raw = await readJsonBody(c);
-  if (!raw) throw new HTTPException(400, { message: "JSONボディが必要です" });
-  const parsed = UpdateInvoiceRequestSchema.safeParse(raw);
-  if (!parsed.success) {
-    throw new HTTPException(400, { message: "請求書の入力が不正です" });
-  }
+  const body = c.req.valid("json");
   const response: SingleInvoiceResponse = {
-    invoice: await updateInvoiceDocument(db, id, parsed.data),
+    invoice: await updateInvoiceDocument(db, id, body),
   };
   return c.json(response, 200);
 };

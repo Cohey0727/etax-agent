@@ -6,6 +6,7 @@
  * 固定の文言だけを返す（Drizzle の例外文には SQL 文とバインド値が入るため）。
  */
 import { DrizzleQueryError } from "drizzle-orm/errors";
+import { MiddlewareHandler } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { DatabaseError } from "pg";
 import { Db, getDb } from "./db";
@@ -51,6 +52,15 @@ export function requireDb(): Db {
   if (!db) throw new HTTPException(503, { message: databaseUnavailableMessage });
   return db;
 }
+
+/**
+ * DB 必須のルートで、入力の検証より先に DB の有無を確かめるミドルウェア。
+ * ルート定義の middleware に置くと検証より前に走り、DB 未設定は 503 になる。
+ */
+export const requireDbFirst: MiddlewareHandler = async (_c, next) => {
+  requireDb();
+  await next();
+};
 
 /** pg ドライバが接続の失敗に付けるエラーコード（OS のソケットエラー）。 */
 const connectionErrorCodes = new Set([

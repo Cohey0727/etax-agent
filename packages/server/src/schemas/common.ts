@@ -46,3 +46,6 @@ export const FileIdSchema = z
   .string()
   .regex(/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/)
   .openapi("FileId");
+
+/** ファイルの中身（バイト列）。PDF・画像などバイナリの応答に使う。 */
+export const BinaryFileSchema = z.string().openapi("BinaryFile", { format: "binary" });

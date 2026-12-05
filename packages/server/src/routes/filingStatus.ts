@@ -3,10 +3,14 @@
  */
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { listFilingStatusesHandler, listFilingStatusesRoute } from "../usecases/listFilingStatuses";
-import { updateFilingStatusHandler, updateFilingStatusRoute } from "../usecases/updateFilingStatus";
+import {
+  updateFilingStatusHandler,
+  updateFilingStatusRoute,
+  updateFilingStatusValidationHook,
+} from "../usecases/updateFilingStatus";
 
 const app = new OpenAPIHono();
 app.openapi(listFilingStatusesRoute, listFilingStatusesHandler);
-app.openapi(updateFilingStatusRoute, updateFilingStatusHandler);
+app.openapi(updateFilingStatusRoute, updateFilingStatusHandler, updateFilingStatusValidationHook);
 
 export default app;

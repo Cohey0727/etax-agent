@@ -30,8 +30,16 @@ import {
   authMagicLinkRequestHandler,
   authMagicLinkRequestRoute,
 } from "../usecases/authMagicLinkRequest";
-import { authOAuthCallbackHandler } from "../usecases/authOAuthCallback";
-import { authOAuthStartHandler } from "../usecases/authOAuthStart";
+import {
+  authOAuthCallbackHandler,
+  authOAuthCallbackRoute,
+  authOAuthCallbackValidationHook,
+} from "../usecases/authOAuthCallback";
+import {
+  authOAuthStartHandler,
+  authOAuthStartRoute,
+  authOAuthStartValidationHook,
+} from "../usecases/authOAuthStart";
 import { authVerifyEmailHandler, authVerifyEmailRoute } from "../usecases/authVerifyEmail";
 import { authLoginTotpHandler, authLoginTotpRoute } from "../usecases/authLoginTotp";
 import { authTotpDisableHandler, authTotpDisableRoute } from "../usecases/authTotpDisable";
@@ -97,8 +105,8 @@ app.openapi(authTotpDisableRoute, authTotpDisableHandler);
 app.openapi(authMagicLinkRequestRoute, authMagicLinkRequestHandler);
 app.openapi(authMagicLinkConsumeRoute, authMagicLinkConsumeHandler);
 app.openapi(authVerifyEmailRoute, authVerifyEmailHandler);
-app.get("/api/auth/oauth/:provider/start", authOAuthStartHandler);
-app.get("/api/auth/oauth/:provider/callback", authOAuthCallbackHandler);
+app.openapi(authOAuthStartRoute, authOAuthStartHandler, authOAuthStartValidationHook);
+app.openapi(authOAuthCallbackRoute, authOAuthCallbackHandler, authOAuthCallbackValidationHook);
 app.openapi(authClaimInitialApiKeyRoute, authClaimInitialApiKeyHandler);
 app.openapi(authDismissInitialApiKeyRoute, authDismissInitialApiKeyHandler);
 app.openapi(authCreateApiKeyRoute, authCreateApiKeyHandler);

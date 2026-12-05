@@ -3,8 +3,8 @@
  */
 import { createRoute, RouteHandler } from "@hono/zod-openapi";
 import { HTTPException } from "hono/http-exception";
-import { requireDb } from "../lib/errors";
-import { readJsonBody } from "../lib/readJsonBody";
+import { requireDb, requireDbFirst } from "../lib/errors";
+import { bodyValidationHook } from "../lib/validationHook";
 import { fixedAssetToApi, updateFixedAssetRow } from "../repositories/fixedAssetRepository";
 import { ErrorSchema } from "../schemas/common";
 import {
@@ -20,7 +20,14 @@ export const updateFixedAssetRoute = createRoute({
   operationId: "updateFixedAsset",
   tags: ["FixedAssets"],
   summary: "固定資産を更新（DB必須）",
-  request: { params: FixedAssetIdParamSchema },
+  request: {
+    params: FixedAssetIdParamSchema,
+    body: {
+      content: { "application/json": { schema: UpdateFixedAssetRequestSchema } },
+      required: true,
+    },
+  },
+  middleware: requireDbFirst,
   responses: {
     200: {
       content: { "application/json": { schema: SingleFixedAssetResponseSchema } },
@@ -41,16 +48,13 @@ export const updateFixedAssetRoute = createRoute({
   },
 });
 
+/** ボディの項目が不正なときの文言。 */
+export const updateFixedAssetValidationHook = bodyValidationHook("固定資産の入力が不正です");
+
 export const updateFixedAssetHandler: RouteHandler<typeof updateFixedAssetRoute> = async (c) => {
   const db = requireDb();
   const { id } = c.req.valid("param");
-  const raw = await readJsonBody(c);
-  if (!raw) throw new HTTPException(400, { message: "JSONボディが必要です" });
-  const parsed = UpdateFixedAssetRequestSchema.safeParse(raw);
-  if (!parsed.success) {
-    throw new HTTPException(400, { message: "固定資産の入力が不正です" });
-  }
-  const body = parsed.data;
+  const body = c.req.valid("json");
   const row = await updateFixedAssetRow(db, id, {
     ...(body.name !== undefined ? { name: body.name } : {}),
     ...(body.quantity !== undefined ? { quantity: body.quantity } : {}),

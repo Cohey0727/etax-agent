@@ -1,14 +1,10 @@
 /**
  * saveTaxpayerProfile.ts — 納税者プロフィール保存ユースケース（usecases）。DB必須。
- *
- * ボディ検証はハンドラ側で行う: DB未設定時の 503 をボディ不正の 400 より
- * 先に返すため（ルート定義にボディは置かない）。
- * 保存は対象年に対して行い、プロフィール全体を書き換える。
  */
 import { createRoute, RouteHandler } from "@hono/zod-openapi";
 import { HTTPException } from "hono/http-exception";
-import { requireDb } from "../lib/errors";
-import { readJsonBody } from "../lib/readJsonBody";
+import { requireDb, requireDbFirst } from "../lib/errors";
+import { bodyValidationHook } from "../lib/validationHook";
 import { taxpayerProfileToApi, upsertTaxpayerProfileRow } from "../repositories/taxpayerRepository";
 import { ErrorSchema } from "../schemas/common";
 import {
@@ -25,7 +21,14 @@ export const saveTaxpayerProfileRoute = createRoute({
   operationId: "saveTaxpayerProfile",
   tags: ["Taxpayer"],
   summary: "納税者プロフィールを保存（DB必須）",
-  request: { params: TaxpayerYearParamSchema },
+  request: {
+    params: TaxpayerYearParamSchema,
+    body: {
+      content: { "application/json": { schema: SaveTaxpayerProfileRequestSchema } },
+      required: true,
+    },
+  },
+  middleware: requireDbFirst,
   responses: {
     200: {
       content: { "application/json": { schema: SaveTaxpayerProfileResponseSchema } },
@@ -42,33 +45,33 @@ export const saveTaxpayerProfileRoute = createRoute({
   },
 });
 
+/** ボディの項目が不正なときの文言。 */
+export const saveTaxpayerProfileValidationHook = bodyValidationHook("JSONボディが必要です");
+
 export const saveTaxpayerProfileHandler: RouteHandler<typeof saveTaxpayerProfileRoute> = async (
   c,
 ) => {
   const db = requireDb();
   const { year } = c.req.valid("param");
-  const raw = await readJsonBody(c);
-  if (!raw) throw new HTTPException(400, { message: "JSONボディが必要です" });
-  const parsed = SaveTaxpayerProfileRequestSchema.safeParse(raw);
-  if (!parsed.success) throw new HTTPException(400, { message: "JSONボディが必要です" });
+  const body = c.req.valid("json");
   const profile: TaxpayerProfile = {
-    name: parsed.data.name ?? "",
-    name_kana: parsed.data.name_kana ?? "",
-    zip_code: parsed.data.zip_code ?? "",
-    address: parsed.data.address ?? "",
-    address_line2: parsed.data.address_line2 ?? "",
-    birth_date: parsed.data.birth_date ?? "",
-    phone: parsed.data.phone ?? "",
-    tax_office_name: parsed.data.tax_office_name ?? "",
-    tax_office_code: parsed.data.tax_office_code ?? "",
-    my_number: parsed.data.my_number ?? "",
-    user_id: parsed.data.user_id ?? "",
-    occupation: parsed.data.occupation ?? "",
-    shop_name: parsed.data.shop_name ?? "",
-    jan1_address: parsed.data.jan1_address ?? "",
-    invoice_number: parsed.data.invoice_number ?? "",
-    previous_zip_code: parsed.data.previous_zip_code ?? "",
-    previous_address: parsed.data.previous_address ?? "",
+    name: body.name ?? "",
+    name_kana: body.name_kana ?? "",
+    zip_code: body.zip_code ?? "",
+    address: body.address ?? "",
+    address_line2: body.address_line2 ?? "",
+    birth_date: body.birth_date ?? "",
+    phone: body.phone ?? "",
+    tax_office_name: body.tax_office_name ?? "",
+    tax_office_code: body.tax_office_code ?? "",
+    my_number: body.my_number ?? "",
+    user_id: body.user_id ?? "",
+    occupation: body.occupation ?? "",
+    shop_name: body.shop_name ?? "",
+    jan1_address: body.jan1_address ?? "",
+    invoice_number: body.invoice_number ?? "",
+    previous_zip_code: body.previous_zip_code ?? "",
+    previous_address: body.previous_address ?? "",
   };
   const row = await upsertTaxpayerProfileRow(db, year, profile);
   if (!row) throw new HTTPException(503, { message: "納税者プロフィールを保存できませんでした" });

@@ -3,8 +3,6 @@
  * クライアントID/シークレットが環境変数に揃ったプロバイダだけ有効になる
  * （未設定なら開始時点で 503、画面側も設定 API を見てボタンを出さない）。
  */
-import { Context } from "hono";
-import { HTTPException } from "hono/http-exception";
 import { OAuthProviderName, exchangeOAuthCode } from "../../gateways/oauthGateway";
 import { publicBaseUrl } from "../../lib/publicUrl";
 
@@ -54,13 +52,6 @@ export const oauthProviders: Record<OAuthProviderName, ProviderConfig> = {
 export function oauthConfigured(provider: OAuthProviderName): boolean {
   const config = oauthProviders[provider];
   return Boolean(process.env[config.clientIdEnv] && process.env[config.clientSecretEnv]);
-}
-
-/** パスの :provider を対応プロバイダに絞る。未対応は 404。 */
-export function providerFromParam(c: Context): OAuthProviderName {
-  const provider = c.req.param("provider");
-  if (provider === "google" || provider === "github") return provider;
-  throw new HTTPException(404, { message: "不明なプロバイダです" });
 }
 
 /**

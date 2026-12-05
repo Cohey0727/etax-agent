@@ -4,16 +4,24 @@
  * 許可されていない戻り先は受け付けないことを確認する。テスト用 PostgreSQL。
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { Hono } from "hono";
+import { OpenAPIHono } from "@hono/zod-openapi";
 import { createTestDb } from "./testDb";
-import { authOAuthCallbackHandler } from "../src/usecases/authOAuthCallback";
-import { authOAuthStartHandler } from "../src/usecases/authOAuthStart";
+import {
+  authOAuthCallbackHandler,
+  authOAuthCallbackRoute,
+  authOAuthCallbackValidationHook,
+} from "../src/usecases/authOAuthCallback";
+import {
+  authOAuthStartHandler,
+  authOAuthStartRoute,
+  authOAuthStartValidationHook,
+} from "../src/usecases/authOAuthStart";
 
 const APP_RETURN = "etaxagent://auth-callback";
 
-const app = new Hono();
-app.get("/api/auth/oauth/:provider/start", authOAuthStartHandler);
-app.get("/api/auth/oauth/:provider/callback", authOAuthCallbackHandler);
+const app = new OpenAPIHono();
+app.openapi(authOAuthStartRoute, authOAuthStartHandler, authOAuthStartValidationHook);
+app.openapi(authOAuthCallbackRoute, authOAuthCallbackHandler, authOAuthCallbackValidationHook);
 
 const savedEnv = {
   GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID,

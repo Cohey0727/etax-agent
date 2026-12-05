@@ -110,3 +110,27 @@ export const ImportCsvMappingRequiredErrorSchema = z
   .openapi("ImportCsvMappingRequiredError");
 
 export type ImportCsvMappingRequiredError = z.infer<typeof ImportCsvMappingRequiredErrorSchema>;
+
+/** CSV取込の JSON 形式のリクエスト。CSV は content（文字列）か contentBase64（バイト列）で送る。 */
+export const ImportCsvRequestSchema = z
+  .object({
+    filename: z.string().optional(),
+    sourceName: z.string().optional(),
+    /** 列マッピングの明示指定。省略時は自動判定。 */
+    mapping: CsvMappingSchema.optional(),
+    /** CSV の文字列（UTF-8）。 */
+    content: z.string().optional(),
+    /** CSV のバイト列の Base64（Shift_JIS 等をそのまま送る）。 */
+    contentBase64: z.string().optional(),
+  })
+  .refine((body) => body.content !== undefined || body.contentBase64 !== undefined, {
+    message: "content または contentBase64 が必要です",
+  })
+  .openapi("ImportCsvRequest");
+
+export type ImportCsvRequest = z.infer<typeof ImportCsvRequestSchema>;
+
+/** CSV取込の生バイト形式で、元のファイル名を伝えるヘッダ。 */
+export const ImportCsvHeadersSchema = z
+  .object({ "x-filename": z.string().optional() })
+  .openapi("ImportCsvHeaders");

@@ -1,9 +1,9 @@
 /**
  * authOAuthCallback.ts — OAuth ログインのコールバック（usecases）。
  * コードを交換してメールアドレスを引き、外部IDと結び付いたユーザーの
- * セッションを発行する。リダイレクト応答のため、通常の Hono ハンドラとして登録する。
+ * セッションを発行する。
  */
-import { Context } from "hono";
+import { createRoute, RouteHandler } from "@hono/zod-openapi";
 import { deleteCookie, getCookie } from "hono/cookie";
 import { fetchOAuthProfile } from "../gateways/oauthGateway";
 import { beginChallengeUse, burnChallenge, issueChallenge } from "../lib/loginChallenge";
@@ -14,16 +14,42 @@ import {
   OAUTH_APP_RETURN_COOKIE,
   OAUTH_STATE_COOKIE,
   exchangeCode,
-  providerFromParam,
 } from "../services/auth/oauthFlow";
 import { requireDb } from "../lib/errors";
+import { validationHook } from "../lib/validationHook";
+import { OAuthCallbackQuerySchema, OAuthProviderParamSchema } from "../schemas/auth";
+import { ErrorSchema } from "../schemas/common";
+
+export const authOAuthCallbackRoute = createRoute({
+  method: "get",
+  path: "/api/auth/oauth/{provider}/callback",
+  operationId: "authOAuthCallback",
+  tags: ["Auth"],
+  summary: "OAuth ログインのコールバック（コード交換とセッション発行）",
+  request: { params: OAuthProviderParamSchema, query: OAuthCallbackQuerySchema },
+  responses: {
+    302: { description: "画面（ネイティブアプリからの開始ならアプリの戻り先）へリダイレクト" },
+    404: {
+      content: { "application/json": { schema: ErrorSchema } },
+      description: "不明なプロバイダ",
+    },
+    503: {
+      content: { "application/json": { schema: ErrorSchema } },
+      description: "このログイン方法が未設定、または公開オリジン・DB が未設定",
+    },
+  },
+});
+
+/** 不明なプロバイダは 404 にする（パス以外の不備は無い）。 */
+export const authOAuthCallbackValidationHook = validationHook(() => "不明なプロバイダです", 404);
 
 /** GET /api/auth/oauth/:provider/callback — コード交換とセッション発行。 */
-export async function authOAuthCallbackHandler(c: Context): Promise<Response> {
-  const provider = providerFromParam(c);
+export const authOAuthCallbackHandler: RouteHandler<typeof authOAuthCallbackRoute> = async (c) => {
+  const { provider } = c.req.valid("param");
   const db = requireDb();
-  const code = c.req.query("code") ?? "";
-  const state = c.req.query("state") ?? "";
+  const query = c.req.valid("query");
+  const code = query.code ?? "";
+  const state = query.state ?? "";
   // state は開始したブラウザの Cookie と一致し、かつ単回使用であること
   // （ログイン CSRF と state 再利用の防止）。
   const stateCookie = getCookie(c, OAUTH_STATE_COOKIE);
@@ -61,4 +87,4 @@ export async function authOAuthCallbackHandler(c: Context): Promise<Response> {
   } catch {
     return finish({ auth_error: "oauth_failed" });
   }
-}
+};

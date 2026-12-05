@@ -2,9 +2,8 @@
  * createFixedAsset.ts — 固定資産の登録ユースケース（usecases）。DB必須。
  */
 import { createRoute, RouteHandler } from "@hono/zod-openapi";
-import { HTTPException } from "hono/http-exception";
-import { requireDb } from "../lib/errors";
-import { readJsonBody } from "../lib/readJsonBody";
+import { requireDb, requireDbFirst } from "../lib/errors";
+import { bodyValidationHook } from "../lib/validationHook";
 import { fixedAssetToApi, insertFixedAssetRow } from "../repositories/fixedAssetRepository";
 import { ErrorSchema } from "../schemas/common";
 import {
@@ -19,6 +18,13 @@ export const createFixedAssetRoute = createRoute({
   operationId: "createFixedAsset",
   tags: ["FixedAssets"],
   summary: "固定資産を登録（DB必須）",
+  request: {
+    body: {
+      content: { "application/json": { schema: CreateFixedAssetRequestSchema } },
+      required: true,
+    },
+  },
+  middleware: requireDbFirst,
   responses: {
     201: {
       content: { "application/json": { schema: SingleFixedAssetResponseSchema } },
@@ -35,15 +41,12 @@ export const createFixedAssetRoute = createRoute({
   },
 });
 
+/** ボディの項目が不正なときの文言。 */
+export const createFixedAssetValidationHook = bodyValidationHook("固定資産の入力が不正です");
+
 export const createFixedAssetHandler: RouteHandler<typeof createFixedAssetRoute> = async (c) => {
   const db = requireDb();
-  const raw = await readJsonBody(c);
-  if (!raw) throw new HTTPException(400, { message: "JSONボディが必要です" });
-  const parsed = CreateFixedAssetRequestSchema.safeParse(raw);
-  if (!parsed.success) {
-    throw new HTTPException(400, { message: "固定資産の入力が不正です" });
-  }
-  const body = parsed.data;
+  const body = c.req.valid("json");
   const row = await insertFixedAssetRow(db, {
     name: body.name,
     quantity: body.quantity ?? "",

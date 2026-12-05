@@ -9,25 +9,24 @@
  */
 import { taxParametersByYear } from "@etax/shared";
 import { Hook } from "@hono/zod-openapi";
+import { Env } from "hono";
+import { HTTPException } from "hono/http-exception";
 
 /**
  * バリデーション失敗時の文言を決めるフックを作る。
- * messageFor には issue のパス（"." 連結文字列）一覧が渡される。
- *
- * Hook の型引数はルートごとのスキーマ・応答型で決まるため、複数ルートで
- * 共有するこのファクトリでは具体型を名指しできない（unknown 等に寄せると
- * 応答型の位置で代入互換が崩れる）。any はこの1箇所に限定する。
+ * messageFor には issue のパス（"." 連結文字列）一覧と、検証対象（json / param / query 等）が渡される。
+ * 失敗は HTTPException（既定 400）で投げ、app.onError が `{ error }` の応答にする。
  */
-export function validationHook(
-  messageFor: (issuePaths: string[]) => string,
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- ルート間で共有するため具体型を名指しできない
-): Hook<any, any, any, any> {
-  return (result, c) => {
-    if (result.success) return;
+export function validationHook<T, E extends Env, P extends string>(
+  messageFor: (issuePaths: string[], target: string) => string,
+  status: 400 | 404 = 400,
+): Hook<T, E, P, undefined> {
+  return (result) => {
+    if (result.success) return undefined;
     const issuePaths = result.error.issues.map((issue) =>
       issue.path.map((p) => String(p)).join("."),
     );
-    return c.json({ error: messageFor(issuePaths) }, 400);
+    throw new HTTPException(status, { message: messageFor(issuePaths, result.target) });
   };
 }
 
@@ -43,6 +42,18 @@ export function taxYearValidationMessage(issuePaths: string[]): string {
     return `year は対応年分（${Object.keys(taxParametersByYear).join(", ")}）で指定してください`;
   }
   return "JSONボディが必要です";
+}
+
+/**
+ * ボディの項目が不正なときの文言を1つに決めたフック。ボディ自体が無い・JSON で
+ * ないとき（項目を指さない失敗）は「JSONボディが必要です」にし、パスやクエリの
+ * 不備は既定の文言（項目名を並べる）にする。
+ */
+export function bodyValidationHook(message: string) {
+  return validationHook((issuePaths, target) => {
+    if (target !== "json") return defaultValidationMessage(issuePaths);
+    return issuePaths.some((path) => path !== "") ? message : "JSONボディが必要です";
+  });
 }
 
 /** 個別の文言を持たないルートに使う defaultHook。 */

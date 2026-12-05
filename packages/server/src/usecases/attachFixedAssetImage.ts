@@ -9,9 +9,9 @@ import { createRoute, RouteHandler } from "@hono/zod-openapi";
 import { HTTPException } from "hono/http-exception";
 import { createStorageClient, fixedAssetObjectKey } from "../gateways/storageGateway";
 import { loadStorageConfig } from "../lib/config";
-import { requireDb } from "../lib/errors";
+import { requireDb, requireDbFirst } from "../lib/errors";
 import { fixedAssetImageDisplayUrl } from "../lib/fixedAssetImageUrl";
-import { readJsonBody } from "../lib/readJsonBody";
+import { bodyValidationHook } from "../lib/validationHook";
 import {
   isAllowedUploadContentType,
   MAX_UPLOAD_BYTES,
@@ -38,7 +38,14 @@ export const attachFixedAssetImageRoute = createRoute({
   operationId: "attachFixedAssetImage",
   tags: ["FixedAssets"],
   summary: "固定資産へ画像を添付（DB必須）",
-  request: { params: FixedAssetIdParamSchema },
+  request: {
+    params: FixedAssetIdParamSchema,
+    body: {
+      content: { "application/json": { schema: AttachFixedAssetImageRequestSchema } },
+      required: true,
+    },
+  },
+  middleware: requireDbFirst,
   responses: {
     201: {
       content: { "application/json": { schema: SingleFixedAssetImageResponseSchema } },
@@ -63,18 +70,16 @@ export const attachFixedAssetImageRoute = createRoute({
   },
 });
 
+/** ボディの項目が不正なときの文言。 */
+export const attachFixedAssetImageValidationHook = bodyValidationHook("file_id が不正です");
+
 export const attachFixedAssetImageHandler: RouteHandler<typeof attachFixedAssetImageRoute> = async (
   c,
 ) => {
   const db = requireDb();
   const { id } = c.req.valid("param");
-  const raw = await readJsonBody(c);
-  if (!raw) throw new HTTPException(400, { message: "JSONボディが必要です" });
-  const parsed = AttachFixedAssetImageRequestSchema.safeParse(raw);
-  if (!parsed.success) {
-    throw new HTTPException(400, { message: "file_id が不正です" });
-  }
-  const fileId = parsed.data.file_id;
+  const body = c.req.valid("json");
+  const fileId = body.file_id;
   const storage = createStorageClient(loadStorageConfig());
   const asset = await getFixedAssetRow(db, id);
   if (!asset) {

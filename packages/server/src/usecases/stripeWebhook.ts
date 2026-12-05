@@ -21,6 +21,18 @@ export const stripeWebhookRoute = createRoute({
   operationId: "stripeWebhook",
   tags: ["Billing"],
   summary: "Stripe Webhook を受信して課金状態を同期",
+  request: {
+    body: {
+      content: {
+        // 署名は受信したバイト列そのものに対して検証するため、バリデータで読み直さない
+        // （OpenAPI の型だけを書き、ハンドラが生のまま読む）。
+        "application/json": {
+          schema: { type: "object", description: "Stripe のイベント" },
+        },
+      },
+      required: true,
+    },
+  },
   responses: {
     200: {
       content: { "application/json": { schema: WebhookReceivedResponseSchema } },

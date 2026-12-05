@@ -14,7 +14,7 @@ import { getDb } from "../lib/db";
 import { currentUserId } from "../lib/tenantContext";
 import { servedContentType } from "../lib/uploadTypes";
 import { getFixedAssetImageRowByFileId } from "../repositories/fixedAssetImageRepository";
-import { ErrorSchema } from "../schemas/common";
+import { ErrorSchema, BinaryFileSchema } from "../schemas/common";
 import { FixedAssetImageFileIdParamSchema } from "../schemas/fixedAsset";
 
 export const getFixedAssetImageContentRoute = createRoute({
@@ -25,7 +25,10 @@ export const getFixedAssetImageContentRoute = createRoute({
   summary: "固定資産画像の取得（localドライバ用）",
   request: { params: FixedAssetImageFileIdParamSchema },
   responses: {
-    200: { description: "固定資産画像" },
+    200: {
+      content: { "image/*": { schema: BinaryFileSchema } },
+      description: "固定資産画像",
+    },
     404: {
       content: { "application/json": { schema: ErrorSchema } },
       description: "ファイルが存在しない",

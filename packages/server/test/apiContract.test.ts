@@ -273,7 +273,7 @@ describe("更新系リクエストの送信元検査", () => {
       body: replaceBody,
       headers: { "Content-Type": "text/plain;charset=UTF-8" },
     });
-    expect(r.status).toBe(400);
+    expect(r.status).toBe(415);
     expect(r.body["error"]).toBe("JSONボディが必要です");
     expect(await ledgerCount()).toBe(1);
   });

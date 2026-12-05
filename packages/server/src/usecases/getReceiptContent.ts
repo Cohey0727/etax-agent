@@ -10,7 +10,7 @@ import { getDb } from "../lib/db";
 import { currentUserId } from "../lib/tenantContext";
 import { servedContentType } from "../lib/uploadTypes";
 import { getReceiptRowByFileId } from "../repositories/receiptRepository";
-import { ErrorSchema } from "../schemas/common";
+import { ErrorSchema, BinaryFileSchema } from "../schemas/common";
 import { ReceiptFileIdParamSchema } from "../schemas/receipt";
 
 export const getReceiptContentRoute = createRoute({
@@ -21,7 +21,10 @@ export const getReceiptContentRoute = createRoute({
   summary: "証憑画像の取得",
   request: { params: ReceiptFileIdParamSchema },
   responses: {
-    200: { description: "証憑画像" },
+    200: {
+      content: { "image/*": { schema: BinaryFileSchema } },
+      description: "証憑画像",
+    },
     404: {
       content: { "application/json": { schema: ErrorSchema } },
       description: "ファイルが存在しない",

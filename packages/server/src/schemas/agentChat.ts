@@ -17,8 +17,8 @@ export const AgentChatAttachmentSchema = z
   .object({
     name: z.string(),
     mimeType: z.string(),
-    dataBase64: z.string().optional().catch(undefined),
-    text: z.string().optional().catch(undefined),
+    dataBase64: z.string().optional(),
+    text: z.string().optional(),
   })
   .openapi("AgentChatAttachment");
 
@@ -28,23 +28,19 @@ export const AgentChatRequestSchema = z
   .object({
     messages: z.array(z.unknown()),
     transactions: z.unknown().optional(),
-    csvText: z.string().optional().catch(undefined),
+    csvText: z.string().optional(),
     // このターンに添付されたファイル（最後のユーザー発言へ付けて LLM へ渡す）。
-    attachments: z.array(AgentChatAttachmentSchema).optional().catch(undefined),
+    attachments: z.array(AgentChatAttachmentSchema).optional(),
     // 画面が保持する控除入力のスナップショット（対象年つき）。
-    deductions: z
-      .object({ year: z.number().int(), state: z.unknown() })
-      .optional()
-      .catch(undefined),
+    deductions: z.object({ year: z.number().int(), state: z.unknown() }).optional(),
     // 設定画面（外部接続）からの上書き。空・欠落はサーバー設定を使う。
     agentConfig: z
       .object({
-        apiKey: z.string().optional().catch(undefined),
-        baseUrl: z.string().optional().catch(undefined),
-        model: z.string().optional().catch(undefined),
+        apiKey: z.string().optional(),
+        baseUrl: z.string().optional(),
+        model: z.string().optional(),
       })
-      .optional()
-      .catch(undefined),
+      .optional(),
   })
   .openapi("AgentChatRequest");
 

@@ -106,22 +106,28 @@ export type DeleteTransactionResponse = z.infer<typeof DeleteTransactionResponse
 
 export const CreateTransactionRequestSchema = z
   .object({
-    date: z.string().optional().catch(undefined),
-    fiscal_year: z.number().optional().catch(undefined),
-    description: z.string().optional().catch(undefined),
-    counterparty: z.string().optional().catch(undefined),
+    date: z.string().optional().catch(undefined).openapi({ type: "string" }),
+    fiscal_year: z.number().optional().catch(undefined).openapi({ type: "number" }),
+    description: z.string().optional().catch(undefined).openapi({ type: "string" }),
+    counterparty: z.string().optional().catch(undefined).openapi({ type: "string" }),
     amount: z.number().optional(),
-    account: z.string().optional().catch(undefined),
-    category: z.string().optional().catch(undefined),
+    account: z.string().optional().catch(undefined).openapi({ type: "string" }),
+    category: z.string().optional().catch(undefined).openapi({ type: "string" }),
     /** 未知の値・型違いは未指定として扱う（登録では摘要と勘定科目から推定する）。 */
-    income_type: IncomeTypeSchema.optional().catch(undefined),
-    tax_category: z.string().optional().catch(undefined),
+    income_type: IncomeTypeSchema.optional()
+      .catch(undefined)
+      .openapi({ type: "string", enum: IncomeTypeSchema.options }),
+    tax_category: z.string().optional().catch(undefined).openapi({ type: "string" }),
     /** 事業専用割合（家事按分、0〜100）。範囲外はハンドラ側で正規化する */
-    business_ratio_percent: z.number().optional().catch(undefined),
+    business_ratio_percent: z.number().optional().catch(undefined).openapi({ type: "number" }),
     /** 按分根拠のメモ（任意） */
-    business_ratio_basis: z.string().optional().catch(undefined),
+    business_ratio_basis: z.string().optional().catch(undefined).openapi({ type: "string" }),
     /** 登録と同時に紐付ける証憑のファイルID（任意） */
-    receipt_file_ids: z.array(FileIdSchema).optional().catch(undefined),
+    receipt_file_ids: z
+      .array(FileIdSchema)
+      .optional()
+      .catch(undefined)
+      .openapi({ type: "array", items: { type: "string" } }),
   })
   .openapi("CreateTransactionRequest");
 
@@ -129,20 +135,22 @@ export type CreateTransactionRequest = z.infer<typeof CreateTransactionRequestSc
 
 export const UpdateTransactionRequestSchema = z
   .object({
-    date: z.string().optional().catch(undefined),
-    fiscal_year: z.number().optional().catch(undefined),
-    description: z.string().optional().catch(undefined),
-    counterparty: z.string().optional().catch(undefined),
+    date: z.string().optional().catch(undefined).openapi({ type: "string" }),
+    fiscal_year: z.number().optional().catch(undefined).openapi({ type: "number" }),
+    description: z.string().optional().catch(undefined).openapi({ type: "string" }),
+    counterparty: z.string().optional().catch(undefined).openapi({ type: "string" }),
     amount: z.number().optional(),
-    account: z.string().optional().catch(undefined),
-    category: z.string().optional().catch(undefined),
+    account: z.string().optional().catch(undefined).openapi({ type: "string" }),
+    category: z.string().optional().catch(undefined).openapi({ type: "string" }),
     /** 未知の値・型違いは未指定として扱う（登録では摘要と勘定科目から推定する）。 */
-    income_type: IncomeTypeSchema.optional().catch(undefined),
-    tax_category: z.string().optional().catch(undefined),
+    income_type: IncomeTypeSchema.optional()
+      .catch(undefined)
+      .openapi({ type: "string", enum: IncomeTypeSchema.options }),
+    tax_category: z.string().optional().catch(undefined).openapi({ type: "string" }),
     /** 事業専用割合（家事按分、0〜100）。範囲外はハンドラ側で正規化する */
-    business_ratio_percent: z.number().optional().catch(undefined),
+    business_ratio_percent: z.number().optional().catch(undefined).openapi({ type: "number" }),
     /** 按分根拠のメモ（任意） */
-    business_ratio_basis: z.string().optional().catch(undefined),
+    business_ratio_basis: z.string().optional().catch(undefined).openapi({ type: "string" }),
   })
   .openapi("UpdateTransactionRequest");
 
