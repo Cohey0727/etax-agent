@@ -9,6 +9,7 @@ import {
   Button,
   Col,
   Input,
+  LoadingCircle,
   Row,
   Select,
   Table,
@@ -57,7 +58,7 @@ export const InvoiceReconciliation = ({ invoice, onChanged }: InvoiceReconciliat
   const [excessAsDeposit, setExcessAsDeposit] = useState(false);
 
   if (loading) {
-    return <Text variant="caption">消込情報を読み込んでいます…</Text>;
+    return <LoadingCircle />;
   }
   if (!result) {
     return <AlertBox variant="notice">消込情報を取得できませんでした。</AlertBox>;

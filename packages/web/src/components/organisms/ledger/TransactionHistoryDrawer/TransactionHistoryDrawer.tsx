@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Col, Text } from "@components/atoms";
+import { Col, LoadingCircle, Text } from "@components/atoms";
 import { Drawer, HistoryTimeline } from "@components/molecules";
 import { TransactionHistoryEntry } from "@types";
 import { fetchRecentTransactionHistory, fetchTransactionHistory } from "@utils/api";
@@ -57,7 +57,7 @@ export const TransactionHistoryDrawer = ({
       width="min(640px, 96vw)"
     >
       {state.status === "loading" ? (
-        <Text variant="muted">読み込み中…</Text>
+        <LoadingCircle />
       ) : state.status === "unavailable" ? (
         <Text variant="muted">
           履歴を取得できませんでした。サーバーへの接続を確認してください。

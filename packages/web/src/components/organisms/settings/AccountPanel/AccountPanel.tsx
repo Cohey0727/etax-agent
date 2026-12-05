@@ -8,7 +8,7 @@
  * Stripe 未設定（billing_enabled=false）のときは「準備中」と表示する。
  */
 import { useCallback, useEffect, useState } from "react";
-import { Button, Card, Col, Input, Row, Text } from "@components/atoms";
+import { Button, Card, Col, Input, LoadingCircle, Row, Text } from "@components/atoms";
 import { cancelPendingDeductionSaves } from "@components/organisms/filing";
 import { AuthUser, BillingPlan } from "@types";
 import { BillingPlanCard } from "../BillingPlanCard";
@@ -134,7 +134,7 @@ export const AccountPanel = () => {
   if (loadState === "loading") {
     return (
       <Card>
-        <Text variant="caption">アカウント情報を読み込み中…</Text>
+        <LoadingCircle />
       </Card>
     );
   }

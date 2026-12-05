@@ -1,7 +1,7 @@
 import { clsx } from "clsx";
 import { useEffect, useState } from "react";
 import { accountNames } from "@etax/shared";
-import { Button, Card, Col, Input, Row, Select, Text, Textarea } from "@components/atoms";
+import { Button, Card, Col, Input, LoadingCircle, Row, Select, Text, Textarea } from "@components/atoms";
 import { JevPromptInfo, RegexRuleItem, RegexRulesInfo, StatusMessage } from "@types";
 import {
   fetchJevPrompt,
@@ -115,7 +115,7 @@ export const AiMemoryPanel = () => {
         {failed ? (
           <Text variant="caption">⚠ メモリーの読み込みに失敗しました</Text>
         ) : !data ? (
-          <Text variant="muted">読み込み中…</Text>
+          <LoadingCircle />
         ) : (
           <>
             <Col gap="sm">

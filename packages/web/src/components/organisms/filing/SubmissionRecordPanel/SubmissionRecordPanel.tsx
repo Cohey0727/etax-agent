@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Button, Card, Col, Input, Row, Text } from "@components/atoms";
+import { Button, Card, Col, Input, LoadingCircle, Row, Text } from "@components/atoms";
 import { AlertBox } from "@components/molecules";
 import { FilingSubmission, FilingSubmissionKind } from "@types";
 import {
@@ -144,7 +144,7 @@ export const SubmissionRecordPanel = ({ year, kind }: SubmissionRecordPanelProps
         </Col>
 
         {!loaded ? (
-          <Text variant="muted">読み込み中…</Text>
+          <LoadingCircle />
         ) : !available ? (
           <Text variant="muted">
             提出の記録を保存するサーバーに接続できていません。接続時に使えます。

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Button, Col, Icon, Row, Text } from "@components/atoms";
+import { Button, Col, Icon, LoadingCircle, Row, Text } from "@components/atoms";
 import { FixedAssetImageRecord } from "@types";
 import styles from "./FixedAssetPanel.css";
 
@@ -68,7 +68,7 @@ export const FixedAssetImages = ({ images, busy, onUpload, onDelete, uploadDisab
         />
       </Row>
       {images === undefined ? (
-        <Text variant="muted">読み込み中…</Text>
+        <LoadingCircle />
       ) : images.length === 0 ? (
         <Text variant="muted">
           まだ画像がありません。購入時の写真や納品書・請求書の画像を添付できます。
