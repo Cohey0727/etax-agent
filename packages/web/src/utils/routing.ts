@@ -94,6 +94,8 @@ export interface AuthQuery {
   authError: string | null;
   /** 登録時のメール確認トークン（?verify=）。無ければ null。 */
   verify: string | null;
+  /** パスワード再設定リンクのトークン（?reset=）。無ければ null。 */
+  reset: string | null;
   /** OAuth ログイン後に TOTP が必要なときのチャレンジ（?totp_challenge=）。 */
   totpChallenge: string | null;
 }
@@ -109,6 +111,7 @@ export const parseAuthQuery = (search: string): AuthQuery => {
     magic: params.get("magic"),
     authError: params.get("auth_error"),
     verify: params.get("verify"),
+    reset: params.get("reset"),
     totpChallenge: params.get("totp_challenge"),
   };
 };

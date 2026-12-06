@@ -61,6 +61,16 @@ export async function consumeMagicLink(token: string): Promise<LoginResponse> {
   return dataOf(sdk.authMagicLinkConsume({ body: { token } }));
 }
 
+/** パスワード再設定リンクの送信を依頼する。 */
+export async function requestPasswordReset(email: string): Promise<void> {
+  await dataOf(sdk.authPasswordResetRequest({ body: { email } }));
+}
+
+/** パスワード再設定リンクのトークンを消費して新しいパスワードを設定する。 */
+export async function consumePasswordReset(token: string, secret: string): Promise<void> {
+  await dataOf(sdk.authPasswordResetConsume({ body: { token, password: secret } }));
+}
+
 /** 登録時の確認メールのトークンを消費してメール確認とログインを行う。 */
 export async function verifyEmailAccount(token: string): Promise<LoginResponse> {
   return dataOf(sdk.authVerifyEmail({ body: { token } }));

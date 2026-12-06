@@ -184,6 +184,7 @@ export const AppPage = () => {
         magic={authQuery.magic}
         authError={authQuery.authError}
         verify={authQuery.verify}
+        reset={authQuery.reset}
         totpChallenge={authQuery.totpChallenge}
       />
     );

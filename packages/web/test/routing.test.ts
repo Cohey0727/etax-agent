@@ -8,7 +8,13 @@ import { describe, expect, test } from "bun:test";
 import { parseAuthQuery, parsePath, pathForView } from "../src/utils/routing";
 import { AppView } from "../src/types";
 
-const emptyAuthQuery = { magic: null, authError: null, verify: null, totpChallenge: null };
+const emptyAuthQuery = {
+  magic: null,
+  authError: null,
+  verify: null,
+  reset: null,
+  totpChallenge: null,
+};
 
 describe("parseAuthQuery（認証クエリの捕捉）", () => {
   test("メールリンクのトークンを取り出す", () => {
@@ -36,6 +42,10 @@ describe("parseAuthQuery（認証クエリの捕捉）", () => {
       ...emptyAuthQuery,
       totpChallenge: "chal",
     });
+  });
+
+  test("パスワード再設定トークンを取り出す", () => {
+    expect(parseAuthQuery("?reset=rtok")).toEqual({ ...emptyAuthQuery, reset: "rtok" });
   });
 
   test("クエリが無ければすべて null", () => {

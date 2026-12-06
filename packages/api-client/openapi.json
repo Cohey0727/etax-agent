@@ -304,6 +304,33 @@
         },
         "required": ["token"]
       },
+      "PasswordResetRequest": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "description": "メールアドレス"
+          }
+        },
+        "required": ["email"]
+      },
+      "PasswordResetConsumeRequest": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "メールで受け取ったトークン"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 1024,
+            "description": "新しいパスワード（8〜1024文字）"
+          }
+        },
+        "required": ["token", "password"]
+      },
       "VerifyEmailRequest": {
         "type": "object",
         "properties": {
@@ -6193,6 +6220,64 @@
                       "$ref": "#/components/schemas/TotpChallengeResponse"
                     }
                   ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/password-reset": {
+      "post": {
+        "operationId": "authPasswordResetRequest",
+        "tags": ["Auth"],
+        "summary": "パスワード再設定リンクをメール送信",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordResetRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "リンクを送信した（登録の有無は明かさない）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmptyObjectResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/password-reset/consume": {
+      "post": {
+        "operationId": "authPasswordResetConsume",
+        "tags": ["Auth"],
+        "summary": "パスワード再設定リンクを消費して新しいパスワードを設定",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordResetConsumeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "パスワードを再設定した",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmptyObjectResponse"
                 }
               }
             }

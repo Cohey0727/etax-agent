@@ -1,12 +1,12 @@
 /**
  * LoginPage.tsx — ログイン画面（pages）。
- * メール＋パスワード（TOTP 2段階つき）、マジックリンク、Google / GitHub の
- * OAuth に対応する。利用できる方法は /api/auth/config の応答で出し分ける。
- * メール内のリンク（?magic=<token>）で開かれた場合はトークンを消費して
- * そのままログインする。ログインできたら onAuthenticated を呼ぶ。
- * 見た目は organisms/auth の部品に委ね、このファイルは状態と認証の配線だけを持つ。
+ * メール＋パスワード（TOTP 2段階つき）、マジックリンク、パスワード再設定、
+ * Google / GitHub の OAuth に対応する。利用できる方法は /api/auth/config の
+ * 応答で出し分ける。状態と認証の配線は hooks/useLoginFlow が持ち、この
+ * ファイルはモードごとの表示の切り替えだけを行う。
+ * 見た目は organisms/auth の部品に委ねる。
  */
-import { ReactNode, useEffect, useRef, useState } from "react";
+import { ReactNode } from "react";
 import { Button, Col, Icon } from "@components/atoms";
 import {
   AuthModeTabs,
@@ -15,22 +15,13 @@ import {
   LoginFormPanel,
   MagicLinkForm,
   OAuthButtons,
-  OAuthProviderKey,
   PasswordAuthForm,
+  PasswordResetForm,
+  PasswordResetRequestForm,
   TotpAuthForm,
 } from "@components/organisms/auth";
-import { AuthConfig, LoginMode, LoginResponse } from "@types";
-import {
-  consumeMagicLink,
-  loginAccount,
-  loginWithTotp,
-  oauthStartUrl,
-  registerAccount,
-  requestMagicLink,
-  stashInitialApiKey,
-  startAnonymousSession,
-  verifyEmailAccount,
-} from "@utils";
+import { AuthConfig } from "@types";
+import { useLoginFlow } from "./hooks/useLoginFlow";
 import styles from "./LoginPage.css";
 
 export interface LoginPageProps {
@@ -42,6 +33,8 @@ export interface LoginPageProps {
   authError?: string | null;
   /** 起動時に捕捉したメール確認トークン（?verify= の値）。 */
   verify?: string | null;
+  /** 起動時に捕捉したパスワード再設定トークン（?reset= の値）。 */
+  reset?: string | null;
   /** 起動時に捕捉した OAuth 後の TOTP チャレンジ（?totp_challenge= の値）。 */
   totpChallenge?: string | null;
 }
@@ -52,155 +45,21 @@ export const LoginPage = ({
   magic,
   authError,
   verify,
+  reset,
   totpChallenge,
 }: LoginPageProps) => {
-  // AppPage が起動時に捕捉した値を優先する（URLは同期でパスだけに書き換え済みのことがある）。
-  const [initialAuth] = useState(() => {
-    const params =
-      typeof window !== "undefined"
-        ? new URLSearchParams(window.location.search)
-        : new URLSearchParams();
-    return {
-      magicToken: magic ?? params.get("magic"),
-      authErrorValue: authError ?? params.get("auth_error"),
-      verifyToken: verify ?? params.get("verify"),
-      challengeValue: totpChallenge ?? params.get("totp_challenge"),
-    };
-  });
-  const [mode, setMode] = useState<LoginMode>(() =>
-    !initialAuth.authErrorValue && initialAuth.challengeValue ? "totp" : "login",
+  const flow = useLoginFlow(
+    config,
+    {
+      magic: magic ?? null,
+      authError: authError ?? null,
+      verify: verify ?? null,
+      reset: reset ?? null,
+      totpChallenge: totpChallenge ?? null,
+    },
+    onAuthenticated,
   );
-  const [email, setEmail] = useState("");
-  const [secret, setSecret] = useState("");
-  const [code, setCode] = useState("");
-  const [challenge, setChallenge] = useState(() =>
-    !initialAuth.authErrorValue && initialAuth.challengeValue ? initialAuth.challengeValue : "",
-  );
-  const [busy, setBusy] = useState(
-    () =>
-      !initialAuth.authErrorValue &&
-      !initialAuth.challengeValue &&
-      Boolean(initialAuth.verifyToken || initialAuth.magicToken),
-  );
-  const [error, setError] = useState<string | null>(() =>
-    initialAuth.authErrorValue ? "外部ログインに失敗しました。もう一度お試しください。" : null,
-  );
-  const consumedRef = useRef(false);
-
-  // メールのリンクから開かれた場合: トークンを消費してログインする。
-  useEffect(() => {
-    if (consumedRef.current) return;
-    consumedRef.current = true;
-    const { magicToken, authErrorValue, verifyToken, challengeValue } = initialAuth;
-    if (authErrorValue || challengeValue) return;
-    // ログイン結果を受ける共通処理（TOTP 有効ならコード入力へ）
-    const acceptLogin = (result: LoginResponse) => {
-      stashFromLoginResult(result);
-      if ("totp_required" in result) {
-        setChallenge(result.challenge);
-        setMode("totp");
-        return;
-      }
-      onAuthenticated();
-    };
-    if (verifyToken) {
-      verifyEmailAccount(verifyToken)
-        .then(acceptLogin)
-        .catch(() => {
-          setError("確認リンクが無効か期限切れです。お手数ですが、もう一度登録してください。");
-        })
-        .finally(() => setBusy(false));
-      return;
-    }
-    if (!magicToken) return;
-    consumeMagicLink(magicToken)
-      .then(acceptLogin)
-      .catch(() => {
-        setError("ログインリンクが無効か期限切れです。新しいリンクを送ってください。");
-        setMode("magic");
-      })
-      .finally(() => setBusy(false));
-  }, [initialAuth, onAuthenticated]);
-
-  const handlePasswordSubmit = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      const result =
-        mode === "register"
-          ? await registerAccount(email, secret)
-          : await loginAccount(email, secret);
-      if ("verification_required" in result) {
-        setMode("verifySent");
-        return;
-      }
-      stashFromLoginResult(result);
-      if ("totp_required" in result) {
-        setChallenge(result.challenge);
-        setMode("totp");
-        return;
-      }
-      onAuthenticated();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "ログインに失敗しました");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleTotpSubmit = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      await loginWithTotp(challenge, code);
-      onAuthenticated();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "コードの確認に失敗しました");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleAnonymousStart = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      const result = await startAnonymousSession();
-      stashFromLoginResult(result);
-      onAuthenticated();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "匿名利用を開始できませんでした");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleMagicSubmit = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      await requestMagicLink(email);
-      setMode("magicSent");
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "送信に失敗しました");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleSwitchMode = (next: "login" | "register") => {
-    setMode(next);
-    setError(null);
-  };
-
-  const handleOAuthSelect = (key: OAuthProviderKey) => {
-    window.location.href = oauthStartUrl(key);
-  };
-
-  const oauthProviders: readonly { key: "google" | "github"; label: string }[] = [
-    ...(config.methods.google ? [{ key: "google" as const, label: "Google でログイン" }] : []),
-    ...(config.methods.github ? [{ key: "github" as const, label: "GitHub でログイン" }] : []),
-  ];
+  const { mode, busy, error } = flow;
 
   let content: ReactNode;
   switch (mode) {
@@ -208,21 +67,26 @@ export const LoginPage = ({
     case "register":
       content = (
         <Col gap="md">
-          <AuthModeTabs mode={mode} onChange={handleSwitchMode} />
+          <AuthModeTabs mode={mode} onChange={flow.handleSwitchMode} />
           <PasswordAuthForm
             mode={mode}
-            email={email}
-            secret={secret}
+            email={flow.email}
+            secret={flow.secret}
             busy={busy}
-            onEmailChange={setEmail}
-            onSecretChange={setSecret}
-            onSubmit={handlePasswordSubmit}
+            onEmailChange={flow.setEmail}
+            onSecretChange={flow.setSecret}
+            onSubmit={flow.handlePasswordSubmit}
           />
-          <OAuthButtons providers={oauthProviders} onSelect={handleOAuthSelect} />
+          <OAuthButtons providers={flow.oauthProviders} onSelect={flow.handleOAuthSelect} />
           {config.methods.magic_link ? (
-            <Button appearance="outline" tone="neutral" size="sm" onClick={() => setMode("magic")}>
+            <Button appearance="outline" tone="neutral" size="sm" onClick={flow.goToMagic}>
               <Icon name="mail" size={15} />
               メールリンクでログイン
+            </Button>
+          ) : null}
+          {config.methods.magic_link && mode === "login" ? (
+            <Button appearance="outline" tone="neutral" size="sm" onClick={flow.goToForgot}>
+              パスワードを忘れた場合
             </Button>
           ) : null}
           {config.methods.anonymous && mode === "login" ? (
@@ -231,7 +95,7 @@ export const LoginPage = ({
               tone="neutral"
               size="sm"
               disabled={busy}
-              onClick={() => void handleAnonymousStart()}
+              onClick={() => void flow.handleAnonymousStart()}
             >
               登録せずに使う（匿名・無料）
             </Button>
@@ -242,30 +106,54 @@ export const LoginPage = ({
     case "totp":
       content = (
         <TotpAuthForm
-          code={code}
+          code={flow.code}
           busy={busy}
-          onCodeChange={setCode}
-          onSubmit={handleTotpSubmit}
-          onRestart={() => setMode("login")}
+          onCodeChange={flow.setCode}
+          onSubmit={flow.handleTotpSubmit}
+          onRestart={flow.goToLogin}
         />
       );
       break;
     case "magic":
       content = (
         <MagicLinkForm
-          email={email}
+          email={flow.email}
           busy={busy}
-          onEmailChange={setEmail}
-          onSubmit={handleMagicSubmit}
-          onBack={() => setMode("login")}
+          onEmailChange={flow.setEmail}
+          onSubmit={flow.handleMagicSubmit}
+          onBack={flow.goToLogin}
         />
       );
       break;
     case "magicSent":
-      content = <AuthSentNotice variant="magicSent" onBack={() => setMode("login")} />;
+      content = <AuthSentNotice variant="magicSent" onBack={flow.goToLogin} />;
       break;
     case "verifySent":
-      content = <AuthSentNotice variant="verifySent" onBack={() => setMode("login")} />;
+      content = <AuthSentNotice variant="verifySent" onBack={flow.goToLogin} />;
+      break;
+    case "forgot":
+      content = (
+        <PasswordResetRequestForm
+          email={flow.email}
+          busy={busy}
+          onEmailChange={flow.setEmail}
+          onSubmit={flow.handleForgotSubmit}
+          onBack={flow.goToLogin}
+        />
+      );
+      break;
+    case "forgotSent":
+      content = <AuthSentNotice variant="forgotSent" onBack={flow.goToLogin} />;
+      break;
+    case "reset":
+      content = (
+        <PasswordResetForm
+          secret={flow.secret}
+          busy={busy}
+          onSecretChange={flow.setSecret}
+          onSubmit={flow.handleResetSubmit}
+        />
+      );
       break;
     default: {
       const unreachable: never = mode;
@@ -282,13 +170,3 @@ export const LoginPage = ({
     </div>
   );
 };
-
-/**
- * サインアップ完了の応答に初回 API キーが含まれていれば、初回到達時の
- * MCP セットアップ表示用に預ける（平文はこの応答でしか受け取れない）。
- */
-function stashFromLoginResult(result: LoginResponse): void {
-  if ("user" in result && result.initial_api_key) {
-    stashInitialApiKey(result.user.id, result.initial_api_key);
-  }
-}

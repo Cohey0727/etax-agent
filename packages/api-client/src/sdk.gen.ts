@@ -42,6 +42,10 @@ import type {
   AuthOAuthCallbackErrors,
   AuthOAuthStartData,
   AuthOAuthStartErrors,
+  AuthPasswordResetConsumeData,
+  AuthPasswordResetConsumeResponses,
+  AuthPasswordResetRequestData,
+  AuthPasswordResetRequestResponses,
   AuthRegisterData,
   AuthRegisterResponses,
   AuthRevokeApiKeyData,
@@ -505,6 +509,36 @@ export const authMagicLinkConsume = <ThrowOnError extends boolean = false>(
 ): RequestResult<AuthMagicLinkConsumeResponses, unknown, ThrowOnError> =>
   (options.client ?? client).post<AuthMagicLinkConsumeResponses, unknown, ThrowOnError>({
     url: "/api/auth/magic-link/consume",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * パスワード再設定リンクをメール送信
+ */
+export const authPasswordResetRequest = <ThrowOnError extends boolean = false>(
+  options: Options<AuthPasswordResetRequestData, ThrowOnError>,
+): RequestResult<AuthPasswordResetRequestResponses, unknown, ThrowOnError> =>
+  (options.client ?? client).post<AuthPasswordResetRequestResponses, unknown, ThrowOnError>({
+    url: "/api/auth/password-reset",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * パスワード再設定リンクを消費して新しいパスワードを設定
+ */
+export const authPasswordResetConsume = <ThrowOnError extends boolean = false>(
+  options: Options<AuthPasswordResetConsumeData, ThrowOnError>,
+): RequestResult<AuthPasswordResetConsumeResponses, unknown, ThrowOnError> =>
+  (options.client ?? client).post<AuthPasswordResetConsumeResponses, unknown, ThrowOnError>({
+    url: "/api/auth/password-reset/consume",
     ...options,
     headers: {
       "Content-Type": "application/json",

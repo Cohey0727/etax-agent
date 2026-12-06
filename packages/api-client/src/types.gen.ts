@@ -143,6 +143,24 @@ export type MagicLinkConsumeRequest = {
   token: string;
 };
 
+export type PasswordResetRequest = {
+  /**
+   * メールアドレス
+   */
+  email: string;
+};
+
+export type PasswordResetConsumeRequest = {
+  /**
+   * メールで受け取ったトークン
+   */
+  token: string;
+  /**
+   * 新しいパスワード（8〜1024文字）
+   */
+  password: string;
+};
+
 export type VerifyEmailRequest = {
   /**
    * 確認メールで受け取ったトークン
@@ -2103,6 +2121,40 @@ export type AuthMagicLinkConsumeResponses = {
 
 export type AuthMagicLinkConsumeResponse =
   AuthMagicLinkConsumeResponses[keyof AuthMagicLinkConsumeResponses];
+
+export type AuthPasswordResetRequestData = {
+  body: PasswordResetRequest;
+  path?: never;
+  query?: never;
+  url: "/api/auth/password-reset";
+};
+
+export type AuthPasswordResetRequestResponses = {
+  /**
+   * リンクを送信した（登録の有無は明かさない）
+   */
+  200: EmptyObjectResponse;
+};
+
+export type AuthPasswordResetRequestResponse =
+  AuthPasswordResetRequestResponses[keyof AuthPasswordResetRequestResponses];
+
+export type AuthPasswordResetConsumeData = {
+  body: PasswordResetConsumeRequest;
+  path?: never;
+  query?: never;
+  url: "/api/auth/password-reset/consume";
+};
+
+export type AuthPasswordResetConsumeResponses = {
+  /**
+   * パスワードを再設定した
+   */
+  200: EmptyObjectResponse;
+};
+
+export type AuthPasswordResetConsumeResponse =
+  AuthPasswordResetConsumeResponses[keyof AuthPasswordResetConsumeResponses];
 
 export type AuthVerifyEmailData = {
   body: VerifyEmailRequest;

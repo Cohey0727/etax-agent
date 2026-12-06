@@ -15,6 +15,7 @@ const emptyAuthQuery: AuthQuery = {
   magic: null,
   authError: null,
   verify: null,
+  reset: null,
   totpChallenge: null,
 };
 

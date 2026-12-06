@@ -2,7 +2,7 @@ import { Button, Col, Icon, IconName, Row, Text } from "@components/atoms";
 import { LoginMode } from "@types";
 import styles from "./AuthSentNotice.css";
 
-export type AuthSentVariant = Extract<LoginMode, "magicSent" | "verifySent">;
+export type AuthSentVariant = Extract<LoginMode, "magicSent" | "verifySent" | "forgotSent">;
 
 export interface AuthSentNoticeProps {
   variant: AuthSentVariant;
@@ -18,6 +18,11 @@ const noticeCopy: Record<AuthSentVariant, { icon: IconName; message: string }> =
   verifySent: {
     icon: "send",
     message: "確認メールを送りました。メール内のリンクを開くと登録が完了します（24時間有効）。",
+  },
+  forgotSent: {
+    icon: "mail",
+    message:
+      "パスワード再設定リンクをメールで送りました。メール内のリンクを開いてください（15分間有効）。",
   },
 };
 

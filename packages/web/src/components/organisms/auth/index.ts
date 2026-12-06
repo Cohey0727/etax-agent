@@ -5,5 +5,7 @@ export * from "./AuthModeTabs";
 export * from "./PasswordAuthForm";
 export * from "./TotpAuthForm";
 export * from "./MagicLinkForm";
+export * from "./PasswordResetRequestForm";
+export * from "./PasswordResetForm";
 export * from "./AuthSentNotice";
 export * from "./LoginFormPanel";

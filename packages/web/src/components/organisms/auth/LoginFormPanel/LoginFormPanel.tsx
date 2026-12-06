@@ -24,6 +24,12 @@ const modeHeadings: Record<LoginMode, { title: string; caption: string }> = {
   },
   magicSent: { title: "メールを送りました", caption: "受信トレイを確認してください。" },
   verifySent: { title: "確認メールを送りました", caption: "受信トレイを確認してください。" },
+  forgot: {
+    title: "パスワードの再設定",
+    caption: "登録メールアドレスに再設定リンクを送ります。",
+  },
+  forgotSent: { title: "メールを送りました", caption: "受信トレイを確認してください。" },
+  reset: { title: "新しいパスワード", caption: "新しいパスワードを設定してください。" },
 };
 
 /**
