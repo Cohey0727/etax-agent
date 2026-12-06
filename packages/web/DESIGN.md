@@ -80,7 +80,7 @@
 ## Atomic Design の置き場所
 
 - atoms: `Button` `Card` `Text` `Badge` `Input` `Select` `Textarea` `Table` 系 `Row` `Col` `Icon` `Logo` `LoadingCircle` `SkeletonBar`。ドメインを持たない。
-- molecules: `Tabs`（横並びのタブ）、`AlertBox`、`Modal`、`Drawer`、`FormField`、`PasswordField`、`LabeledAmountField`、`MultiSelectFilter`、`HistoryTimeline`、`RetryNotice`、`PageSkeleton`、`TableSkeleton`。
+- molecules: `Tabs`（横並びのタブ）、`AlertBox`、`Modal`、`Drawer`、`FormField`、`PasswordField`、`LabeledAmountField`、`MultiSelectFilter`、`HistoryTimeline`、`RetryNotice`、`LoadingState`。
 - organisms: 画面領域ごとの機能部品（`agent` / `auth` / `dashboard` / `filing` / `fixedAssets` / `import` / `invoices` / `ledger` / `onboarding` / `receipt` / `reports` / `settings` 配下）。
 - templates: `AppTemplate`（左サイドバー＋メイン領域＋右エージェントパネル＋下部アクションバーの骨格）。pages: 画面ごとの配線。
 - スタイルの例外は2つだけ: データ由来の値（バーの幅 % など）のインライン指定と、

@@ -1,7 +1,6 @@
 import { sampleTransactions } from "@etax/shared";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { PageSkeleton, TableSkeleton } from "@components/molecules";
-import { DashboardSkeleton } from "@components/organisms/dashboard";
+import { LoadingState } from "@components/molecules";
 import {
   AgentChatPanel,
   AgentHeaderActions,
@@ -67,7 +66,7 @@ export const AppPage = () => {
       ? initialRoute.view
       : AppView.Dashboard;
   const [activeView, setActiveView] = useState<AppView>(initialView);
-  // 帳簿（DB）と画面の取引状態の同期。読み込み中はスケルトンを出し、
+  // 帳簿（DB）と画面の取引状態の同期。読み込み中は読み込み表示だけを出し、
   // 帳簿が未接続・空なら空のままにする（サンプルデータは取込画面で
   // 明示的に読み込む場合だけ使う）。
   const {
@@ -171,10 +170,10 @@ export const AppPage = () => {
   const active = appViews.find((view) => view.id === activeView) ?? appViews[0];
   const ActiveComponent = active.Component;
 
-  // 認証ゲート: 確認中はスケルトン、必須モードで未ログイン（または
-  // メールリンク等の処理が必要）ならログイン画面を出す。
+  // 認証ゲート: 確認中は読み込み表示だけを出し、必須モードで未ログイン
+  // （またはメールリンク等の処理が必要）ならログイン画面を出す。
   if (!authChecked) {
-    return <DashboardSkeleton year={year} />;
+    return <LoadingState fullScreen />;
   }
   if (loginRequired && authConfig) {
     return (
@@ -189,15 +188,6 @@ export const AppPage = () => {
       />
     );
   }
-
-  const viewSkeleton =
-    activeView === AppView.Dashboard ? (
-      <DashboardSkeleton year={year} />
-    ) : activeView === AppView.Ledger ? (
-      <TableSkeleton />
-    ) : (
-      <PageSkeleton />
-    );
 
   return (
     <>
@@ -246,9 +236,9 @@ export const AppPage = () => {
         onNavChildSelect={handleNavChildSelect}
       >
         {ledgerLoading ? (
-          viewSkeleton
+          <LoadingState />
         ) : (
-          <Suspense fallback={viewSkeleton}>
+          <Suspense fallback={<LoadingState />}>
             <ActiveComponent
               key={`${viewRefreshKey}:${viewReloads[active.id] ?? 0}`}
               transactions={transactions}
