@@ -71,7 +71,6 @@ export const AppPage = () => {
   // 明示的に読み込む場合だけ使う）。
   const {
     transactions,
-    dataSource,
     ledgerLoading,
     handleUseImported,
     handleRegisterTransaction,
@@ -199,8 +198,6 @@ export const AppPage = () => {
         selectedYear={year}
         onYearChange={handleYearChange}
         onAddYear={handleAddYear}
-        dataSource={dataSource}
-        transactionCount={transactions.length}
         agentPanel={
           <AgentChatPanel
             messages={conversation.messages}

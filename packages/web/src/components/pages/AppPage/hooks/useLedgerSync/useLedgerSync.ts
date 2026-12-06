@@ -24,8 +24,7 @@ export function useLedgerSync(options: {
 }) {
   const { authChecked, authUserId, sample, setActiveView } = options;
   const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [dataSource, setDataSource] = useState("帳簿");
-  // 起動時の帳簿読み込みが終わるまではスケルトンを出す（サンプルデータは初期表示に使わない）。
+  // 起動時の帳簿読み込みが終わるまでは読み込み表示を出す（サンプルデータは初期表示に使わない）。
   const [ledgerLoading, setLedgerLoading] = useState(true);
   // アカウント切替や後続の再取得より古い非同期応答が上書きしないための世代番号。
   const syncEpochRef = useRef(0);
@@ -40,7 +39,6 @@ export function useLedgerSync(options: {
       // 読めなかったとき（未ログイン・DB未接続）は空にする。ログイン切れのあとに別の
       // アカウントでログインしても、前のユーザーの取引を画面に残さない。
       setTransactions(rows ? rows.map(ledgerRowToTransaction) : []);
-      setDataSource("帳簿");
       setLedgerLoading(false);
     })();
     return () => {
@@ -54,7 +52,6 @@ export function useLedgerSync(options: {
    */
   const handleUseImported = (imported: Transaction[]) => {
     setTransactions((current) => mergeImportedPreview(current, imported));
-    setDataSource("取込CSV");
     setActiveView(AppView.Dashboard);
   };
 
@@ -109,20 +106,17 @@ export function useLedgerSync(options: {
         }
         return merged;
       });
-      if (fetchedByYear.size > 0) setDataSource("帳簿");
     })();
   };
 
   const handleSyncTransactions = (next: Transaction[]) => {
     syncEpochRef.current += 1;
     setTransactions(next);
-    setDataSource("帳簿");
   };
 
   const handleLoadSample = () => {
     syncEpochRef.current += 1;
     setTransactions(sample);
-    setDataSource("サンプルデータ");
   };
 
   /** エージェントが帳簿DBへ書き込んだ後に、帳簿の最新状態を読み直して反映する。 */
@@ -132,13 +126,11 @@ export function useLedgerSync(options: {
       const rows = await fetchLedgerTransactions();
       if (!rows || epoch !== syncEpochRef.current) return;
       setTransactions(rows.map(ledgerRowToTransaction));
-      setDataSource("帳簿");
     })();
   };
 
   return {
     transactions,
-    dataSource,
     ledgerLoading,
     handleUseImported,
     handleRegisterTransaction,

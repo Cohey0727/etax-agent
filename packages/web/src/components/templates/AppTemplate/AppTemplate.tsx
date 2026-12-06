@@ -15,8 +15,6 @@ export interface AppTemplateProps<NavChildKey extends string> {
   onYearChange: (year: number) => void;
   /** 取引がまだ無い年度を追加する（追加と同時にその年度へ切り替わる）。 */
   onAddYear?: (year: number) => void;
-  dataSource: string;
-  transactionCount: number;
   agentPanel: ReactNode;
   /** エージェント見出しの右に置く追加ボタン（履歴ボタンなど）。 */
   agentHeaderExtra?: ReactNode;
@@ -36,8 +34,6 @@ export const AppTemplate = <NavChildKey extends string>({
   selectedYear,
   onYearChange,
   onAddYear,
-  dataSource,
-  transactionCount,
   agentPanel,
   agentHeaderExtra,
   onViewChange,
@@ -101,8 +97,6 @@ export const AppTemplate = <NavChildKey extends string>({
             selectedYear={selectedYear}
             onYearChange={onYearChange}
             onAddYear={onAddYear}
-            dataSource={dataSource}
-            transactionCount={transactionCount}
             onViewChange={handleViewChange}
             navChildren={navChildren}
             activeNavChildKey={activeNavChildKey}

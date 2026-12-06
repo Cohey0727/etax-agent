@@ -41,23 +41,16 @@ const styles = {
   yearSelect: style({
     width: "100%",
   }),
-  // 濃紺地の上に置くテキストの色（ブランド・データパネル用）。
+  // 濃紺地の上に置くテキストの色（ブランド・ラベル用）。
   brandTitle: style({ color: theme.color.onNavy }),
   brandCaption: style({ color: theme.color.onNavySubtle }),
-  spacer: style({ flex: 1 }),
   // 画面にぶら下がる子項目（ネスト）の受け皿。左の罫線と字下げで階層を出す。
   navChildren: style({
     marginLeft: theme.space.md,
     paddingLeft: theme.space.sm,
     borderLeft: `1px solid ${theme.color.navySoft}`,
   }),
-  dataPanel: style({
-    background: theme.color.navySoft,
-    borderRadius: theme.borderRadius.md,
-    padding: `${theme.space.sm} ${theme.space.md}`,
-  }),
   dataLabel: style({ color: theme.color.lavender }),
-  dataText: style({ color: theme.color.onNavy }),
 };
 
 export default styles;

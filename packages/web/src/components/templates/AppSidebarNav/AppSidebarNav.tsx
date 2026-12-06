@@ -15,8 +15,6 @@ export interface AppSidebarNavProps<NavChildKey extends string> {
   onYearChange: (year: number) => void;
   /** 取引がまだ無い年度を追加する（追加と同時にその年度へ切り替わる）。 */
   onAddYear?: (year: number) => void;
-  dataSource: string;
-  transactionCount: number;
   onViewChange: (view: AppView) => void;
   /** 画面にぶら下がる子項目（確定申告のタブなど）。 */
   navChildren?: readonly { view: AppView; key: NavChildKey; label: string }[];
@@ -25,7 +23,7 @@ export interface AppSidebarNavProps<NavChildKey extends string> {
   onNavChildSelect: (view: AppView, key: NavChildKey) => void;
 }
 
-/** アプリ枠の左サイドバーの中身（ブランド・画面ナビ・対象年・表示中のデータ）。 */
+/** アプリ枠の左サイドバーの中身（ブランド・画面ナビ・対象年）。 */
 export const AppSidebarNav = <NavChildKey extends string>({
   expanded,
   views,
@@ -34,8 +32,6 @@ export const AppSidebarNav = <NavChildKey extends string>({
   selectedYear,
   onYearChange,
   onAddYear,
-  dataSource,
-  transactionCount,
   onViewChange,
   navChildren,
   activeNavChildKey,
@@ -167,17 +163,6 @@ export const AppSidebarNav = <NavChildKey extends string>({
           })}
         </Col>
       </nav>
-      <div className={styles.spacer} />
-      <div className={styles.dataPanel}>
-        <Col gap="sm">
-          <Text variant="statLabel" className={styles.dataLabel}>
-            表示中のデータ
-          </Text>
-          <Text variant="body" className={styles.dataText}>
-            {dataSource}（{transactionCount}件）
-          </Text>
-        </Col>
-      </div>
     </Col>
   );
 };
