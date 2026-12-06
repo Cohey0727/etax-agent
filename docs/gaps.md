@@ -330,21 +330,6 @@
   - 一覧 API の全件返却： `GET /api/transactions`・`GET /api/receipts`・`GET /api/invoices`・`GET /api/fixed-assets` はサーバー側ページネーションを持たず、フロントエンド側でページ分割している。また `stripe_webhook_events` の定期 TTL 削除および `receipts.extracted`（JSONB）向け式インデックスは未整備。
 - 解消条件： マルチレプリカ運用や大規模テナント対応が必要になった段階で、共有ストア（PostgreSQL / Redis 等）への移行とサーバー側カーソルページネーションを導入する。
 
-### G24. デプロイ・コンテナ依存の厳格固定（SSH ホスト鍵のみ未了）
-
-- 解消済み：
-  - ベースイメージ（`Dockerfile`・`packages/ocr/Dockerfile` の `oven/bun:1.4.5`、
-    `docker-compose.yml`・`.github/workflows/ci.yml` の `postgres:19`）は
-    `@sha256:` のダイジェストで固定した。
-  - `packages/ocr/requirements.txt` に、Python 依存を間接依存（`numpy`・`pillow` 等）まで
-    全量ピン留めし、`packages/ocr/Dockerfile` はそれを `pip install -r` で入れる
-    （解決はコンテナの Python 3.13・linux/amd64 で行った）。
-- 状態： `.github/workflows/deploy.yml` は `secrets.DEPLOY_KNOWN_HOSTS` 設定時に
-  `StrictHostKeyChecking=yes` で検証するが、既存環境移行のため未設定時は警告付きで
-  `accept-new` にフォールバックする。
-- 解消条件： 本番環境に `DEPLOY_KNOWN_HOSTS` を登録してフォールバックを削除する
-  （リポジトリの外の操作が要る）。
-
 ### G25. `noUncheckedIndexedAccess` の段階導入（解消済み）
 
 - 状態： 解消（2026-12-05）。`tsconfig.base.json` で有効にし、全パッケージ
