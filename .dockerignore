@@ -18,10 +18,6 @@ garage.toml
 packages/*/test
 packages/server/scripts
 packages/native-android/
-packages/native/app
-packages/native/assets
-packages/native/modules
-packages/native/src
 docs/
 examples/
 scripts/

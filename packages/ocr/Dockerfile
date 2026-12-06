@@ -24,7 +24,6 @@ COPY packages/server/package.json packages/server/
 COPY packages/web/package.json packages/web/
 COPY packages/cli/package.json packages/cli/
 COPY packages/ocr/package.json packages/ocr/
-COPY packages/native/package.json packages/native/
 COPY packages/api-client/package.json packages/api-client/
 RUN bun install --frozen-lockfile --production --filter @etax/ocr
 
