@@ -147,7 +147,7 @@
 | `packages/native` / `packages/native-android`                   | 別ツールチェーン（React Native / Kotlin・Gradle）。native は撤去予定                                                                                                                                                                |
 | Stripe は公式 SDK でなく生 fetch（`gateways/stripeGateway.ts`） | 決済まわりの利用範囲が Checkout セッション作成・署名検証などに限られ、fetch で完結しているための意図的な逸脱。G17 で移行しない判断を確定した                                                                                        |
 | Resend は公式 SDK でなく生 fetch（`gateways/mailGateway.ts`）   | メール送信 1 エンドポイントのみの利用で、fetch で完結しているための意図的な逸脱。G17 で移行しない判断を確定した                                                                                                                     |
-| OCR コンテナ内の Python（PaddleOCR ワーカー）                   | 日本語領収書の項目抽出精度が、TS で完結する選択肢をベンチマークで大きく上回ったため。Python は OCR コンテナの中だけに閉じ、backend とは HTTP、TS とは JSON Lines で疎結合にする。|
+| OCR コンテナ内の Python（PaddleOCR ワーカー）                   | 日本語領収書の項目抽出精度が、TS で完結する選択肢をベンチマークで大きく上回ったため。Python は OCR コンテナの中だけに閉じ、backend とは HTTP、TS とは JSON Lines で疎結合にする。                                                   |
 
 ## テスト・CI
 
