@@ -54,7 +54,7 @@
 - 解消： 全ルートの入出力（ボディ・クエリ・ヘッダ・バイナリ応答）を
   `createRoute` に宣言し、`scripts/generateApiClient.ts`
   （`@hey-api/openapi-ts`）で OpenAPI 定義から `packages/api-client`
-  （型と呼び出し関数）を生成するようにした。web / native の API
+  （型と呼び出し関数）を生成するようにした。web の API
   呼び出しはすべて生成関数で行い、`apiWire.ts` と手書きの fetch
   ラッパーは削除した。gate が生成物の古さを検出し、web では API の
   パスの文字列リテラルを ESLint で禁止している。この項目は閉じる。
@@ -144,7 +144,7 @@
 | ESLint は 9 系に固定                                            | 利用プラグイン（eslint-plugin-react 等）が ESLint 10 系に未対応。対応後に再移行する                                                                                                                                                 |
 | `scripts/provision-garage.sh`                                   | 既存のシェルスクリプト。TypeScript 化は今後の変更で行う                                                                                                                                                                             |
 | `packages/web/public/sw.js`                                     | Service Worker の静的アセット（素の JavaScript）。配信形態上そのまま置いている                                                                                                                                                      |
-| `packages/native` / `packages/native-android`                   | 別ツールチェーン（React Native / Kotlin・Gradle）。native は撤去予定                                                                                                                                                                |
+| `packages/native-android`                                       | 別ツールチェーン（Kotlin・Gradle）                                                                                                                                                                                                  |
 | Stripe は公式 SDK でなく生 fetch（`gateways/stripeGateway.ts`） | 決済まわりの利用範囲が Checkout セッション作成・署名検証などに限られ、fetch で完結しているための意図的な逸脱。G17 で移行しない判断を確定した                                                                                        |
 | Resend は公式 SDK でなく生 fetch（`gateways/mailGateway.ts`）   | メール送信 1 エンドポイントのみの利用で、fetch で完結しているための意図的な逸脱。G17 で移行しない判断を確定した                                                                                                                     |
 | OCR コンテナ内の Python（PaddleOCR ワーカー）                   | 日本語領収書の項目抽出精度が、TS で完結する選択肢をベンチマークで大きく上回ったため。Python は OCR コンテナの中だけに閉じ、backend とは HTTP、TS とは JSON Lines で疎結合にする。                                                   |
@@ -320,8 +320,8 @@
 
 ### G22. WebView シェルの外部 OAuth（Google / GitHub）引き継ぎが未実装
 
-- 状態： `packages/native-android/` および `packages/native/` の WebView シェルでは、外部ホスト（Google / GitHub の認証画面）は OS の標準ブラウザへ遷移する仕様のため、OAuth 完了後のセッション Cookie が WebView に引き継がれない。また、`etaxagent://auth-callback?token=...` のような生セッショントークンを GET URL に載せる引き継ぎは URL ログ漏洩リスクがあるため、シェル側で遮断している。
-- 解消条件： Chrome Custom Tabs / `ASWebAuthenticationSession` と、短命・使い捨ての認可コード（POST でセッション Cookie に交換）による引き継ぎ方式を設計・実装する（`docs/native-webview-shell.md` 移行手順 1）。
+- 状態： `packages/native-android/` の WebView シェルでは、外部ホスト（Google / GitHub の認証画面）は OS の標準ブラウザへ遷移する仕様のため、OAuth 完了後のセッション Cookie が WebView に引き継がれない。また、`etaxagent://auth-callback?token=...` のような生セッショントークンを GET URL に載せる引き継ぎは URL ログ漏洩リスクがあるため、シェル側で遮断している。
+- 解消条件： Chrome Custom Tabs / `ASWebAuthenticationSession` と、短命・使い捨ての認可コード（POST でセッション Cookie に交換）による引き継ぎ方式を設計・実装する（`docs/native-webview-shell.md` の検証項目）。
 
 ### G23. 単一プロセス前提の状態保持と一覧 API のページネーション未導入
 

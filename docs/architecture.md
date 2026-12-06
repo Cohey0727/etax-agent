@@ -42,7 +42,7 @@
 2. **フロントの API クライアントは OpenAPI から生成する。**
    `scripts/generateApiClient.ts`（`bun run generate:api`）がサーバーの
    OpenAPI 定義から `packages/api-client`（型と呼び出し関数）を生成し、
-   web / native はこれだけで API を呼ぶ。API のワイヤ型や呼び出しを
+   web はこれだけで API を呼ぶ。API のワイヤ型や呼び出しを
    手書きで二重定義してはならない。gate が生成物の古さを検出する。
 3. **すべての API は MCP でも提供し、MCP ツールは OpenAPI 定義から
    自動生成する。** 手作業で MCP ツールを書き足してはならない
