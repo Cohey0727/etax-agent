@@ -66,7 +66,12 @@ async function loadKeysView(): Promise<KeysView> {
 /** 読み込み中に表の代わりへ出すスケルトンの行数。 */
 const skeletonRows: readonly number[] = [1, 2, 3];
 
-export const ApiKeysPanel = () => {
+export interface ApiKeysPanelProps {
+  /** 発行直後の平文キーが変わったときに親へ知らせる（MCP接続パネルの設定テキストへの差し込み用）。 */
+  onCreatedKeyChange?: (key: CreatedApiKey | null) => void;
+}
+
+export const ApiKeysPanel = ({ onCreatedKeyChange }: ApiKeysPanelProps) => {
   const [{ loadState, keys }, setKeysView] = useState<KeysView>({ loadState: "loading", keys: [] });
   const [createOpen, setCreateOpen] = useState(false);
   const [revokeTarget, setRevokeTarget] = useState<ApiKeyItem | null>(null);
@@ -94,6 +99,7 @@ export const ApiKeysPanel = () => {
     try {
       const created = await createApiKey(name, expiresAt, scope);
       setCreatedKey(created);
+      onCreatedKeyChange?.(created);
       setCreateOpen(false);
       await reload();
       setMessage({ ok: true, text: "APIキーを発行しました。下のキーを控えてください" });
@@ -110,7 +116,10 @@ export const ApiKeysPanel = () => {
     setMessage(null);
     try {
       await revokeApiKey(revokeTarget.id);
-      if (createdKey?.id === revokeTarget.id) setCreatedKey(null);
+      if (createdKey?.id === revokeTarget.id) {
+        setCreatedKey(null);
+        onCreatedKeyChange?.(null);
+      }
       setRevokeTarget(null);
       await reload();
       setMessage({ ok: true, text: "APIキーを失効させました" });

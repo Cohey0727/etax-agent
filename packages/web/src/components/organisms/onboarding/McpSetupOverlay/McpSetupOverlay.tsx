@@ -14,11 +14,15 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Button, Col, Icon, Input, Row, Select, Text } from "@components/atoms";
 import { StatusMessage } from "@types";
-import { buildOnboardingText, fetchMcpInfo, mcpClientGuideFor, mcpClientGuides } from "@utils";
+import {
+  buildOnboardingText,
+  fetchMcpInfo,
+  mcpClientGuideFor,
+  mcpClientGuides,
+  mcpOnboardingFormatLabels,
+} from "@utils";
 import { McpSetupPaging } from "./McpSetupPaging";
 import styles from "./McpSetupOverlay.css";
-
-type OnboardingFormat = (typeof mcpClientGuides)[number]["onboardingFormat"];
 
 export interface McpSetupOverlayProps {
   /** 発行済みの初回 API キー（平文）。 */
@@ -42,12 +46,6 @@ const introSlides = [
     note: "申告書PDFや帳簿を画面で見たいとき、手動で直したいときは、この画面（Web）を使います。",
   },
 ] as const;
-
-/** 提示形式ごとの見出しとコピーボタンの文言。 */
-const formatLabels: Record<OnboardingFormat, { heading: string; copy: string }> = {
-  prompt: { heading: "設定プロンプト（お使いのAIに貼り付け）", copy: "プロンプトをコピー" },
-  snippet: { heading: "設定スニペット（設定ファイルに貼り付け）", copy: "スニペットをコピー" },
-};
 
 export const McpSetupOverlay = ({ apiKey, onClose }: McpSetupOverlayProps) => {
   const [slide, setSlide] = useState(0);
@@ -88,7 +86,7 @@ export const McpSetupOverlay = ({ apiKey, onClose }: McpSetupOverlayProps) => {
   const endpoint = `${window.location.origin}${endpointPath}`;
   const client = mcpClientGuideFor(clientId);
   const onboardingText = buildOnboardingText(client, endpoint, apiKey);
-  const formatLabel = formatLabels[client.onboardingFormat];
+  const formatLabel = mcpOnboardingFormatLabels[client.onboardingFormat];
   const pageCount = introSlides.length + 1;
   // 導入スライドの後ろに設定のページが続く。導入スライドが無い位置は設定のページ。
   const intro = introSlides[slide];

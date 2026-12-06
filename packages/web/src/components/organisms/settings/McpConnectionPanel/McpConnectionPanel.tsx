@@ -1,11 +1,12 @@
 /**
  * McpConnectionPanel.tsx — MCP 接続セクション（MCP設定ページ）。
  *
- * エンドポイント URL の表示とコピー、接続手順、主要クライアント向けの
- * 設定スニペット、利用できるツールの一覧を出す。クライアントごとの
- * スニペットと案内は utils/mcpClientGuide が正本（ダッシュボードの
- * 接続ガイドと共通）。ツール一覧はサーバーの /api/auth/mcp-info が
- * 正本（listMcpTools の写し）。
+ * 提示の方向は初回セットアップのモーダルと揃える: お使いのAIを選ぶと、
+ * そのAI向けの設定プロンプト／設定スニペット（発行直後のキーがあれば
+ * 差し込み済み）を出し、コピーはコードブロック右上のアイコンで行う。
+ * あわせてエンドポイント URL の表示とコピー、利用できるツールの一覧を出す。
+ * クライアントごとの文面は utils/mcpClientGuide が正本。ツール一覧は
+ * サーバーの /api/auth/mcp-info が正本（listMcpTools の写し）。
  */
 import { useEffect, useState } from "react";
 import {
@@ -15,15 +16,22 @@ import {
   Icon,
   Input,
   Row,
-  SkeletonBar,
+  Select,
   Table,
   TableCell,
   TableHeaderCell,
   Text,
 } from "@components/atoms";
-import { Tabs } from "@components/molecules";
+import { LoadingState } from "@components/molecules";
 import { McpInfo, StatusMessage } from "@types";
-import { ApiError, fetchMcpInfo, mcpClientGuideFor, mcpClientGuides } from "@utils";
+import {
+  ApiError,
+  buildOnboardingText,
+  fetchMcpInfo,
+  mcpClientGuideFor,
+  mcpClientGuides,
+  mcpOnboardingFormatLabels,
+} from "@utils";
 import styles from "./McpConnectionPanel.css";
 
 type LoadState = "loading" | "anonymous" | "error" | "ready";
@@ -46,10 +54,12 @@ async function loadInfoView(): Promise<InfoView> {
   }
 }
 
-/** 読み込み中に代わりへ出すスケルトンの行数。 */
-const skeletonRows: readonly number[] = [1, 2, 3];
+export interface McpConnectionPanelProps {
+  /** 発行直後の平文キー。あれば設定テキストへ差し込む（無ければ YOUR_API_KEY のまま出す）。 */
+  apiKey?: string | null;
+}
 
-export const McpConnectionPanel = () => {
+export const McpConnectionPanel = ({ apiKey }: McpConnectionPanelProps) => {
   const [{ loadState, info }, setInfoView] = useState<InfoView>({
     loadState: "loading",
     info: null,
@@ -74,7 +84,8 @@ export const McpConnectionPanel = () => {
 
   const endpoint = info ? `${window.location.origin}${info.endpoint_path}` : "";
   const client = mcpClientGuideFor(clientId);
-  const snippet = client.buildSnippet(endpoint);
+  const formatLabel = mcpOnboardingFormatLabels[client.onboardingFormat];
+  const onboardingText = buildOnboardingText(client, endpoint, apiKey ?? "YOUR_API_KEY");
 
   const handleCopy = async (text: string, doneText: string) => {
     try {
@@ -97,11 +108,7 @@ export const McpConnectionPanel = () => {
           Protocol）対応の外部エージェントから、このアカウントの帳簿・税額計算・XTX生成を使えるようにする接続情報です。接続には下のエンドポイントと、APIキー（このページの「APIキー」で発行）を使います。
         </Text>
         {loadState === "loading" ? (
-          <Col gap="sm" aria-hidden="true">
-            {skeletonRows.map((row) => (
-              <SkeletonBar key={row} height={28} />
-            ))}
-          </Col>
+          <LoadingState />
         ) : loadState === "error" ? (
           <Row gap="sm" align="center" wrap="always">
             <Text variant="body">
@@ -147,36 +154,49 @@ export const McpConnectionPanel = () => {
                   <Icon name="copy" size={16} />
                 </Row>
               </div>
-              <Text variant="body">
-                認証は Authorization: Bearer &lt;APIキー&gt; ヘッダーで行います。
-              </Text>
             </Col>
             <Col gap="sm">
               <Text variant="body" className={styles.fieldLabel}>
-                接続手順
+                お使いのAI
               </Text>
-              <Text variant="body">1. このページの「APIキー」でキーを発行し、控えます。</Text>
-              <Text variant="body">
-                2. 使うクライアントの設定に、下のスニペットを貼り付け、YOUR_API_KEY
-                を発行したキーに差し替えます。
-              </Text>
-              <Text variant="body">
-                3. クライアントを再起動すると、ツールが使えるようになります。
-              </Text>
+              <Select
+                value={clientId}
+                onChange={(e) => setClientId(e.target.value)}
+                aria-label="お使いのAI"
+              >
+                {mcpClientGuides.map((guide) => (
+                  <option key={guide.id} value={guide.id}>
+                    {guide.label}
+                  </option>
+                ))}
+              </Select>
             </Col>
             <Col gap="sm">
-              <Tabs items={mcpClientGuides} activeId={clientId} onChange={setClientId} />
-              <pre className={styles.codeBlock}>{snippet}</pre>
-              <Row gap="sm" align="center">
-                <Button
-                  appearance="outline"
-                  tone="neutral"
-                  size="sm"
-                  onClick={() => void handleCopy(snippet, "設定スニペットをコピーしました")}
+              <Text variant="body" className={styles.fieldLabel}>
+                {formatLabel.heading}
+              </Text>
+              <div className={styles.promptWrap}>
+                <pre className={styles.codeBlock}>{onboardingText}</pre>
+                <Row
+                  as="button"
+                  gap="none"
+                  align="center"
+                  justify="center"
+                  wrap="never"
+                  type="button"
+                  className={styles.copyIconButton}
+                  onClick={() => void handleCopy(onboardingText, "設定内容をコピーしました")}
+                  aria-label={formatLabel.copy}
                 >
-                  スニペットをコピー
-                </Button>
-              </Row>
+                  <Icon name="copy" size={16} />
+                </Row>
+              </div>
+              {apiKey ? null : (
+                <Text variant="body">
+                  YOUR_API_KEY
+                  は、上の「APIキー」で発行したキーに差し替えてください。キーを発行すると、ここへ自動で差し込まれます。
+                </Text>
+              )}
               <Text variant="body">{client.hint}</Text>
             </Col>
             <Col gap="sm">

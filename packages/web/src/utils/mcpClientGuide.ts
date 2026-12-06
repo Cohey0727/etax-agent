@@ -49,6 +49,15 @@ export function buildOnboardingText(
   return guide.buildSnippet(endpoint).replaceAll("YOUR_API_KEY", apiKey);
 }
 
+/** 提示形式ごとの見出しとコピーボタンの文言（オンボーディングと MCP設定で共通）。 */
+export const mcpOnboardingFormatLabels: Record<
+  McpOnboardingFormat,
+  { heading: string; copy: string }
+> = {
+  prompt: { heading: "設定プロンプト（お使いのAIに貼り付け）", copy: "プロンプトをコピー" },
+  snippet: { heading: "設定スニペット（設定ファイルに貼り付け）", copy: "スニペットをコピー" },
+};
+
 export const mcpClientGuides: readonly McpClientGuide[] = [
   {
     id: "claudeCode",
