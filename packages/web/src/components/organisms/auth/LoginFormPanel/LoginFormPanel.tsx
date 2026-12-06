@@ -51,9 +51,6 @@ export const LoginFormPanel = ({ mode, error, children }: LoginFormPanelProps) =
           <div key={mode} className={styles.modeContent}>
             {children}
           </div>
-          <Text variant="caption" className={styles.footer}>
-            申告の提出はご本人が行います。eTaxAgent は帳簿と計算を担います。
-          </Text>
         </Col>
       </div>
     </Row>

@@ -7,7 +7,7 @@
  * 見た目は organisms/auth の部品に委ね、このファイルは状態と認証の配線だけを持つ。
  */
 import { ReactNode, useEffect, useRef, useState } from "react";
-import { Button, Col, Icon, Text } from "@components/atoms";
+import { Button, Col, Icon } from "@components/atoms";
 import {
   AuthModeTabs,
   AuthSentNotice,
@@ -226,20 +226,15 @@ export const LoginPage = ({
             </Button>
           ) : null}
           {config.methods.anonymous && mode === "login" ? (
-            <>
-              <Button
-                appearance="outline"
-                tone="neutral"
-                size="sm"
-                disabled={busy}
-                onClick={() => void handleAnonymousStart()}
-              >
-                登録せずに使う（匿名・無料）
-              </Button>
-              <Text variant="caption">
-                匿名利用ではAI機能（AIチャット・画像の自動判定）は使えません（画像アップロード・MCP・申告データの生成は利用できます）
-              </Text>
-            </>
+            <Button
+              appearance="outline"
+              tone="neutral"
+              size="sm"
+              disabled={busy}
+              onClick={() => void handleAnonymousStart()}
+            >
+              登録せずに使う（匿名・無料）
+            </Button>
           ) : null}
         </Col>
       );

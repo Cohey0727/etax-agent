@@ -50,11 +50,6 @@ const styles = {
   modeContent: style({
     animation: `${modeIn} 0.45s ${theme.animation.springSoft} both`,
   }),
-  footer: style({
-    textAlign: "center",
-    borderTop: `1px solid ${theme.color.lineSoft}`,
-    paddingTop: theme.space.md,
-  }),
 };
 
 export default styles;
