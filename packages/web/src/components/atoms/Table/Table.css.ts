@@ -24,7 +24,7 @@ globalStyle(`${styles.root} th, ${styles.root} td`, {
   borderBottom: `1px solid ${theme.color.lineSoft}`,
   padding: `${theme.component.tableCellPaddingY} ${theme.component.tableCellPaddingX}`,
   textAlign: "left",
-  verticalAlign: "top",
+  verticalAlign: "middle",
 });
 
 globalStyle(`${styles.root} th`, {
