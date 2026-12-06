@@ -30,6 +30,8 @@ export const mcpExcludedOperations: ReadonlySet<string> = new Set([
   "authVerifyEmail",
   "authMagicLinkRequest",
   "authMagicLinkConsume",
+  "authPasswordResetRequest",
+  "authPasswordResetConsume",
   "authTotpSetup",
   "authTotpEnable",
   "authTotpDisable",

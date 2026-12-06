@@ -42,6 +42,8 @@ const expectedExcludedOperations = [
   "authVerifyEmail",
   "authMagicLinkRequest",
   "authMagicLinkConsume",
+  "authPasswordResetRequest",
+  "authPasswordResetConsume",
   "authTotpSetup",
   "authTotpEnable",
   "authTotpDisable",

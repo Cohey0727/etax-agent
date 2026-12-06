@@ -205,6 +205,7 @@
     `authMe`、`authAnonymous`、`authLinkAccount`、`authConfig`、
     `authVerifyEmail`、
     `authMagicLinkRequest`、`authMagicLinkConsume`、
+    `authPasswordResetRequest`、`authPasswordResetConsume`、
     `authTotpSetup`、`authTotpEnable`、`authTotpDisable`、
     `authLoginTotp`、`authOAuthStart`、`authOAuthCallback`）：
     セッションの確立と本人の操作のための入口であり、API キー認証の
