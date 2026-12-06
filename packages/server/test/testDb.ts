@@ -26,6 +26,7 @@ const allTables = [
   "sessions",
   "api_keys",
   "magic_link_tokens",
+  "password_reset_tokens",
   "email_verification_tokens",
   "user_identities",
   "user_agent_settings",

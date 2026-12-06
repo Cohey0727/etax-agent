@@ -416,6 +416,20 @@ export const emailVerificationTokensTable = pgTable("email_verification_tokens",
     .$defaultFn(() => new Date()),
 });
 
+/** パスワード再設定用トークン。平文は保存せず SHA-256 ハッシュで持つ。 */
+export const passwordResetTokensTable = pgTable("password_reset_tokens", {
+  id: integer("id").primaryKey().generatedByDefaultAsIdentity(),
+  userId: integer("user_id")
+    .notNull()
+    .references(() => usersTable.id),
+  tokenHash: text("token_hash").notNull().unique(),
+  expiresAt: timestampColumn("expires_at").notNull(),
+  usedAt: timestampColumn("used_at"),
+  createdAt: timestampColumn("created_at")
+    .notNull()
+    .$defaultFn(() => new Date()),
+});
+
 /** OAuth（Google / GitHub）の外部IDとユーザーの対応。 */
 export const userIdentitiesTable = pgTable(
   "user_identities",
@@ -498,6 +512,7 @@ export const userAgentSettingsTable = pgTable("user_agent_settings", {
 export type UserAgentSettingsRow = typeof userAgentSettingsTable.$inferSelect;
 export type MagicLinkTokenRow = typeof magicLinkTokensTable.$inferSelect;
 export type EmailVerificationTokenRow = typeof emailVerificationTokensTable.$inferSelect;
+export type PasswordResetTokenRow = typeof passwordResetTokensTable.$inferSelect;
 export type UserIdentityRow = typeof userIdentitiesTable.$inferSelect;
 export type SessionRow = typeof sessionsTable.$inferSelect;
 export type ApiKeyRow = typeof apiKeysTable.$inferSelect;

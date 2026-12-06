@@ -14,6 +14,7 @@ import {
   apiKeysTable,
   emailVerificationTokensTable,
   magicLinkTokensTable,
+  passwordResetTokensTable,
   sessionsTable,
   userIdentitiesTable,
   usersTable,
@@ -346,6 +347,47 @@ export async function consumeEmailVerificationToken(
   return row.userId;
 }
 
+const PASSWORD_RESET_TTL_MS = 15 * 60 * 1000;
+
+/** パスワード再設定用トークンを発行し、平文を返す（DBにはハッシュだけを保存）。 */
+export async function createPasswordResetToken(db: DbOrTx, userId: number): Promise<string> {
+  const token = randomBytes(32).toString("base64url");
+  await db.insert(passwordResetTokensTable).values({
+    userId,
+    tokenHash: hashToken(token),
+    expiresAt: new Date(Date.now() + PASSWORD_RESET_TTL_MS),
+  });
+  return token;
+}
+
+/**
+ * パスワード再設定用トークンを消費し、ユーザーIDを返す。
+ * 不明・期限切れ・使用済みは undefined。消費は1回限り（原子的に判定）。
+ */
+export async function consumePasswordResetToken(
+  db: DbOrTx,
+  token: string,
+): Promise<number | undefined> {
+  const [row] = await db
+    .select()
+    .from(passwordResetTokensTable)
+    .where(eq(passwordResetTokensTable.tokenHash, hashToken(token)));
+  if (!row || row.usedAt || row.expiresAt.getTime() < Date.now()) return undefined;
+  const updated = await db
+    .update(passwordResetTokensTable)
+    .set({ usedAt: new Date() })
+    .where(and(eq(passwordResetTokensTable.id, row.id), isNull(passwordResetTokensTable.usedAt)))
+    .returning();
+  if (updated.length !== 1) return undefined;
+  return row.userId;
+}
+
+/** パスワードを新しい値のハッシュで上書きする（再設定の確定に使う）。 */
+export async function setUserPassword(db: DbOrTx, userId: number, password: string): Promise<void> {
+  const passwordHash = await Bun.password.hash(password);
+  await db.update(usersTable).set({ passwordHash }).where(eq(usersTable.id, userId));
+}
+
 /**
  * メールボックスの所有を確認できた（OAuth・ログインリンク）メールアドレスの
  * ユーザーを引き、無ければパスワードなしで作る。同一メールの並行した初回作成は
@@ -627,5 +669,10 @@ export async function deleteExpiredAuthRows(db: Db, now: Date = new Date()): Pro
     .where(lt(emailVerificationTokensTable.expiresAt, now))
     .returning({ id: emailVerificationTokensTable.id });
   deleted += verification.length;
+  const passwordReset = await db
+    .delete(passwordResetTokensTable)
+    .where(lt(passwordResetTokensTable.expiresAt, now))
+    .returning({ id: passwordResetTokensTable.id });
+  deleted += passwordReset.length;
   return deleted;
 }

@@ -153,6 +153,23 @@ export const MagicLinkConsumeRequestSchema = z
   })
   .openapi("MagicLinkConsumeRequest");
 
+export const PasswordResetRequestSchema = z
+  .object({
+    email: z.string().email().openapi({ description: "メールアドレス" }),
+  })
+  .openapi("PasswordResetRequest");
+
+export const PasswordResetConsumeRequestSchema = z
+  .object({
+    token: z.string().openapi({ description: "メールで受け取ったトークン" }),
+    password: z
+      .string()
+      .min(8)
+      .max(1024)
+      .openapi({ description: "新しいパスワード（8〜1024文字）" }),
+  })
+  .openapi("PasswordResetConsumeRequest");
+
 /** 認証まわりの公開設定（画面が表示方法を決めるために使う）。 */
 export const AuthConfigResponseSchema = z
   .object({

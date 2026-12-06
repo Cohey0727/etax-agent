@@ -31,6 +31,14 @@ import {
   authMagicLinkConsumeRoute,
 } from "../usecases/authMagicLinkConsume";
 import {
+  authPasswordResetConsumeHandler,
+  authPasswordResetConsumeRoute,
+} from "../usecases/authPasswordResetConsume";
+import {
+  authPasswordResetRequestHandler,
+  authPasswordResetRequestRoute,
+} from "../usecases/authPasswordResetRequest";
+import {
   authMagicLinkRequestHandler,
   authMagicLinkRequestRoute,
 } from "../usecases/authMagicLinkRequest";
@@ -90,6 +98,14 @@ app.use(
   rateLimitMiddleware("magic-consume", ATTEMPT_LIMIT, ATTEMPT_WINDOW_MS),
 );
 app.use(
+  "/api/auth/password-reset",
+  rateLimitMiddleware("password-reset", MAGIC_LINK_LIMIT, MAGIC_LINK_WINDOW_MS),
+);
+app.use(
+  "/api/auth/password-reset/consume",
+  rateLimitMiddleware("password-reset-consume", ATTEMPT_LIMIT, ATTEMPT_WINDOW_MS),
+);
+app.use(
   "/api/auth/verify-email",
   rateLimitMiddleware("verify-email", ATTEMPT_LIMIT, ATTEMPT_WINDOW_MS),
 );
@@ -108,6 +124,8 @@ app.openapi(authTotpEnableRoute, authTotpEnableHandler);
 app.openapi(authTotpDisableRoute, authTotpDisableHandler);
 app.openapi(authMagicLinkRequestRoute, authMagicLinkRequestHandler);
 app.openapi(authMagicLinkConsumeRoute, authMagicLinkConsumeHandler);
+app.openapi(authPasswordResetRequestRoute, authPasswordResetRequestHandler);
+app.openapi(authPasswordResetConsumeRoute, authPasswordResetConsumeHandler);
 app.openapi(authVerifyEmailRoute, authVerifyEmailHandler);
 app.openapi(authOAuthStartRoute, authOAuthStartHandler, authOAuthStartValidationHook);
 app.openapi(authOAuthCallbackRoute, authOAuthCallbackHandler, authOAuthCallbackValidationHook);
