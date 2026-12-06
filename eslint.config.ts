@@ -111,7 +111,6 @@ export default tseslint.config(
       "**/node_modules/**",
       "**/dist/**",
       // ネイティブシェルは別ツールチェーン（対象外）
-      "packages/native/**",
       "packages/native-android/**",
       // OpenAPI からの生成物（scripts/generateApiClient.ts が作る）
       "packages/api-client/**",
