@@ -27,7 +27,7 @@ const styles = {
   bead: style({
     transformBox: "fill-box",
     transformOrigin: "center",
-    animation: `${flick} 2.6s linear infinite`,
+    animation: `${flick} 2.2s linear infinite`,
     "@media": {
       "(prefers-reduced-motion: reduce)": {
         animation: "none",
