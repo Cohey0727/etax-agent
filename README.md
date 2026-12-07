@@ -115,7 +115,7 @@ packages/
   web/      React アプリ（ダッシュボード / 帳簿 / 試算表 / 資金繰り / 固定資産 /
             請求書 / 取込 / 領収書 / 納税者情報 / 確定申告 / MCP設定 / 設定 / ログイン。
             修正は独立画面を持たず、確定申告画面の前回確定との差分として出す）
-    src/components/atoms      Row / Col / Button / Input / Select / Textarea / Card / Badge / Text / Table / Logo / LoadingCircle / SkeletonBar など
+    src/components/atoms      Row / Col / Button / Input / Select / Textarea / Card / Badge / Text / Table / Logo / LoadingCircle など
     src/components/molecules  Tabs / AlertBox / Modal / Drawer / FormField / PasswordField / MultiSelectFilter / HistoryTimeline など
     src/components/organisms  agent / auth / dashboard / filing / fixedAssets / import / invoices / ledger / onboarding / receipt / reports / settings のドメイン別パネル
     src/components/templates  AppTemplate（左サイドバー・右エージェントパネル・下部アクションバーの画面骨格）
