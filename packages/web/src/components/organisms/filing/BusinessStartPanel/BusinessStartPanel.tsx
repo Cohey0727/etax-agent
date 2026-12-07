@@ -1,9 +1,9 @@
 import { businessStartDeadlines } from "@etax/shared";
 import { useEffect, useState } from "react";
-import { Button, Card, Col, Row, SkeletonBar, Text, Textarea } from "@components/atoms";
+import { Button, Card, Col, Row, Text, Textarea } from "@components/atoms";
 import { RetryNotice } from "@components/molecules/RetryNotice";
 import { BusinessStartIncomeType, XtxTaxpayerInput } from "@types";
-import { LabeledTextField } from "@components/molecules";
+import { LabeledTextField, LoadingState } from "@components/molecules";
 import { formatJapaneseDate } from "@utils";
 import { BusinessStartCheckRow } from "./BusinessStartCheckRow";
 import { BusinessStartDeadlineRow } from "./BusinessStartDeadlineRow";
@@ -20,8 +20,6 @@ import styles from "./BusinessStartPanel.css";
 export interface BusinessStartPanelProps {
   year: number;
 }
-
-const skeletonRows: readonly number[] = [1, 2, 3];
 
 const incomeTypeOptions: readonly { key: BusinessStartIncomeType; label: string }[] = [
   { key: "business", label: "事業（農業）所得" },
@@ -95,12 +93,7 @@ export const BusinessStartPanel = ({ year }: BusinessStartPanelProps) => {
               onRetry={retry}
             />
           ) : (
-            skeletonRows.map((row) => (
-              <Row key={row} gap="sm">
-                <SkeletonBar width="120px" height={14} />
-                <SkeletonBar height={36} />
-              </Row>
-            ))
+            <LoadingState />
           )}
         </Col>
       </Card>

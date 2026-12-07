@@ -1,6 +1,7 @@
 import { filterYear, Transaction } from "@etax/shared";
 import { useEffect, useMemo, useState } from "react";
 import { Badge, Button, Card, Col, Row, Text } from "@components/atoms";
+import { LoadingState } from "@components/molecules";
 import { AppView, FilingStatus } from "@types";
 import { fetchFilingStatuses } from "@utils/api";
 import { formatDate } from "@utils/format";
@@ -18,9 +19,6 @@ const manualItems: readonly ManualItem[] = [
   { key: "confirmed", label: "収支" },
   { key: "calculated", label: "控除・計算" },
 ];
-
-// スケルトン表示用の項目名（実データと同じ並び）。
-const skeletonLabels: readonly string[] = ["帳簿", ...manualItems.map((item) => item.label)];
 
 interface StatusRowData {
   label: string;
@@ -41,7 +39,7 @@ export interface FilingStatusPanelProps {
  * 一覧で示す（順序を表すステッパーは置かない）。ステータスの変更は
  * 確定申告画面で行い、ここからはリンクで遷移するだけ。
  * 提出は e-Tax で行うため、ここには状態として載せない。
- * 読み込み中は同じ形のスケルトンを出し、DB未接続の環境では何も表示しない。
+ * 読み込み中はローディング表示を出し、DB未接続の環境では何も表示しない。
  */
 export const FilingStatusPanel = ({ transactions, year, onNavigate }: FilingStatusPanelProps) => {
   const [statuses, setStatuses] = useState<FilingStatus[] | null>(null);
@@ -63,7 +61,6 @@ export const FilingStatusPanel = ({ transactions, year, onNavigate }: FilingStat
   const unclassifiedCount = yearTransactions.filter((t) => t.category === "未分類").length;
   const status = statuses?.find((s) => s.year === year) ?? emptyStatus;
 
-  // 読み込み中は最終レイアウトと同じ形のスケルトンを出す（出現時のレイアウトシフト防止）。
   if (!loaded) {
     return (
       <Card>
@@ -75,15 +72,7 @@ export const FilingStatusPanel = ({ transactions, year, onNavigate }: FilingStat
               e-Tax で行います。
             </Text>
           </Col>
-          <Col gap="sm" aria-hidden="true">
-            {skeletonLabels.map((label) => (
-              <Col key={label} gap="sm" align="start" className={styles.statusRow}>
-                <Text>{label}</Text>
-                <span className={styles.skeletonBar} />
-              </Col>
-            ))}
-          </Col>
-          {onNavigate ? <div className={styles.skeletonFooter} aria-hidden="true" /> : null}
+          <LoadingState />
         </Col>
       </Card>
     );

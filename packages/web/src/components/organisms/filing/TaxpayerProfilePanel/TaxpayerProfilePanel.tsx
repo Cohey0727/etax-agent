@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { Card, Col, Input, Row, SkeletonBar, Text } from "@components/atoms";
+import { Card, Col, Input, Row, Text } from "@components/atoms";
 import { RetryNotice } from "@components/molecules/RetryNotice";
 import { XtxTaxpayerInput } from "@types";
 import { saveTaxpayerProfile } from "@utils/api";
 import { LoadedTaxpayer, emptyTaxpayer, loadTaxpayer } from "@utils/taxpayerStorage";
-import { LabeledTextField } from "@components/molecules";
+import { LabeledTextField, LoadingState } from "@components/molecules";
 import styles from "./TaxpayerProfilePanel.css";
 
 /** テキスト入力の項目定義（ラベル列つきで並べる）。 */
@@ -47,7 +47,6 @@ const previousFields: readonly {
 const SAVE_DELAY_MS = 600;
 
 /** 読み込み中にフォームの代わりへ出すスケルトンの行数。 */
-const skeletonRows: readonly number[] = [1, 2, 3, 4, 5, 6];
 
 export interface TaxpayerProfilePanelProps {
   year: number;
@@ -108,7 +107,7 @@ export const TaxpayerProfilePanel = ({ year }: TaxpayerProfilePanelProps) => {
     }, SAVE_DELAY_MS);
   };
 
-  // 保存済みプロフィールの読み込みが終わるまでは、空のフォームではなくスケルトンを出す
+  // 保存済みプロフィールの読み込みが終わるまでは、空のフォームではなくローディング表示を出す
   // （空欄を「未保存」と見せないため。読み込み前に入力すると上書きされる事故も防ぐ）。
   if (!loaded) {
     return (
@@ -124,12 +123,7 @@ export const TaxpayerProfilePanel = ({ year }: TaxpayerProfilePanelProps) => {
               }}
             />
           ) : (
-            skeletonRows.map((row) => (
-              <Row key={row} gap="sm">
-                <SkeletonBar width="120px" height={14} />
-                <SkeletonBar height={36} />
-              </Row>
-            ))
+            <LoadingState />
           )}
         </Col>
       </Card>

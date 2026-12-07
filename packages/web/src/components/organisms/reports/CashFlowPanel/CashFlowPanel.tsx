@@ -1,10 +1,9 @@
 import { yearMonthLabel } from "@etax/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, Card, Col, Input, Row, Text } from "@components/atoms";
-import { AlertBox } from "@components/molecules";
+import { AlertBox, LoadingState } from "@components/molecules";
 import { CashFlowReport } from "@types";
 import { fetchCashFlowReport, formatYen } from "@utils";
-import { ReportSkeleton } from "../ReportSkeleton";
 import { CashFlowBalanceChart } from "./CashFlowBalanceChart";
 import styles from "./CashFlowPanel.css";
 import { CashFlowMonthlyTable } from "./CashFlowMonthlyTable";
@@ -50,7 +49,7 @@ export const CashFlowPanel = () => {
     }
   };
 
-  if (!report && !failed) return <ReportSkeleton />;
+  if (!report && !failed) return <LoadingState />;
   const hasData =
     report !== null &&
     (report.months.some((m) => m.actual_inflow !== 0 || m.actual_outflow !== 0) ||

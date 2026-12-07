@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
-import { Button, Card, Col, Input, Row, SkeletonBar, Text } from "@components/atoms";
+import { Button, Card, Col, Input, Row, Text } from "@components/atoms";
+import { LoadingState } from "@components/molecules";
 import { StatusMessage, SystemOneSettings } from "@types";
 import { fetchSystemOneSettings, testSystemOneSettings, updateSystemOneSettings } from "@utils";
 
 type BusyKind = "save" | "test" | null;
 
 /** 読み込み中にフォームの代わりへ出すスケルトンの行数。 */
-const skeletonRows: readonly number[] = [1, 2, 3];
 
 /**
  * 科目判定（Jev / SystemOne互換）の接続設定カード。
@@ -89,23 +89,14 @@ export const SystemOneSettingsPanel = () => {
     }
   };
 
-  // 保存済み設定の読み込みが終わるまでは、空の設定フォームではなくスケルトンを出す
+  // 保存済み設定の読み込みが終わるまでは、空の設定フォームではなくローディング表示を出す
   // （空欄を「未設定」と見せないため）。
   if (!settings) {
     return (
       <Card>
         <Col gap="md">
           <Text variant="sectionTitle">科目判定AIの接続</Text>
-          {message ? (
-            <Text variant="caption">{message.text}</Text>
-          ) : (
-            skeletonRows.map((row) => (
-              <Col key={row} gap="sm">
-                <SkeletonBar width="96px" height={12} />
-                <SkeletonBar height={36} />
-              </Col>
-            ))
-          )}
+          {message ? <Text variant="caption">{message.text}</Text> : <LoadingState />}
         </Col>
       </Card>
     );

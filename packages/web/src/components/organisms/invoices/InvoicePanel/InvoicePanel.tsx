@@ -6,12 +6,11 @@ import {
 } from "@etax/shared";
 import { useState } from "react";
 import { Button, Col, Icon, Input, Row, Select, Text } from "@components/atoms";
-import { AlertBox, Drawer } from "@components/molecules";
+import { AlertBox, Drawer, LoadingState } from "@components/molecules";
 import { InvoiceInput, InvoiceRecord } from "@types";
 import { InvoiceDetail } from "./InvoiceDetail";
 import { InvoiceForm } from "./InvoiceForm";
 import { InvoiceList } from "./InvoiceList";
-import { InvoiceSkeleton } from "./InvoiceSkeleton";
 import styles from "./InvoicePanel.css";
 import { useInvoicesData } from "./hooks/useInvoicesData";
 
@@ -61,7 +60,7 @@ export const InvoicePanel = () => {
   const [searchStatus, setSearchStatus] = useState<StatusFilter>("");
 
   if (status === "loading") {
-    return <InvoiceSkeleton />;
+    return <LoadingState />;
   }
 
   if (status === "unavailable") {

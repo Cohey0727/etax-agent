@@ -9,10 +9,10 @@ import {
 } from "@etax/shared";
 import { useEffect, useMemo, useState } from "react";
 import { Card, Col, Text } from "@components/atoms";
+import { LoadingState } from "@components/molecules";
 import { fetchDeductionState } from "@utils";
 import { AppView, TrialBalanceResponse } from "@types";
 import { fetchTrialBalance } from "@utils";
-import { ReportSkeleton } from "../ReportSkeleton";
 import { TrialBalanceBalanceSheetSection } from "./TrialBalanceBalanceSheetSection";
 import { TrialBalanceMonthlySection } from "./TrialBalanceMonthlySection";
 import { TrialBalanceOtherSection } from "./TrialBalanceOtherSection";
@@ -100,7 +100,7 @@ export const TrialBalancePanel = ({ transactions, year, onNavigate }: TrialBalan
       </Card>
     );
   }
-  if (!report) return <ReportSkeleton />;
+  if (!report) return <LoadingState />;
   if (!hasTransactions) {
     return (
       <Card>

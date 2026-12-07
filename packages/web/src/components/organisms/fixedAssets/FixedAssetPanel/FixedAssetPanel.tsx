@@ -1,12 +1,11 @@
 import { isFixedAssetInYear } from "@etax/shared";
 import { useState } from "react";
 import { Badge, Button, Col, Icon, Row, Text } from "@components/atoms";
-import { AlertBox, Drawer } from "@components/molecules";
+import { AlertBox, Drawer, LoadingState } from "@components/molecules";
 import { FixedAssetInput } from "@types";
 import { FixedAssetDetail } from "./FixedAssetDetail";
 import { FixedAssetForm } from "./FixedAssetForm";
 import { FixedAssetList } from "./FixedAssetList";
-import { FixedAssetSkeleton } from "./FixedAssetSkeleton";
 import { FixedAssetSummary } from "./FixedAssetSummary";
 import { emptyDraft, toInput } from "@utils/fixedAssetOptions";
 import { useFixedAssetsData } from "./hooks/useFixedAssetsData";
@@ -50,7 +49,7 @@ export const FixedAssetPanel = ({ year, imageUploadDisabled = false }: FixedAsse
   const [showPastAssets, setShowPastAssets] = useState(false);
 
   if (status === "loading") {
-    return <FixedAssetSkeleton />;
+    return <LoadingState />;
   }
 
   if (status === "unavailable") {

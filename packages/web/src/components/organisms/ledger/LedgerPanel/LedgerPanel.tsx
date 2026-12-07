@@ -1,12 +1,11 @@
 import { Transaction } from "@etax/shared";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Col, Text } from "@components/atoms";
-import { AlertBox } from "@components/molecules";
+import { AlertBox, LoadingState } from "@components/molecules";
 import { AppView } from "@types";
 import { downloadLedgerPdf } from "@utils/api";
 import { TransactionHistoryDrawer } from "../TransactionHistoryDrawer";
 import { LedgerAddForm } from "./LedgerAddForm";
-import { LedgerSkeleton } from "./LedgerSkeleton";
 import { LedgerTable } from "./LedgerTable";
 import { LedgerToolbar } from "./LedgerToolbar";
 import { downloadLedgerCsv } from "./LedgerPanel.utils";
@@ -167,8 +166,7 @@ export const LedgerPanel = ({ onSyncTransactions, onNavigate }: LedgerPanelProps
   };
 
   if (status === "loading") {
-    // 読み込み中は、実際のレイアウトと同じ形のスケルトンを出す。
-    return <LedgerSkeleton />;
+    return <LoadingState />;
   }
 
   if (status === "unavailable") {

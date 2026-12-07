@@ -15,12 +15,12 @@ import {
   Icon,
   Input,
   Row,
-  SkeletonBar,
   Table,
   TableCell,
   TableHeaderCell,
   Text,
 } from "@components/atoms";
+import { LoadingState } from "@components/molecules";
 import { ApiKeyItem, ApiKeyScope, ApiKeyStatus, CreatedApiKey, StatusMessage } from "@types";
 import {
   ApiError,
@@ -64,7 +64,6 @@ async function loadKeysView(): Promise<KeysView> {
 }
 
 /** 読み込み中に表の代わりへ出すスケルトンの行数。 */
-const skeletonRows: readonly number[] = [1, 2, 3];
 
 export interface ApiKeysPanelProps {
   /** 発行直後の平文キーが変わったときに親へ知らせる（MCP接続パネルの設定テキストへの差し込み用）。 */
@@ -157,11 +156,7 @@ export const ApiKeysPanel = ({ onCreatedKeyChange }: ApiKeysPanelProps) => {
           クライアントから接続するためのキーです。キーは発行時に一度だけ表示され、サーバーにはハッシュだけが保存されます。有効期限を過ぎたキーや失効させたキーは使えなくなります。
         </Text>
         {loadState === "loading" ? (
-          <Col gap="sm" aria-hidden="true">
-            {skeletonRows.map((row) => (
-              <SkeletonBar key={row} height={28} />
-            ))}
-          </Col>
+          <LoadingState />
         ) : loadState === "anonymous" ? (
           <Text variant="caption">
             APIキーの発行・管理にはログインが必要です（認証が有効な運用でのみ使えます）。
