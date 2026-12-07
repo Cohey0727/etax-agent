@@ -132,26 +132,28 @@ export const YearlyTrendPanel = ({ transactions }: YearlyTrendPanelProps) => {
             })}
           </svg>
         </Row>
-        <table className={styles.table}>
-          <thead>
-            <tr>
-              <th className={styles.headCell}>対象年</th>
-              <th className={styles.headCellRight}>売上</th>
-              <th className={styles.headCellRight}>経費</th>
-              <th className={styles.headCellRight}>収支</th>
-            </tr>
-          </thead>
-          <tbody>
-            {years.map((totals) => (
-              <tr key={totals.year}>
-                <td className={styles.cellYear}>{totals.year}年</td>
-                <td className={styles.cellValue}>{formatYen(totals.revenue)}</td>
-                <td className={styles.cellValue}>{formatYen(totals.expenses)}</td>
-                <td className={styles.cellBalance}>{formatYen(totals.balance)}</td>
+        <div className={styles.tableWrap}>
+          <table className={styles.table}>
+            <thead>
+              <tr>
+                <th className={styles.headCell}>対象年</th>
+                <th className={styles.headCellRight}>売上</th>
+                <th className={styles.headCellRight}>経費</th>
+                <th className={styles.headCellRight}>収支</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {years.map((totals) => (
+                <tr key={totals.year}>
+                  <td className={styles.cellYear}>{totals.year}年</td>
+                  <td className={styles.cellValue}>{formatYen(totals.revenue)}</td>
+                  <td className={styles.cellValue}>{formatYen(totals.expenses)}</td>
+                  <td className={styles.cellBalance}>{formatYen(totals.balance)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </Col>
     </Card>
   );
