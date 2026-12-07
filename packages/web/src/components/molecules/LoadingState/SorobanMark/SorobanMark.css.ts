@@ -1,7 +1,7 @@
 import { keyframes, style } from "@vanilla-extract/css";
 import { theme } from "@configs";
 
-// 珠をはじく動き。梁へ一気に寄せ、当たりで小さく潰れて、しばらく留まってから戻る。
+// 珠をはじく動き。上へ一気に跳ね、頂点で小さく潰れて、しばらく留まってから戻る。
 const flick = keyframes({
   "0%": {
     transform: "translateY(0px) scale(1, 1)",
