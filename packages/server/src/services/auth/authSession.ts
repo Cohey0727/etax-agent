@@ -93,6 +93,7 @@ const apiKeyReadPostPaths: ReadonlySet<string> = new Set([
   "/api/calc/aggregate",
   "/api/calc/consumption",
   "/api/calc/income-tax",
+  "/api/calc/furusato-limit",
   "/api/calc/amend",
   "/api/calc/trial-balance",
   "/api/classify/account",

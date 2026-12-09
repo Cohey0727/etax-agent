@@ -229,7 +229,7 @@ describe("中核ツールの引数検証", () => {
   });
 
   test("year が無い・不正なら、SQL を投げずに引数のエラーを返す", async () => {
-    for (const name of ["aggregate_year", "consumption_tax", "income_tax"]) {
+    for (const name of ["aggregate_year", "consumption_tax", "income_tax", "furusato_limit"]) {
       const result = await call(name, {});
       expect(result.isError).toBe(true);
       expect(text(result)).toContain("year が不正です");

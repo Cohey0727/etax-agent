@@ -7,6 +7,7 @@
  * 比べる。
  */
 import {
+  FurusatoLimitResult,
   IncomeTaxFilingInput,
   Transaction,
   XtxBalanceSheetInput,
@@ -16,7 +17,9 @@ import {
   blueDeduction,
   categoryTotals,
   compareConsumptionMethods,
+  computeFurusatoLimit,
   computeIncomeTaxFiling,
+  resolveTaxCreditInputs,
 } from "@etax/shared";
 import { Db } from "../../lib/db";
 import {
@@ -134,6 +137,41 @@ export async function incomeTaxReturnFromArgs(
   };
 }
 
+/** ふるさと納税の上限計算の結果を、ツールの応答形式（snake_case）へ変換する。 */
+function furusatoLimitToWire(result: FurusatoLimitResult): Record<string, unknown> {
+  const resident = result.residentTaxAtLimit;
+  return {
+    year: result.year,
+    limit: result.limit,
+    furusato_donated: result.furusatoDonated,
+    remaining: result.remaining,
+    other_donations: result.otherDonations,
+    income_tax_saving: result.breakdown.incomeTaxSaving,
+    resident_basic_credit: result.breakdown.residentBasicCredit,
+    resident_special_credit: result.breakdown.residentSpecialCredit,
+    resident_special_rate: result.breakdown.residentSpecialRate,
+    self_burden: result.breakdown.selfBurden,
+    resident_tax: {
+      year: resident.year,
+      deductions: resident.deductions,
+      deductions_total: resident.deductionsTotal,
+      taxable_income: resident.taxableIncome,
+      taxable_separate_stocks: resident.taxableSeparateStocks,
+      taxable_separate_dividends: resident.taxableSeparateDividends,
+      income_levy_before_credits: resident.incomeLevyBeforeCredits,
+      personal_deduction_difference_total: resident.personalDeductionDifferenceTotal,
+      adjustment_credit: resident.adjustmentCredit,
+      dividend_credit: resident.dividendCredit,
+      donation_basic_credit: resident.donationBasicCredit,
+      donation_special_credit: resident.donationSpecialCredit,
+      donation_special_rate: resident.donationSpecialRate,
+      donation_special_cap: resident.donationSpecialCap,
+      housing_loan_credit: resident.housingLoanCredit,
+      income_levy: resident.incomeLevy,
+    },
+  };
+}
+
 export const mcpCalcTools: McpToolModule = {
   tools: [
     {
@@ -188,6 +226,41 @@ export const mcpCalcTools: McpToolModule = {
             type: "object",
             description:
               "農業所得の入力（任意、camelCase）: farmName、salesAmount（販売金額）、householdConsumption（家事消費・事業消費金額）、miscRevenue（雑収入）、produceOpeningInventory/produceClosingInventory（農産物の棚卸高）、otherOpeningInventory/otherClosingInventory（農産物以外の棚卸高）、expenseTotals（科目名→金額の合計。支出は正の金額）、familyWorkerSalary（専従者給与・青色）、familyWorkerDeduction（専従者控除・白色）、badDebtProvisionIn/badDebtProvisionBack（貸倒引当金）、cultivationCostDeduction（育成費用）、beefCattleExemptionAmount（肉用牛特例金額・表示のみ）。農業所得は帳簿の取引とは混ぜず、決算書（農業所得用）の計算と青色申告特別控除の配分まで行う",
+          },
+          filing_type: filingTypeProperty,
+          real_estate_business_scale: realEstateScaleProperty,
+        },
+        required: ["year"],
+      },
+    },
+    {
+      name: "furusato_limit",
+      description:
+        "帳簿DBの指定年の集計と申告入力の引数をもとに、ふるさと納税の控除上限額（自己負担が2,000円に収まる寄付上限額）を、所得税・住民税の実計算を寄付額ごとに回すシミュレーションで求める。deductions / tax_credits / expanded_income / agriculture / filing_type などの引数は income_tax と同じ。furusato_donated は寄附済みのふるさと納税額で、省略時は deductions の donationsTotal の全額をふるさと納税として寄附済みとみなす。返り値は limit（上限額）、remaining（残りの寄付枠）、上限まで寄付した場合の内訳（income_tax_saving / resident_basic_credit / resident_special_credit）と住民税の内訳（resident_tax）。",
+      inputSchema: {
+        type: "object",
+        properties: {
+          year: yearProperty,
+          deductions: {
+            type: "object",
+            description: "所得控除の入力（DeductionInputs、camelCase）",
+          },
+          tax_credits: {
+            type: "object",
+            description: "税額控除の入力（TaxCreditInputs、camelCase）",
+          },
+          expanded_income: {
+            type: "object",
+            description: "配当・一時・株式等譲渡の入力（任意、camelCase）。形式は income_tax と同じ",
+          },
+          agriculture: {
+            type: "object",
+            description: "農業所得の入力（任意、camelCase）。形式は income_tax と同じ",
+          },
+          furusato_donated: {
+            type: "number",
+            description:
+              "寄附済みのふるさと納税額（任意）。deductions の donationsTotal に含まれている額として扱う",
           },
           filing_type: filingTypeProperty,
           real_estate_business_scale: realEstateScaleProperty,
@@ -288,6 +361,33 @@ export const mcpCalcTools: McpToolModule = {
         ...(filing.expanded ? { expanded_income: filing.expanded } : {}),
         ...(filing.agricultureStatement ? { agriculture: filing.agricultureStatement } : {}),
       });
+    },
+    furusato_limit: async (args) => {
+      const db = requireDb();
+      const year = yearArg(args);
+      const filingInput = incomeTaxFilingFromArgs(args, year, await ledgerTransactions(db, year));
+      const filing = computeIncomeTaxFiling(filingInput);
+      const expanded = filing.expanded;
+      const furusatoDonated =
+        typeof args["furusato_donated"] === "number"
+          ? numArg(args, "furusato_donated")
+          : filingInput.deductions.donationsTotal;
+      const result = computeFurusatoLimit({
+        year,
+        totalIncome: filing.tax.totalIncome,
+        deductions: filingInput.deductions,
+        taxCredits: expanded
+          ? resolveTaxCreditInputs(filingInput.taxCredits, expanded)
+          : filingInput.taxCredits,
+        separateTaxation: expanded
+          ? {
+              stockIncome: expanded.separateStockIncome,
+              dividendIncome: expanded.separateDividendIncome,
+            }
+          : undefined,
+        furusatoDonated,
+      });
+      return textResult(furusatoLimitToWire(result));
     },
     amendment_delta: async (args) => {
       const original = args["original"];

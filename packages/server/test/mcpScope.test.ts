@@ -84,6 +84,7 @@ describe("MCP の権限境界（API キーのスコープ）", () => {
     expect(access("get_invoice")).toBe("read");
     expect(access("export_invoice_pdf")).toBe("read");
     expect(access("calculate_income_tax")).toBe("read");
+    expect(access("calculate_furusato_limit")).toBe("read");
     expect(access("export_xtx")).toBe("read");
     expect(access("classify_account")).toBe("read");
     expect(access("test_agent_settings")).toBe("read");
@@ -93,6 +94,7 @@ describe("MCP の権限境界（API キーのスコープ）", () => {
     expect(access("run_agent_chat")).toBe("write");
     // 手書きの MCP 専用ツール
     expect(access("aggregate_year")).toBe("read");
+    expect(access("furusato_limit")).toBe("read");
     expect(access("export_ledger_xtx")).toBe("read");
     expect(access("upload_file")).toBe("write");
     // 未知の名前は安全側（書き込み）

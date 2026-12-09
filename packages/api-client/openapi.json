@@ -2183,6 +2183,223 @@
           "beefCattleExemptionAmount"
         ]
       },
+      "CalculateFurusatoLimitResponse": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "furusato_donated": {
+            "type": "number"
+          },
+          "remaining": {
+            "type": "number"
+          },
+          "other_donations": {
+            "type": "number"
+          },
+          "income_tax_saving": {
+            "type": "number"
+          },
+          "resident_basic_credit": {
+            "type": "number"
+          },
+          "resident_special_credit": {
+            "type": "number"
+          },
+          "resident_special_rate": {
+            "type": "number"
+          },
+          "self_burden": {
+            "type": "number"
+          },
+          "resident_tax": {
+            "$ref": "#/components/schemas/ResidentTaxResult"
+          }
+        },
+        "required": [
+          "year",
+          "limit",
+          "furusato_donated",
+          "remaining",
+          "other_donations",
+          "income_tax_saving",
+          "resident_basic_credit",
+          "resident_special_credit",
+          "resident_special_rate",
+          "self_burden",
+          "resident_tax"
+        ]
+      },
+      "ResidentTaxResult": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "number"
+          },
+          "deductions": {
+            "$ref": "#/components/schemas/ResidentDeductionBreakdown"
+          },
+          "deductions_total": {
+            "type": "number"
+          },
+          "taxable_income": {
+            "type": "number"
+          },
+          "taxable_separate_stocks": {
+            "type": "number"
+          },
+          "taxable_separate_dividends": {
+            "type": "number"
+          },
+          "income_levy_before_credits": {
+            "type": "number"
+          },
+          "personal_deduction_difference_total": {
+            "type": "number"
+          },
+          "adjustment_credit": {
+            "type": "number"
+          },
+          "dividend_credit": {
+            "type": "number"
+          },
+          "donation_basic_credit": {
+            "type": "number"
+          },
+          "donation_special_credit": {
+            "type": "number"
+          },
+          "donation_special_rate": {
+            "type": "number"
+          },
+          "donation_special_cap": {
+            "type": "number"
+          },
+          "housing_loan_credit": {
+            "type": "number"
+          },
+          "income_levy": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "year",
+          "deductions",
+          "deductions_total",
+          "taxable_income",
+          "taxable_separate_stocks",
+          "taxable_separate_dividends",
+          "income_levy_before_credits",
+          "personal_deduction_difference_total",
+          "adjustment_credit",
+          "dividend_credit",
+          "donation_basic_credit",
+          "donation_special_credit",
+          "donation_special_rate",
+          "donation_special_cap",
+          "housing_loan_credit",
+          "income_levy"
+        ]
+      },
+      "ResidentDeductionBreakdown": {
+        "type": "object",
+        "properties": {
+          "casualtyLoss": {
+            "type": "number"
+          },
+          "medical": {
+            "type": "number"
+          },
+          "socialInsurance": {
+            "type": "number"
+          },
+          "smallBusinessMutualAid": {
+            "type": "number"
+          },
+          "lifeInsurance": {
+            "type": "number"
+          },
+          "earthquakeInsurance": {
+            "type": "number"
+          },
+          "disability": {
+            "type": "number"
+          },
+          "widow": {
+            "type": "number"
+          },
+          "singleParent": {
+            "type": "number"
+          },
+          "workingStudent": {
+            "type": "number"
+          },
+          "spouse": {
+            "type": "number"
+          },
+          "spouseSpecial": {
+            "type": "number"
+          },
+          "dependents": {
+            "type": "number"
+          },
+          "specialRelative": {
+            "type": "number"
+          },
+          "basic": {
+            "type": "number"
+          },
+          "total": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "casualtyLoss",
+          "medical",
+          "socialInsurance",
+          "smallBusinessMutualAid",
+          "lifeInsurance",
+          "earthquakeInsurance",
+          "disability",
+          "widow",
+          "singleParent",
+          "workingStudent",
+          "spouse",
+          "spouseSpecial",
+          "dependents",
+          "specialRelative",
+          "basic",
+          "total"
+        ]
+      },
+      "CalculateFurusatoLimitRequest": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "$ref": "#/components/schemas/TaxYear"
+          },
+          "totalIncome": {
+            "type": "number"
+          },
+          "deductions": {
+            "$ref": "#/components/schemas/DeductionInputs"
+          },
+          "taxCredits": {
+            "$ref": "#/components/schemas/TaxCreditInputs"
+          },
+          "expandedIncome": {
+            "$ref": "#/components/schemas/ExpandedIncomeInput"
+          },
+          "furusato_donated": {
+            "type": "number"
+          }
+        },
+        "required": ["year", "totalIncome", "deductions", "taxCredits"]
+      },
       "TransactionList": {
         "type": "object",
         "properties": {
@@ -6832,6 +7049,45 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CalculateIncomeTaxResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "JSONボディが不正",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/calc/furusato-limit": {
+      "post": {
+        "operationId": "calculateFurusatoLimit",
+        "tags": ["Calc"],
+        "summary": "ふるさと納税の控除上限額の計算（所得税・住民税の実計算、DB不要）",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CalculateFurusatoLimitRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "ふるさと納税の控除上限額の計算結果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalculateFurusatoLimitResponse"
                 }
               }
             }

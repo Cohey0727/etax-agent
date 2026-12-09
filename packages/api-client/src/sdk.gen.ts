@@ -67,6 +67,9 @@ import type {
   CalculateConsumptionData,
   CalculateConsumptionErrors,
   CalculateConsumptionResponses,
+  CalculateFurusatoLimitData,
+  CalculateFurusatoLimitErrors,
+  CalculateFurusatoLimitResponses,
   CalculateIncomeTaxData,
   CalculateIncomeTaxErrors,
   CalculateIncomeTaxResponses,
@@ -782,6 +785,25 @@ export const calculateIncomeTax = <ThrowOnError extends boolean = false>(
     ThrowOnError
   >({
     url: "/api/calc/income-tax",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * ふるさと納税の控除上限額の計算（所得税・住民税の実計算、DB不要）
+ */
+export const calculateFurusatoLimit = <ThrowOnError extends boolean = false>(
+  options: Options<CalculateFurusatoLimitData, ThrowOnError>,
+): RequestResult<CalculateFurusatoLimitResponses, CalculateFurusatoLimitErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    CalculateFurusatoLimitResponses,
+    CalculateFurusatoLimitErrors,
+    ThrowOnError
+  >({
+    url: "/api/calc/furusato-limit",
     ...options,
     headers: {
       "Content-Type": "application/json",

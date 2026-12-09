@@ -23,6 +23,10 @@ import {
   calculateConsumptionRoute,
 } from "../usecases/calculateConsumption";
 import { calculateIncomeTaxHandler, calculateIncomeTaxRoute } from "../usecases/calculateIncomeTax";
+import {
+  calculateFurusatoLimitHandler,
+  calculateFurusatoLimitRoute,
+} from "../usecases/calculateFurusatoLimit";
 
 const app = new OpenAPIHono();
 app.openapi(calculateAggregateRoute, calculateAggregateHandler, defaultValidationHook);
@@ -40,6 +44,11 @@ app.openapi(
 app.openapi(
   calculateIncomeTaxRoute,
   calculateIncomeTaxHandler,
+  validationHook(taxYearValidationMessage),
+);
+app.openapi(
+  calculateFurusatoLimitRoute,
+  calculateFurusatoLimitHandler,
   validationHook(taxYearValidationMessage),
 );
 

@@ -501,3 +501,97 @@ export const CalculateIncomeTaxResponseSchema = z
   .openapi("CalculateIncomeTaxResponse");
 
 export type CalculateIncomeTaxResponse = z.infer<typeof CalculateIncomeTaxResponseSchema>;
+
+// ---------------------------------------------------------------------------
+// ふるさと納税の控除上限額（furusato-limit）
+// ---------------------------------------------------------------------------
+
+export const ResidentDeductionBreakdownSchema = z
+  .object({
+    casualtyLoss: z.number(),
+    medical: z.number(),
+    socialInsurance: z.number(),
+    smallBusinessMutualAid: z.number(),
+    lifeInsurance: z.number(),
+    earthquakeInsurance: z.number(),
+    disability: z.number(),
+    widow: z.number(),
+    singleParent: z.number(),
+    workingStudent: z.number(),
+    spouse: z.number(),
+    spouseSpecial: z.number(),
+    dependents: z.number(),
+    specialRelative: z.number(),
+    basic: z.number(),
+    total: z.number(),
+  })
+  .openapi("ResidentDeductionBreakdown");
+
+export const ResidentTaxResultSchema = z
+  .object({
+    year: z.number(),
+    deductions: ResidentDeductionBreakdownSchema,
+    deductions_total: z.number(),
+    taxable_income: z.number(),
+    taxable_separate_stocks: z.number(),
+    taxable_separate_dividends: z.number(),
+    income_levy_before_credits: z.number(),
+    personal_deduction_difference_total: z.number(),
+    adjustment_credit: z.number(),
+    dividend_credit: z.number(),
+    donation_basic_credit: z.number(),
+    donation_special_credit: z.number(),
+    donation_special_rate: z.number(),
+    donation_special_cap: z.number(),
+    housing_loan_credit: z.number(),
+    income_levy: z.number(),
+  })
+  .openapi("ResidentTaxResult");
+
+export type ResidentTaxResultResponse = z.infer<typeof ResidentTaxResultSchema>;
+
+export const CalculateFurusatoLimitRequestSchema = z
+  .object({
+    year: TaxYearSchema,
+    totalIncome: z.number(),
+    deductions: DeductionInputsSchema,
+    taxCredits: TaxCreditInputsSchema,
+    /** 配当・一時・株式等譲渡の入力（任意）。totalIncome は拡張分を含まない総合課税分の所得として渡す */
+    expandedIncome: ExpandedIncomeInputSchema.optional(),
+    /**
+     * 寄附済みのふるさと納税額（deductions.donationsTotal に含まれている額）。
+     * 省略時は 0（寄附済みなし）。残りの寄付枠 = 上限額 − この額。
+     */
+    furusato_donated: z.number().optional(),
+  })
+  .openapi("CalculateFurusatoLimitRequest");
+
+export type CalculateFurusatoLimitRequest = z.infer<typeof CalculateFurusatoLimitRequestSchema>;
+
+export const CalculateFurusatoLimitResponseSchema = z
+  .object({
+    year: z.number(),
+    /** 自己負担が 2,000円に収まるふるさと納税額の上限（その年の寄付額の合計） */
+    limit: z.number(),
+    /** 寄附済みのふるさと納税額 */
+    furusato_donated: z.number(),
+    /** 残りの寄付枠（limit − furusato_donated、0未満は 0） */
+    remaining: z.number(),
+    /** ふるさと納税以外の寄附金 */
+    other_donations: z.number(),
+    /** 上限額まで寄付した場合の所得税の軽減額（復興特別所得税を含む） */
+    income_tax_saving: z.number(),
+    /** 上限額まで寄付した場合の住民税・寄附金税額控除の基本分の増分 */
+    resident_basic_credit: z.number(),
+    /** 上限額まで寄付した場合の住民税・寄附金税額控除の特例分 */
+    resident_special_credit: z.number(),
+    /** 特例分の率（（寄附金額 − 2,000円）に掛ける率） */
+    resident_special_rate: z.number(),
+    /** 上限額まで寄付したときの自己負担額 */
+    self_burden: z.number(),
+    /** 上限額まで寄付した場合の住民税（所得割）の内訳 */
+    resident_tax: ResidentTaxResultSchema,
+  })
+  .openapi("CalculateFurusatoLimitResponse");
+
+export type CalculateFurusatoLimitResponse = z.infer<typeof CalculateFurusatoLimitResponseSchema>;

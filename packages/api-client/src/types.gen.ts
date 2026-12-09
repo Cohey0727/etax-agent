@@ -741,6 +741,67 @@ export type AgricultureInput = {
   beefCattleExemptionAmount: number;
 };
 
+export type CalculateFurusatoLimitResponse = {
+  year: number;
+  limit: number;
+  furusato_donated: number;
+  remaining: number;
+  other_donations: number;
+  income_tax_saving: number;
+  resident_basic_credit: number;
+  resident_special_credit: number;
+  resident_special_rate: number;
+  self_burden: number;
+  resident_tax: ResidentTaxResult;
+};
+
+export type ResidentTaxResult = {
+  year: number;
+  deductions: ResidentDeductionBreakdown;
+  deductions_total: number;
+  taxable_income: number;
+  taxable_separate_stocks: number;
+  taxable_separate_dividends: number;
+  income_levy_before_credits: number;
+  personal_deduction_difference_total: number;
+  adjustment_credit: number;
+  dividend_credit: number;
+  donation_basic_credit: number;
+  donation_special_credit: number;
+  donation_special_rate: number;
+  donation_special_cap: number;
+  housing_loan_credit: number;
+  income_levy: number;
+};
+
+export type ResidentDeductionBreakdown = {
+  casualtyLoss: number;
+  medical: number;
+  socialInsurance: number;
+  smallBusinessMutualAid: number;
+  lifeInsurance: number;
+  earthquakeInsurance: number;
+  disability: number;
+  widow: number;
+  singleParent: number;
+  workingStudent: number;
+  spouse: number;
+  spouseSpecial: number;
+  dependents: number;
+  specialRelative: number;
+  basic: number;
+  total: number;
+};
+
+export type CalculateFurusatoLimitRequest = {
+  year: TaxYear;
+  totalIncome: number;
+  deductions: DeductionInputs;
+  taxCredits: TaxCreditInputs;
+  expandedIncome?: ExpandedIncomeInput;
+  furusato_donated?: number;
+};
+
 export type TransactionList = {
   count: number;
   transactions: Array<Transaction>;
@@ -2515,6 +2576,33 @@ export type CalculateIncomeTaxResponses = {
 
 export type CalculateIncomeTaxResponse2 =
   CalculateIncomeTaxResponses[keyof CalculateIncomeTaxResponses];
+
+export type CalculateFurusatoLimitData = {
+  body: CalculateFurusatoLimitRequest;
+  path?: never;
+  query?: never;
+  url: "/api/calc/furusato-limit";
+};
+
+export type CalculateFurusatoLimitErrors = {
+  /**
+   * JSONボディが不正
+   */
+  400: ErrorResponse;
+};
+
+export type CalculateFurusatoLimitError =
+  CalculateFurusatoLimitErrors[keyof CalculateFurusatoLimitErrors];
+
+export type CalculateFurusatoLimitResponses = {
+  /**
+   * ふるさと納税の控除上限額の計算結果
+   */
+  200: CalculateFurusatoLimitResponse;
+};
+
+export type CalculateFurusatoLimitResponse2 =
+  CalculateFurusatoLimitResponses[keyof CalculateFurusatoLimitResponses];
 
 export type ListTransactionsData = {
   body?: never;

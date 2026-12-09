@@ -77,6 +77,7 @@ const expectedMcpOnlyTools = [
   "consumption_tax",
   "export_ledger_return_pdf",
   "export_ledger_xtx",
+  "furusato_limit",
   "get_transaction",
   "get_trial_balance",
   "income_tax",
