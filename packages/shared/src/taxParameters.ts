@@ -92,6 +92,47 @@ export interface YearTaxParameters {
    * 3割特例（0.3）。特例の無い年分は null。
    */
   smallBusinessSpecialRate: number | null;
+  /** 住民税（個人住民税所得割）のパラメータ。住民税は翌年度に課税されるが、年分の表に寄せて持つ。 */
+  resident: ResidentTaxParameters;
+}
+
+/** 住民税（個人住民税所得割）の年度パラメータ。金額はすべて住民税側の額。 */
+export interface ResidentTaxParameters {
+  /** 基礎控除の段階表（合計所得金額 → 控除額）。 */
+  basicDeductionTiers: readonly IncomeTier[];
+  /** 配偶者控除の額。[本人の合計所得金額 900万円以下, 950万円以下, 1,000万円以下] の順。 */
+  spouseDeductionAmounts: {
+    general: readonly [number, number, number];
+    elderly: readonly [number, number, number];
+  };
+  /** 配偶者特別控除の段階表（配偶者の合計所得金額の上限 → 本人の所得帯ごとの控除額）。 */
+  spouseSpecialTiers: readonly {
+    upTo: number;
+    amounts: readonly [number, number, number];
+  }[];
+  /** 扶養控除の区分ごとの額。 */
+  dependentAmounts: {
+    general: number;
+    specific: number;
+    elderly: number;
+    elderlyCohabiting: number;
+  };
+  /** 障害者控除の区分ごとの額。 */
+  disabilityAmounts: { general: number; special: number; specialCohabiting: number };
+  /** 寡婦控除の額。 */
+  widowDeduction: number;
+  /** ひとり親控除の額。 */
+  singleParentDeduction: number;
+  /** 勤労学生控除の額。 */
+  workingStudentDeduction: number;
+  /** 勤労学生控除の所得要件（本人の合計所得金額の上限）。 */
+  workingStudentLimit: number;
+  /** 特定親族特別控除の段階表。その年分に制度が無い・未対応なら null（控除 0）。 */
+  specialRelativeTiers: readonly IncomeTier[] | null;
+  /** 住宅借入金等特別控除の住民税への移転の率（課税総所得金額等に対する率）。 */
+  housingLoanTransferRate: number;
+  /** 住宅借入金等特別控除の住民税への移転の上限額。 */
+  housingLoanTransferCap: number;
 }
 
 const INF = Number.POSITIVE_INFINITY;
@@ -183,6 +224,71 @@ const basicTiers2026To2027: readonly IncomeTier[] = [
  */
 const specialRelativeTiers2026To2027: readonly IncomeTier[] = specialRelativeTiers2025;
 
+/** 住民税の基礎控除（合計所得金額 2,400万円以下 43万円、2,450万円以下 29万円、2,500万円以下 15万円）。 */
+const residentBasicTiers: readonly IncomeTier[] = [
+  { upTo: 24_000_000, amount: 430_000 },
+  { upTo: 24_500_000, amount: 290_000 },
+  { upTo: 25_000_000, amount: 150_000 },
+  { upTo: INF, amount: 0 },
+];
+
+/**
+ * 住民税の配偶者特別控除の段階表。配偶者の合計所得金額 95万円以下と
+ * 100万円以下の帯は 33万円・22万円・11万円（本人の所得帯ごと）で、
+ * それを超える帯は所得税と同額。
+ */
+const residentSpouseSpecialTiers: ResidentTaxParameters["spouseSpecialTiers"] = [
+  { upTo: 950_000, amounts: [330_000, 220_000, 110_000] },
+  { upTo: 1_000_000, amounts: [330_000, 220_000, 110_000] },
+  { upTo: 1_050_000, amounts: [310_000, 210_000, 110_000] },
+  { upTo: 1_100_000, amounts: [260_000, 180_000, 90_000] },
+  { upTo: 1_150_000, amounts: [210_000, 140_000, 70_000] },
+  { upTo: 1_200_000, amounts: [160_000, 110_000, 60_000] },
+  { upTo: 1_250_000, amounts: [110_000, 80_000, 40_000] },
+  { upTo: 1_300_000, amounts: [60_000, 40_000, 20_000] },
+  { upTo: 1_330_000, amounts: [30_000, 20_000, 10_000] },
+];
+
+/**
+ * 住民税の特定親族特別控除の段階表（令和8年度課税分以降 = 令和7年分の所得から）。
+ * 所得税の段階表と同じ上限額にキーし、特定親族の合計所得金額 95万円以下は
+ * 一律 45万円、それを超える帯は 41万円・31万円・21万円・11万円・6万円・3万円。
+ */
+const residentSpecialRelativeTiers: readonly IncomeTier[] = [
+  { upTo: 850_000, amount: 450_000 },
+  { upTo: 900_000, amount: 450_000 },
+  { upTo: 950_000, amount: 450_000 },
+  { upTo: 1_000_000, amount: 410_000 },
+  { upTo: 1_050_000, amount: 310_000 },
+  { upTo: 1_100_000, amount: 210_000 },
+  { upTo: 1_150_000, amount: 110_000 },
+  { upTo: 1_200_000, amount: 60_000 },
+  { upTo: 1_230_000, amount: 30_000 },
+];
+
+/** 住民税パラメータのうち年度で変わらない部分（特定親族特別控除の有無だけが年度で変わる）。 */
+const residentCommon: Omit<ResidentTaxParameters, "specialRelativeTiers"> = {
+  basicDeductionTiers: residentBasicTiers,
+  spouseDeductionAmounts: {
+    general: [330_000, 220_000, 110_000],
+    elderly: [380_000, 260_000, 130_000],
+  },
+  spouseSpecialTiers: residentSpouseSpecialTiers,
+  dependentAmounts: {
+    general: 330_000,
+    specific: 450_000,
+    elderly: 380_000,
+    elderlyCohabiting: 450_000,
+  },
+  disabilityAmounts: { general: 260_000, special: 300_000, specialCohabiting: 530_000 },
+  widowDeduction: 260_000,
+  singleParentDeduction: 300_000,
+  workingStudentDeduction: 260_000,
+  workingStudentLimit: 750_000,
+  housingLoanTransferRate: 0.07,
+  housingLoanTransferCap: 136_500,
+};
+
 /** 年度ごとの税務パラメータ。新しい年分は行を追加して対応する。 */
 export const taxParametersByYear: Readonly<Record<number, YearTaxParameters>> = {
   2023: {
@@ -202,6 +308,7 @@ export const taxParametersByYear: Readonly<Record<number, YearTaxParameters>> = 
     listedDividendSeparateTaxRate: 0.15,
     flatReductionApplies: false,
     smallBusinessSpecialRate: 0.2,
+    resident: { ...residentCommon, specialRelativeTiers: null },
   },
   2024: {
     basicDeductionTiers: basicTiers2023To2024,
@@ -220,6 +327,7 @@ export const taxParametersByYear: Readonly<Record<number, YearTaxParameters>> = 
     listedDividendSeparateTaxRate: 0.15,
     flatReductionApplies: true,
     smallBusinessSpecialRate: 0.2,
+    resident: { ...residentCommon, specialRelativeTiers: null },
   },
   2025: {
     // 本則58万円＋令和7・8年分限りの上乗せ特例（措法41条の16の2）
@@ -249,6 +357,7 @@ export const taxParametersByYear: Readonly<Record<number, YearTaxParameters>> = 
     listedDividendSeparateTaxRate: 0.15,
     flatReductionApplies: false,
     smallBusinessSpecialRate: 0.2,
+    resident: { ...residentCommon, specialRelativeTiers: residentSpecialRelativeTiers },
   },
   2026: {
     // 令和8年度税制改正後の本則（No.1199）。令和9年分と同額
@@ -269,6 +378,7 @@ export const taxParametersByYear: Readonly<Record<number, YearTaxParameters>> = 
     listedDividendSeparateTaxRate: 0.15,
     flatReductionApplies: false,
     smallBusinessSpecialRate: 0.2,
+    resident: { ...residentCommon, specialRelativeTiers: residentSpecialRelativeTiers },
   },
   2027: {
     // 令和9年分も令和8年分と同額（No.1199）
@@ -288,6 +398,7 @@ export const taxParametersByYear: Readonly<Record<number, YearTaxParameters>> = 
     listedDividendSeparateTaxRate: 0.15,
     flatReductionApplies: false,
     smallBusinessSpecialRate: 0.3,
+    resident: { ...residentCommon, specialRelativeTiers: residentSpecialRelativeTiers },
   },
 };
 

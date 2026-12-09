@@ -4,6 +4,8 @@ export * from "./inputValues";
 export * from "./taxcalc";
 export * from "./taxParameters";
 export * from "./deductions";
+export * from "./residentTax";
+export * from "./furusatoLimit";
 export * from "./expandedIncome";
 export * from "./incomeTaxFiling";
 export * from "./agriculture";

@@ -18,8 +18,10 @@ import {
   businessPortionAmount,
   computeComprehensiveIncomeTax,
   computeConsumptionReturn,
+  computeFurusatoLimit,
   computeIncomeTax,
   computeIncomeTaxFiling,
+  computeResidentTax,
   computeInvoiceTotals,
   computeSimplifiedConsumptionReturn,
   computeSpecial20ConsumptionReturn,
@@ -500,5 +502,81 @@ describe("青色申告特別控除・金額ヘルパー・請求書明細・減�
         2025,
       ),
     ).toThrow(/除却日/);
+  });
+});
+
+describe("住民税・ふるさと納税上限（computeResidentTax / computeFurusatoLimit）", () => {
+  const residentBase = {
+    totalIncome: 5_000_000,
+    deductions: emptyDeductionInputs,
+    taxCredits: emptyTaxCreditInputs,
+    furusatoDonations: 0,
+  };
+
+  test("未定義の年度は推測で補わず例外になる", () => {
+    for (const year of [2022, 2028, NaN]) {
+      expect(() => computeResidentTax({ ...residentBase, year })).toThrow(/未定義/);
+      expect(() =>
+        computeFurusatoLimit({
+          year,
+          totalIncome: 5_000_000,
+          deductions: emptyDeductionInputs,
+          taxCredits: emptyTaxCreditInputs,
+          furusatoDonated: 0,
+        }),
+      ).toThrow(/未定義/);
+    }
+  });
+
+  test("非有限の金額は黙って0やInfinityにせず例外になる", () => {
+    expect(() => computeResidentTax({ ...residentBase, year: 2025, totalIncome: Infinity })).toThrow(
+      /有限数/,
+    );
+    expect(() =>
+      computeResidentTax({ ...residentBase, year: 2025, furusatoDonations: NaN }),
+    ).toThrow(/有限数/);
+    expect(() =>
+      computeFurusatoLimit({
+        year: 2025,
+        totalIncome: NaN,
+        deductions: emptyDeductionInputs,
+        taxCredits: emptyTaxCreditInputs,
+        furusatoDonated: 0,
+      }),
+    ).toThrow(/有限数/);
+    expect(() =>
+      computeFurusatoLimit({
+        year: 2025,
+        totalIncome: 5_000_000,
+        deductions: emptyDeductionInputs,
+        taxCredits: emptyTaxCreditInputs,
+        furusatoDonated: Infinity,
+      }),
+    ).toThrow(/有限数/);
+  });
+
+  test("未知の配偶者区分は例外になる", () => {
+    expect(() =>
+      computeResidentTax({
+        ...residentBase,
+        year: 2025,
+        deductions: { ...emptyDeductionInputs, spouseCategory: "bogus" as never },
+      }),
+    ).toThrow(/配偶者区分/);
+  });
+
+  test("所得が負でも所得割は負にならず、上限は自己負担の範囲に収まる", () => {
+    const resident = computeResidentTax({ ...residentBase, year: 2025, totalIncome: -500_000 });
+    expect(resident.taxableIncome).toBe(0);
+    expect(resident.incomeLevy).toBe(0);
+    const limit = computeFurusatoLimit({
+      year: 2025,
+      totalIncome: -500_000,
+      deductions: emptyDeductionInputs,
+      taxCredits: emptyTaxCreditInputs,
+      furusatoDonated: 0,
+    });
+    expect(limit.limit).toBe(2_000);
+    expect(limit.breakdown.selfBurden).toBeLessThanOrEqual(2_000);
   });
 });
