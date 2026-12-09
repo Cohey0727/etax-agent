@@ -181,8 +181,7 @@ export function computeFurusatoLimit(input: FurusatoLimitInput): FurusatoLimitRe
     otherDonations,
     breakdown: {
       incomeTaxSaving: base.incomeTaxTotal - atLimit.incomeTaxTotal,
-      residentBasicCredit:
-        atLimit.resident.donationBasicCredit - base.resident.donationBasicCredit,
+      residentBasicCredit: atLimit.resident.donationBasicCredit - base.resident.donationBasicCredit,
       residentSpecialCredit: atLimit.resident.donationSpecialCredit,
       residentSpecialRate: atLimit.resident.donationSpecialRate,
       selfBurden: limit - (base.total - atLimit.total),

@@ -148,12 +148,12 @@ describe("住民税の生命保険料控除・地震保険料控除", () => {
   test("地震保険料は ×1/2（上限 25,000円）、旧長期は上限 10,000円、合計の上限は 25,000円", () => {
     expect(residentOldLongTermDamageFormula(5_000)).toBe(5_000);
     expect(residentOldLongTermDamageFormula(15_000)).toBe(10_000);
-    expect(
-      residentEarthquakeInsuranceDeduction({ earthquake: 30_000, oldLongTerm: 10_000 }),
-    ).toBe(22_500);
-    expect(
-      residentEarthquakeInsuranceDeduction({ earthquake: 60_000, oldLongTerm: 20_000 }),
-    ).toBe(25_000);
+    expect(residentEarthquakeInsuranceDeduction({ earthquake: 30_000, oldLongTerm: 10_000 })).toBe(
+      22_500,
+    );
+    expect(residentEarthquakeInsuranceDeduction({ earthquake: 60_000, oldLongTerm: 20_000 })).toBe(
+      25_000,
+    );
   });
 });
 

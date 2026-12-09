@@ -269,11 +269,7 @@ export function computeResidentDeductions(
       amount(inputs.dependents.specific) * rp.dependentAmounts.specific +
       amount(inputs.dependents.elderly) * rp.dependentAmounts.elderly +
       amount(inputs.dependents.elderlyCohabiting) * rp.dependentAmounts.elderlyCohabiting,
-    specialRelative: residentSpecialRelativeDeduction(
-      rp,
-      year,
-      inputs.specialRelativeTotalIncome,
-    ),
+    specialRelative: residentSpecialRelativeDeduction(rp, year, inputs.specialRelativeTotalIncome),
     basic: lookupTier(rp.basicDeductionTiers, tg),
     total: 0,
   };
@@ -525,8 +521,7 @@ export function computeResidentTax(input: ResidentTaxInput): ResidentTaxResult {
   const donationBasicCredit = floorYen(Math.max(eligibleDonations - 2_000, 0) * 0.1);
   // 特例分: 税率は自治体の賦課計算の方式で求める（寄附金は住民税の課税所得を
   // 減らさないため、税率は寄附金額に依存しない）
-  const rateBase =
-    taxableIncome - differenceTotal - Math.max(incomeDeductions.basic - 480_000, 0);
+  const rateBase = taxableIncome - differenceTotal - Math.max(incomeDeductions.basic - 480_000, 0);
   const marginalRate =
     rateBase > 0
       ? marginalIncomeTaxRate(rateBase)

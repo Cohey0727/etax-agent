@@ -14,6 +14,7 @@ export * from "./ExpandedIncomePanel";
 export * from "./FilingPanel";
 export * from "./FilingStatusToggle";
 export * from "./FilingTypeFields";
+export * from "./FurusatoLimitPanel";
 export * from "./IncomeSummary";
 export * from "./MiscIncomePanel";
 export * from "./MonthlyBalance";

@@ -529,9 +529,9 @@ describe("住民税・ふるさと納税上限（computeResidentTax / computeFur
   });
 
   test("非有限の金額は黙って0やInfinityにせず例外になる", () => {
-    expect(() => computeResidentTax({ ...residentBase, year: 2025, totalIncome: Infinity })).toThrow(
-      /有限数/,
-    );
+    expect(() =>
+      computeResidentTax({ ...residentBase, year: 2025, totalIncome: Infinity }),
+    ).toThrow(/有限数/);
     expect(() =>
       computeResidentTax({ ...residentBase, year: 2025, furusatoDonations: NaN }),
     ).toThrow(/有限数/);

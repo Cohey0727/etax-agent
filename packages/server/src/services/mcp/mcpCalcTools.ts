@@ -251,7 +251,8 @@ export const mcpCalcTools: McpToolModule = {
           },
           expanded_income: {
             type: "object",
-            description: "配当・一時・株式等譲渡の入力（任意、camelCase）。形式は income_tax と同じ",
+            description:
+              "配当・一時・株式等譲渡の入力（任意、camelCase）。形式は income_tax と同じ",
           },
           agriculture: {
             type: "object",

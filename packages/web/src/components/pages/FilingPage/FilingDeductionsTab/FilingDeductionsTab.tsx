@@ -6,6 +6,7 @@ import {
   DeductionPanel,
   ExpandedIncomePanel,
   FilingStatusToggle,
+  FurusatoLimitPanel,
   MiscIncomePanel,
   SalaryPanel,
   TaxCreditPanel,
@@ -66,6 +67,13 @@ export const FilingDeductionsTab = ({
         result={figures.taxResult}
         dividendCreditDerived={figures.expanded.dividendDeclared}
         onChange={(next) => deduction.update({ taxCredits: next })}
+      />
+      <FurusatoLimitPanel
+        year={year}
+        totalIncome={figures.totalIncome}
+        deductions={state.deductions}
+        taxCredits={state.taxCredits}
+        expanded={figures.expanded}
       />
       <ConfirmComparePanel
         calculated={filingStatus.status.calculated}
