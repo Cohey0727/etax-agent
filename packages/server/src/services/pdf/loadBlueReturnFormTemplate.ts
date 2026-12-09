@@ -3,7 +3,7 @@
  *
  * 国税庁公開の公式様式（所得税の青色申告承認申請書、様式ID
  * NTA1KOZ210010021、手続案内 A1-8 の現行様式）を下地にする。
- * 探索順: 環境変数 ETAX_BLUE_FORM_PDF_PATH → データフォルダ/forms 配下 → 国税庁サイト
+ * 探索順: 環境変数 ETAX_BLUE_FORM_PDF_PATH → 同梱様式（assets/forms）→ データフォルダ/forms 配下 → 国税庁サイト
  * （formTemplateLoader）。
  */
 import { createFormTemplateLoader } from "./formTemplateLoader";

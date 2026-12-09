@@ -1,9 +1,12 @@
 /**
  * formTemplateLoader.ts — 国税庁の公式様式 PDF（下地）の読み込み（services/pdf）。
  *
- * 探索順: 環境変数で指定したパス → データフォルダ/forms 配下。無ければ
- * 国税庁サイトから取得してデータフォルダへキャッシュする。読み込んだ様式は
- * decryptPdfTemplate で pdf-lib が読める形に直し、プロセス内で使い回す。
+ * 探索順: 環境変数で指定したパス → リポジトリ同梱の様式
+ * （packages/server/assets/forms）→ データフォルダ/forms 配下。いずれも
+ * 無ければ国税庁サイトから取得してデータフォルダへキャッシュする。
+ * 様式は座標の実測対象と版を揃えるため同梱を正とし、ネットワーク取得は
+ * 同梱が無い場合の予備に限る。読み込んだ様式は decryptPdfTemplate で
+ * pdf-lib が読める形に直し、プロセス内で使い回す。
  * 取得もできない場合は null を返し、呼び出し側が 503 で案内する。
  */
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -13,7 +16,7 @@ import { serverDataDir } from "../../lib/config";
 import { normalizeFormTemplate } from "./decryptPdfTemplate";
 
 export interface FormTemplateSource {
-  /** データフォルダ/forms 配下のキャッシュファイル名。 */
+  /** 様式ファイル名（同梱・データフォルダのキャッシュで共用）。 */
   file: string;
   /** 国税庁サイトの様式 PDF の URL。 */
   url: string;
@@ -33,8 +36,9 @@ export function createFormTemplateLoader(
 
   async function load(): Promise<Uint8Array | null> {
     const envPath = process.env[source.envVar]?.trim();
+    const bundledPath = join(import.meta.dirname, "../../../assets/forms", source.file);
     const cachePath = join(serverDataDir(), "forms", source.file);
-    const candidates = envPath ? [envPath, cachePath] : [cachePath];
+    const candidates = envPath ? [envPath, bundledPath, cachePath] : [bundledPath, cachePath];
     for (const path of candidates) {
       try {
         const bytes = await readFile(path);
