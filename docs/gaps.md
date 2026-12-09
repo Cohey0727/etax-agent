@@ -157,7 +157,8 @@
 
 - PDF 生成テスト（`businessStart.test.ts` の様式 PDF 2 件、
   `mcpCoverage.test.ts` の様式・請求書 PDF を含む 2 件）：
-  様式 PDF と日本語フォントが `packages/server/data` に無い
+  様式 PDF は `packages/server/assets/forms` に同梱し、環境に
+  依存せず生成できる。日本語フォントが配置されていない
   ローカル環境では生成に失敗する。CI では IPAexゴシックを
   キャッシュ付きで配置して `ETAX_FONT_PATH` で指すため通過する。
   `formPdfFitting.test.ts`・`ledgerPdf.test.ts`・`invoices.test.ts` の
